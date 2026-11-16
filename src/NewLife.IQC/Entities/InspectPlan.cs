@@ -1,0 +1,275 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.Serialization;
+using System.Web.Script.Serialization;
+using System.Xml.Serialization;
+using NewLife;
+using NewLife.Data;
+using XCode;
+using XCode.Cache;
+using XCode.Configuration;
+using XCode.DataAccessLayer;
+
+namespace NewLife.IQC.Entities;
+
+/// <summary>物料检验方案(带版本，发布后冻结只读)</summary>
+[Serializable]
+[DataObject]
+[Description("物料检验方案(带版本，发布后冻结只读)")]
+[BindIndex("IU_InspectPlan_MaterialCode_Version", true, "MaterialCode,Version")]
+[BindIndex("IX_InspectPlan_MaterialCode", false, "MaterialCode")]
+[BindTable("InspectPlan", Description = "物料检验方案(带版本，发布后冻结只读)", ConnName = "Default", DbType = DatabaseType.None)]
+public partial class InspectPlan
+{
+    #region 属性
+    private Int32 _ID;
+    /// <summary>编号</summary>
+    [DisplayName("编号")]
+    [Description("编号")]
+    [DataObjectField(true, true, false, 0)]
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+
+    private String _PlanCode;
+    /// <summary>方案编码</summary>
+    [DisplayName("方案编码")]
+    [Description("方案编码")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("PlanCode", "方案编码", "")]
+    public String PlanCode { get => _PlanCode; set { if (OnPropertyChanging("PlanCode", value)) { _PlanCode = value; OnPropertyChanged("PlanCode"); } } }
+
+    private String _MaterialCode;
+    /// <summary>物料编码</summary>
+    [DisplayName("物料编码")]
+    [Description("物料编码")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("MaterialCode", "物料编码", "")]
+    public String MaterialCode { get => _MaterialCode; set { if (OnPropertyChanging("MaterialCode", value)) { _MaterialCode = value; OnPropertyChanged("MaterialCode"); } } }
+
+    private Int32 _Version;
+    /// <summary>版本号</summary>
+    [DisplayName("版本号")]
+    [Description("版本号")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Version", "版本号", "")]
+    public Int32 Version { get => _Version; set { if (OnPropertyChanging("Version", value)) { _Version = value; OnPropertyChanged("Version"); } } }
+
+    private String _Status;
+    /// <summary>状态：Draft/Published/Freezed</summary>
+    [DisplayName("状态")]
+    [Description("状态：Draft/Published/Freezed")]
+    [DataObjectField(false, false, true, 20)]
+    [BindColumn("Status", "状态：Draft/Published/Freezed", "")]
+    public String Status { get => _Status; set { if (OnPropertyChanging("Status", value)) { _Status = value; OnPropertyChanged("Status"); } } }
+
+    private Boolean _IsDefault;
+    /// <summary>是否默认方案</summary>
+    [DisplayName("是否默认方案")]
+    [Description("是否默认方案")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("IsDefault", "是否默认方案", "")]
+    public Boolean IsDefault { get => _IsDefault; set { if (OnPropertyChanging("IsDefault", value)) { _IsDefault = value; OnPropertyChanged("IsDefault"); } } }
+
+    private String _Remark;
+    /// <summary>备注</summary>
+    [DisplayName("备注")]
+    [Description("备注")]
+    [DataObjectField(false, false, true, 200)]
+    [BindColumn("Remark", "备注", "")]
+    public String Remark { get => _Remark; set { if (OnPropertyChanging("Remark", value)) { _Remark = value; OnPropertyChanged("Remark"); } } }
+
+    private String _Publisher;
+    /// <summary>发布人</summary>
+    [DisplayName("发布人")]
+    [Description("发布人")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("Publisher", "发布人", "")]
+    public String Publisher { get => _Publisher; set { if (OnPropertyChanging("Publisher", value)) { _Publisher = value; OnPropertyChanged("Publisher"); } } }
+
+    private DateTime _CreateTime;
+    /// <summary>创建时间</summary>
+    [DisplayName("创建时间")]
+    [Description("创建时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("CreateTime", "创建时间", "")]
+    public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
+    #endregion
+
+    #region 获取/设置 字段值
+    /// <summary>获取/设置 字段值</summary>
+    /// <param name="name">字段名</param>
+    /// <returns></returns>
+    public override Object this[String name]
+    {
+        get => name switch
+        {
+            "ID" => _ID,
+            "PlanCode" => _PlanCode,
+            "MaterialCode" => _MaterialCode,
+            "Version" => _Version,
+            "Status" => _Status,
+            "IsDefault" => _IsDefault,
+            "Remark" => _Remark,
+            "Publisher" => _Publisher,
+            "CreateTime" => _CreateTime,
+            _ => base[name]
+        };
+        set
+        {
+            switch (name)
+            {
+                case "ID": _ID = value.ToInt(); break;
+                case "PlanCode": _PlanCode = Convert.ToString(value); break;
+                case "MaterialCode": _MaterialCode = Convert.ToString(value); break;
+                case "Version": _Version = value.ToInt(); break;
+                case "Status": _Status = Convert.ToString(value); break;
+                case "IsDefault": _IsDefault = value.ToBoolean(); break;
+                case "Remark": _Remark = Convert.ToString(value); break;
+                case "Publisher": _Publisher = Convert.ToString(value); break;
+                case "CreateTime": _CreateTime = value.ToDateTime(); break;
+                default: base[name] = value; break;
+            }
+        }
+    }
+    #endregion
+
+    #region 关联映射
+    #endregion
+
+    #region 扩展查询
+    /// <summary>根据编号查找</summary>
+    /// <param name="id">编号</param>
+    /// <returns>实体对象</returns>
+    public static InspectPlan FindByID(Int32 id)
+    {
+        if (id < 0) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+
+        // 单对象缓存
+        return Meta.SingleCache[id];
+
+        //return Find(_.ID == id);
+    }
+
+    /// <summary>根据物料编码、版本号查找</summary>
+    /// <param name="materialCode">物料编码</param>
+    /// <param name="version">版本号</param>
+    /// <returns>实体对象</returns>
+    public static InspectPlan FindByMaterialCodeAndVersion(String materialCode, Int32 version)
+    {
+        if (materialCode.IsNullOrEmpty()) return null;
+        if (version < 0) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.MaterialCode.EqualIgnoreCase(materialCode) && e.Version == version);
+
+        return Find(_.MaterialCode == materialCode & _.Version == version);
+    }
+
+    /// <summary>根据物料编码查找</summary>
+    /// <param name="materialCode">物料编码</param>
+    /// <returns>实体列表</returns>
+    public static IList<InspectPlan> FindAllByMaterialCode(String materialCode)
+    {
+        if (materialCode.IsNullOrEmpty()) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.MaterialCode.EqualIgnoreCase(materialCode));
+
+        return FindAll(_.MaterialCode == materialCode);
+    }
+    #endregion
+
+    #region 高级查询
+    /// <summary>高级查询</summary>
+    /// <param name="materialCode">物料编码</param>
+    /// <param name="version">版本号</param>
+    /// <param name="isDefault">是否默认方案</param>
+    /// <param name="start">创建时间开始</param>
+    /// <param name="end">创建时间结束</param>
+    /// <param name="key">关键字</param>
+    /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
+    /// <returns>实体列表</returns>
+    public static IList<InspectPlan> Search(String materialCode, Int32 version, Boolean? isDefault, DateTime start, DateTime end, String key, PageParameter page)
+    {
+        var exp = new WhereExpression();
+
+        if (!materialCode.IsNullOrEmpty()) exp &= _.MaterialCode == materialCode;
+        if (version >= 0) exp &= _.Version == version;
+        if (isDefault != null) exp &= _.IsDefault == isDefault;
+        exp &= _.CreateTime.Between(start, end);
+        if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
+
+        return FindAll(exp, page);
+    }
+    #endregion
+
+    #region 字段名
+    /// <summary>取得物料检验方案(带版本字段信息的快捷方式</summary>
+    public partial class _
+    {
+        /// <summary>编号</summary>
+        public static readonly Field ID = FindByName("ID");
+
+        /// <summary>方案编码</summary>
+        public static readonly Field PlanCode = FindByName("PlanCode");
+
+        /// <summary>物料编码</summary>
+        public static readonly Field MaterialCode = FindByName("MaterialCode");
+
+        /// <summary>版本号</summary>
+        public static readonly Field Version = FindByName("Version");
+
+        /// <summary>状态：Draft/Published/Freezed</summary>
+        public static readonly Field Status = FindByName("Status");
+
+        /// <summary>是否默认方案</summary>
+        public static readonly Field IsDefault = FindByName("IsDefault");
+
+        /// <summary>备注</summary>
+        public static readonly Field Remark = FindByName("Remark");
+
+        /// <summary>发布人</summary>
+        public static readonly Field Publisher = FindByName("Publisher");
+
+        /// <summary>创建时间</summary>
+        public static readonly Field CreateTime = FindByName("CreateTime");
+
+        static Field FindByName(String name) => Meta.Table.FindByName(name);
+    }
+
+    /// <summary>取得物料检验方案(带版本字段名称的快捷方式</summary>
+    public partial class __
+    {
+        /// <summary>编号</summary>
+        public const String ID = "ID";
+
+        /// <summary>方案编码</summary>
+        public const String PlanCode = "PlanCode";
+
+        /// <summary>物料编码</summary>
+        public const String MaterialCode = "MaterialCode";
+
+        /// <summary>版本号</summary>
+        public const String Version = "Version";
+
+        /// <summary>状态：Draft/Published/Freezed</summary>
+        public const String Status = "Status";
+
+        /// <summary>是否默认方案</summary>
+        public const String IsDefault = "IsDefault";
+
+        /// <summary>备注</summary>
+        public const String Remark = "Remark";
+
+        /// <summary>发布人</summary>
+        public const String Publisher = "Publisher";
+
+        /// <summary>创建时间</summary>
+        public const String CreateTime = "CreateTime";
+    }
+    #endregion
+}

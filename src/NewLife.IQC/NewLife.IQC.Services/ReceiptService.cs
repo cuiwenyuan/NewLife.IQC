@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using NewLife.IQC.Entities;
+
+namespace NewLife.IQC.Services;
+
+/// <summary>
+/// 收货建单服务：将仓库收货单（Receipt + 收货单行）转换为检验单（InspectionOrder）及录入网格。
+/// </summary>
+/// <remarks>
+/// 核心流程（对应需求 FR-03 / FR-09）：
+/// <list type="number">
+///   <item><description>幂等：外部单据标识（<c>ExternalReceiptId</c>）重复推送返回已存在结果。</description></item>
+///   <item><description>查物料默认“已发布”检验方案并冻结版本号到检验单（标准快照，历史可重现）。</description></item>
+///   <item><description>无方案 → 抛出 <see cref="IqcBusinessException"/>（挂起告警，由上层捕获提示 QE）。</description></item>
+///   <item><description>按抽样双模式计算三类件数（默认 5/3/1，钳制到系统上限），生成检验单项标准快照与逐件空网格（默认合格）。</description></item>
+///   <item><description>物料级 N/A（<c>InspectPlanItem.IsApplicable=false</c>）项目排除，不进网格、不进判定分母。</description></item>
+/// </list>
+/// 全部写入包在同一数据库事务内，保证跨实体一致性。
+/// </remarks>
+public class ReceiptService
+{
+    #region 字段
+    private readonly Int32 _maxSampleCount;
+    #endregion
+
+    #region 构造
+    /// <summary>
+    /// 初始化收货建单服务。
+    /// </summary>
+    /// <param name="maxSampleCount">抽样件数上限（系统参数 MaxSampleCount，当前 10）。</param>
+    public ReceiptService(Int32 maxSampleCount = 10) => _maxSampleCount = maxSampleCount;
+    #endregion
+
+    #region 主流程
+    /// <summary>
+    /// 收货建单结果。
+    /// </summary>
+    public class ReceiptGenResult
+    {
+        /// <summary>是否为重复推送（幂等命中）。</summary>
+        public Boolean IsDuplicate { get; set; }
+        /// <summary>收货单（新建或已存在）。</summary>
+        public Receipt Receipt { get; set; }
+        /// <summary>本次生成的检验单集合（幂等命中时为空）。</summary>
+        public IList<InspectionOrder> Orders { get; set; } = new List<InspectionOrder>();
+    }
+
+    /// <summary>
+    /// 由收货单 + 收货单行生成检验单与录入网格。
+    /// </summary>
+    /// <param name="receipt">收货单（RCNumber 必填；ExternalReceiptId 用于幂等）。</param>
+    /// <param name="lines">收货单行集合（每行绑定一个 Sequence = 一检验单）。</param>
+    /// <param name="creator">创建人（检验员/接口账号）。</param>
+    /// <returns>建单结果（含生成或已存在的检验单）。</returns>
+    /// <exception cref="ArgumentException">收货单号为空或行集合为空。</exception>
+    /// <exception cref="IqcBusinessException">某行物料缺少已发布检验方案。</exception>
+    public ReceiptGenResult GenerateFromReceipt(Receipt receipt, IList<ReceiptLine> lines, String creator)
+    {
+        if (String.IsNullOrEmpty(receipt.RCNumber))
+            throw new ArgumentException("收货单号(RCNumber)不能为空", nameof(receipt));
+        if (lines == null || lines.Count == 0)
+            throw new ArgumentException("收货单行不能为空", nameof(lines));
+
+        // 幂等：外部单据标识去重（FR-09）
+        if (!String.IsNullOrEmpty(receipt.ExternalReceiptId))
+        {
+            var dup = Receipt.FindByExternalReceiptId(receipt.ExternalReceiptId);
+            if (dup != null)
+                return new ReceiptGenResult { IsDuplicate = true, Receipt = dup };
+        }
+
+        var result = new ReceiptGenResult { Receipt = receipt };
+
+        // 跨实体事务：所有实体共享 Default 连接，取该连接的 DAL 开启事务（BeginTransaction 计数语义）
+        var dal = Receipt.Meta.Session.Dal;
+        dal.BeginTransaction(IsolationLevel.ReadCommitted);
+        try
+        {
+            receipt.Status = "Pending";
+            if (String.IsNullOrEmpty(receipt.Source)) receipt.Source = "Manual";
+            receipt.Creator = creator;
+            receipt.CreateTime = DateTime.Now;
+            receipt.Insert();
+
+            foreach (var line in lines)
+            {
+                line.ReceiptID = receipt.ID;
+                line.RCNumber = receipt.RCNumber;
+
+                // 查默认“已发布”检验方案（冻结版本）
+                var plan = InspectPlan.FindDefaultPublished(line.MaterialCode);
+                if (plan == null)
+                    throw new IqcBusinessException($"物料 {line.MaterialCode} 未找到已发布的默认检验方案，无法生成检验单（请先在基础数据配置方案）");
+
+                line.PlanID = plan.ID;
+
+                var order = BuildOrder(receipt, line, plan, creator);
+                order.Insert();
+                line.InspectCount = order.InspectCount;
+                line.Insert();
+
+                // 物料级 N/A 排除后，生成检验项标准快照 + 逐件网格
+                var planItems = InspectPlanItem.FindAllByPlanID(plan.ID);
+                foreach (var pi in planItems)
+                {
+                    if (pi.IsApplicable == false) continue;
+
+                    var dict = InspectItemDict.FindByKey(pi.ItemCode);
+                    var itemName = dict?.ItemName ?? pi.ItemCode;
+                    var sampleCount = ResolveItemSampleCount(pi, order);
+
+                    var oi = SamplingService.CreateOrderItemFromPlan(pi, itemName, sampleCount, SamplingService.SourceFromPlan);
+                    oi.OrderID = order.ID;
+                    oi.Insert();
+
+                    var valueType = SamplingService.ResolveValueType(pi.Category);
+                    var grid = SamplingService.CreateRecordGrid(order.ID, oi.ID, sampleCount, valueType);
+                    foreach (var rec in grid) rec.Insert();
+                }
+
+                result.Orders.Add(order);
+            }
+
+            dal.Commit();
+        }
+        catch
+        {
+            dal.Rollback();
+            throw;
+        }
+
+        return result;
+    }
+    #endregion
+
+    #region 内部：检验单构造
+    /// <summary>
+    /// 构造一张检验单抬头（状态 Pending，抽样双模式默认 5/3/1，钳制上限）。
+    /// </summary>
+    private InspectionOrder BuildOrder(Receipt receipt, ReceiptLine line, InspectPlan plan, String creator)
+    {
+        var counts = SamplingService.ResolveSampleCounts(
+            SamplingService.ModeCategory,
+            unified: 0,
+            visual: 5, dimension: 3, function: 1,
+            maxLimit: _maxSampleCount);
+
+        var inspectCount = line.InspectCount > 0 ? line.InspectCount : 1;
+        line.InspectCount = inspectCount;
+
+        return new InspectionOrder
+        {
+            OrderNo = GenerateOrderNo(),
+            RCNumber = receipt.RCNumber,
+            RCLineNo = line.RCLineNo,
+            PONumber = line.PONumber,
+            POLineNo = line.POLineNo,
+            SequenceNo = line.SequenceNo,
+            InspectCount = inspectCount,
+            MaterialCode = line.MaterialCode,
+            SupplierCode = receipt.SupplierCode,
+            PlanID = plan.ID,
+            PlanVersion = plan.Version,
+            SampleMode = SamplingService.ModeCategory,
+            SampleCountVisual = counts.Visual,
+            SampleCountDimension = counts.Dimension,
+            SampleCountFunction = counts.Function,
+            Status = "Pending",
+            Disposition = "Pending",
+            IsLocked = false,
+            Creator = creator,
+            CreateTime = DateTime.Now
+        };
+    }
+
+    /// <summary>
+    /// 按检验类别取该项的抽检件数（落在该项所属类别的区块件数上）。
+    /// </summary>
+    private static Int32 ResolveItemSampleCount(InspectPlanItem planItem, InspectionOrder order)
+    {
+        return planItem.Category switch
+        {
+            InspectionJudger.CategoryVisual => order.SampleCountVisual,
+            InspectionJudger.CategoryDimension => order.SampleCountDimension,
+            InspectionJudger.CategoryFunction => order.SampleCountFunction,
+            _ => order.SampleCountVisual
+        };
+    }
+
+    /// <summary>
+    /// 生成检验单号（委托 <see cref="SamplingService.GenerateOrderNo"/>，保证两处单号规则一致）。
+    /// </summary>
+    private static String GenerateOrderNo() => SamplingService.GenerateOrderNo();
+    #endregion
+}

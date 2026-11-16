@@ -1,0 +1,476 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using Microsoft.AspNetCore.Mvc;
+using NewLife.IQC.Entities;
+using XCode;
+using NewLife.IQC.Services;
+using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Web.Filters;
+
+using NewLife.Cube;
+using NewLife.IQC.Web.Security;
+
+namespace NewLife.IQC.Web.Controllers.Api;
+
+/// <summary>
+/// 检验单提交与判定接口（系统核心入口，对应 Doc/04 端点 <c>POST /api/inspection-order</c>）。
+/// </summary>
+/// <remarks>
+/// 接收前端动态配置的检验项与逐件实测值，构造检验单/检验项/逐件记录，
+/// 运行 <see cref="InspectionJudger"/> 三级判定（L1→L2→L3）并落库，返回判定结果。
+/// 全程包裹于数据库事务，保证跨实体一致。所有写入均经 <see cref="InspectionJudger"/> 单一事实源，
+/// 前端不计算判定（FR-04）。
+/// </remarks>
+[ApiController]
+[EntityAuthorize]
+[Menu(0, false)]
+[Route("api/inspection-order")]
+public class InspectionOrderController : ControllerBase
+{
+    private const Int32 MaxSampleCount = 10;
+    private const String DispAccept = "Accept";
+    private const String DispReject = "Reject";
+    private const String DispConcession = "Concession";
+
+    /// <summary>
+    /// 提交检验单（含逐件值），服务端运行判定并落库。
+    /// </summary>
+    /// <param name="dto">检验单提交内容（检验项 + 逐件网格）。</param>
+    /// <returns>判定结果（单项 + 整批）；入参缺失返回 400。</returns>
+    [HttpPost]
+    [IqcPermission(IqcPermission.SubmitOrder)]
+    public ActionResult<OrderSubmitResultDto> Post([FromBody] InspectionOrderSubmitDto dto)
+    {
+        if (dto == null || dto.Items == null || dto.Items.Count == 0)
+            return BadRequest(new ApiError { Code = 400, Message = "至少包含一个检验项" });
+
+        // 重复提交前置校验：同一 RC 行同一检验次序只能有一张检验单
+        // （数据库有唯一约束 RCNumber+RCLineNo+InspectCount，此处提前拦截给出可读提示，避免落到 500）
+        if (!String.IsNullOrEmpty(dto.RCNumber))
+        {
+            var exists = InspectionOrder.FindByRCAndLine(dto.RCNumber, dto.RCLineNo, 0);
+            if (exists != null)
+                return Conflict(new ApiError
+                {
+                    Code = 409,
+                    Message = $"收货单 {dto.RCNumber} 第 {dto.RCLineNo} 行已存在检验单 {exists.OrderNo}，如需重检请走复检流程"
+                });
+        }
+
+        var dal = InspectionOrder.Meta.Session.Dal;
+        dal.BeginTransaction(IsolationLevel.ReadCommitted);
+        try
+        {
+            var order = CreateOrder(dto);
+            order.Insert();
+
+            var saved = SaveItemsAndRecords(order, dto);
+
+            // L2 单项判定（含 N/A 不计入分母、未录默认合格）
+            var l2 = new List<InspectionJudger.ItemL2Result>();
+            var itemResults = new List<ItemResultDto>();
+            foreach (var (oi, records) in saved)
+            {
+                var itemResult = InspectionJudger.JudgeItem(records, oi, InspectionJudger.NoValueJudgment.Pass);
+                oi.ItemResult = itemResult;
+                oi.Update();
+
+                l2.Add(new InspectionJudger.ItemL2Result
+                {
+                    ItemResult = itemResult,
+                    IsKeyItem = oi.IsKeyItem,
+                    ForbidConcession = oi.ForbidConcession
+                });
+                itemResults.Add(new ItemResultDto
+                {
+                    ItemCode = oi.ItemCode,
+                    ItemName = oi.ItemName,
+                    ItemResult = itemResult
+                });
+            }
+
+            // L3 整批判定（关键项一票否决 + 禁止让步）
+            var batch = InspectionJudger.JudgeBatch(l2);
+            order.Disposition = batch.Disposition;
+            order.Status = "Review";  // 判定完成、待人工审核/处置（FR-06/FR-07）；审核端点锁定后转 Completed
+            order.SubmitTime = DateTime.Now;
+            order.Update();
+
+            dal.Commit();
+
+            return Ok(new OrderSubmitResultDto
+            {
+                OrderID = order.ID,
+                OrderNo = order.OrderNo,
+                Disposition = batch.Disposition,
+                ForbidConcession = batch.ForbidConcession,
+                HasKeyItemFail = batch.HasKeyItemFail,
+                Items = itemResults
+            });
+        }
+        catch
+        {
+            dal.Rollback();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// 中途存草稿（POST /api/inspection-order/draft）：保存检验单/项/逐件记录，但跳过三级判定，
+    /// 状态置 Draft，供后续续录/提交。草稿不做 RC 行重复校验（中间态，最终提交时再校验）。
+    /// </summary>
+    /// <param name="dto">与提交相同的检验单内容。</param>
+    /// <returns>草稿结果（OrderID/OrderNo/Status）。</returns>
+    [HttpPost("draft")]
+    [IqcPermission(IqcPermission.EnterResult)]
+    public ActionResult<DraftResultDto> Draft([FromBody] InspectionOrderSubmitDto dto)
+    {
+        if (dto == null || dto.Items == null || dto.Items.Count == 0)
+            return BadRequest(new ApiError { Code = 400, Message = "至少包含一个检验项" });
+
+        var dal = InspectionOrder.Meta.Session.Dal;
+        dal.BeginTransaction(IsolationLevel.ReadCommitted);
+        try
+        {
+            var order = CreateOrder(dto);
+            order.Status = "Draft";
+            order.Insert();
+            SaveItemsAndRecords(order, dto); // 仅落库，不判定
+
+            dal.Commit();
+            return Ok(new DraftResultDto
+            {
+                OrderID = order.ID,
+                OrderNo = order.OrderNo,
+                Status = order.Status
+            });
+        }
+        catch
+        {
+            dal.Rollback();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// 构造检验单实体（不含判定相关状态）：生成单号、钳制件数、写入快照字段。
+    /// </summary>
+    private static InspectionOrder CreateOrder(InspectionOrderSubmitDto dto)
+    {
+        var clamped = SamplingService.ResolveSampleCounts(
+            dto.SampleMode, 0, dto.SampleCountVisual, dto.SampleCountDimension, dto.SampleCountFunction, MaxSampleCount);
+
+        return new InspectionOrder
+        {
+            OrderNo = SamplingService.GenerateOrderNo(),
+            RCNumber = dto.RCNumber,
+            RCLineNo = dto.RCLineNo,
+            MaterialCode = dto.MaterialCode,
+            SupplierCode = dto.SupplierCode,
+            SampleMode = dto.SampleMode,
+            SampleCountVisual = clamped.Visual,
+            SampleCountDimension = clamped.Dimension,
+            SampleCountFunction = clamped.Function,
+            Status = "InProgress",
+            Disposition = "Pending",
+            IsLocked = false,
+            Creator = dto.Creator,
+            CreateTime = DateTime.Now
+        };
+    }
+
+    /// <summary>
+    /// 落库检验项与逐件记录（Post 与 Draft 共用）；返回每项及其逐件记录，供 Post 判定。
+    /// 设计决策 D-01：录入状态由 MeasureValue 是否有值决定（见 Doc/07）。
+    /// </summary>
+    private static List<(InspectOrderItem oi, List<InspectRecord> records)> SaveItemsAndRecords(
+        InspectionOrder order, InspectionOrderSubmitDto dto)
+    {
+        var saved = new List<(InspectOrderItem, List<InspectRecord>)>();
+        foreach (var itemDto in dto.Items)
+        {
+            var oi = new InspectOrderItem
+            {
+                OrderID = order.ID,
+                ItemCode = itemDto.ItemCode,
+                ItemName = itemDto.ItemName,
+                Category = itemDto.Category,
+                Source = itemDto.Source,
+                Equipment = itemDto.Equipment,
+                StdValue = itemDto.StdValue ?? 0m,
+                UpperLimit = itemDto.UpperLimit ?? 0m,
+                LowerLimit = itemDto.LowerLimit ?? 0m,
+                Unit = itemDto.Unit,
+                DecimalPlaces = itemDto.DecimalPlaces,
+                IncludeUpper = itemDto.IncludeUpper,
+                IncludeLower = itemDto.IncludeLower,
+                Ac = itemDto.Ac,
+                IsKeyItem = itemDto.IsKeyItem,
+                ForbidConcession = itemDto.ForbidConcession,
+                DefaultSampleCount = itemDto.DefaultSampleCount,
+                ReferenceValue = itemDto.ReferenceValue,
+                SampleCount = itemDto.SampleCount,
+                ItemResult = InspectionJudger.Pending,
+                OrderNo = 0
+            };
+            oi.Insert();
+
+            var records = new List<InspectRecord>();
+            foreach (var p in itemDto.Pieces)
+            {
+                // 契约词表双语兼容（英文 Category/ValueType 与内部中文均可），归一化为内部中文常量
+                var vt = NormalizeValueType(p.ValueType);
+                var rec = new InspectRecord
+                {
+                    OrderID = order.ID,
+                    ItemID = oi.ID,
+                    PieceNo = p.PieceNo,
+                    ValueType = vt,
+                    MeasureValue = p.MeasureValue ?? 0m,
+                    IsNa = p.IsNa
+                };
+
+                // 设计决策 D-01：逐件 N/A → NA；目视/性能型直接采用录入切换判定；数值型有值 → Pass（已录入标记），无值 → None（未录）。
+                if (p.IsNa)
+                    rec.PassFail = InspectionJudger.NA;
+                else if (vt == InspectionJudger.ValueTypeVisual || vt == InspectionJudger.ValueTypeFunction)
+                    rec.PassFail = p.PassFail;
+                else
+                    rec.PassFail = p.MeasureValue.HasValue ? InspectionJudger.Pass : InspectionJudger.None;
+
+                rec.Insert();
+                records.Add(rec);
+            }
+            saved.Add((oi, records));
+        }
+        return saved;
+    }
+
+    /// <summary>
+    /// 检验单查询（GET /api/inspection-order）：四维筛选（物料/供应商/日期/处置）+ 分页，按创建时间倒序。
+    /// </summary>
+    /// <param name="q">筛选与分页条件。</param>
+    /// <returns>分页结果。</returns>
+    [HttpGet]
+    [IqcPermission(IqcPermission.ViewReport)]
+    public ActionResult<PagedResult<InspectionOrderListItemDto>> Get([FromQuery] InspectionOrderQueryDto q)
+    {
+        q ??= new InspectionOrderQueryDto();
+
+        var pageIndex = q.PageIndex < 1 ? 1 : q.PageIndex;
+        var pageSize = q.PageSize < 1 ? 20 : Math.Min(q.PageSize, 200);
+
+        var paged = InspectionOrder.Search(q.MaterialCode, q.SupplierCode, q.Disposition,
+            q.DateFrom, q.DateTo, pageIndex, pageSize, out var total);
+        var items = paged.Select(o => new InspectionOrderListItemDto
+                        {
+                            ID = o.ID,
+                            OrderNo = o.OrderNo,
+                            MaterialCode = o.MaterialCode,
+                            SupplierCode = o.SupplierCode,
+                            Status = o.Status,
+                            Disposition = o.Disposition,
+                            IsLocked = o.IsLocked,
+                            Creator = o.Creator,
+                            CreateTime = o.CreateTime,
+                            SubmitTime = o.SubmitTime == default ? null : o.SubmitTime
+                        }).ToList();
+
+        var result = new PagedResult<InspectionOrderListItemDto>
+        {
+            Total = total,
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            TotalPages = (Int32)Math.Ceiling((Double)total / pageSize),
+            Items = items
+        };
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// 检验单详情（GET /api/inspection-order/{id}）：还原完整提交内容（含检验项与逐件网格），
+    /// 供前端「载入草稿续录」回填（Doc/09 决策；FR-续录）。不存在返回 404。
+    /// </summary>
+    /// <param name="id">检验单 ID。</param>
+    /// <returns>可重新提交的完整表单 DTO；不存在返回 404。</returns>
+    [HttpGet("{id:int}")]
+    [IqcPermission(IqcPermission.EnterResult)]
+    public ActionResult<InspectionOrderSubmitDto> GetById(Int32 id)
+    {
+        var order = InspectionOrder.FindByID(id);
+        if (order == null)
+            return NotFound(new ApiError { Code = 404, Message = $"检验单 {id} 不存在" });
+        return Ok(BuildSubmitDto(order));
+    }
+
+    /// <summary>
+    /// 删除草稿（DELETE /api/inspection-order/{id}）：仅允许删除 Status=Draft 的中间态，
+    /// 已提交/已处置的检验单不可删除（数据完整性）。级联删除逐件记录与检验项。
+    /// </summary>
+    /// <param name="id">待删除检验单 ID。</param>
+    /// <returns>删除成功返回 200；不存在返回 404；非草稿状态返回 409。</returns>
+    [HttpDelete("{id:int}")]
+    [IqcPermission(IqcPermission.EnterResult)]
+    public ActionResult Delete(Int32 id)
+    {
+        var order = InspectionOrder.FindByID(id);
+        if (order == null)
+            return NotFound(new ApiError { Code = 404, Message = $"检验单 {id} 不存在" });
+        if (order.Status != "Draft")
+            return Conflict(new ApiError { Code = 409, Message = "仅草稿可删除；已提交/已处置的检验单不可删除" });
+
+        var dal = InspectionOrder.Meta.Session.Dal;
+        dal.BeginTransaction(IsolationLevel.ReadCommitted);
+        try
+        {
+            var items = InspectOrderItem.FindAllByOrderID(order.ID);
+            foreach (var oi in items)
+            {
+                var recs = InspectRecord.FindAllByItemID(oi.ID);
+                foreach (var r in recs) r.Delete();
+                oi.Delete();
+            }
+            order.Delete();
+            dal.Commit();
+            return Ok(new { code = 0, message = "草稿已删除" });
+        }
+        catch
+        {
+            dal.Rollback();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// 由检验单实体还原提交 DTO（含检验项与逐件记录），用于详情回填。
+    /// </summary>
+    private static InspectionOrderSubmitDto BuildSubmitDto(InspectionOrder order)
+    {
+        var items = InspectOrderItem.FindAllByOrderID(order.ID).OrderBy(i => i.ID).ToList();
+        var dtoItems = new List<OrderItemSubmitDto>();
+        foreach (var oi in items)
+        {
+            var recs = InspectRecord.FindAllByItemID(oi.ID);
+            dtoItems.Add(new OrderItemSubmitDto
+            {
+                ItemCode = oi.ItemCode,
+                ItemName = oi.ItemName,
+                Category = oi.Category,
+                Source = oi.Source,
+                Equipment = oi.Equipment,
+                StdValue = oi.StdValue,
+                UpperLimit = oi.UpperLimit,
+                LowerLimit = oi.LowerLimit,
+                Unit = oi.Unit,
+                DecimalPlaces = oi.DecimalPlaces,
+                IncludeUpper = oi.IncludeUpper,
+                IncludeLower = oi.IncludeLower,
+                Ac = oi.Ac,
+                IsKeyItem = oi.IsKeyItem,
+                ForbidConcession = oi.ForbidConcession,
+                DefaultSampleCount = oi.DefaultSampleCount,
+                ReferenceValue = oi.ReferenceValue,
+                SampleCount = oi.SampleCount,
+                Pieces = recs.Select(r => new PieceValueDto
+                {
+                    PieceNo = r.PieceNo,
+                    ValueType = r.ValueType,
+                    MeasureValue = r.MeasureValue,
+                    PassFail = r.PassFail,
+                    IsNa = r.IsNa
+                }).ToList()
+            });
+        }
+
+        return new InspectionOrderSubmitDto
+        {
+            MaterialCode = order.MaterialCode,
+            SupplierCode = order.SupplierCode,
+            RCNumber = order.RCNumber,
+            RCLineNo = order.RCLineNo,
+            SampleMode = order.SampleMode,
+            SampleCountVisual = order.SampleCountVisual,
+            SampleCountDimension = order.SampleCountDimension,
+            SampleCountFunction = order.SampleCountFunction,
+            Creator = order.Creator,
+            Items = dtoItems
+        };
+    }
+
+    /// <summary>
+    /// 归一化逐件值类型：契约允许英文（Visual/Numeric/Function）或内部中文（目视/数值/性能），
+    /// 统一映射为 <see cref="InspectionJudger"/> 内部中文常量，避免前端词表与存储词表强耦合（Doc/09 P0-2）。
+    /// </summary>
+    private static String NormalizeValueType(String valueType)
+    {
+        return valueType switch
+        {
+            InspectionJudger.CategoryVisual or InspectionJudger.ValueTypeVisual or "Visual" or "目视" => InspectionJudger.ValueTypeVisual,
+            InspectionJudger.CategoryFunction or InspectionJudger.ValueTypeFunction or "Function" or "性能" => InspectionJudger.ValueTypeFunction,
+            InspectionJudger.CategoryDimension or InspectionJudger.ValueTypeNumeric or "Numeric" or "Dimension" or "数值" => InspectionJudger.ValueTypeNumeric,
+            _ => InspectionJudger.ValueTypeNumeric
+        };
+    }
+
+    /// <summary>
+    /// 提交处置/审核结论（FR-06/FR-07，独立审核动作，对应 Doc/09 决策 A）。
+    /// 接收人工最终处置（接收 / 拒收 / 让步接收 + 批准人），落库并锁定检验单。
+    /// 反向覆盖（拒收改接收 / 接收改拒收）不被允许，须走复检流程。
+    /// </summary>
+    /// <param name="id">检验单编号。</param>
+    /// <param name="dto">处置请求。</param>
+    /// <returns>处置结果；已锁定/不存在/非法结论返回相应状态码。</returns>
+    [HttpPost("{id}/disposition")]
+    [IqcPermission(IqcPermission.ReviewDisposition)]
+    public ActionResult<DispositionResultDto> Review(Int32 id, [FromBody] DispositionReviewDto dto)
+    {
+        if (dto == null || String.IsNullOrWhiteSpace(dto.Disposition))
+            return BadRequest(new ApiError { Code = 400, Message = "处置结论不能为空" });
+
+        var order = InspectionOrder.FindByID(id);
+        if (order == null)
+            return NotFound(new ApiError { Code = 404, Message = $"检验单 {id} 不存在" });
+
+        if (order.IsLocked)
+            return Conflict(new ApiError { Code = 409, Message = $"检验单 {order.OrderNo} 已锁定处置，如需调整请走复检流程" });
+
+        var disp = dto.Disposition.Trim();
+        if (disp != DispAccept && disp != DispReject && disp != DispConcession)
+            return BadRequest(new ApiError { Code = 400, Message = "处置结论必须是 Accept / Reject / Concession 之一" });
+
+        // 反向覆盖须走复检：拒收不可直接改为接收，接收不可直接改为拒收
+        if (order.Disposition == DispReject && disp == DispAccept)
+            return Conflict(new ApiError { Code = 409, Message = "判定为拒收不可直接改为接收，请走复检流程" });
+        if (order.Disposition == DispAccept && disp == DispReject)
+            return Conflict(new ApiError { Code = 409, Message = "判定为接收不可直接改为拒收，请走复检流程" });
+
+        // 让步接收：批准人必填 + 禁止让步项校验
+        if (disp == DispConcession)
+        {
+            if (String.IsNullOrWhiteSpace(dto.Approver))
+                return BadRequest(new ApiError { Code = 400, Message = "让步接收必须填写批准人" });
+            var forbidden = InspectOrderItem.FindAllForbiddenConcessionFails(order.ID, InspectionJudger.Fail);
+            if (forbidden.Count > 0)
+                return Conflict(new ApiError { Code = 409, Message = "存在禁止让步的强制不合格项，不可让步接收" });
+        }
+
+        order.Disposition = disp;
+        order.DispositionApprover = dto.Approver;
+        order.DispositionDate = DateTime.Now;
+        order.IsLocked = true;
+        order.Status = "Completed";
+        order.Update();
+
+        return Ok(new DispositionResultDto
+        {
+            OrderID = order.ID,
+            OrderNo = order.OrderNo,
+            Disposition = order.Disposition,
+            Approver = order.DispositionApprover,
+            DispositionDate = order.DispositionDate,
+            IsLocked = order.IsLocked
+        });
+    }
+}

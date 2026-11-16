@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- 与其余三个工程一致（NewLife.Skills 工程元数据约定） -->
+    <Version>1.0.0</Version>
+    <!-- 规范：NewLife 项目默认 C# 14 现代语法（集合表达式 [] / ??= 等） -->
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <!-- 与 Web 工程一致：XCode 生成代码为非可空风格 -->
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>NewLife.IQC.Tests</RootNamespace>
+    <AssemblyName>NewLife.IQC.Tests</AssemblyName>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- 第三方包自带大量 XML 注释警告，与 Web 工程保持一致抑制 -->
+    <NoWarn>$(NoWarn);CS1591;CS0809;CS0436;CS0414</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- NewLife.Cube 自动拉入 XCode（ORM），提供实体基类与 DAL -->
+    <PackageReference Include="NewLife.Cube" Version="6.16.2026.1030" />
+    <!-- SQLite 驱动：支撑集成测试（开发/测试库同为 SQLite） -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <!-- xUnit 测试框架 -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 实体与业务服务为独立类库，测试工程直接引用（无需重复编译实体） -->
+    <ProjectReference Include="..\NewLife.IQC.Entities\NewLife.IQC.Entities.csproj" />
+    <ProjectReference Include="..\NewLife.IQC.Services\NewLife.IQC.Services.csproj" />
+    <!-- 控制器/接口契约在 Web 工程；测试需引用以驱动 API 行为（含 ASP.NET 共享框架） -->
+    <ProjectReference Include="..\NewLife.IQC.Web\NewLife.IQC.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 测试 ASP.NET Core 控制器需显式引用共享框架，以提供 ActionResult/OkObjectResult 等类型 -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,223 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.Serialization;
+using System.Web.Script.Serialization;
+using System.Xml.Serialization;
+using NewLife;
+using NewLife.Data;
+using XCode;
+using XCode.Cache;
+using XCode.Configuration;
+using XCode.DataAccessLayer;
+
+namespace NewLife.IQC.Entities;
+
+/// <summary>供应商主数据</summary>
+[Serializable]
+[DataObject]
+[Description("供应商主数据")]
+[BindIndex("IX_Supplier_Name", false, "Name")]
+[BindTable("Supplier", Description = "供应商主数据", ConnName = "Default", DbType = DatabaseType.None)]
+public partial class Supplier
+{
+    #region 属性
+    private String _SupplierCode;
+    /// <summary>供应商编码（自然键）</summary>
+    [DisplayName("供应商编码（自然键）")]
+    [Description("供应商编码（自然键）")]
+    [DataObjectField(true, false, true, 50)]
+    [BindColumn("SupplierCode", "供应商编码（自然键）", "")]
+    public String SupplierCode { get => _SupplierCode; set { if (OnPropertyChanging("SupplierCode", value)) { _SupplierCode = value; OnPropertyChanged("SupplierCode"); } } }
+
+    private String _Name;
+    /// <summary>供应商名称(中文)</summary>
+    [DisplayName("供应商名称(中文)")]
+    [Description("供应商名称(中文)")]
+    [DataObjectField(false, false, false, 100)]
+    [BindColumn("Name", "供应商名称(中文)", "", Master = true)]
+    public String Name { get => _Name; set { if (OnPropertyChanging("Name", value)) { _Name = value; OnPropertyChanged("Name"); } } }
+
+    private String _EnglishName;
+    /// <summary>英文名</summary>
+    [DisplayName("英文名")]
+    [Description("英文名")]
+    [DataObjectField(false, false, true, 100)]
+    [BindColumn("EnglishName", "英文名", "")]
+    public String EnglishName { get => _EnglishName; set { if (OnPropertyChanging("EnglishName", value)) { _EnglishName = value; OnPropertyChanged("EnglishName"); } } }
+
+    private String _ShortName;
+    /// <summary>简称</summary>
+    [DisplayName("简称")]
+    [Description("简称")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("ShortName", "简称", "")]
+    public String ShortName { get => _ShortName; set { if (OnPropertyChanging("ShortName", value)) { _ShortName = value; OnPropertyChanged("ShortName"); } } }
+
+    private Boolean _IsActive;
+    /// <summary>是否启用</summary>
+    [DisplayName("是否启用")]
+    [Description("是否启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("IsActive", "是否启用", "")]
+    public Boolean IsActive { get => _IsActive; set { if (OnPropertyChanging("IsActive", value)) { _IsActive = value; OnPropertyChanged("IsActive"); } } }
+
+    private DateTime _CreateTime;
+    /// <summary>创建时间</summary>
+    [DisplayName("创建时间")]
+    [Description("创建时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("CreateTime", "创建时间", "")]
+    public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
+
+    private DateTime _UpdateTime;
+    /// <summary>更新时间</summary>
+    [DisplayName("更新时间")]
+    [Description("更新时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("UpdateTime", "更新时间", "")]
+    public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
+    #endregion
+
+    #region 获取/设置 字段值
+    /// <summary>获取/设置 字段值</summary>
+    /// <param name="name">字段名</param>
+    /// <returns></returns>
+    public override Object this[String name]
+    {
+        get => name switch
+        {
+            "SupplierCode" => _SupplierCode,
+            "Name" => _Name,
+            "EnglishName" => _EnglishName,
+            "ShortName" => _ShortName,
+            "IsActive" => _IsActive,
+            "CreateTime" => _CreateTime,
+            "UpdateTime" => _UpdateTime,
+            _ => base[name]
+        };
+        set
+        {
+            switch (name)
+            {
+                case "SupplierCode": _SupplierCode = Convert.ToString(value); break;
+                case "Name": _Name = Convert.ToString(value); break;
+                case "EnglishName": _EnglishName = Convert.ToString(value); break;
+                case "ShortName": _ShortName = Convert.ToString(value); break;
+                case "IsActive": _IsActive = value.ToBoolean(); break;
+                case "CreateTime": _CreateTime = value.ToDateTime(); break;
+                case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
+                default: base[name] = value; break;
+            }
+        }
+    }
+    #endregion
+
+    #region 关联映射
+    #endregion
+
+    #region 扩展查询
+    /// <summary>根据供应商编码（自然键）查找</summary>
+    /// <param name="supplierCode">供应商编码（自然键）</param>
+    /// <returns>实体对象</returns>
+    public static Supplier FindBySupplierCode(String supplierCode)
+    {
+        if (supplierCode.IsNullOrEmpty()) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.SupplierCode.EqualIgnoreCase(supplierCode));
+
+        // 单对象缓存
+        return Meta.SingleCache[supplierCode];
+
+        //return Find(_.SupplierCode == supplierCode);
+    }
+
+    /// <summary>根据供应商名称(中文)查找</summary>
+    /// <param name="name">供应商名称(中文)</param>
+    /// <returns>实体列表</returns>
+    public static IList<Supplier> FindAllByName(String name)
+    {
+        if (name.IsNullOrEmpty()) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Name.EqualIgnoreCase(name));
+
+        return FindAll(_.Name == name);
+    }
+    #endregion
+
+    #region 高级查询
+    /// <summary>高级查询</summary>
+    /// <param name="isActive">是否启用</param>
+    /// <param name="start">更新时间开始</param>
+    /// <param name="end">更新时间结束</param>
+    /// <param name="key">关键字</param>
+    /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
+    /// <returns>实体列表</returns>
+    public static IList<Supplier> Search(Boolean? isActive, DateTime start, DateTime end, String key, PageParameter page)
+    {
+        var exp = new WhereExpression();
+
+        if (isActive != null) exp &= _.IsActive == isActive;
+        exp &= _.UpdateTime.Between(start, end);
+        if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
+
+        return FindAll(exp, page);
+    }
+    #endregion
+
+    #region 字段名
+    /// <summary>取得供应商主数据字段信息的快捷方式</summary>
+    public partial class _
+    {
+        /// <summary>供应商编码（自然键）</summary>
+        public static readonly Field SupplierCode = FindByName("SupplierCode");
+
+        /// <summary>供应商名称(中文)</summary>
+        public static readonly Field Name = FindByName("Name");
+
+        /// <summary>英文名</summary>
+        public static readonly Field EnglishName = FindByName("EnglishName");
+
+        /// <summary>简称</summary>
+        public static readonly Field ShortName = FindByName("ShortName");
+
+        /// <summary>是否启用</summary>
+        public static readonly Field IsActive = FindByName("IsActive");
+
+        /// <summary>创建时间</summary>
+        public static readonly Field CreateTime = FindByName("CreateTime");
+
+        /// <summary>更新时间</summary>
+        public static readonly Field UpdateTime = FindByName("UpdateTime");
+
+        static Field FindByName(String name) => Meta.Table.FindByName(name);
+    }
+
+    /// <summary>取得供应商主数据字段名称的快捷方式</summary>
+    public partial class __
+    {
+        /// <summary>供应商编码（自然键）</summary>
+        public const String SupplierCode = "SupplierCode";
+
+        /// <summary>供应商名称(中文)</summary>
+        public const String Name = "Name";
+
+        /// <summary>英文名</summary>
+        public const String EnglishName = "EnglishName";
+
+        /// <summary>简称</summary>
+        public const String ShortName = "ShortName";
+
+        /// <summary>是否启用</summary>
+        public const String IsActive = "IsActive";
+
+        /// <summary>创建时间</summary>
+        public const String CreateTime = "CreateTime";
+
+        /// <summary>更新时间</summary>
+        public const String UpdateTime = "UpdateTime";
+    }
+    #endregion
+}

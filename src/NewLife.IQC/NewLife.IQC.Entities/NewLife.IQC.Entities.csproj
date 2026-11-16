@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- 规范：NewLife 项目默认 C# 14 现代语法（集合表达式 [] / ??= 等） -->
+    <LangVersion>latest</LangVersion>
+    <!-- 生成代码为 XCode 非可空风格，关闭可空以匹配 -->
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>NewLife.IQC.Entities</RootNamespace>
+    <AssemblyName>NewLife.IQC.Entities</AssemblyName>
+    <Version>1.0.0</Version>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- 第三方包（含 XCode）自带大量 XML 注释警告，统一抑制，保持输出干净 -->
+    <NoWarn>$(NoWarn);CS1591;CS0809;CS0436;CS0414</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- NewLife.XCode ORM（Cube 后台同版本，保证实体元数据一致） -->
+    <PackageReference Include="NewLife.XCode" Version="12.3.2026.1024" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 单一事实源：XCode 生成的实体（Model.xml -> xcode -gen） -->
+    <Compile Include="..\Entities\*.cs" Link="Generated\%(Filename)%(Extension)" />
+    <!-- System.Web 兼容垫片（SystemWebCompat.cs）：生成 Biz 类无条件 using System.Web，.NET 8 不存在该命名空间，
+         仅声明空命名空间以满足 using 解析（不手改生成文件）。位于本工程目录，由 SDK 默认 glob 自动编译。 -->
+    <!-- 设计期模型随产物输出，便于排障与二次生成 -->
+    <None Include="..\Entities\Model.xml" Link="Model.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

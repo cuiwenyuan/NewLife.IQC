@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IQC 检验录入界面原型 v2（前端优先 · 动态项目 + 件数双模式）</title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f7f8fa; --line:#e3e6eb; --muted:#6b7280;
+    --text:#1f2329; --brand:#185fa5; --pass:#1d9e75; --fail:#e24b4a;
+    --warn:#ba7517; --soft:#eef2f7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Microsoft YaHei",Segoe UI,sans-serif;
+    color:var(--text);background:var(--panel);font-size:13px;line-height:1.5}
+  .wrap{max-width:1200px;margin:0 auto;padding:18px}
+  h1{font-size:18px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+  .card{background:var(--bg);border:1px solid var(--line);border-radius:10px;
+    padding:14px 16px;margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  .step{background:var(--brand);color:#fff;width:20px;height:20px;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  .row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:4px}
+  label{font-size:12px;color:var(--muted)}
+  select,input[type=text],input[type=number],textarea{
+    border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:13px;
+    background:#fff;color:var(--text);min-width:150px}
+  input[type=number]{width:84px}
+  .readonly{background:var(--soft);color:var(--muted)}
+  .btn{border:none;border-radius:8px;padding:9px 16px;font-size:13px;cursor:pointer;
+    background:var(--brand);color:#fff}
+  .btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+  .btn.sm{padding:5px 10px;font-size:12px}
+  .btn:disabled{background:#c7ccd4;cursor:not-allowed}
+  .hint{font-size:12px;color:var(--warn)}
+
+  /* 件数双模式 */
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:none;background:#fff;padding:8px 16px;font-size:13px;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:var(--brand);color:#fff}
+  .uni-box{margin-top:10px;display:none;align-items:center;gap:10px}
+  .uni-box.show{display:flex}
+  .cat-box{margin-top:10px;display:none;gap:18px;flex-wrap:wrap}
+  .cat-box.show{display:flex}
+  .cat-count{display:flex;align-items:center;gap:6px;background:var(--soft);
+    padding:6px 10px;border-radius:8px}
+  .cat-count b{font-weight:600}
+
+  /* 项目配置区 */
+  .cfg{margin-top:10px;border:1px dashed var(--line);border-radius:8px;padding:10px;background:#fcfcfd}
+  .cfg-title{font-size:12px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 12px;
+    font-size:12px;cursor:pointer;user-select:none;color:var(--text)}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .chip .x{margin-left:6px;opacity:.7}
+  .add-item{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;
+    padding-top:10px;border-top:1px dashed var(--line)}
+  .dim-list{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .dim-row{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);
+    border-radius:8px;padding:6px 8px;flex-wrap:wrap}
+  .dim-row .nm{flex:1;min-width:120px;font-weight:600}
+  .mini{width:74px;padding:5px 6px;font-size:12px}
+  .del{color:var(--fail);cursor:pointer;border:none;background:none;font-size:13px}
+
+  /* grid */
+  .grid-scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:10px}
+  table{border-collapse:collapse;min-width:100%}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+  thead th{background:var(--soft);position:sticky;top:0;z-index:2;font-weight:600}
+  .cat-head{background:#e7eefb}
+  .item-name{text-align:left;white-space:normal;min-width:150px;max-width:220px}
+  .piece-col{min-width:92px}
+  .piece-head{background:#fbf3e3}
+  .verdict-col{background:var(--soft);min-width:80px;font-weight:600}
+  .cell-pass{color:var(--pass);font-weight:600}
+  .cell-fail{color:var(--fail);font-weight:600;background:#fdeaea}
+  .cell-na{color:var(--muted)}
+  .piece-toggle{border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px;
+    background:#fff;cursor:pointer;min-width:60px}
+  .piece-toggle.ng{background:#fdeaea;border-color:#f3c9c9;color:var(--fail);font-weight:600}
+  .piece-input{border:1px solid var(--line);border-radius:6px;padding:4px 6px;width:78px;font-size:12px;text-align:center}
+  .piece-ref{width:60px;font-size:11px;margin-top:3px}
+  .row-fail{background:#fff6f6}
+  .row-fail td{border-color:#f3c9c9}
+  .std-txt{font-size:11px;color:var(--muted)}
+
+  .summary{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:6px}
+  .batch-verdict{font-size:16px;font-weight:600;padding:6px 14px;border-radius:8px}
+  .batch-pass{color:var(--pass);background:#e6f6ef}
+  .batch-fail{color:var(--fail);background:#fdeaea}
+  .ng-list{margin-top:10px;display:none}
+  .ng-item{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;background:#fff}
+  .ng-item .ng-title{font-weight:600;color:var(--fail)}
+  .photos{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .photo{border:1px solid var(--line);border-radius:6px;width:56px;height:56px;display:flex;
+    align-items:center;justify-content:center;color:var(--muted);font-size:11px;cursor:pointer;background:var(--soft)}
+  .disposition{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .locked-banner{display:none;background:#fff4e5;border:1px solid #f3c98a;color:var(--warn);
+    padding:8px 12px;border-radius:8px;margin-top:10px;font-size:12px}
+  .pill{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--soft);color:var(--muted)}
+  .empty{color:var(--muted);font-size:12px;padding:8px 0}
+  .sec-label{font-weight:600;font-size:13px;margin:14px 0 4px;display:flex;align-items:center;gap:8px}
+  .sec-label .tag{font-size:11px;font-weight:400;color:var(--muted);background:var(--soft);padding:2px 8px;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>来料检验录入 <span class="pill">IQC Inspection Entry · 原型 v2</span></h1>
+  <div class="sub">前端界面优先 v2 —— 件数双模式（统一 / 分类）+ 检验项动态配置（预设勾选 + 自由新增）；一件一列竖排，同屏一次录完</div>
+
+  <!-- STEP 1: 建立检验单 -->
+  <div class="card" id="setupCard">
+    <h2><span class="step">1</span> 建立检验单（选物料 + 设置抽检件数）</h2>
+    <div class="row">
+      <div class="field">
+        <label>物料（Part Number）</label>
+        <select id="materialSel"></select>
+      </div>
+      <div class="field">
+        <label>收货单号 RC Number</label>
+        <input type="text" id="rcNo" class="readonly" value="RC-20260807-001" readonly>
+      </div>
+      <div class="field">
+        <label>供应商</label>
+        <input type="text" id="supplier" class="readonly" readonly>
+      </div>
+      <div class="field">
+        <label>PO 行 / 序次（RC Line）</label>
+        <input type="text" id="poLine" class="readonly" value="PO-8801 / Line 2 / Seq 1" readonly>
+      </div>
+    </div>
+
+    <div style="margin-top:14px">
+      <label style="display:block;margin-bottom:6px">抽检件数设置（两种模式，按需切换）</label>
+      <div class="seg" id="modeSeg">
+        <button data-mode="cat" class="on">分类件数（外观/尺寸/性能 各自设置）</button>
+        <button data-mode="uni">统一件数（所有类别相同）</button>
+      </div>
+
+      <!-- 统一件数 -->
+      <div class="uni-box" id="uniBox">
+        <span>每类抽检件数</span>
+        <input type="number" id="uniCount" min="1" max="10" value="5">
+        <span class="hint">将同时应用于 外观 / 尺寸 / 性能 三类（上限 10 件）</span>
+      </div>
+
+      <!-- 分类件数 -->
+      <div class="cat-box show" id="catBox">
+        <div class="cat-count"><b>外观</b><input type="number" id="cntVisual" min="1" max="10" value="5"><span class="hint">默认 5</span></div>
+        <div class="cat-count"><b>尺寸</b><input type="number" id="cntDim" min="1" max="10" value="3"><span class="hint">默认 3</span></div>
+        <div class="cat-count"><b>性能</b><input type="number" id="cntPerf" min="1" max="10" value="1"><span class="hint">默认 1</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px">
+      <button class="btn" id="genBtn">生成检验单 →</button>
+      <span class="hint" id="genHint" style="margin-left:10px"></span>
+    </div>
+  </div>
+
+  <!-- STEP 2: 检验项目配置 + 录入 -->
+  <div class="card" id="entryCard" style="display:none">
+    <h2><span class="step">2</span> 检验项目配置与录入（同界面，一件一列）</h2>
+
+    <!-- 外观 -->
+    <div class="sec-label">外观检查 Visual <span class="tag" id="tagVisual">已选 0 项</span></div>
+    <div class="cfg">
+      <div class="cfg-title"><span>从预设库勾选适用项（本物料默认勾选已预载，可增减）；或自由新增</span></div>
+      <div class="chips" id="chipsVisual"></div>
+      <div class="add-item">
+        <div class="field"><label>＋ 自定义外观项</label><input type="text" id="addVisual" placeholder="如：Logo 清晰度"></div>
+        <div class="field"><label>检具</label><input type="text" id="addVisualEquip" placeholder="如：放大镜" style="width:110px"></div>
+        <button class="btn ghost sm" data-add="visual">添加</button>
+      </div>
+    </div>
+    <div class="grid-scroll"><table id="gridVisual"></table></div>
+
+    <!-- 尺寸 -->
+    <div class="sec-label">尺寸 / 测量 Dimensions <span class="tag" id="tagDim">已配置 0 项</span></div>
+    <div class="cfg">
+      <div class="cfg-title"><span>尺寸项随图纸而定、无固定清单 —— 自由添加测量项（名称 / 标准值 / 公差 / 单位）</span></div>
+      <div class="dim-list" id="dimList"></div>
+      <div class="add-item">
+        <div class="field"><label>测量项名称</label><input type="text" id="dimName" placeholder="如：孔径 Ø / 长度 L"></div>
+        <div class="field"><label>标准值</label><input type="number" id="dimStd" placeholder="0"></div>
+        <div class="field"><label>上偏差 +</label><input type="number" id="dimUp" value="0.01" step="0.001"></div>
+        <div class="field"><label>下偏差 −</label><input type="number" id="dimLo" value="0.01" step="0.001"></div>
+        <div class="field"><label>单位</label><input type="text" id="dimUnit" value="mm" style="width:60px"></div>
+        <div class="field"><label>检具</label><input type="text" id="dimEquip" placeholder="如：卡尺/千分尺" style="width:120px"></div>
+        <button class="btn ghost sm" data-add="dim">＋ 添加测量项</button>
+      </div>
+    </div>
+    <div class="grid-scroll"><table id="gridDim"></table></div>
+
+    <!-- 性能 -->
+    <div class="sec-label">性能测试 Function Test <span class="tag" id="tagPerf">已选 0 项</span></div>
+    <div class="cfg">
+      <div class="cfg-title"><span>性能为多选项，按实际测几项勾几项；可自由新增（如记录扭力实测值）</span></div>
+      <div class="chips" id="chipsPerf"></div>
+      <div class="add-item">
+        <div class="field"><label>＋ 自定义性能项</label><input type="text" id="addPerf" placeholder="如：扭力测试"></div>
+        <div class="field"><label>检具</label><input type="text" id="addPerfEquip" placeholder="如：扭力扳手" style="width:110px"></div>
+        <button class="btn ghost sm" data-add="perf">添加</button>
+      </div>
+    </div>
+    <div class="grid-scroll"><table id="gridPerf"></table></div>
+
+    <!-- 不合格处理 -->
+    <div class="sec-label">不合格处理（自动汇总 NG 项）</div>
+    <div class="ng-list" id="ngList"></div>
+    <div class="empty" id="ngEmpty">当前无不合格项。</div>
+
+    <!-- 结论与处置 -->
+    <div class="sec-label">整批结论与处置</div>
+    <div class="summary">
+      <span>整批结论：</span>
+      <span class="batch-verdict batch-pass" id="batchVerdict">合格</span>
+      <span class="hint" id="batchDetail"></span>
+    </div>
+    <div class="disposition">
+      <span>处置：</span>
+      <select id="disposition">
+        <option value="accept">接受 Accept</option>
+        <option value="reject">拒收 Reject</option>
+        <option value="deviation">特采（让步接收）Deviation</option>
+      </select>
+      <div class="field" id="approverField" style="display:none">
+        <label>批准人（拒收 / 特采必填）</label>
+        <input type="text" id="approver" placeholder="审批人姓名">
+      </div>
+    </div>
+
+    <div style="margin-top:14px">
+      <button class="btn" id="submitBtn">提交检验单（提交后数据锁定）</button>
+      <span class="locked-banner" id="lockedBanner" style="display:none;margin-left:10px">✓ 已提交，检验数据已锁定，不可修改。更正需走复检单。</span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ 数据：预设库 + 物料默认 ============ */
+const LIB = {
+  visual: ["表面划伤","毛刺/披锋","氧化/变色","脏污","变形","裂纹","缺料/缩水","色差","丝印/标签",
+           "装配间隙","包装破损","数量核对","标识清晰","防护到位","批号一致","RoHS标识","焊点质量","引脚变形"],
+  perf:  ["实装测试","高压测试","扭力测试","功能测试","老化测试"]
+};
+const MATERIALS = {
+  "P-1001 铝合金外壳": { supplier:"鸿运精密", po:"PO-8801 / Line 2 / Seq 1",
+     visualDefault:["表面划伤","毛刺/披锋","氧化/变色","脏污","变形","裂纹","缺料/缩水","色差","丝印/标签","装配间隙"],
+     perfDefault:["实装测试","高压测试"] },
+  "P-2002 塑胶盖板": { supplier:"佳美塑业", po:"PO-8801 / Line 5 / Seq 1",
+     visualDefault:["表面划伤","毛刺/披锋","脏污","变形","色差","丝印/标签","包装破损","数量核对"],
+     perfDefault:["功能测试"] },
+  "P-3003 连接线束": { supplier:"联通电子", po:"PO-8802 / Line 1 / Seq 1",
+     visualDefault:["脏污","变形","裂纹","丝印/标签","装配间隙","标识清晰","焊点质量","引脚变形"],
+     perfDefault:["高压测试","扭力测试"] }
+};
+
+/* ============ 状态 ============ */
+let seq = 1;
+const state = {
+  mode:'cat', uniCount:5, counts:{visual:5,dim:3,perf:1},
+  items:{ visual:[], dim:[], perf:[] },          // 每项是 {id,name,type,...}
+  vals:{ visual:{}, dim:{}, perf:{} },           // id -> [逐件值/判定]
+  ngDesc:{}, ngPhotos:{},                         // id -> {desc, photos[]}
+  submitted:false
+};
+function mkItem(cat,name,extra){ return Object.assign({id:'it'+(seq++),name,type:cat==='dim'?'numeric':cat},extra||{}); }
+
+/* ============ 初始化 ============ */
+const matSel = document.getElementById('materialSel');
+Object.keys(MATERIALS).forEach(m=>{ const o=document.createElement('option');o.value=m;o.textContent=m;matSel.appendChild(o); });
+function loadMaterial(){
+  const m=MATERIALS[matSel.value];
+  document.getElementById('supplier').value=m.supplier;
+  document.getElementById('poLine').value=m.po;
+  // 加载默认勾选项
+  state.items.visual = m.visualDefault.map(n=>mkItem('visual',n));
+  state.items.perf   = m.perfDefault.map(n=>mkItem('perf',n));
+  state.items.dim    = [];   // 尺寸默认空，靠自由添加
+  state.vals={visual:{},dim:{},perf:{}};
+}
+matSel.addEventListener('change',loadMaterial);
+loadMaterial();
+
+/* ============ 件数双模式 ============ */
+document.querySelectorAll('#modeSeg button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    state.mode=b.dataset.mode;
+    document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b));
+    document.getElementById('uniBox').classList.toggle('show',state.mode==='uni');
+    document.getElementById('catBox').classList.toggle('show',state.mode==='cat');
+  });
+});
+document.getElementById('uniCount').addEventListener('input',e=>{
+  const v=Math.max(1,Math.min(10,parseInt(e.target.value||1)));
+  state.uniCount=v;
+});
+['visual','dim','perf'].forEach(c=>{
+  document.getElementById('cnt'+c[0].toUpperCase()+c.slice(1)).addEventListener('input',e=>{
+    const v=Math.max(1,Math.min(10,parseInt(e.target.value||1)));
+    state.counts[c]=v; e.target.value=v;
+  });
+});
+function countOf(cat){ return state.mode==='uni'? state.uniCount : state.counts[cat]; }
+
+/* ============ 项目配置：预设 chips + 自定义 ============ */
+function renderChips(cat){
+  const box=document.getElementById('chips'+cat[0].toUpperCase()+cat.slice(1));
+  const sel=state.items[cat].map(i=>i.name);
+  box.innerHTML='';
+  LIB[cat].forEach(name=>{
+    const on=sel.includes(name);
+    const c=document.createElement('span'); c.className='chip'+(on?' on':'');
+    c.textContent=name; c.onclick=()=>{
+      if(on){ state.items[cat]=state.items[cat].filter(i=>i.name!==name); }
+      else { state.items[cat].push(mkItem(cat,name)); }
+      renderChips(cat); renderGrid(cat);
+    };
+    box.appendChild(c);
+  });
+}
+document.querySelectorAll('[data-add]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const cat=b.dataset.add;
+    const base='add'+cat[0].toUpperCase()+cat.slice(1);
+    const inp=document.getElementById(base);
+    const name=inp.value.trim(); if(!name) return;
+    if(state.items[cat].some(i=>i.name===name)){ inp.value=''; return; }
+    const equip=document.getElementById(base+'Equip').value.trim();
+    state.items[cat].push(mkItem(cat,name,{equipment:equip}));
+    inp.value=''; document.getElementById(base+'Equip').value='';
+    renderChips(cat); renderGrid(cat);
+  });
+});
+// 尺寸自由添加
+document.querySelector('[data-add="dim"]').addEventListener('click',()=>{
+  const name=document.getElementById('dimName').value.trim(); if(!name) return;
+  const std=parseFloat(document.getElementById('dimStd').value||'0');
+  const up=parseFloat(document.getElementById('dimUp').value||'0');
+  const lo=parseFloat(document.getElementById('dimLo').value||'0');
+  const unit=document.getElementById('dimUnit').value.trim()||'mm';
+  const equip=document.getElementById('dimEquip').value.trim();
+  state.items.dim.push(mkItem('dim',name,{std,upper:std+up,lower:std-lo,unit,equipment:equip}));
+  document.getElementById('dimName').value='';
+  document.getElementById('dimEquip').value='';
+  renderDimList(); renderGrid('dim');
+});
+function renderDimList(){
+  const box=document.getElementById('dimList'); box.innerHTML='';
+  if(!state.items.dim.length){ box.innerHTML='<span class="empty">尚未添加测量项，请在下方添加。</span>'; return; }
+  state.items.dim.forEach(it=>{
+    const r=document.createElement('div'); r.className='dim-row';
+    r.innerHTML=`<span class="nm">${it.name}</span>
+      <span class="std-txt">标准 ${it.std} ±${ (it.upper-it.std).toFixed(3)}/${ (it.std-it.lower).toFixed(3)} ${it.unit}</span>
+      <span class="std-txt">(${it.lower} ~ ${it.upper})</span>
+      <span class="std-txt">检具：${it.equipment||'—'}</span>
+      <button class="del" data-del="${it.id}">✕ 删除</button>`;
+    r.querySelector('[data-del]').onclick=()=>{
+      state.items.dim=state.items.dim.filter(x=>x.id!==it.id);
+      renderDimList(); renderGrid('dim');
+    };
+    box.appendChild(r);
+  });
+}
+
+/* ============ 录入网格 ============ */
+function renderGrid(cat){
+  const tbl=document.getElementById('grid'+cat[0].toUpperCase()+cat.slice(1));
+  const n=countOf(cat);
+  const items=state.items[cat];
+  if(!items.length){ tbl.innerHTML='<tbody><tr><td class="empty">（未选择检验项）</td></tr></tbody>'; document.getElementById('tag'+cat[0].toUpperCase()+cat.slice(1)).textContent = (cat==='dim'?'已配置 ':'已选 ')+'0 项'; return; }
+  document.getElementById('tag'+cat[0].toUpperCase()+cat.slice(1)).textContent = (cat==='dim'?'已配置 ':'已选 ')+items.length+' 项';
+
+  let head='<thead><tr class="cat-head"><th class="item-name">检验项目 / 标准</th>';
+  for(let p=1;p<=n;p++) head+=`<th class="piece-col piece-head">第 ${p} 件</th>`;
+  head+='<th class="verdict-col">项目判定</th></tr></thead>';
+
+  let body='<tbody>';
+  items.forEach(it=>{
+    if(!state.vals[cat][it.id]) state.vals[cat][it.id]=Array.from({length:n},()=>({v:'',ng:false,ref:''}));
+    else if(state.vals[cat][it.id].length!==n){ // 件数变化，补齐/截断
+      const old=state.vals[cat][it.id];
+      state.vals[cat][it.id]=Array.from({length:n},(_,i)=>old[i]||{v:'',ng:false,ref:''});
+    }
+    let cells='';
+    const arr=state.vals[cat][it.id];
+    for(let p=0;p<n;p++){
+      if(cat==='dim'){
+        const fail=isFailNumeric(it,arr[p].v);
+        cells+=`<td class="${fail?'cell-fail':''}"><input class="piece-input" data-cat="${cat}" data-id="${it.id}" data-p="${p}" value="${arr[p].v}" placeholder="实测"></td>`;
+      } else {
+        const ng=arr[p].ng;
+        cells+=`<td class="${ng?'cell-fail':''}"><button class="piece-toggle ${ng?'ng':''}" data-cat="${cat}" data-id="${it.id}" data-p="${p}">${ng?'不合格':'合格'}</button>${cat==='perf'?`<br><input class="piece-input piece-ref" data-cat="${cat}" data-id="${it.id}" data-p="${p}" data-ref="1" value="${arr[p].ref}" placeholder="参考值">`:''}</td>`;
+      }
+    }
+    const itemNg=arr.some(a=> cat==='dim'? isFailNumeric(it,a.v) : a.ng);
+    const stdTxt = cat==='dim'? `${it.std} (${it.lower}~${it.upper}) ${it.unit}` : '';
+    const eqTxt = it.equipment? `｜检具：${it.equipment}` : '';
+    body+=`<tr class="${itemNg?'row-fail':''}"><td class="item-name">${it.name}<div class="std-txt">${stdTxt}${eqTxt}</div></td>${cells}<td class="verdict-col ${itemNg?'cell-fail':''}">${itemNg?'不合格':'合格'}</td></tr>`;
+  });
+  body+='</tbody>';
+  tbl.innerHTML=head+body;
+
+  // 绑定事件
+  tbl.querySelectorAll('.piece-input').forEach(inp=>{
+    inp.oninput=()=>{
+      const {cat,id,p,ref}=inp.dataset; p=+p;
+      state.vals[cat][id][p][ref?'ref':'v']=inp.value;
+      if(!ref) computeAll();
+    };
+  });
+  tbl.querySelectorAll('.piece-toggle').forEach(btn=>{
+    btn.onclick=()=>{
+      const {cat,id,p}=btn.dataset; p=+p;
+      state.vals[cat][id][p].ng=!state.vals[cat][id][p].ng;
+      computeAll();
+    };
+  });
+}
+function isFailNumeric(it,v){
+  if(v===''||v==null) return false; // 未录值默认合格
+  const num=parseFloat(v); if(isNaN(num)) return false;
+  return num>it.upper || num<it.lower;
+}
+
+/* ============ 判定汇总 ============ */
+function computeAll(){
+  ['visual','dim','perf'].forEach(c=>renderGrid(c));
+  // 整体
+  let anyNg=false; const details=[];
+  ['visual','dim','perf'].forEach(c=>{
+    state.items[c].forEach(it=>{
+      const arr=state.vals[c][it.id]||[];
+      const ng = c==='dim'? arr.some(a=>isFailNumeric(it,a.v)) : arr.some(a=>a.ng);
+      if(ng){ anyNg=true; details.push(it.name); }
+    });
+  });
+  const bv=document.getElementById('batchVerdict');
+  bv.textContent=anyNg?'不合格':'合格';
+  bv.className='batch-verdict '+(anyNg?'batch-fail':'batch-pass');
+  document.getElementById('batchDetail').textContent=anyNg?('不合格项：'+details.join('、')):'';
+  renderNgList();
+}
+function renderNgList(){
+  const box=document.getElementById('ngList');
+  const empty=document.getElementById('ngEmpty');
+  const entries=[];
+  ['visual','dim','perf'].forEach(c=>{
+    state.items[c].forEach(it=>{
+      const arr=state.vals[c][it.id]||[];
+      arr.forEach((a,p)=>{
+        const ng = c==='dim'? isFailNumeric(it,a.v) : a.ng;
+        if(ng) entries.push({cat:c,it,p});
+      });
+    });
+  });
+  if(!entries.length){ box.style.display='none'; empty.style.display='block'; return; }
+  box.style.display='block'; empty.style.display='none';
+  box.innerHTML='';
+  entries.forEach(({cat,it,p})=>{
+    const key=cat+'/'+it.id+'/'+p;
+    if(!state.ngDesc[key]) state.ngDesc[key]='';
+    if(!state.ngPhotos[key]) state.ngPhotos[key]=[];
+    const div=document.createElement('div'); div.className='ng-item';
+    div.innerHTML=`<div class="ng-title">${it.name} —— 第 ${p+1} 件 不合格</div>
+      <div class="field" style="margin-top:6px"><label>不合格描述</label>
+        <textarea data-key="${key}" rows="2" style="min-width:320px" placeholder="描述缺陷现象…">${state.ngDesc[key]}</textarea></div>
+      <div class="photos" data-photos="${key}"></div>
+      <button class="btn ghost sm" data-up="${key}" style="margin-top:6px">＋ 上传缺陷照片（可多张，点多次添加）</button>`;
+    box.appendChild(div);
+    const ta=div.querySelector('textarea'); ta.oninput=()=>state.ngDesc[key]=ta.value;
+    const pbox=div.querySelector('[data-photos]');
+    state.ngPhotos[key].forEach((f,i)=>{
+      const el=document.createElement('div'); el.className='photo'; el.textContent=f;
+      el.title='点击删除'; el.onclick=()=>{ state.ngPhotos[key].splice(i,1); renderNgList(); };
+      pbox.appendChild(el);
+    });
+    div.querySelector('[data-up]').onclick=()=>{
+      const f=prompt('输入照片文件名（模拟；可重复添加多张）：','defect_'+it.name+'_'+(p+1)+'.jpg');
+      if(f){ state.ngPhotos[key].push(f); renderNgList(); }
+    };
+  });
+}
+
+/* ============ 生成 / 提交 ============ */
+document.getElementById('genBtn').addEventListener('click',()=>{
+  if(state.mode==='uni'){
+    state.counts={visual:state.uniCount,dim:state.uniCount,perf:state.uniCount};
+  }
+  document.getElementById('setupCard').style.opacity='0.6';
+  document.getElementById('genHint').textContent='已生成，可在下方录入（如需改件数，刷新重选）。';
+  document.getElementById('entryCard').style.display='block';
+  renderChips('visual'); renderChips('perf'); renderDimList();
+  computeAll();
+  document.getElementById('entryCard').scrollIntoView({behavior:'smooth'});
+});
+document.getElementById('disposition').addEventListener('change',e=>{
+  document.getElementById('approverField').style.display=(e.target.value!=='accept')?'flex':'none';
+});
+document.getElementById('submitBtn').addEventListener('click',()=>{
+  if(state.submitted) return;
+  const disp=document.getElementById('disposition').value;
+  if(disp!=='accept' && !document.getElementById('approver').value.trim()){
+    alert('拒收 / 特采 必须填写批准人'); return;
+  }
+  state.submitted=true;
+  document.getElementById('submitBtn').disabled=true;
+  document.getElementById('lockedBanner').style.display='inline-block';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.Serialization;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web;
+using System.Web.Script.Serialization;
+using System.Xml.Serialization;
+using NewLife;
+using NewLife.Data;
+using NewLife.Log;
+using NewLife.Model;
+using NewLife.Reflection;
+using NewLife.Threading;
+using NewLife.Web;
+using XCode;
+using XCode.Cache;
+using XCode.Configuration;
+using XCode.DataAccessLayer;
+using XCode.Membership;
+using XCode.Shards;
+
+namespace NewLife.IQC.Entities;
+
+public partial class InspectionOrder : Entity<InspectionOrder>
+{
+    #region 对象操作
+    // 控制最大缓存数量，Find/FindAll查询方法在表行数小于该值时走实体缓存
+    private static Int32 MaxCacheCount = 1000;
+
+    static InspectionOrder()
+    {
+        // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
+        //var df = Meta.Factory.AdditionalFields;
+        //df.Add(nameof(RCLineNo));
+
+        // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
+        Meta.Interceptors.Add<TimeInterceptor>();
+
+        // 实体缓存
+        // var ec = Meta.Cache;
+        // ec.Expire = 60;
+    }
+
+    /// <summary>验证并修补数据，返回验证结果，或者通过抛出异常的方式提示验证失败。</summary>
+    /// <param name="method">添删改方法</param>
+    public override Boolean Valid(DataMethod method)
+    {
+        //if (method == DataMethod.Delete) return true;
+        // 如果没有脏数据，则不需要进行任何处理
+        if (!HasDirty) return true;
+
+        // 建议先调用基类方法，基类方法会做一些统一处理
+        if (!base.Valid(method)) return false;
+
+        // 在新插入数据或者修改了指定字段时进行修正
+        //if (method == DataMethod.Insert && !Dirtys[nameof(CreateTime)]) CreateTime = DateTime.Now;
+
+        // 检查唯一索引
+        // CheckExist(method == DataMethod.Insert, nameof(RCNumber), nameof(RCLineNo), nameof(InspectCount));
+
+        return true;
+    }
+
+    ///// <summary>首次连接数据库时初始化数据，仅用于实体类重载，用户不应该调用该方法</summary>
+    //[EditorBrowsable(EditorBrowsableState.Never)]
+    //protected override void InitData()
+    //{
+    //    // InitData一般用于当数据表没有数据时添加一些默认数据，该实体类的任何第一次数据库操作都会触发该方法，默认异步调用
+    //    if (Meta.Session.Count > 0) return;
+
+    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化InspectionOrder[检验单(一RCLine=一检验单]数据……");
+
+    //    var entity = new InspectionOrder();
+    //    entity.OrderNo = "abc";
+    //    entity.RCNumber = "abc";
+    //    entity.RCLineNo = 0;
+    //    entity.PONumber = "abc";
+    //    entity.POLineNo = "abc";
+    //    entity.SequenceNo = 0;
+    //    entity.InspectCount = 0;
+    //    entity.MaterialCode = "abc";
+    //    entity.SupplierCode = "abc";
+    //    entity.PlanID = 0;
+    //    entity.PlanVersion = 0;
+    //    entity.SampleMode = "abc";
+    //    entity.SampleCountVisual = 0;
+    //    entity.SampleCountDimension = 0;
+    //    entity.SampleCountFunction = 0;
+    //    entity.Status = "abc";
+    //    entity.Disposition = "abc";
+    //    entity.DispositionApprover = "abc";
+    //    entity.DispositionDate = DateTime.Now;
+    //    entity.Locked = true;
+    //    entity.Creator = "abc";
+    //    entity.SubmitTime = DateTime.Now;
+    //    entity.Insert();
+
+    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化InspectionOrder[检验单(一RCLine=一检验单]数据！");
+    //}
+
+    ///// <summary>已重载。基类先调用Valid(true)验证数据，然后在事务保护内调用OnInsert</summary>
+    ///// <returns></returns>
+    //public override Int32 Insert()
+    //{
+    //    return base.Insert();
+    //}
+
+    ///// <summary>已重载。在事务保护范围内处理业务，位于Valid之后</summary>
+    ///// <returns></returns>
+    //protected override Int32 OnDelete()
+    //{
+    //    return base.OnDelete();
+    //}
+    #endregion
+
+    #region 扩展属性
+    #endregion
+
+    #region 高级查询
+
+    // Select Count(ID) as ID,RCNumber From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By RCNumber Order By ID Desc limit 20
+    static readonly FieldCache<InspectionOrder> _RCNumberCache = new(nameof(RCNumber))
+    {
+        //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
+    };
+
+    /// <summary>获取收货单号列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
+    /// <returns></returns>
+    public static IDictionary<String, String> GetRCNumberList() => _RCNumberCache.FindAllName();
+
+    // Select Count(ID) as ID,MaterialCode From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By MaterialCode Order By ID Desc limit 20
+    static readonly FieldCache<InspectionOrder> _MaterialCodeCache = new(nameof(MaterialCode))
+    {
+        //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
+    };
+
+    /// <summary>获取物料编码列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
+    /// <returns></returns>
+    public static IDictionary<String, String> GetMaterialCodeList() => _MaterialCodeCache.FindAllName();
+
+    // Select Count(ID) as ID,SupplierCode From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By SupplierCode Order By ID Desc limit 20
+    static readonly FieldCache<InspectionOrder> _SupplierCodeCache = new(nameof(SupplierCode))
+    {
+        //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
+    };
+
+    /// <summary>获取供应商编码列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
+    /// <returns></returns>
+    public static IDictionary<String, String> GetSupplierCodeList() => _SupplierCodeCache.FindAllName();
+
+    // Select Count(ID) as ID,Status From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By Status Order By ID Desc limit 20
+    static readonly FieldCache<InspectionOrder> _StatusCache = new(nameof(Status))
+    {
+        //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
+    };
+
+    /// <summary>获取状态列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
+    /// <returns></returns>
+    public static IDictionary<String, String> GetStatusList() => _StatusCache.FindAllName();
+    #endregion
+
+    #region 业务操作
+
+    /// <summary>按收货单行与检验次序查找检验单，用于重复提交前置校验</summary>
+    /// <param name="rcNumber">收货单号</param>
+    /// <param name="rcLineNo">收货单行号</param>
+    /// <param name="inspectCount">检验次序，0 表示首检</param>
+    /// <returns>已存在的检验单，不存在时返回 null</returns>
+    public static InspectionOrder FindByRCAndLine(String rcNumber, Int32 rcLineNo, Int32 inspectCount)
+        => Find(_.RCNumber == rcNumber & _.RCLineNo == rcLineNo & _.InspectCount == inspectCount);
+
+    /// <summary>按检验单号查找检验单</summary>
+    /// <param name="orderNo">检验单号</param>
+    /// <returns>检验单，不存在时返回 null</returns>
+    public static InspectionOrder FindByOrderNo(String orderNo) => Find(_.OrderNo == orderNo);
+
+    /// <summary>按单号前缀查找检验单，用于生成当日流水号</summary>
+    /// <param name="prefix">单号前缀，如 IQC-20260808-</param>
+    /// <returns>同前缀检验单列表，无匹配时返回空列表</returns>
+    public static IList<InspectionOrder> FindAllByOrderNoPrefix(String prefix)
+        => FindAll(_.OrderNo.StartsWith(prefix));
+
+    /// <summary>四维筛选 + 分页查询检验单，按创建时间倒序</summary>
+    /// <param name="materialCode">物料编码，为空不过滤</param>
+    /// <param name="supplierCode">供应商编码，为空不过滤</param>
+    /// <param name="disposition">处置结论，为空不过滤</param>
+    /// <param name="dateFrom">创建时间起（含），为空不过滤</param>
+    /// <param name="dateTo">创建时间止（含当日），为空不过滤</param>
+    /// <param name="pageIndex">页码，从 1 开始</param>
+    /// <param name="pageSize">每页条数</param>
+    /// <param name="total">输出：筛选结果总数</param>
+    /// <returns>当前页检验单列表，无匹配时返回空列表</returns>
+    /// <remarks>DateTo 含当日，内部换算为次日零点前一 tick。分页采用内存 Skip/Take：
+    /// XCode 12.3 的 FindAll(exp, PageParameter, null) 重载在本项目 SQLite 隔离测试环境下 TotalCount 恒为 0，
+    /// 分页契约无法保持，故保留手写分页（见架构设计「设计决策」表，2026-11-16）。</remarks>
+    public static IList<InspectionOrder> Search(String materialCode, String supplierCode, String disposition,
+        DateTime? dateFrom, DateTime? dateTo, Int32 pageIndex, Int32 pageSize, out Int32 total)
+    {
+        var exp = new WhereExpression();
+        if (!String.IsNullOrWhiteSpace(materialCode)) exp &= _.MaterialCode.Contains(materialCode);
+        if (!String.IsNullOrWhiteSpace(supplierCode)) exp &= _.SupplierCode.Contains(supplierCode);
+        if (!String.IsNullOrWhiteSpace(disposition)) exp &= _.Disposition == disposition;
+        if (dateFrom.HasValue) exp &= _.CreateTime >= dateFrom.Value;
+        if (dateTo.HasValue) exp &= _.CreateTime <= dateTo.Value.Date.AddDays(1).AddTicks(-1);
+
+        var all = FindAll(exp);
+        total = all.Count;
+        return all.OrderByDescending(o => o.CreateTime).Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
+    }
+    #endregion
+}

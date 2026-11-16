@@ -1,0 +1,38 @@
+# ===== 过程性临时文件（NewLife.Skills 约定：.tmp 不入库）=====
+.tmp/
+
+# ===== .NET 构建产物 =====
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# ===== 前端构建产物与依赖 =====
+node_modules/
+dist/
+.vite/
+*.local
+
+# ===== 数据库与备份（含真实业务/系统数据，严禁入库）=====
+*.db
+*.db.*
+*.bak
+*.bak_*
+*.db-shm
+*.db-wal
+
+# ===== 运行期缺陷照片 =====
+App_Data/DefectPhotos/
+App_Data/*.db
+
+# ===== 归档目录与历史诊断脚本 =====
+_obsolete_*/
+_obsolete_cn/
+_obsolete_diag/
+_obsolete_smoke/
+fix_frontend.py
+
+# ===== 本地 AI 协作记忆（含内部决策与本机路径，不入库）=====
+# 若需团队共享协作上下文，可删除本行后按需提交
+.workbuddy/

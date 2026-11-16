@@ -1,0 +1,319 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.Serialization;
+using System.Web.Script.Serialization;
+using System.Xml.Serialization;
+using NewLife;
+using NewLife.Data;
+using XCode;
+using XCode.Cache;
+using XCode.Configuration;
+using XCode.DataAccessLayer;
+
+namespace NewLife.IQC.Entities;
+
+/// <summary>仓库收货单(检验单触发源，API-00 幂等键=ExternalReceiptId)</summary>
+[Serializable]
+[DataObject]
+[Description("仓库收货单(检验单触发源，API-00 幂等键=ExternalReceiptId)")]
+[BindIndex("IU_Receipt_RCNumber", true, "RCNumber")]
+[BindIndex("IX_Receipt_ExternalReceiptId", false, "ExternalReceiptId")]
+[BindIndex("IX_Receipt_SupplierCode", false, "SupplierCode")]
+[BindTable("Receipt", Description = "仓库收货单(检验单触发源，API-00 幂等键=ExternalReceiptId)", ConnName = "Default", DbType = DatabaseType.None)]
+public partial class Receipt
+{
+    #region 属性
+    private Int32 _ID;
+    /// <summary>编号</summary>
+    [DisplayName("编号")]
+    [Description("编号")]
+    [DataObjectField(true, true, false, 0)]
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+
+    private String _RCNumber;
+    /// <summary>收货单号</summary>
+    [DisplayName("收货单号")]
+    [Description("收货单号")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("RCNumber", "收货单号", "")]
+    public String RCNumber { get => _RCNumber; set { if (OnPropertyChanging("RCNumber", value)) { _RCNumber = value; OnPropertyChanged("RCNumber"); } } }
+
+    private String _PONumber;
+    /// <summary>采购订单号</summary>
+    [DisplayName("采购订单号")]
+    [Description("采购订单号")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("PONumber", "采购订单号", "")]
+    public String PONumber { get => _PONumber; set { if (OnPropertyChanging("PONumber", value)) { _PONumber = value; OnPropertyChanged("PONumber"); } } }
+
+    private String _SupplierCode;
+    /// <summary>供应商编码</summary>
+    [DisplayName("供应商编码")]
+    [Description("供应商编码")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("SupplierCode", "供应商编码", "")]
+    public String SupplierCode { get => _SupplierCode; set { if (OnPropertyChanging("SupplierCode", value)) { _SupplierCode = value; OnPropertyChanged("SupplierCode"); } } }
+
+    private Int32 _ReceivedQty;
+    /// <summary>实收总数量</summary>
+    [DisplayName("实收总数量")]
+    [Description("实收总数量")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("ReceivedQty", "实收总数量", "")]
+    public Int32 ReceivedQty { get => _ReceivedQty; set { if (OnPropertyChanging("ReceivedQty", value)) { _ReceivedQty = value; OnPropertyChanged("ReceivedQty"); } } }
+
+    private DateTime _ReceiptDate;
+    /// <summary>收货日期</summary>
+    [DisplayName("收货日期")]
+    [Description("收货日期")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("ReceiptDate", "收货日期", "")]
+    public DateTime ReceiptDate { get => _ReceiptDate; set { if (OnPropertyChanging("ReceiptDate", value)) { _ReceiptDate = value; OnPropertyChanged("ReceiptDate"); } } }
+
+    private String _Status;
+    /// <summary>状态：Pending/Voided</summary>
+    [DisplayName("状态")]
+    [Description("状态：Pending/Voided")]
+    [DataObjectField(false, false, true, 20)]
+    [BindColumn("Status", "状态：Pending/Voided", "")]
+    public String Status { get => _Status; set { if (OnPropertyChanging("Status", value)) { _Status = value; OnPropertyChanged("Status"); } } }
+
+    private String _ExternalReceiptId;
+    /// <summary>外部单据标识(幂等键)</summary>
+    [DisplayName("外部单据标识(幂等键)")]
+    [Description("外部单据标识(幂等键)")]
+    [DataObjectField(false, false, true, 100)]
+    [BindColumn("ExternalReceiptId", "外部单据标识(幂等键)", "")]
+    public String ExternalReceiptId { get => _ExternalReceiptId; set { if (OnPropertyChanging("ExternalReceiptId", value)) { _ExternalReceiptId = value; OnPropertyChanged("ExternalReceiptId"); } } }
+
+    private String _Source;
+    /// <summary>来源：Api/Manual</summary>
+    [DisplayName("来源")]
+    [Description("来源：Api/Manual")]
+    [DataObjectField(false, false, true, 20)]
+    [BindColumn("Source", "来源：Api/Manual", "")]
+    public String Source { get => _Source; set { if (OnPropertyChanging("Source", value)) { _Source = value; OnPropertyChanged("Source"); } } }
+
+    private String _Creator;
+    /// <summary>创建人</summary>
+    [DisplayName("创建人")]
+    [Description("创建人")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("Creator", "创建人", "")]
+    public String Creator { get => _Creator; set { if (OnPropertyChanging("Creator", value)) { _Creator = value; OnPropertyChanged("Creator"); } } }
+
+    private DateTime _CreateTime;
+    /// <summary>创建时间</summary>
+    [DisplayName("创建时间")]
+    [Description("创建时间")]
+    [DataObjectField(false, false, true, 0)]
+    [BindColumn("CreateTime", "创建时间", "")]
+    public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
+    #endregion
+
+    #region 获取/设置 字段值
+    /// <summary>获取/设置 字段值</summary>
+    /// <param name="name">字段名</param>
+    /// <returns></returns>
+    public override Object this[String name]
+    {
+        get => name switch
+        {
+            "ID" => _ID,
+            "RCNumber" => _RCNumber,
+            "PONumber" => _PONumber,
+            "SupplierCode" => _SupplierCode,
+            "ReceivedQty" => _ReceivedQty,
+            "ReceiptDate" => _ReceiptDate,
+            "Status" => _Status,
+            "ExternalReceiptId" => _ExternalReceiptId,
+            "Source" => _Source,
+            "Creator" => _Creator,
+            "CreateTime" => _CreateTime,
+            _ => base[name]
+        };
+        set
+        {
+            switch (name)
+            {
+                case "ID": _ID = value.ToInt(); break;
+                case "RCNumber": _RCNumber = Convert.ToString(value); break;
+                case "PONumber": _PONumber = Convert.ToString(value); break;
+                case "SupplierCode": _SupplierCode = Convert.ToString(value); break;
+                case "ReceivedQty": _ReceivedQty = value.ToInt(); break;
+                case "ReceiptDate": _ReceiptDate = value.ToDateTime(); break;
+                case "Status": _Status = Convert.ToString(value); break;
+                case "ExternalReceiptId": _ExternalReceiptId = Convert.ToString(value); break;
+                case "Source": _Source = Convert.ToString(value); break;
+                case "Creator": _Creator = Convert.ToString(value); break;
+                case "CreateTime": _CreateTime = value.ToDateTime(); break;
+                default: base[name] = value; break;
+            }
+        }
+    }
+    #endregion
+
+    #region 关联映射
+    #endregion
+
+    #region 扩展查询
+    /// <summary>根据编号查找</summary>
+    /// <param name="id">编号</param>
+    /// <returns>实体对象</returns>
+    public static Receipt FindByID(Int32 id)
+    {
+        if (id < 0) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+
+        // 单对象缓存
+        return Meta.SingleCache[id];
+
+        //return Find(_.ID == id);
+    }
+
+    /// <summary>根据收货单号查找</summary>
+    /// <param name="rCNumber">收货单号</param>
+    /// <returns>实体对象</returns>
+    public static Receipt FindByRCNumber(String rCNumber)
+    {
+        if (rCNumber.IsNullOrEmpty()) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.RCNumber.EqualIgnoreCase(rCNumber));
+
+        return Find(_.RCNumber == rCNumber);
+    }
+
+    /// <summary>根据外部单据标识(幂等键)查找</summary>
+    /// <param name="externalReceiptId">外部单据标识(幂等键)</param>
+    /// <returns>实体列表</returns>
+    public static IList<Receipt> FindAllByExternalReceiptId(String externalReceiptId)
+    {
+        if (externalReceiptId.IsNullOrEmpty()) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ExternalReceiptId.EqualIgnoreCase(externalReceiptId));
+
+        return FindAll(_.ExternalReceiptId == externalReceiptId);
+    }
+
+    /// <summary>根据供应商编码查找</summary>
+    /// <param name="supplierCode">供应商编码</param>
+    /// <returns>实体列表</returns>
+    public static IList<Receipt> FindAllBySupplierCode(String supplierCode)
+    {
+        if (supplierCode.IsNullOrEmpty()) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.SupplierCode.EqualIgnoreCase(supplierCode));
+
+        return FindAll(_.SupplierCode == supplierCode);
+    }
+    #endregion
+
+    #region 高级查询
+    /// <summary>高级查询</summary>
+    /// <param name="rCNumber">收货单号</param>
+    /// <param name="supplierCode">供应商编码</param>
+    /// <param name="externalReceiptId">外部单据标识(幂等键)</param>
+    /// <param name="start">创建时间开始</param>
+    /// <param name="end">创建时间结束</param>
+    /// <param name="key">关键字</param>
+    /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
+    /// <returns>实体列表</returns>
+    public static IList<Receipt> Search(String rCNumber, String supplierCode, String externalReceiptId, DateTime start, DateTime end, String key, PageParameter page)
+    {
+        var exp = new WhereExpression();
+
+        if (!rCNumber.IsNullOrEmpty()) exp &= _.RCNumber == rCNumber;
+        if (!supplierCode.IsNullOrEmpty()) exp &= _.SupplierCode == supplierCode;
+        if (!externalReceiptId.IsNullOrEmpty()) exp &= _.ExternalReceiptId == externalReceiptId;
+        exp &= _.CreateTime.Between(start, end);
+        if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
+
+        return FindAll(exp, page);
+    }
+    #endregion
+
+    #region 字段名
+    /// <summary>取得仓库收货单(检验单触发源字段信息的快捷方式</summary>
+    public partial class _
+    {
+        /// <summary>编号</summary>
+        public static readonly Field ID = FindByName("ID");
+
+        /// <summary>收货单号</summary>
+        public static readonly Field RCNumber = FindByName("RCNumber");
+
+        /// <summary>采购订单号</summary>
+        public static readonly Field PONumber = FindByName("PONumber");
+
+        /// <summary>供应商编码</summary>
+        public static readonly Field SupplierCode = FindByName("SupplierCode");
+
+        /// <summary>实收总数量</summary>
+        public static readonly Field ReceivedQty = FindByName("ReceivedQty");
+
+        /// <summary>收货日期</summary>
+        public static readonly Field ReceiptDate = FindByName("ReceiptDate");
+
+        /// <summary>状态：Pending/Voided</summary>
+        public static readonly Field Status = FindByName("Status");
+
+        /// <summary>外部单据标识(幂等键)</summary>
+        public static readonly Field ExternalReceiptId = FindByName("ExternalReceiptId");
+
+        /// <summary>来源：Api/Manual</summary>
+        public static readonly Field Source = FindByName("Source");
+
+        /// <summary>创建人</summary>
+        public static readonly Field Creator = FindByName("Creator");
+
+        /// <summary>创建时间</summary>
+        public static readonly Field CreateTime = FindByName("CreateTime");
+
+        static Field FindByName(String name) => Meta.Table.FindByName(name);
+    }
+
+    /// <summary>取得仓库收货单(检验单触发源字段名称的快捷方式</summary>
+    public partial class __
+    {
+        /// <summary>编号</summary>
+        public const String ID = "ID";
+
+        /// <summary>收货单号</summary>
+        public const String RCNumber = "RCNumber";
+
+        /// <summary>采购订单号</summary>
+        public const String PONumber = "PONumber";
+
+        /// <summary>供应商编码</summary>
+        public const String SupplierCode = "SupplierCode";
+
+        /// <summary>实收总数量</summary>
+        public const String ReceivedQty = "ReceivedQty";
+
+        /// <summary>收货日期</summary>
+        public const String ReceiptDate = "ReceiptDate";
+
+        /// <summary>状态：Pending/Voided</summary>
+        public const String Status = "Status";
+
+        /// <summary>外部单据标识(幂等键)</summary>
+        public const String ExternalReceiptId = "ExternalReceiptId";
+
+        /// <summary>来源：Api/Manual</summary>
+        public const String Source = "Source";
+
+        /// <summary>创建人</summary>
+        public const String Creator = "Creator";
+
+        /// <summary>创建时间</summary>
+        public const String CreateTime = "CreateTime";
+    }
+    #endregion
+}

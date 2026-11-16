@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.AspNetCore.Mvc;
+using NewLife.IQC.Entities;
+using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Web.Filters;
+
+using NewLife.Cube;
+using NewLife.IQC.Web.Security;
+
+namespace NewLife.IQC.Web.Controllers.Api;
+
+/// <summary>
+/// 物料检验方案查询接口（对应 Doc/04 端点 <c>GET /api/inspect-plan</c>）。
+/// </summary>
+/// <remarks>
+/// 返回物料默认“已发布”检验方案的适用项，供前端“检验项动态配置”阶段预载默认勾选项。
+/// 方案明细名称优先取检验项目字典（<see cref="InspectItemDict"/>），缺失则回落到项目编码。
+/// </remarks>
+[ApiController]
+[EntityAuthorize]
+[Menu(0, false)]
+[Route("api/inspect-plan")]
+public class InspectPlanController : ControllerBase
+{
+    /// <summary>
+    /// 获取物料默认检验方案的适用项。
+    /// </summary>
+    /// <param name="material">物料编码。</param>
+    /// <returns>方案 DTO；无方案返回 404。</returns>
+    [HttpGet]
+    [IqcPermission(IqcPermission.EnterResult)]
+    public ActionResult<InspectPlanDto> Get([FromQuery] String material)
+    {
+        if (String.IsNullOrEmpty(material))
+            return BadRequest(new ApiError { Code = 400, Message = "物料编码(material)不能为空" });
+
+        var plan = InspectPlan.FindDefaultPublished(material);
+        if (plan == null)
+            return NotFound(new ApiError { Code = 404, Message = $"物料 {material} 未找到已发布的默认检验方案" });
+
+        var items = InspectPlanItem.FindAllApplicable(plan.ID);
+
+        var dto = new InspectPlanDto
+        {
+            MaterialCode = material,
+            PlanCode = plan.PlanCode,
+            Version = plan.Version,
+            Items = items.Select(i =>
+            {
+                var dict = InspectItemDict.FindByKey(i.ItemCode);
+                return new InspectPlanItemDto
+                {
+                    ItemCode = i.ItemCode,
+                    ItemName = dict?.ItemName ?? i.ItemCode,
+                    Category = i.Category,
+                    Equipment = i.Equipment,
+                    StdValue = i.StdValue,
+                    UpperLimit = i.UpperLimit,
+                    LowerLimit = i.LowerLimit,
+                    Unit = i.Unit,
+                    DecimalPlaces = i.DecimalPlaces,
+                    IncludeUpper = i.IncludeUpper,
+                    IncludeLower = i.IncludeLower,
+                    Ac = i.Ac,
+                    IsKeyItem = i.IsKeyItem,
+                    ForbidConcession = i.ForbidConcession,
+                    DefaultSampleCount = i.DefaultSampleCount,
+                    ReferenceValue = i.ReferenceValue
+                };
+            }).ToList()
+        };
+
+        return Ok(dto);
+    }
+}

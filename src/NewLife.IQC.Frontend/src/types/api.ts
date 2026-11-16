@@ -1,0 +1,343 @@
+// 与后端 DTO（NewLife.IQC.Web/Dtos/*）严格对齐的 TypeScript 契约。
+// 字段命名采用 camelCase（axios + 默认 JSON 序列化与 .NET 契约一致）。
+
+export type Category = 'Visual' | 'Dimension' | 'Function';
+export type SampleMode = 'Category' | 'Unified';
+export type ItemSource = 'FromPlan' | 'Custom';
+
+/** 统一错误体：ApiExceptionFilter 返回 { code, message }。 */
+export interface ApiError {
+  code: number;
+  message: string;
+}
+
+/* ===================== GET /api/inspect-plan ===================== */
+
+export interface InspectPlanItemDto {
+  itemCode: string | null;
+  itemName: string;
+  category: Category;
+  equipment: string | null;
+  stdValue: number | null;
+  upperLimit: number | null;
+  lowerLimit: number | null;
+  unit: string | null;
+  decimalPlaces: number;
+  includeUpper: boolean;
+  includeLower: boolean;
+  ac: number;
+  isKeyItem: boolean;
+  forbidConcession: boolean;
+  defaultSampleCount: number;
+  referenceValue: string | null;
+}
+
+export interface InspectPlanDto {
+  materialCode: string;
+  planCode: string | null;
+  version: number;
+  items: InspectPlanItemDto[];
+}
+
+/* ===================== POST /api/inspection-order ===================== */
+
+/** 逐件实测值（D-01：数值型以 measureValue 是否有值判录入；passFail 仅作已录入标记）。 */
+export interface PieceValueDto {
+  pieceNo: number;
+  /** 值类型词表（注意：后端 InspectionJudger 当前用中文常量）。现状：目视 / 数值 / 性能。
+   *  建议后端统一为英文（Visual/Numeric/Function）与 Category 对齐，见 Doc/09。 */
+  valueType: string;
+  measureValue: number | null;
+  /** 目视/性能型传 Pass/Fail/NA；数值型留 None（未录）或 Pass（已录入标记）。 */
+  passFail: string | null;
+  isNa: boolean;
+}
+
+export interface OrderItemSubmitDto {
+  itemCode: string | null;
+  itemName: string;
+  category: Category;
+  source: ItemSource;
+  equipment: string | null;
+  stdValue: number | null;
+  upperLimit: number | null;
+  lowerLimit: number | null;
+  unit: string | null;
+  decimalPlaces: number;
+  includeUpper: boolean;
+  includeLower: boolean;
+  ac: number;
+  isKeyItem: boolean;
+  forbidConcession: boolean;
+  defaultSampleCount: number;
+  referenceValue: string | null;
+  /** 该项实际抽检件数。 */
+  sampleCount: number;
+  pieces: PieceValueDto[];
+}
+
+export interface InspectionOrderSubmitDto {
+  materialCode: string;
+  supplierCode: string | null;
+  rcNumber: string | null;
+  rcLineNo: number;
+  sampleMode: SampleMode;
+  sampleCountVisual: number;
+  sampleCountDimension: number;
+  sampleCountFunction: number;
+  creator: string | null;
+  items: OrderItemSubmitDto[];
+}
+
+export interface ItemResultDto {
+  itemCode: string | null;
+  itemName: string;
+  /** Pass / Fail / NA / Pending。 */
+  itemResult: string;
+}
+
+export interface OrderSubmitResultDto {
+  orderId: number;
+  orderNo: string;
+  /** Accept / Reject。 */
+  disposition: string;
+  forbidConcession: boolean;
+  hasKeyItemFail: boolean;
+  items: ItemResultDto[];
+}
+
+/* ===================== POST /api/receipt ===================== */
+
+export interface ReceiptLineDto {
+  rcLineNo: number;
+  poNumber: string | null;
+  poLineNo: string | null;
+  sequenceNo: number;
+  materialCode: string;
+  orderQty: number;
+  receivedQty: number;
+}
+
+export interface ReceiptSubmitDto {
+  rcNumber: string;
+  poNumber: string | null;
+  supplierCode: string | null;
+  receivedQty: number;
+  /** ISO 日期字符串，如 2026-08-08。 */
+  receiptDate: string;
+  externalReceiptId: string | null;
+  source: string | null;
+  creator: string | null;
+  lines: ReceiptLineDto[];
+}
+
+export interface ReceiptGenResultDto {
+  isDuplicate: boolean;
+  orderNos: string[];
+}
+
+/* ===================== GET /api/materials ===================== */
+
+/** 物料主数据摘要，与后端 MaterialDto 对齐（GET /api/materials，Doc/09 P1-1）。 */
+export interface MaterialSummaryDto {
+  materialCode: string;
+  materialName: string;
+  specification: string | null;
+  unit: string | null;
+  defaultSupplierCode: string | null;
+  defaultSupplierName: string | null;
+  isActive: boolean;
+}
+
+/* ===================== 缺陷照片 POST /api/defect-photo（P1-2） ===================== */
+
+/** 缺陷照片元数据，与后端 DefectPhotoDto 对齐。 */
+export interface DefectPhotoDto {
+  id: number;
+  orderNo: string;
+  itemName: string | null;
+  pieceNo: number;
+  seqInPiece: number;
+  fileName: string;
+  filePath: string;
+  /** 取图 URL：GET /api/defect-photo/{id}/file。 */
+  url: string;
+  uploader: string | null;
+  uploadTime: string;
+}
+
+/* ===================== 处置/审核 POST /api/inspection-order/{id}/disposition（P1-3） ===================== */
+
+export type DispositionKind = 'Accept' | 'Reject' | 'Concession';
+
+export interface DispositionReviewDto {
+  disposition: DispositionKind;
+  approver?: string | null;
+  remark?: string | null;
+}
+
+export interface DispositionResultDto {
+  orderID: number;
+  orderNo: string;
+  disposition: string;
+  approver: string | null;
+  dispositionDate: string;
+  isLocked: boolean;
+}
+
+/* ===================== 前端草稿态（本地状态，未落库） ===================== */
+
+/** 录入阶段一个检验项草稿（含来自方案的标准快照 + 选择/自定义标记）。 */
+export interface DraftItem {
+  uid: string;
+  itemCode: string | null;
+  itemName: string;
+  category: Category;
+  source: ItemSource;
+  equipment: string | null;
+  stdValue: number | null;
+  upperLimit: number | null;
+  lowerLimit: number | null;
+  unit: string | null;
+  decimalPlaces: number;
+  includeUpper: boolean;
+  includeLower: boolean;
+  ac: number;
+  isKeyItem: boolean;
+  forbidConcession: boolean;
+  defaultSampleCount: number;
+  referenceValue: string | null;
+  /** 外观/性能预设项勾选状态；尺寸项一旦添加即为 true。 */
+  selected: boolean;
+}
+
+/** 逐件单元格（录入网格的最小单元）。 */
+export interface PieceCell {
+  pieceNo: number;
+  /** 目视/性能型：合格/不合格切换（默认合格）。 */
+  passFail: 'Pass' | 'Fail' | 'NA';
+  /** 数值型实测值（空白=未录，默认合格）。 */
+  measureValue: number | null;
+  /** 性能型参考值（可选）。 */
+  referenceValue: string;
+  /** 逐件级不适用。 */
+  isNa: boolean;
+}
+
+/** 不合格汇总条目（关联维度 = 检验项 + 第几件）。 */
+export interface NgEntry {
+  uid: string;
+  itemName: string;
+  pieceNo: number;
+  category: Category;
+  description: string;
+  photos: string[];
+}
+
+/* ===================== GET /api/inspection-order（查询，P2-1） ===================== */
+
+/** 查询条件：四维筛选（物料/供应商/处置）+ 日期范围 + 分页；与后端 InspectionOrderQueryDto 对齐。 */
+export interface InspectionOrderQueryDto {
+  /** 物料编码模糊匹配。 */
+  materialCode?: string | null;
+  /** 供应商编码模糊匹配。 */
+  supplierCode?: string | null;
+  /** 创建时间起（含），ISO 日期字符串 2026-08-08。 */
+  dateFrom?: string | null;
+  /** 创建时间止（含当日）。 */
+  dateTo?: string | null;
+  /** 处置结论精确匹配：Accept / Reject / Concession / Pending。 */
+  disposition?: string | null;
+  /** 页码（从 1 开始）。 */
+  pageIndex?: number;
+  /** 每页条数。 */
+  pageSize?: number;
+}
+
+/** 通用分页结果包装（与后端 PagedResult<T> 对齐）。 */
+export interface PagedResult<T> {
+  total: number;
+  pageIndex: number;
+  pageSize: number;
+  totalPages: number;
+  items: T[];
+}
+
+/** 检验单列表项（与后端 InspectionOrderListItemDto 对齐）。 */
+export interface InspectionOrderListItemDto {
+  id: number;
+  orderNo: string;
+  materialCode: string;
+  supplierCode: string | null;
+  status: string;
+  disposition: string;
+  isLocked: boolean;
+  creator: string | null;
+  createTime: string;
+  submitTime: string | null;
+}
+
+/** 草稿保存结果（与后端 DraftResultDto 对齐）。 */
+export interface DraftResultDto {
+  orderID: number;
+  orderNo: string;
+  status: string;
+}
+
+/* ===================== POST /api/report（报告，P2-3） ===================== */
+
+/** 报告生成请求（后端 ReportRequestDto）。 */
+export interface ReportRequestDto {
+  orderID: number;
+}
+
+/** 报告单项汇总（与后端 ReportItemDto 对齐）。 */
+export interface ReportItemDto {
+  itemCode: string | null;
+  itemName: string;
+  category: string;
+  itemResult: string;
+  isKeyItem: boolean;
+  forbidConcession: boolean;
+  sampleCount: number;
+  /** 逐件 PassFail=Fail 的件数。 */
+  failCount: number;
+}
+
+/** 检验报告（与后端 InspectionReportDto 对齐，生成即返回、不持久化）。 */
+export interface InspectionReportDto {
+  orderID: number;
+  orderNo: string;
+  materialCode: string;
+  supplierCode: string | null;
+  status: string;
+  disposition: string;
+  dispositionApprover: string | null;
+  dispositionDate: string | null;
+  createTime: string;
+  submitTime: string | null;
+  itemCount: number;
+  failItemCount: number;
+  items: ReportItemDto[];
+  generatedAt: string;
+}
+
+/* ===================== POST /api/report/send（报告发送，FR-08） ===================== */
+
+/** 报告发送请求（后端 ReportSendRequestDto）。 */
+export interface ReportSendRequestDto {
+  orderID: number;
+  receiver?: string | null;
+  channel?: string | null;
+}
+
+/** 报告发送回执（后端 ReportSendResultDto，不持久化）。 */
+export interface ReportSendResultDto {
+  orderID: number;
+  orderNo: string;
+  sentAt: string;
+  receiver: string | null;
+  channel: string;
+  message: string;
+  report: InspectionReportDto;
+}

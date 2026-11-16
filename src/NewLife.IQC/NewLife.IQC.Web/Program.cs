@@ -1,0 +1,74 @@
+using System;
+using System.IO;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NewLife.Cube;
+using NewLife.IQC.Web.Filters;
+using NewLife.Log;
+using XCode.DataAccessLayer;
+
+// 来料检验追踪系统（NewLife.IQC）Web 入口
+// 后端：ASP.NET Core + NewLife.Cube（魔方后台）+ XCode（ORM）
+// 前端：Vue3 + Element Plus（前后端分离，前端工程独立于本仓库）
+var builder = WebApplication.CreateBuilder(args);
+
+// 初始化 NewLife 日志门面，并向 DI 注册 ILog（Cube 内部服务 CubeFileStorage 等依赖）。
+XTrace.UseConsole();
+builder.Services.AddSingleton<ILog>(XTrace.Log);
+
+// 数据库默认 SQL Server：appsettings.json 与各环境配置均为 Initial Catalog=IQC + Windows 集成认证。
+// 可用环境变量 ConnectionStrings__Default 覆盖（如临时切 SQLite 联调）；NewLife:Data:Default 同步双写以兼容 XCode 原生配置读取。
+// 开发环境预建 App_Data 目录：不再用于 SQLite 落盘，而是缺陷照片上传目录（DefectPhotoController）。
+var environmentName = builder.Environment.EnvironmentName;
+if (environmentName == "Development" || environmentName == "Test")
+{
+    Directory.CreateDirectory(Path.Combine(builder.Environment.ContentRootPath, "App_Data"));
+}
+
+// XCode 的 DbFactory.GetProviderType 在连接串未带 provider 参数时默认推断为 SQLite，
+// 因此必须显式传第 4 个参数 "SqlServer"，让驱动类型与 MSSQL 连接串一致。
+// AddConnStr 会覆盖同名连接并重置已建 DAL 实例，必须在 AddCube 初始化实体之前调用。
+// 这一步是「默认 MSSQL」真正生效的关键；仅改 appsettings 不会改变 XCode 实际使用的驱动类型。
+var defaultConnectionString = builder.Configuration.GetConnectionString("Default");
+if (String.IsNullOrWhiteSpace(defaultConnectionString))
+    throw new InvalidOperationException("缺少 ConnectionStrings:Default 配置，无法启动 IQC");
+DAL.AddConnStr("Default", defaultConnectionString, null, "SqlServer");
+// Cube 系统库同样显式指定 SqlServer 驱动：Membership（用户/角色/菜单/令牌）、Log（日志）。
+// Cube 连接名由 AddCube 注册为 MapTo=Membership，自动继承这里的连接与驱动类型。
+DAL.AddConnStr("Membership", defaultConnectionString, null, "SqlServer");
+DAL.AddConnStr("Log", defaultConnectionString, null, "SqlServer");
+
+// 注册 MVC 控制器与视图（NewLife.Cube 基于 MVC，UseCube 内部 MapControllerRoute 依赖此服务，须在 AddCube 之前）
+// 同时挂载 API 统一异常过滤器：仅处理 /api/ 路径，把 IqcBusinessException 映射为 400，其余异常收敛为 500。
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add<ApiExceptionFilter>();
+});
+
+// 外部系统接口认证配置（Iqc:ExternalApi）：appId + Token + IP 白名单，独立于 Cube 会话认证。
+builder.Services.Configure<NewLife.IQC.Web.Security.ExternalApiOptions>(
+    builder.Configuration.GetSection(NewLife.IQC.Web.Security.ExternalApiOptions.SectionName));
+
+// 注册 Cube 魔方后台与 XCode 数据层（自动为所有 Entity<T> 实体生成管理界面）
+builder.Services.AddCube();
+
+// 注册 ITracer：AddCube 内部通过 StarFactory.Tracer 注册了 ITracer，但本机未接入星尘(Star)服务，
+// 该 Tracer 为 null；UseStardust 用 GetRequiredService<ITracer>() 取到 null 会被 MS DI 判定为“未注册”而抛异常。
+// 因此在 AddCube 之后用非 null 的 new DefaultTracer() 注册 ITracer（后注册者优先），确保解析到真实实例。
+// 注意：DefaultTracer.Instance 在未接入 Star 时为 null，故必须用 new DefaultTracer() 显式构造。
+builder.Services.AddSingleton<ITracer>(new DefaultTracer());
+
+var app = builder.Build();
+
+// 业务实体连接名由 Model.xml 的 <ConnName>Default</ConnName> 生成到 [BindTable(ConnName="Default")]，
+// 与 appsettings 的 ConnectionStrings:Default 对齐，无需运行期再做绑定。
+
+// 启用 Cube 自动后台；IWebHostEnvironment 用于视图/静态资源定位
+app.UseCube(app.Environment);
+
+// 注册属性路由的 API 控制器（[ApiController] + [Route("api/...")]），
+// 与 Cube 后台约定路由并存，互不影响。
+app.MapControllers();
+
+app.Run();

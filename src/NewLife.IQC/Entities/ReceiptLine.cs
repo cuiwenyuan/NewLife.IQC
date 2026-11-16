@@ -1,0 +1,349 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.Serialization;
+using System.Web.Script.Serialization;
+using System.Xml.Serialization;
+using NewLife;
+using NewLife.Data;
+using XCode;
+using XCode.Cache;
+using XCode.Configuration;
+using XCode.DataAccessLayer;
+
+namespace NewLife.IQC.Entities;
+
+/// <summary>收货单行(一一对应 PO Line 下的一个 Sequence)</summary>
+[Serializable]
+[DataObject]
+[Description("收货单行(一一对应 PO Line 下的一个 Sequence)")]
+[BindIndex("IU_ReceiptLine_RCNumber_RCLineNo", true, "RCNumber,RCLineNo")]
+[BindIndex("IX_ReceiptLine_ReceiptID", false, "ReceiptID")]
+[BindIndex("IX_ReceiptLine_MaterialCode", false, "MaterialCode")]
+[BindTable("ReceiptLine", Description = "收货单行(一一对应 PO Line 下的一个 Sequence)", ConnName = "Default", DbType = DatabaseType.None)]
+public partial class ReceiptLine
+{
+    #region 属性
+    private Int32 _ID;
+    /// <summary>编号</summary>
+    [DisplayName("编号")]
+    [Description("编号")]
+    [DataObjectField(true, true, false, 0)]
+    [BindColumn("ID", "编号", "")]
+    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+
+    private Int32 _ReceiptID;
+    /// <summary>收货单ID</summary>
+    [DisplayName("收货单ID")]
+    [Description("收货单ID")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("ReceiptID", "收货单ID", "")]
+    public Int32 ReceiptID { get => _ReceiptID; set { if (OnPropertyChanging("ReceiptID", value)) { _ReceiptID = value; OnPropertyChanged("ReceiptID"); } } }
+
+    private String _RCNumber;
+    /// <summary>收货单号</summary>
+    [DisplayName("收货单号")]
+    [Description("收货单号")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("RCNumber", "收货单号", "")]
+    public String RCNumber { get => _RCNumber; set { if (OnPropertyChanging("RCNumber", value)) { _RCNumber = value; OnPropertyChanged("RCNumber"); } } }
+
+    private Int32 _RCLineNo;
+    /// <summary>收货单行号</summary>
+    [DisplayName("收货单行号")]
+    [Description("收货单行号")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("RCLineNo", "收货单行号", "")]
+    public Int32 RCLineNo { get => _RCLineNo; set { if (OnPropertyChanging("RCLineNo", value)) { _RCLineNo = value; OnPropertyChanged("RCLineNo"); } } }
+
+    private String _PONumber;
+    /// <summary>采购订单号</summary>
+    [DisplayName("采购订单号")]
+    [Description("采购订单号")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("PONumber", "采购订单号", "")]
+    public String PONumber { get => _PONumber; set { if (OnPropertyChanging("PONumber", value)) { _PONumber = value; OnPropertyChanged("PONumber"); } } }
+
+    private String _POLineNo;
+    /// <summary>采购订单行号</summary>
+    [DisplayName("采购订单行号")]
+    [Description("采购订单行号")]
+    [DataObjectField(false, false, true, 20)]
+    [BindColumn("POLineNo", "采购订单行号", "")]
+    public String POLineNo { get => _POLineNo; set { if (OnPropertyChanging("POLineNo", value)) { _POLineNo = value; OnPropertyChanged("POLineNo"); } } }
+
+    private Int32 _SequenceNo;
+    /// <summary>到货序次</summary>
+    [DisplayName("到货序次")]
+    [Description("到货序次")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("SequenceNo", "到货序次", "")]
+    public Int32 SequenceNo { get => _SequenceNo; set { if (OnPropertyChanging("SequenceNo", value)) { _SequenceNo = value; OnPropertyChanged("SequenceNo"); } } }
+
+    private String _MaterialCode;
+    /// <summary>物料编码</summary>
+    [DisplayName("物料编码")]
+    [Description("物料编码")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("MaterialCode", "物料编码", "")]
+    public String MaterialCode { get => _MaterialCode; set { if (OnPropertyChanging("MaterialCode", value)) { _MaterialCode = value; OnPropertyChanged("MaterialCode"); } } }
+
+    private Int32 _PlanID;
+    /// <summary>冻结的方案版本ID</summary>
+    [DisplayName("冻结的方案版本ID")]
+    [Description("冻结的方案版本ID")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("PlanID", "冻结的方案版本ID", "")]
+    public Int32 PlanID { get => _PlanID; set { if (OnPropertyChanging("PlanID", value)) { _PlanID = value; OnPropertyChanged("PlanID"); } } }
+
+    private Int32 _OrderQty;
+    /// <summary>订单行数量</summary>
+    [DisplayName("订单行数量")]
+    [Description("订单行数量")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("OrderQty", "订单行数量", "")]
+    public Int32 OrderQty { get => _OrderQty; set { if (OnPropertyChanging("OrderQty", value)) { _OrderQty = value; OnPropertyChanged("OrderQty"); } } }
+
+    private Int32 _ReceivedQty;
+    /// <summary>本行实收数量</summary>
+    [DisplayName("本行实收数量")]
+    [Description("本行实收数量")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("ReceivedQty", "本行实收数量", "")]
+    public Int32 ReceivedQty { get => _ReceivedQty; set { if (OnPropertyChanging("ReceivedQty", value)) { _ReceivedQty = value; OnPropertyChanged("ReceivedQty"); } } }
+
+    private Int32 _InspectCount;
+    /// <summary>当前检验次数</summary>
+    [DisplayName("当前检验次数")]
+    [Description("当前检验次数")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("InspectCount", "当前检验次数", "")]
+    public Int32 InspectCount { get => _InspectCount; set { if (OnPropertyChanging("InspectCount", value)) { _InspectCount = value; OnPropertyChanged("InspectCount"); } } }
+    #endregion
+
+    #region 获取/设置 字段值
+    /// <summary>获取/设置 字段值</summary>
+    /// <param name="name">字段名</param>
+    /// <returns></returns>
+    public override Object this[String name]
+    {
+        get => name switch
+        {
+            "ID" => _ID,
+            "ReceiptID" => _ReceiptID,
+            "RCNumber" => _RCNumber,
+            "RCLineNo" => _RCLineNo,
+            "PONumber" => _PONumber,
+            "POLineNo" => _POLineNo,
+            "SequenceNo" => _SequenceNo,
+            "MaterialCode" => _MaterialCode,
+            "PlanID" => _PlanID,
+            "OrderQty" => _OrderQty,
+            "ReceivedQty" => _ReceivedQty,
+            "InspectCount" => _InspectCount,
+            _ => base[name]
+        };
+        set
+        {
+            switch (name)
+            {
+                case "ID": _ID = value.ToInt(); break;
+                case "ReceiptID": _ReceiptID = value.ToInt(); break;
+                case "RCNumber": _RCNumber = Convert.ToString(value); break;
+                case "RCLineNo": _RCLineNo = value.ToInt(); break;
+                case "PONumber": _PONumber = Convert.ToString(value); break;
+                case "POLineNo": _POLineNo = Convert.ToString(value); break;
+                case "SequenceNo": _SequenceNo = value.ToInt(); break;
+                case "MaterialCode": _MaterialCode = Convert.ToString(value); break;
+                case "PlanID": _PlanID = value.ToInt(); break;
+                case "OrderQty": _OrderQty = value.ToInt(); break;
+                case "ReceivedQty": _ReceivedQty = value.ToInt(); break;
+                case "InspectCount": _InspectCount = value.ToInt(); break;
+                default: base[name] = value; break;
+            }
+        }
+    }
+    #endregion
+
+    #region 关联映射
+    #endregion
+
+    #region 扩展查询
+    /// <summary>根据编号查找</summary>
+    /// <param name="id">编号</param>
+    /// <returns>实体对象</returns>
+    public static ReceiptLine FindByID(Int32 id)
+    {
+        if (id < 0) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+
+        // 单对象缓存
+        return Meta.SingleCache[id];
+
+        //return Find(_.ID == id);
+    }
+
+    /// <summary>根据收货单号、收货单行号查找</summary>
+    /// <param name="rCNumber">收货单号</param>
+    /// <param name="rCLineNo">收货单行号</param>
+    /// <returns>实体对象</returns>
+    public static ReceiptLine FindByRCNumberAndRCLineNo(String rCNumber, Int32 rCLineNo)
+    {
+        if (rCNumber.IsNullOrEmpty()) return null;
+        if (rCLineNo < 0) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.RCNumber.EqualIgnoreCase(rCNumber) && e.RCLineNo == rCLineNo);
+
+        return Find(_.RCNumber == rCNumber & _.RCLineNo == rCLineNo);
+    }
+
+    /// <summary>根据收货单号查找</summary>
+    /// <param name="rCNumber">收货单号</param>
+    /// <returns>实体列表</returns>
+    public static IList<ReceiptLine> FindAllByRCNumber(String rCNumber)
+    {
+        if (rCNumber.IsNullOrEmpty()) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.RCNumber.EqualIgnoreCase(rCNumber));
+
+        return FindAll(_.RCNumber == rCNumber);
+    }
+
+    /// <summary>根据收货单ID查找</summary>
+    /// <param name="receiptId">收货单ID</param>
+    /// <returns>实体列表</returns>
+    public static IList<ReceiptLine> FindAllByReceiptID(Int32 receiptId)
+    {
+        if (receiptId < 0) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ReceiptID == receiptId);
+
+        return FindAll(_.ReceiptID == receiptId);
+    }
+
+    /// <summary>根据物料编码查找</summary>
+    /// <param name="materialCode">物料编码</param>
+    /// <returns>实体列表</returns>
+    public static IList<ReceiptLine> FindAllByMaterialCode(String materialCode)
+    {
+        if (materialCode.IsNullOrEmpty()) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.MaterialCode.EqualIgnoreCase(materialCode));
+
+        return FindAll(_.MaterialCode == materialCode);
+    }
+    #endregion
+
+    #region 高级查询
+    /// <summary>高级查询</summary>
+    /// <param name="receiptId">收货单ID</param>
+    /// <param name="rCNumber">收货单号</param>
+    /// <param name="rCLineNo">收货单行号</param>
+    /// <param name="materialCode">物料编码</param>
+    /// <param name="key">关键字</param>
+    /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
+    /// <returns>实体列表</returns>
+    public static IList<ReceiptLine> Search(Int32 receiptId, String rCNumber, Int32 rCLineNo, String materialCode, String key, PageParameter page)
+    {
+        var exp = new WhereExpression();
+
+        if (receiptId >= 0) exp &= _.ReceiptID == receiptId;
+        if (!rCNumber.IsNullOrEmpty()) exp &= _.RCNumber == rCNumber;
+        if (rCLineNo >= 0) exp &= _.RCLineNo == rCLineNo;
+        if (!materialCode.IsNullOrEmpty()) exp &= _.MaterialCode == materialCode;
+        if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
+
+        return FindAll(exp, page);
+    }
+    #endregion
+
+    #region 字段名
+    /// <summary>取得收货单行(一一对应POLine下的一个Sequence)字段信息的快捷方式</summary>
+    public partial class _
+    {
+        /// <summary>编号</summary>
+        public static readonly Field ID = FindByName("ID");
+
+        /// <summary>收货单ID</summary>
+        public static readonly Field ReceiptID = FindByName("ReceiptID");
+
+        /// <summary>收货单号</summary>
+        public static readonly Field RCNumber = FindByName("RCNumber");
+
+        /// <summary>收货单行号</summary>
+        public static readonly Field RCLineNo = FindByName("RCLineNo");
+
+        /// <summary>采购订单号</summary>
+        public static readonly Field PONumber = FindByName("PONumber");
+
+        /// <summary>采购订单行号</summary>
+        public static readonly Field POLineNo = FindByName("POLineNo");
+
+        /// <summary>到货序次</summary>
+        public static readonly Field SequenceNo = FindByName("SequenceNo");
+
+        /// <summary>物料编码</summary>
+        public static readonly Field MaterialCode = FindByName("MaterialCode");
+
+        /// <summary>冻结的方案版本ID</summary>
+        public static readonly Field PlanID = FindByName("PlanID");
+
+        /// <summary>订单行数量</summary>
+        public static readonly Field OrderQty = FindByName("OrderQty");
+
+        /// <summary>本行实收数量</summary>
+        public static readonly Field ReceivedQty = FindByName("ReceivedQty");
+
+        /// <summary>当前检验次数</summary>
+        public static readonly Field InspectCount = FindByName("InspectCount");
+
+        static Field FindByName(String name) => Meta.Table.FindByName(name);
+    }
+
+    /// <summary>取得收货单行(一一对应POLine下的一个Sequence)字段名称的快捷方式</summary>
+    public partial class __
+    {
+        /// <summary>编号</summary>
+        public const String ID = "ID";
+
+        /// <summary>收货单ID</summary>
+        public const String ReceiptID = "ReceiptID";
+
+        /// <summary>收货单号</summary>
+        public const String RCNumber = "RCNumber";
+
+        /// <summary>收货单行号</summary>
+        public const String RCLineNo = "RCLineNo";
+
+        /// <summary>采购订单号</summary>
+        public const String PONumber = "PONumber";
+
+        /// <summary>采购订单行号</summary>
+        public const String POLineNo = "POLineNo";
+
+        /// <summary>到货序次</summary>
+        public const String SequenceNo = "SequenceNo";
+
+        /// <summary>物料编码</summary>
+        public const String MaterialCode = "MaterialCode";
+
+        /// <summary>冻结的方案版本ID</summary>
+        public const String PlanID = "PlanID";
+
+        /// <summary>订单行数量</summary>
+        public const String OrderQty = "OrderQty";
+
+        /// <summary>本行实收数量</summary>
+        public const String ReceivedQty = "ReceivedQty";
+
+        /// <summary>当前检验次数</summary>
+        public const String InspectCount = "InspectCount";
+    }
+    #endregion
+}

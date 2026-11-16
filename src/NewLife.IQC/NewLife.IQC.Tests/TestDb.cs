@@ -1,0 +1,81 @@
+using System;
+using System.IO;
+using NewLife.IQC.Entities;
+using XCode;
+using XCode.DataAccessLayer;
+
+namespace NewLife.IQC.Tests;
+
+/// <summary>
+/// 测试用 SQLite 库夹具：每个测试使用唯一连接名，规避 XCode 跨测试缓存 "Default" DAL 导致新库无表。
+/// 同时把 Model.xml 中全部 19 个实体的全局 + 线程级连接名双写到该唯一连接名（Doc/07 §XCode 12 关键事实）。
+/// </summary>
+public static class TestDb
+{
+    /// <summary>
+    /// 创建并注册一个全新的临时 SQLite 库，返回库文件路径（测试结束自行删除）。
+    /// 副作用：将全部 IQC 实体的连接名指向该库。
+    /// </summary>
+    public static String NewDb()
+    {
+        var connName = $"IQC_{Guid.NewGuid():N}";
+        var dbPath = Path.Combine(Path.GetTempPath(), $"{connName}.db");
+        // 文件型 SQLite；Pooling=false 释放句柄便于清理
+        DAL.AddConnStr(connName, $"Data Source={dbPath};Pooling=false;", null, null);
+
+        // Model.xml 中 19 个实体全部双写：Table.ConnName 决定建表连接，Meta.ConnName 决定查询连接。
+        // 漏写任一实体，会在跨测试切换连接名后命中旧库的空表（偶发且极难定位）。
+        // 新增实体（Model.xml 变更后重新生成）必须同步在此补一行。
+        Supplier.Meta.Table.ConnName = connName; Supplier.Meta.ConnName = connName;
+        SupplierContact.Meta.Table.ConnName = connName; SupplierContact.Meta.ConnName = connName;
+        Material.Meta.Table.ConnName = connName; Material.Meta.ConnName = connName;
+        InspectItemDict.Meta.Table.ConnName = connName; InspectItemDict.Meta.ConnName = connName;
+        InspectPlan.Meta.Table.ConnName = connName; InspectPlan.Meta.ConnName = connName;
+        InspectPlanItem.Meta.Table.ConnName = connName; InspectPlanItem.Meta.ConnName = connName;
+        Receipt.Meta.Table.ConnName = connName; Receipt.Meta.ConnName = connName;
+        ReceiptLine.Meta.Table.ConnName = connName; ReceiptLine.Meta.ConnName = connName;
+        InspectionOrder.Meta.Table.ConnName = connName; InspectionOrder.Meta.ConnName = connName;
+        InspectOrderItem.Meta.Table.ConnName = connName; InspectOrderItem.Meta.ConnName = connName;
+        InspectRecord.Meta.Table.ConnName = connName; InspectRecord.Meta.ConnName = connName;
+        DefectRecord.Meta.Table.ConnName = connName; DefectRecord.Meta.ConnName = connName;
+        DefectPhoto.Meta.Table.ConnName = connName; DefectPhoto.Meta.ConnName = connName;
+        InspectReport.Meta.Table.ConnName = connName; InspectReport.Meta.ConnName = connName;
+        SendLog.Meta.Table.ConnName = connName; SendLog.Meta.ConnName = connName;
+        SysParam.Meta.Table.ConnName = connName; SysParam.Meta.ConnName = connName;
+        ChangeLog.Meta.Table.ConnName = connName; ChangeLog.Meta.ConnName = connName;
+        ApiLog.Meta.Table.ConnName = connName; ApiLog.Meta.ConnName = connName;
+        DisposalRecord.Meta.Table.ConnName = connName; DisposalRecord.Meta.ConnName = connName;
+        return dbPath;
+    }
+
+    /// <summary>
+    /// 写入物料 + 检验项目字典 + 已发布默认方案（含外观/尺寸两项），供方案查询与收货建单测试。
+    /// </summary>
+    public static void SeedPlanWithItems()
+    {
+        new Material { MaterialCode = "M001", MaterialName = "测试物料", IsActive = true }.Insert();
+
+        new InspectItemDict { ItemCode = "V001", ItemName = "外观检查", Category = "Visual", IsActive = true }.Insert();
+        new InspectItemDict { ItemCode = "D001", ItemName = "长度", Category = "Dimension", IsActive = true }.Insert();
+
+        var plan = new InspectPlan { MaterialCode = "M001", PlanCode = "P-M001", Version = 1, Status = "Published", IsDefault = true };
+        plan.Insert();
+
+        new InspectPlanItem { PlanID = plan.ID, ItemCode = "V001", Category = "Visual", IsApplicable = true, Ac = 0 }.Insert();
+        new InspectPlanItem
+        {
+            PlanID = plan.ID,
+            ItemCode = "D001",
+            Category = "Dimension",
+            StdValue = 50m,
+            UpperLimit = 50.10m,
+            LowerLimit = 49.90m,
+            Unit = "mm",
+            DecimalPlaces = 2,
+            IncludeUpper = true,
+            IncludeLower = true,
+            IsApplicable = true,
+            Ac = 0
+        }.Insert();
+    }
+}

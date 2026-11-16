@@ -1,0 +1,860 @@
+<script setup lang="ts">
+import { computed, ref, watch, onMounted } from 'vue';
+import { storeToRefs } from 'pinia';
+import { ElMessage } from 'element-plus';
+import { useInspectionStore } from '../stores/inspection';
+import { useRoute } from 'vue-router';
+import { uploadDefectPhoto } from '../api/defectPhoto';
+import type { Category, DefectPhotoDto } from '../types/api';
+
+const store = useInspectionStore();
+const route = useRoute();
+const {
+  stage,
+  material,
+  supplierCode,
+  poLine,
+  rcNumber,
+  rcLineNo,
+  creator,
+  sampleMode,
+  counts,
+  items,
+  loading,
+  materials,
+  materialsLoading,
+  planLoaded,
+  submitting,
+  result,
+  submitted,
+  drafting,
+  draftResult,
+  drafted,
+  disposition,
+  approver,
+  reviewing,
+  reviewResult,
+  reviewed,
+  remark,
+  batchFail,
+  ngEntries,
+} = storeToRefs(store);
+
+const materialOptions = materials;
+
+// 缺陷照片：按 `${itemName}#${pieceNo}` 维度缓存已上传照片（POST 提交后可见）
+const photos = ref<Record<string, DefectPhotoDto[]>>({});
+const uploadingKey = ref<string | null>(null);
+const photoKey = (itemName: string, pieceNo: number) => `${itemName}#${pieceNo}`;
+
+async function onPhotoSelected(itemName: string, pieceNo: number, ev: Event) {
+  const input = ev.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  if (!result.value?.orderNo) {
+    ElMessage.warning('请先提交检验单再上传照片');
+    input.value = '';
+    return;
+  }
+  const key = photoKey(itemName, pieceNo);
+  uploadingKey.value = key;
+  try {
+    const fd = new FormData();
+    fd.append('OrderNo', result.value.orderNo);
+    fd.append('ItemName', itemName);
+    fd.append('PieceNo', String(pieceNo));
+    fd.append('Uploader', creator.value || '');
+    fd.append('File', file);
+    const dto = await uploadDefectPhoto(fd);
+    (photos.value[key] ??= []).push(dto);
+    ElMessage.success('照片已上传');
+  } catch {
+    // 拦截器已提示
+  } finally {
+    uploadingKey.value = null;
+    input.value = '';
+  }
+}
+
+const visualItems = computed(() => items.value.filter((i) => i.category === 'Visual'));
+const dimensionItems = computed(() => items.value.filter((i) => i.category === 'Dimension'));
+const functionItems = computed(() => items.value.filter((i) => i.category === 'Function'));
+
+// 进入页面即加载物料主数据（GET /api/materials，替换骨架期 Mock）
+// 若带 ?draftId= 查询参数，则载入对应草稿续录（回填阶段三网格）
+onMounted(async () => {
+  await store.loadMaterials();
+  const draftId = route.query.draftId;
+  if (draftId != null && draftId !== '') {
+    try {
+      await store.loadDraftById(Number(draftId));
+    } catch {
+      ElMessage.warning('草稿载入失败，可能已被删除');
+    }
+  }
+});
+
+// 自定义项输入
+const addVisual = ref('');
+const addVisualEquip = ref('');
+const addFunction = ref('');
+const addFunctionEquip = ref('');
+// 尺寸测量项表单
+const dimForm = ref({ name: '', std: 0, up: 0.01, lo: 0.01, unit: 'mm', equip: '' });
+
+const MAX = 10;
+
+function onMaterialChange(code: string) {
+  store.loadPlan(code);
+}
+
+function onModeChange(mode: 'Category' | 'Unified') {
+  store.setMode(mode);
+}
+
+function onCount(cat: Category, n: number) {
+  store.setCount(cat, n);
+}
+
+function onToggle(uid: string) {
+  store.toggleItem(uid);
+}
+
+function onAddCustom(cat: 'Visual' | 'Function') {
+  const name = (cat === 'Visual' ? addVisual.value : addFunction.value).trim();
+  const equip = (cat === 'Visual' ? addVisualEquip.value : addFunctionEquip.value).trim();
+  if (!name) return;
+  if (items.value.some((i) => i.itemName === name && i.category === cat)) {
+    ElMessage.warning('同名项已存在');
+    return;
+  }
+  store.addCustomItem(cat, name, equip || null);
+  if (cat === 'Visual') {
+    addVisual.value = '';
+    addVisualEquip.value = '';
+  } else {
+    addFunction.value = '';
+    addFunctionEquip.value = '';
+  }
+}
+
+function onAddDimension() {
+  const f = dimForm.value;
+  if (!f.name.trim()) return;
+  store.addDimensionItem({
+    name: f.name.trim(),
+    stdValue: Number(f.std) || 0,
+    upperDev: Number(f.up) || 0,
+    lowerDev: Number(f.lo) || 0,
+    unit: f.unit.trim() || 'mm',
+    equipment: f.equip.trim() || null,
+  });
+  dimForm.value = { name: '', std: 0, up: 0.01, lo: 0.01, unit: 'mm', equip: '' };
+}
+
+function onGenerate() {
+  if (!material.value) {
+    ElMessage.warning('请先选择物料');
+    return;
+  }
+  store.generateOrder();
+}
+
+function onBeginEntry() {
+  store.beginEntry();
+}
+
+function pieceFail(item: (typeof items.value)[number], pieceNo: number): boolean {
+  const cells = store.values[item.uid] ?? [];
+  const cell = cells.find((c) => c.pieceNo === pieceNo);
+  if (!cell) return false;
+  if (item.category === 'Dimension') {
+    const v = cell.measureValue;
+    if (v == null || cell.isNa) return false;
+    const up = item.upperLimit;
+    const lo = item.lowerLimit;
+    if (up != null && (item.includeUpper ? v > up : v >= up)) return true;
+    if (lo != null && (item.includeLower ? v < lo : v <= lo)) return true;
+    return false;
+  }
+  return !cell.isNa && cell.passFail === 'Fail';
+}
+
+function onDispositionChange(val: string) {
+  // 仅本地显示；权威判定以后端返回 result.disposition 为准（契约待确认，见 Doc/09）
+  if (val === 'accept') approver.value = '';
+}
+
+async function onSubmit() {
+  await store.submit();
+}
+
+async function onSaveDraft() {
+  await store.saveDraftOrder();
+}
+
+watch(stage, () => {
+  // 进入阶段三时滚动到网格区
+  if (stage.value === 3) {
+    setTimeout(() => {
+      document.getElementById('entryGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  }
+});
+</script>
+
+<template>
+  <div class="entry-page">
+    <el-steps :active="stage" align-center finish-status="success" class="steps">
+      <el-step title="建立检验单" description="选物料 + 抽检件数" />
+      <el-step title="检验项配置" description="动态勾选 / 自由添加" />
+      <el-step title="逐件录入" description="一件一列，实时判定" />
+    </el-steps>
+
+    <!-- ========== 阶段一 ========== -->
+    <el-card v-if="stage === 1" class="card">
+      <template #header><span class="card-title">① 建立检验单（选物料 + 设置抽检件数）</span></template>
+      <el-form label-width="120px" label-position="right">
+        <el-row :gutter="16">
+          <el-col :span="8">
+            <el-form-item label="物料">
+              <el-select
+                v-model="material"
+                filterable
+                allow-create
+                default-first-option
+                placeholder="选择或输入物料编码"
+                style="width: 100%"
+                :loading="materialsLoading"
+                @change="onMaterialChange"
+              >
+                <el-option
+                  v-for="m in materialOptions"
+                  :key="m.materialCode"
+                  :label="`${m.materialCode} ${m.materialName}`"
+                  :value="m.materialCode"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="供应商">
+              <el-input v-model="supplierCode" placeholder="自动带出" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="PO 行 / 序次">
+              <el-input v-model="poLine" placeholder="PO / Line / Seq" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="8">
+            <el-form-item label="收货单号 RC">
+              <el-input v-model="rcNumber" placeholder="如 RC-20260808-001" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="RC 行号">
+              <el-input-number v-model="rcLineNo" :min="1" :max="999" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="检验员">
+              <el-input v-model="creator" placeholder="操作人" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-divider>抽检件数设置（两种模式，按需切换，≤ {{ MAX }} 件）</el-divider>
+        <el-radio-group :model-value="sampleMode" @change="onModeChange">
+          <el-radio-button value="Category">分类件数（外观/尺寸/性能 各自设置）</el-radio-button>
+          <el-radio-button value="Unified">统一件数（所有类别相同）</el-radio-button>
+        </el-radio-group>
+
+        <div v-if="sampleMode === 'Unified'" class="mode-box">
+          <span>每类抽检件数</span>
+          <el-input-number :model-value="counts.Visual" :min="1" :max="MAX" @change="(v: number) => onCount('Visual', v)" />
+          <span class="hint">将同时应用于 外观 / 尺寸 / 性能</span>
+        </div>
+        <div v-else class="mode-box cat">
+          <div class="cat-count"><b>外观</b><el-input-number :model-value="counts.Visual" :min="1" :max="MAX" @change="(v: number) => onCount('Visual', v)" /><span class="hint">默认 5</span></div>
+          <div class="cat-count"><b>尺寸</b><el-input-number :model-value="counts.Dimension" :min="1" :max="MAX" @change="(v: number) => onCount('Dimension', v)" /><span class="hint">默认 3</span></div>
+          <div class="cat-count"><b>性能</b><el-input-number :model-value="counts.Function" :min="1" :max="MAX" @change="(v: number) => onCount('Function', v)" /><span class="hint">默认 1</span></div>
+        </div>
+      </el-form>
+      <div class="actions">
+        <el-button type="primary" :loading="loading" @click="onGenerate">生成检验单 →</el-button>
+        <span v-if="planLoaded && items.length" class="hint">已载入默认方案 {{ items.length }} 项（默认勾选，可在下一步增删）</span>
+      </div>
+    </el-card>
+
+    <!-- ========== 阶段二 ========== -->
+    <el-card v-if="stage >= 2" class="card">
+      <template #header>
+        <span class="card-title">② 检验项目动态配置</span>
+        <el-button text type="primary" @click="store.reset()">重新选择</el-button>
+      </template>
+
+      <!-- 外观 -->
+      <div class="sec-label">外观检查 Visual <span class="tag">已选 {{ visualItems.filter((i) => i.selected).length }} 项</span></div>
+      <div class="cfg">
+        <div class="cfg-tip">从预设库勾选适用项（本物料默认勾选已预载，可增减）；或自由新增。</div>
+        <div class="chips">
+          <span
+            v-for="it in visualItems"
+            :key="it.uid"
+            class="chip"
+            :class="{ on: it.selected }"
+            @click="onToggle(it.uid)"
+          >{{ it.itemName }}<i v-if="it.equipment" class="chip-eq">｜{{ it.equipment }}</i></span>
+        </div>
+        <div class="add-row">
+          <el-input v-model="addVisual" placeholder="＋ 自定义外观项，如：Logo 清晰度" style="width: 220px" />
+          <el-input v-model="addVisualEquip" placeholder="检具" style="width: 120px" />
+          <el-button @click="onAddCustom('Visual')">添加</el-button>
+        </div>
+      </div>
+
+      <!-- 尺寸 -->
+      <div class="sec-label">尺寸 / 测量 Dimensions <span class="tag">已配置 {{ dimensionItems.length }} 项</span></div>
+      <div class="cfg">
+        <div class="cfg-tip">尺寸项随图纸而定、无固定清单 —— 自由添加测量项（名称 / 标准值 / 公差 / 单位 / 检具）。</div>
+        <div class="dim-form">
+          <el-input v-model="dimForm.name" placeholder="测量项名称，如：孔径 Ø" style="width: 160px" />
+          <el-input-number v-model="dimForm.std" :precision="2" label="标准值" />
+          <el-input-number v-model="dimForm.up" :precision="3" label="上偏差 +" />
+          <el-input-number v-model="dimForm.lo" :precision="3" label="下偏差 −" />
+          <el-input v-model="dimForm.unit" style="width: 70px" />
+          <el-input v-model="dimForm.equip" placeholder="检具" style="width: 120px" />
+          <el-button @click="onAddDimension">＋ 添加测量项</el-button>
+        </div>
+        <div v-if="dimensionItems.length" class="dim-list">
+          <div v-for="it in dimensionItems" :key="it.uid" class="dim-row">
+            <span class="nm">{{ it.itemName }}</span>
+            <span class="std-txt">标准 {{ it.stdValue }} ({{ it.lowerLimit }} ~ {{ it.upperLimit }}) {{ it.unit }}</span>
+            <span class="std-txt">检具：{{ it.equipment || '—' }}</span>
+            <el-button text type="danger" @click="store.removeItem(it.uid)">✕ 删除</el-button>
+          </div>
+        </div>
+        <div v-else class="empty">尚未添加测量项。</div>
+      </div>
+
+      <!-- 性能 -->
+      <div class="sec-label">性能测试 Function Test <span class="tag">已选 {{ functionItems.filter((i) => i.selected).length }} 项</span></div>
+      <div class="cfg">
+        <div class="cfg-tip">性能为多选项，按实际测几项勾几项；可自由新增（如记录扭力实测值）。</div>
+        <div class="chips">
+          <span
+            v-for="it in functionItems"
+            :key="it.uid"
+            class="chip"
+            :class="{ on: it.selected }"
+            @click="onToggle(it.uid)"
+          >{{ it.itemName }}</span>
+        </div>
+        <div class="add-row">
+          <el-input v-model="addFunction" placeholder="＋ 自定义性能项，如：扭力测试" style="width: 220px" />
+          <el-input v-model="addFunctionEquip" placeholder="检具" style="width: 120px" />
+          <el-button @click="onAddCustom('Function')">添加</el-button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <el-button type="primary" @click="onBeginEntry">确认并开始录入 →</el-button>
+      </div>
+    </el-card>
+
+    <!-- ========== 阶段三 ========== -->
+    <el-card v-if="stage >= 3" id="entryGrid" class="card">
+      <template #header><span class="card-title">③ 逐件竖排录入（一件一列，同屏一次录完）</span></template>
+
+      <template v-for="cat in (['Visual', 'Dimension', 'Function'] as Category[])" :key="cat">
+        <div v-if="(cat === 'Visual' ? visualItems : cat === 'Dimension' ? dimensionItems : functionItems).filter((i) => i.selected).length">
+          <div class="sec-label">
+            {{ cat === 'Visual' ? '外观检查' : cat === 'Dimension' ? '尺寸 / 测量' : '性能测试' }}
+            <span class="tag">逐件 {{ store.pieceCount(cat) }} 件</span>
+          </div>
+          <div class="grid-scroll">
+            <table class="grid">
+              <thead>
+                <tr class="cat-head">
+                  <th class="item-name">检验项目 / 标准</th>
+                  <th v-for="p in store.pieceCount(cat)" :key="p" class="piece-col">第 {{ p }} 件</th>
+                  <th class="verdict-col">项目判定</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="it in (cat === 'Visual' ? visualItems : cat === 'Dimension' ? dimensionItems : functionItems).filter((i) => i.selected)"
+                  :key="it.uid"
+                  :class="{ 'row-fail': store.itemIsFail(it) }"
+                >
+                  <td class="item-name">
+                    {{ it.itemName }}
+                    <div class="std-txt" v-if="cat === 'Dimension' && it.upperLimit != null">
+                      标准 {{ it.stdValue }} ({{ it.lowerLimit }} ~ {{ it.upperLimit }}) {{ it.unit }}
+                    </div>
+                    <div class="std-txt" v-if="it.equipment">检具：{{ it.equipment }}</div>
+                  </td>
+                  <td
+                    v-for="p in store.pieceCount(cat)"
+                    :key="p"
+                    :class="{ 'cell-fail': pieceFail(it, p) }"
+                  >
+                    <template v-if="cat === 'Dimension'">
+                      <input
+                        class="piece-input"
+                        type="number"
+                        :value="(store.values[it.uid] || []).find((c) => c.pieceNo === p)?.measureValue ?? ''"
+                        placeholder="实测"
+                        @input="(e: any) => store.setPieceValue(it.uid, p, e.target.value)"
+                      />
+                      <div class="na-line">
+                        <el-checkbox
+                          :model-value="(store.values[it.uid] || []).find((c) => c.pieceNo === p)?.isNa"
+                          @change="(v: any) => store.setPieceNa(it.uid, p, v)"
+                        >N/A</el-checkbox>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <button
+                        class="piece-toggle"
+                        :class="{ ng: (store.values[it.uid] || []).find((c) => c.pieceNo === p)?.passFail === 'Fail' }"
+                        @click="store.togglePiece(it.uid, p)"
+                      >{{ (store.values[it.uid] || []).find((c) => c.pieceNo === p)?.passFail === 'Fail' ? '不合格' : '合格' }}</button>
+                      <input
+                        v-if="cat === 'Function'"
+                        class="piece-ref"
+                        type="text"
+                        :value="(store.values[it.uid] || []).find((c) => c.pieceNo === p)?.referenceValue"
+                        placeholder="参考值"
+                        @input="(e: any) => store.setPieceReference(it.uid, p, e.target.value)"
+                      />
+                    </template>
+                  </td>
+                  <td class="verdict-col" :class="{ 'cell-fail': store.itemIsFail(it) }">
+                    {{ store.itemIsFail(it) ? '不合格' : '合格' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </template>
+
+      <!-- 不合格处理 -->
+      <div class="sec-label">不合格处理（逐件级 + 可多图）</div>
+      <div v-if="ngEntries.length" class="ng-list">
+        <div v-for="(ng, idx) in ngEntries" :key="idx" class="ng-item">
+          <div class="ng-title">{{ ng.itemName }} —— 第 {{ ng.pieceNo }} 件 不合格</div>
+          <el-input type="textarea" :rows="2" placeholder="描述缺陷现象…" style="max-width: 480px" />
+          <div class="photos">
+            <div class="photo">＋ 上传缺陷照片</div>
+          </div>
+        </div>
+      </div>
+      <div v-else class="empty">当前无不合格项。</div>
+
+      <!-- 整批结论与处置 -->
+      <div class="sec-label">整批结论与处置</div>
+      <div class="summary">
+        <span>整批结论：</span>
+        <span class="batch-verdict" :class="batchFail ? 'batch-fail' : 'batch-pass'">
+          {{ batchFail ? '不合格' : '合格' }}
+        </span>
+        <span class="hint">（本地预览；提交后以后端判定为准）</span>
+      </div>
+      <!-- 处置：提交后进入待审核态，由独立审核端点锁定 -->
+      <div v-if="submitted && !reviewed" class="disposition">
+        <span>系统判定：</span>
+        <span class="batch-verdict" :class="result?.disposition === 'Reject' ? 'batch-fail' : 'batch-pass'">
+          {{ result?.disposition === 'Reject' ? '拒收' : '接收' }}
+        </span>
+        <template v-if="result?.hasKeyItemFail">（含关键项不合格，一票否决）</template>
+      </div>
+      <div v-if="submitted && !reviewed" class="disposition">
+        <span>最终处置：</span>
+        <el-select v-model="disposition" style="width: 220px" @change="onDispositionChange">
+          <el-option v-if="result?.disposition === 'Reject'" label="拒收 Reject" value="reject" />
+          <el-option v-if="result?.disposition === 'Reject'" label="让步接收 Concession" value="deviation" />
+          <el-option v-if="result?.disposition === 'Accept'" label="确认接收 Accept" value="accept" />
+        </el-select>
+        <el-input v-if="disposition !== 'accept'" v-model="approver"
+          :placeholder="disposition === 'deviation' ? '批准人（让步接收必填）' : '批准人（拒收建议填写）'"
+          style="width: 220px" />
+        <el-input v-model="remark" placeholder="审核备注（可选）" style="width: 240px" />
+      </div>
+
+      <div class="actions">
+        <el-button v-if="!submitted && !drafted" type="primary" :loading="submitting" @click="onSubmit">
+          提交检验单（生成判定，待审核）
+        </el-button>
+        <el-button v-if="!submitted && !drafted" :loading="drafting" @click="onSaveDraft">存草稿（不判定）</el-button>
+        <el-button v-else-if="submitted && !reviewed" type="success" :loading="reviewing" @click="store.review()">
+          提交审核（锁定处置）
+        </el-button>
+        <span v-if="submitted && !reviewed" class="hint">审核后将按所选处置锁定，不可再改（反向调整须走复检）</span>
+        <span v-if="drafted && !submitted" class="locked-banner">✓ 草稿已保存：{{ draftResult?.orderNo }}（待续录/提交）</span>
+        <span v-if="reviewed" class="locked-banner">
+          ✓ 已处置并锁定：{{ reviewResult?.disposition }}
+          <template v-if="reviewResult?.approver">（批准人：{{ reviewResult?.approver }}）</template>
+        </span>
+      </div>
+
+      <!-- 缺陷照片上传（提交后逐件级，可多张；关联 检验项 + 第几件） -->
+      <div v-if="submitted" class="sec-label">缺陷照片上传（逐件级，可多张）</div>
+      <div v-if="submitted" class="photo-upload-zone">
+        <div v-for="(ng, idx) in ngEntries" :key="idx" class="ng-photo">
+          <div class="ng-title">{{ ng.itemName }} —— 第 {{ ng.pieceNo }} 件</div>
+          <div class="photos">
+            <div v-for="p in (photos[photoKey(ng.itemName, ng.pieceNo)] || [])" :key="p.id" class="thumb">
+              <img :src="p.url" :alt="p.fileName" />
+            </div>
+            <label class="photo add" :class="{ disabled: uploadingKey === photoKey(ng.itemName, ng.pieceNo) }">
+              {{ uploadingKey === photoKey(ng.itemName, ng.pieceNo) ? '上传中…' : '＋ 上传' }}
+              <input type="file" accept="image/*" hidden @change="onPhotoSelected(ng.itemName, ng.pieceNo, $event)" />
+            </label>
+          </div>
+        </div>
+        <div v-if="!ngEntries.length" class="empty">当前无不合格项，无需上传缺陷照片。</div>
+      </div>
+    </el-card>
+  </div>
+</template>
+
+<style scoped>
+.entry-page {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.steps {
+  margin-bottom: 16px;
+  background: #fff;
+  padding: 16px;
+  border-radius: 10px;
+}
+.card {
+  margin-bottom: 16px;
+}
+.card-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+.card :deep(.el-card__header) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.hint {
+  color: #ba7517;
+  font-size: 12px;
+  margin-left: 8px;
+}
+.mode-box {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mode-box.cat {
+  gap: 24px;
+}
+.cat-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #eef2f7;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.actions {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sec-label {
+  font-weight: 600;
+  font-size: 14px;
+  margin: 18px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sec-label .tag {
+  font-size: 11px;
+  font-weight: 400;
+  color: #6b7280;
+  background: #eef2f7;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.cfg {
+  border: 1px dashed #e3e6eb;
+  border-radius: 8px;
+  padding: 10px;
+  background: #fcfcfd;
+}
+.cfg-tip {
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  border: 1px solid #e3e6eb;
+  background: #fff;
+  border-radius: 16px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+  color: #1f2329;
+}
+.chip.on {
+  background: #185fa5;
+  border-color: #185fa5;
+  color: #fff;
+}
+.chip-eq {
+  font-style: normal;
+  opacity: 0.7;
+  margin-left: 4px;
+}
+.add-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #e3e6eb;
+}
+.dim-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.dim-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dim-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e3e6eb;
+  border-radius: 8px;
+  padding: 6px 10px;
+  flex-wrap: wrap;
+}
+.dim-row .nm {
+  flex: 1;
+  min-width: 120px;
+  font-weight: 600;
+}
+.std-txt {
+  font-size: 11px;
+  color: #6b7280;
+}
+.empty {
+  color: #6b7280;
+  font-size: 12px;
+  padding: 8px 0;
+}
+.grid-scroll {
+  overflow: auto;
+  border: 1px solid #e3e6eb;
+  border-radius: 10px;
+  background: #fff;
+  margin-top: 8px;
+}
+.grid {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+.grid th,
+.grid td {
+  border: 1px solid #e3e6eb;
+  padding: 6px 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+.grid thead th {
+  background: #eef2f7;
+  font-weight: 600;
+}
+.cat-head {
+  background: #e7eefb !important;
+}
+.item-name {
+  text-align: left;
+  white-space: normal;
+  min-width: 150px;
+  max-width: 220px;
+  background: #fbfcfe;
+}
+.piece-col {
+  min-width: 92px;
+}
+.verdict-col {
+  background: #eef2f7;
+  min-width: 80px;
+  font-weight: 600;
+}
+.cell-fail {
+  color: #e24b4a;
+  font-weight: 600;
+  background: #fdeaea;
+}
+.cell-na {
+  color: #6b7280;
+}
+.row-fail {
+  background: #fff6f6;
+}
+.row-fail td {
+  border-color: #f3c9c9;
+}
+.piece-toggle {
+  border: 1px solid #e3e6eb;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 12px;
+  background: #fff;
+  cursor: pointer;
+  min-width: 60px;
+}
+.piece-toggle.ng {
+  background: #fdeaea;
+  border-color: #f3c9c9;
+  color: #e24b4a;
+  font-weight: 600;
+}
+.piece-input {
+  border: 1px solid #e3e6eb;
+  border-radius: 6px;
+  padding: 4px 6px;
+  width: 78px;
+  font-size: 12px;
+  text-align: center;
+}
+.piece-ref {
+  width: 64px;
+  font-size: 11px;
+  margin-top: 3px;
+  border: 1px solid #e3e6eb;
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+.na-line {
+  margin-top: 3px;
+}
+.ng-list {
+  margin-top: 10px;
+}
+.ng-item {
+  border: 1px solid #e3e6eb;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: #fff;
+}
+.ng-title {
+  font-weight: 600;
+  color: #e24b4a;
+}
+.photos {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.photo {
+  border: 1px solid #e3e6eb;
+  border-radius: 6px;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  font-size: 11px;
+  cursor: pointer;
+  background: #eef2f7;
+}
+.photo-upload-zone { margin-top: 12px; }
+.ng-photo {
+  border: 1px solid #e3e6eb;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: #fff;
+}
+.ng-photo .ng-title {
+  font-weight: 600;
+  color: #e24b4a;
+  margin-bottom: 6px;
+}
+.thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #e3e6eb;
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.photo.add.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.summary {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.batch-verdict {
+  font-size: 16px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 8px;
+}
+.batch-pass {
+  color: #1d9e75;
+  background: #e6f6ef;
+}
+.batch-fail {
+  color: #e24b4a;
+  background: #fdeaea;
+}
+.disposition {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.locked-banner {
+  background: #fff4e5;
+  border: 1px solid #f3c98a;
+  color: #ba7517;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+</style>
