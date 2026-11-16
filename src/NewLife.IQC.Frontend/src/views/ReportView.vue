@@ -1,14 +1,90 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { h, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import { getReport } from '../api/report';
-import type { InspectionReportDto } from '../types/api';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { exportReport, getReport, previewReportSend, sendReport } from '../api/report';
+import type { ReportExportFormat } from '../api/report';
+import type { InspectionReportDto, ReportSendResultDto } from '../types/api';
 
 const route = useRoute();
 const orderId = Number(route.params.orderId);
 const report = ref<InspectionReportDto | null>(null);
 const loading = ref(false);
+/** 导出语言：与后端 ReportText 一致，zh-CN / en-US。 */
+const lang = ref<'zh-CN' | 'en-US'>('zh-CN');
+/** 正在导出的格式，用于按钮 loading（空串表示空闲）。 */
+const exporting = ref<'' | ReportExportFormat>('');
+/** 发送中（预检 + 确认 + 投递整体）。 */
+const sending = ref(false);
+/** 最近一次发送回执。 */
+const sentInfo = ref<ReportSendResultDto | null>(null);
+
+/**
+ * 发送给供应商（两段式）：先预检拿收件人，弹二次确认，再带 confirmed=true 真正发送。
+ * 预检不落库，取消确认即完全无副作用。
+ */
+async function doSend() {
+  if (!orderId || sending.value) return;
+  sending.value = true;
+  try {
+    const preview = await previewReportSend(orderId, 'Screen', lang.value);
+    if (!preview.canSend) {
+      ElMessage.error(preview.message);
+      return;
+    }
+
+    // 用 VNode 而不是拼接 HTML：收件人来自数据库，避免字符串拼接带来的注入风险
+    const content = h('div', { style: 'line-height:1.8' }, [
+      h('div', `渠道：${preview.channel}`),
+      h('div', `主题：${preview.subject ?? '—'}`),
+      h('div', '收件人：'),
+      ...preview.recipients.map((r) =>
+        h('div', { style: 'padding-left:14px' }, `${r.name}${r.email ? ` <${r.email}>` : '（缺邮箱）'}`),
+      ),
+      h('div', { style: 'margin-top:10px;color:#e24b4a' }, '发送后不可撤回，请确认收件人无误。'),
+    ]);
+
+    try {
+      await ElMessageBox.confirm(content, '发送前确认', {
+        confirmButtonText: '确认发送',
+        cancelButtonText: '取消',
+        type: 'warning',
+      });
+    } catch {
+      return; // 用户取消：不投递、无副作用
+    }
+
+    const result = await sendReport({
+      orderID: orderId,
+      channel: preview.channel,
+      confirmed: true,
+      language: lang.value,
+    });
+    sentInfo.value = result;
+    if (result.success) ElMessage.success(result.message);
+    else ElMessage.error(result.message);
+  } catch (e: any) {
+    // 后端把「收件人缺失 / 渠道不支持」作为 400 + 可读文案返回
+    const msg = e?.response?.status === 400 ? e.response.data?.message : null;
+    ElMessage.error(msg ?? '发送失败');
+  } finally {
+    sending.value = false;
+  }
+}
+
+async function doExport(format: ReportExportFormat) {
+  if (!orderId || exporting.value) return;
+  exporting.value = format;
+  try {
+    await exportReport(orderId, format, lang.value);
+    ElMessage.success(format === 'xlsx' ? 'Excel 已开始下载' : 'PDF 已开始下载');
+  } catch (e: any) {
+    // 服务端缺中文字体时返回 400 与可读文案，这里兜底提示，避免只有控制台报错
+    if (e?.response?.status === 400) ElMessage.error('导出失败：服务端未配置可用的中文字体');
+  } finally {
+    exporting.value = '';
+  }
+}
 
 async function load() {
   if (!orderId) return;
@@ -41,13 +117,36 @@ onMounted(load);
     <el-card v-if="report" class="card">
       <template #header>
         <span class="card-title">检验报告 · {{ report.orderNo }}</span>
-        <el-button text type="primary" @click="printReport">打印</el-button>
+        <span class="header-actions">
+          <el-select v-model="lang" size="small" class="lang-select">
+            <el-option label="中文" value="zh-CN" />
+            <el-option label="English" value="en-US" />
+          </el-select>
+          <el-button size="small" :loading="exporting === 'xlsx'" @click="doExport('xlsx')">导出 Excel</el-button>
+          <el-button size="small" :loading="exporting === 'pdf'" @click="doExport('pdf')">导出 PDF</el-button>
+          <el-button size="small" type="primary" :loading="sending" @click="doSend">发送给供应商</el-button>
+          <el-button text type="primary" @click="printReport">打印</el-button>
+        </span>
       </template>
+
+      <div v-if="sentInfo" class="sent-banner">
+        已发送（渠道 {{ sentInfo.channel }}）至 {{ sentInfo.receiver ?? '—' }} · 日志 #{{ sentInfo.logID }} ·
+        {{ sentInfo.sentAt }}
+      </div>
 
       <el-descriptions :column="3" border size="small" class="desc">
         <el-descriptions-item label="检验单号">{{ report.orderNo }}</el-descriptions-item>
-        <el-descriptions-item label="物料编码">{{ report.materialCode }}</el-descriptions-item>
-        <el-descriptions-item label="供应商">{{ report.supplierCode ?? '—' }}</el-descriptions-item>
+        <el-descriptions-item label="收货单 / 行">{{ report.rcNumber ?? '—' }} / {{ report.rcLineNo }}</el-descriptions-item>
+        <el-descriptions-item label="PO / 行">{{ report.poNumber ?? '—' }} / {{ report.poLineNo ?? '—' }}</el-descriptions-item>
+        <el-descriptions-item label="物料">{{ report.materialCode }} {{ report.materialName ?? '' }}</el-descriptions-item>
+        <el-descriptions-item label="供应商">
+          {{ report.supplierCode ?? '—' }} {{ report.supplierName ?? '' }}
+        </el-descriptions-item>
+        <el-descriptions-item label="检验次数">
+          {{ report.inspectCount }}
+          <span v-if="report.originalOrderNo" class="hint">（复检自 {{ report.originalOrderNo }}）</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="检验员">{{ report.creator ?? '—' }}</el-descriptions-item>
         <el-descriptions-item label="状态">{{ report.status }}</el-descriptions-item>
         <el-descriptions-item label="整批处置">{{ dispLabel(report.disposition) }}</el-descriptions-item>
         <el-descriptions-item label="处置批准人">{{ report.dispositionApprover ?? '—' }}</el-descriptions-item>
@@ -101,6 +200,15 @@ onMounted(load);
 .card-title {
   font-weight: 600;
   font-size: 15px;
+}
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  float: right;
+}
+.lang-select {
+  width: 100px;
 }
 .summary-line {
   display: flex;

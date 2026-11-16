@@ -112,5 +112,51 @@ public partial class ApiLog : Entity<ApiLog>
     #endregion
 
     #region 业务操作
+    /// <summary>按条件分页查询接口调用日志（含重放记录）。</summary>
+    /// <param name="apiName">接口名（精确）。</param>
+    /// <param name="appId">调用方账号（精确）。</param>
+    /// <param name="path">请求路径（模糊）。</param>
+    /// <param name="result">结果：Success / Fail / Dup。</param>
+    /// <param name="start">调用时间起（必填，调用方负责给默认值）。</param>
+    /// <param name="end">调用时间止（必填）。</param>
+    /// <param name="isReplay">是否只看重放调用；null 表示不限。</param>
+    /// <param name="pageIndex">页码，从 1 开始。</param>
+    /// <param name="pageSize">页大小，调用方负责钳制上限。</param>
+    /// <param name="total">符合条件的总行数。</param>
+    /// <returns>按调用时间倒序的当前页记录。</returns>
+    /// <remarks>
+    /// 与 <see cref="InspectionOrder.SearchForIntegration"/> 同样采用手写 Skip/Take：
+    /// XCode 12.3 的 <c>FindAll(exp, PageParameter, null)</c> 在临时 SQLite 隔离库里 TotalCount 恒为 0，
+    /// 会破坏分页契约。日志表在 IQC 内网场景量级有限，全量取回再切片可接受。
+    /// </remarks>
+    public static IList<ApiLog> SearchPaged(String apiName, String appId, String path, String result,
+        DateTime start, DateTime end, Boolean? isReplay, Int32 pageIndex, Int32 pageSize, out Int32 total)
+    {
+        var exp = new WhereExpression();
+
+        if (!apiName.IsNullOrEmpty()) exp &= _.ApiName == apiName;
+        if (!appId.IsNullOrEmpty()) exp &= _.AppId == appId;
+        if (!path.IsNullOrEmpty()) exp &= _.RequestPath.Contains(path.Trim());
+        if (!result.IsNullOrEmpty()) exp &= _.Result == result;
+        if (isReplay != null) exp &= _.IsReplay == isReplay.Value;
+
+        // 时间区间是必填项（调用方给默认窗口），避免日志表全表扫描。
+        exp &= _.CallTime >= start & _.CallTime < end;
+
+        var all = FindAll(exp);
+        total = all.Count;
+
+        return all.OrderByDescending(e => e.ID).Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
+    }
+
+    /// <summary>查询某条日志的全部重放记录（重放链）。</summary>
+    /// <param name="sourceLogId">原始日志编号。</param>
+    /// <returns>按编号倒序的重放记录。</returns>
+    public static IList<ApiLog> FindReplays(Int64 sourceLogId)
+    {
+        if (sourceLogId <= 0) return new List<ApiLog>();
+
+        return FindAll(_.SourceLogId == sourceLogId).OrderByDescending(e => e.ID).ToList();
+    }
     #endregion
 }

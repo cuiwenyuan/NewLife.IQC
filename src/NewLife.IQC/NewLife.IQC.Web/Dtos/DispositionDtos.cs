@@ -39,3 +39,19 @@ public class DispositionResultDto
     /// <summary>是否已锁定（锁定后不可再改）。</summary>
     public Boolean IsLocked { get; set; }
 }
+
+/// <summary>复检单生成结果（FR-03 / §4.3）。</summary>
+public class RecheckResultDto
+{
+    /// <summary>复检单 ID。</summary>
+    public Int32 OrderID { get; set; }
+
+    /// <summary>复检单号。</summary>
+    public String OrderNo { get; set; } = "";
+
+    /// <summary>检验次数（原单 +1）。</summary>
+    public Int32 InspectCount { get; set; }
+
+    /// <summary>指向的原检验单号（复检链）。</summary>
+    public String OriginalOrderNo { get; set; } = "";
+}

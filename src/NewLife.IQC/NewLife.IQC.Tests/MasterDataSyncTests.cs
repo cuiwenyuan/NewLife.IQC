@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NewLife.IQC.Entities;
+using NewLife.IQC.Entities.Contracts;
 using NewLife.IQC.Services;
 using Xunit;
 
@@ -91,6 +92,28 @@ public class MasterDataSyncTests
         var material = Material.FindByMaterialCode("M200");
         Assert.Equal("ERP物料", material.MaterialName);
         Assert.Equal("SUP-LOCAL", material.DefaultSupplierCode);
+    }
+
+    [Fact(DisplayName = "主数据同步：批量写入后事务已提交不残留")]
+    public void Sync_Transaction_IsCommitted()
+    {
+        TestDb.NewDb();
+
+        var service = new MasterDataSyncService();
+        service.SyncSuppliers(new List<SupplierSyncItem>
+        {
+            new() { SupplierCode = "SUP-T1", Name = "事务测试" }
+        });
+
+        // 事务未 Commit 会持续持有连接，后续写入会失败或不可见；
+        // 这里再跑一批并断言两批数据都可见，间接证明上一批事务已正确提交释放。
+        service.SyncSuppliers(new List<SupplierSyncItem>
+        {
+            new() { SupplierCode = "SUP-T2", Name = "事务测试二" }
+        });
+
+        Assert.NotNull(Supplier.FindBySupplierCode("SUP-T1"));
+        Assert.NotNull(Supplier.FindBySupplierCode("SUP-T2"));
     }
 
     [Fact(DisplayName = "主数据同步：缺自然键的行跳过不中断批次")]

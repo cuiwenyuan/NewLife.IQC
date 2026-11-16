@@ -17,7 +17,8 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("报告发送日志(发给供应商)")]
-[BindIndex("IX_SendLog_ReportID", false, "ReportID")]
+[BindIndex("IX_SendLog_OrderID", false, "OrderID")]
+[BindIndex("IX_SendLog_SendTime", false, "SendTime")]
 [BindTable("SendLog", Description = "报告发送日志(发给供应商)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class SendLog
 {
@@ -30,20 +31,44 @@ public partial class SendLog
     [BindColumn("ID", "编号", "")]
     public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
 
-    private Int32 _ReportID;
-    /// <summary>报告ID</summary>
-    [DisplayName("报告ID")]
-    [Description("报告ID")]
+    private Int32 _OrderID;
+    /// <summary>检验单编号</summary>
+    [DisplayName("检验单编号")]
+    [Description("检验单编号")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("ReportID", "报告ID", "")]
-    public Int32 ReportID { get => _ReportID; set { if (OnPropertyChanging("ReportID", value)) { _ReportID = value; OnPropertyChanged("ReportID"); } } }
+    [BindColumn("OrderID", "检验单编号", "")]
+    public Int32 OrderID { get => _OrderID; set { if (OnPropertyChanging("OrderID", value)) { _OrderID = value; OnPropertyChanged("OrderID"); } } }
+
+    private String _OrderNo;
+    /// <summary>检验单号</summary>
+    [DisplayName("检验单号")]
+    [Description("检验单号")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("OrderNo", "检验单号", "")]
+    public String OrderNo { get => _OrderNo; set { if (OnPropertyChanging("OrderNo", value)) { _OrderNo = value; OnPropertyChanged("OrderNo"); } } }
+
+    private String _Channel;
+    /// <summary>发送渠道：Screen/Email/Print</summary>
+    [DisplayName("发送渠道")]
+    [Description("发送渠道：Screen/Email/Print")]
+    [DataObjectField(false, false, true, 20)]
+    [BindColumn("Channel", "发送渠道：Screen/Email/Print", "")]
+    public String Channel { get => _Channel; set { if (OnPropertyChanging("Channel", value)) { _Channel = value; OnPropertyChanged("Channel"); } } }
+
+    private String _Receiver;
+    /// <summary>收件人(联系人姓名，多个以分号分隔)</summary>
+    [DisplayName("收件人(联系人姓名")]
+    [Description("收件人(联系人姓名，多个以分号分隔)")]
+    [DataObjectField(false, false, true, 200)]
+    [BindColumn("Receiver", "收件人(联系人姓名，多个以分号分隔)", "")]
+    public String Receiver { get => _Receiver; set { if (OnPropertyChanging("Receiver", value)) { _Receiver = value; OnPropertyChanged("Receiver"); } } }
 
     private String _RecipientEmail;
-    /// <summary>收件人邮箱</summary>
-    [DisplayName("收件人邮箱")]
-    [Description("收件人邮箱")]
-    [DataObjectField(false, false, true, 100)]
-    [BindColumn("RecipientEmail", "收件人邮箱", "")]
+    /// <summary>收件人邮箱(多个以分号分隔)</summary>
+    [DisplayName("收件人邮箱(多个以分号分隔)")]
+    [Description("收件人邮箱(多个以分号分隔)")]
+    [DataObjectField(false, false, true, 300)]
+    [BindColumn("RecipientEmail", "收件人邮箱(多个以分号分隔)", "")]
     public String RecipientEmail { get => _RecipientEmail; set { if (OnPropertyChanging("RecipientEmail", value)) { _RecipientEmail = value; OnPropertyChanged("RecipientEmail"); } } }
 
     private String _Subject;
@@ -77,6 +102,14 @@ public partial class SendLog
     [DataObjectField(false, false, true, 20)]
     [BindColumn("Status", "状态：Success/Fail", "")]
     public String Status { get => _Status; set { if (OnPropertyChanging("Status", value)) { _Status = value; OnPropertyChanged("Status"); } } }
+
+    private String _Message;
+    /// <summary>结果说明(失败原因)</summary>
+    [DisplayName("结果说明(失败原因)")]
+    [Description("结果说明(失败原因)")]
+    [DataObjectField(false, false, true, 500)]
+    [BindColumn("Message", "结果说明(失败原因)", "")]
+    public String Message { get => _Message; set { if (OnPropertyChanging("Message", value)) { _Message = value; OnPropertyChanged("Message"); } } }
     #endregion
 
     #region 获取/设置 字段值
@@ -88,12 +121,16 @@ public partial class SendLog
         get => name switch
         {
             "ID" => _ID,
-            "ReportID" => _ReportID,
+            "OrderID" => _OrderID,
+            "OrderNo" => _OrderNo,
+            "Channel" => _Channel,
+            "Receiver" => _Receiver,
             "RecipientEmail" => _RecipientEmail,
             "Subject" => _Subject,
             "Sender" => _Sender,
             "SendTime" => _SendTime,
             "Status" => _Status,
+            "Message" => _Message,
             _ => base[name]
         };
         set
@@ -101,12 +138,16 @@ public partial class SendLog
             switch (name)
             {
                 case "ID": _ID = value.ToInt(); break;
-                case "ReportID": _ReportID = value.ToInt(); break;
+                case "OrderID": _OrderID = value.ToInt(); break;
+                case "OrderNo": _OrderNo = Convert.ToString(value); break;
+                case "Channel": _Channel = Convert.ToString(value); break;
+                case "Receiver": _Receiver = Convert.ToString(value); break;
                 case "RecipientEmail": _RecipientEmail = Convert.ToString(value); break;
                 case "Subject": _Subject = Convert.ToString(value); break;
                 case "Sender": _Sender = Convert.ToString(value); break;
                 case "SendTime": _SendTime = value.ToDateTime(); break;
                 case "Status": _Status = Convert.ToString(value); break;
+                case "Message": _Message = Convert.ToString(value); break;
                 default: base[name] = value; break;
             }
         }
@@ -133,31 +174,34 @@ public partial class SendLog
         //return Find(_.ID == id);
     }
 
-    /// <summary>根据报告ID查找</summary>
-    /// <param name="reportId">报告ID</param>
+    /// <summary>根据检验单编号查找</summary>
+    /// <param name="orderId">检验单编号</param>
     /// <returns>实体列表</returns>
-    public static IList<SendLog> FindAllByReportID(Int32 reportId)
+    public static IList<SendLog> FindAllByOrderID(Int32 orderId)
     {
-        if (reportId < 0) return [];
+        if (orderId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ReportID == reportId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderID == orderId);
 
-        return FindAll(_.ReportID == reportId);
+        return FindAll(_.OrderID == orderId);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="reportId">报告ID</param>
+    /// <param name="orderId">检验单编号</param>
+    /// <param name="start">发送时间开始</param>
+    /// <param name="end">发送时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<SendLog> Search(Int32 reportId, String key, PageParameter page)
+    public static IList<SendLog> Search(Int32 orderId, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
-        if (reportId >= 0) exp &= _.ReportID == reportId;
+        if (orderId >= 0) exp &= _.OrderID == orderId;
+        exp &= _.SendTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
         return FindAll(exp, page);
@@ -171,10 +215,19 @@ public partial class SendLog
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
 
-        /// <summary>报告ID</summary>
-        public static readonly Field ReportID = FindByName("ReportID");
+        /// <summary>检验单编号</summary>
+        public static readonly Field OrderID = FindByName("OrderID");
 
-        /// <summary>收件人邮箱</summary>
+        /// <summary>检验单号</summary>
+        public static readonly Field OrderNo = FindByName("OrderNo");
+
+        /// <summary>发送渠道：Screen/Email/Print</summary>
+        public static readonly Field Channel = FindByName("Channel");
+
+        /// <summary>收件人(联系人姓名，多个以分号分隔)</summary>
+        public static readonly Field Receiver = FindByName("Receiver");
+
+        /// <summary>收件人邮箱(多个以分号分隔)</summary>
         public static readonly Field RecipientEmail = FindByName("RecipientEmail");
 
         /// <summary>主题</summary>
@@ -189,6 +242,9 @@ public partial class SendLog
         /// <summary>状态：Success/Fail</summary>
         public static readonly Field Status = FindByName("Status");
 
+        /// <summary>结果说明(失败原因)</summary>
+        public static readonly Field Message = FindByName("Message");
+
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
 
@@ -198,10 +254,19 @@ public partial class SendLog
         /// <summary>编号</summary>
         public const String ID = "ID";
 
-        /// <summary>报告ID</summary>
-        public const String ReportID = "ReportID";
+        /// <summary>检验单编号</summary>
+        public const String OrderID = "OrderID";
 
-        /// <summary>收件人邮箱</summary>
+        /// <summary>检验单号</summary>
+        public const String OrderNo = "OrderNo";
+
+        /// <summary>发送渠道：Screen/Email/Print</summary>
+        public const String Channel = "Channel";
+
+        /// <summary>收件人(联系人姓名，多个以分号分隔)</summary>
+        public const String Receiver = "Receiver";
+
+        /// <summary>收件人邮箱(多个以分号分隔)</summary>
         public const String RecipientEmail = "RecipientEmail";
 
         /// <summary>主题</summary>
@@ -215,6 +280,9 @@ public partial class SendLog
 
         /// <summary>状态：Success/Fail</summary>
         public const String Status = "Status";
+
+        /// <summary>结果说明(失败原因)</summary>
+        public const String Message = "Message";
     }
     #endregion
 }

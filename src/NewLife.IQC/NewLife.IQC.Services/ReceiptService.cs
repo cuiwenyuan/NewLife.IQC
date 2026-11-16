@@ -194,4 +194,43 @@ public class ReceiptService
     /// </summary>
     private static String GenerateOrderNo() => SamplingService.GenerateOrderNo();
     #endregion
+
+    #region 取消收货单
+    /// <summary>
+    /// 收货单取消结果。
+    /// </summary>
+    public class CancellationResult
+    {
+        /// <summary>被取消的收货单。</summary>
+        public Receipt Receipt { get; set; }
+
+        /// <summary>本次置为已作废的检验单数量。</summary>
+        public Int32 AffectedOrders { get; set; }
+    }
+
+    /// <summary>
+    /// 取消收货单（FR-09 API-05）：整单作废，关联检验单全部置为已作废。
+    /// </summary>
+    /// <param name="rcNumber">收货单号。</param>
+    /// <returns>取消结果；收货单不存在返回 <c>null</c>。</returns>
+    /// <remarks>
+    /// 幂等：已作废的检验单会被跳过，重复调用不报错，返回的 <see cref="CancellationResult.AffectedOrders"/> 为本次实际变更数。
+    /// 取消原因当前不落库（<see cref="InspectionOrder"/> 与 <see cref="Receipt"/> 均无备注字段），
+    /// 由调用方通过接口日志（<see cref="ApiLog"/>）留存。
+    /// </remarks>
+    public CancellationResult CancelByRCNumber(String rcNumber)
+    {
+        if (String.IsNullOrWhiteSpace(rcNumber)) return null;
+
+        var receipt = Receipt.FindByRCNumber(rcNumber.Trim());
+        if (receipt == null) return null;
+
+        var affected = InspectionOrder.VoidByRCNumber(receipt.RCNumber);
+
+        receipt.Status = "Voided";
+        receipt.Update();
+
+        return new CancellationResult { Receipt = receipt, AffectedOrders = affected };
+    }
+    #endregion
 }

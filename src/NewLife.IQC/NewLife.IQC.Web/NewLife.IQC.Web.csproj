@@ -21,6 +21,11 @@
     <!-- SQLite 驱动：XCode 内置 SQLite Provider 通过 Microsoft.Data.Sqlite 落地，
          但 XCode 包未将其列为传递依赖，需显式引用以支撑开发/测试环境的 SQLite 文件库 -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <!-- 报告导出（B2）：两者均为 MIT 许可，无收入门槛与 AGPL 传染风险。
+         PDFsharp 必须锁在 6.1.x：6.2 起引入 PdfSharpLicense 校验，未注册会抛 PdfSharpLicenseException。
+         升级前务必确认许可条款，否则报告导出会整体失效。 -->
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <PackageReference Include="PDFsharp" Version="6.1.1" />
   </ItemGroup>
 
   <ItemGroup>

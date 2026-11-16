@@ -210,6 +210,7 @@
         <Column Name="Creator" DataType="String" Description="创建人" />
         <Column Name="SubmitTime" DataType="DateTime" Description="提交时间" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
+        <Column Name="OriginalOrderNo" DataType="String" Description="原检验单号(复检单指向原单)" />
       </Columns>
       <Indexes>
         <Index Columns="RCNumber,RCLineNo,InspectCount" Unique="True" />
@@ -317,15 +318,20 @@
     <Table Name="SendLog" Description="报告发送日志(发给供应商)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="ReportID" DataType="Int32" Description="报告ID" />
-        <Column Name="RecipientEmail" DataType="String" Length="100" Description="收件人邮箱" />
+        <Column Name="OrderID" DataType="Int32" Description="检验单编号" />
+        <Column Name="OrderNo" DataType="String" Description="检验单号" />
+        <Column Name="Channel" DataType="String" Length="20" Description="发送渠道：Screen/Email/Print" />
+        <Column Name="Receiver" DataType="String" Length="200" Description="收件人(联系人姓名，多个以分号分隔)" />
+        <Column Name="RecipientEmail" DataType="String" Length="300" Description="收件人邮箱(多个以分号分隔)" />
         <Column Name="Subject" DataType="String" Length="200" Description="主题" />
         <Column Name="Sender" DataType="String" Description="发送人" />
         <Column Name="SendTime" DataType="DateTime" Description="发送时间" />
         <Column Name="Status" DataType="String" Length="20" Description="状态：Success/Fail" />
+        <Column Name="Message" DataType="String" Length="500" Description="结果说明(失败原因)" />
       </Columns>
       <Indexes>
-        <Index Columns="ReportID" />
+        <Index Columns="OrderID" />
+        <Index Columns="SendTime" />
       </Indexes>
     </Table>
     <Table Name="SysParam" Description="系统参数(抽样上限等)">
@@ -367,10 +373,19 @@
         <Column Name="Result" DataType="String" Length="20" Description="结果：Success/Fail/Dup" />
         <Column Name="CallerIp" DataType="String" Description="调用方IP" />
         <Column Name="CallTime" DataType="DateTime" Description="调用时间" />
+        <Column Name="RequestPath" DataType="String" Length="300" Description="请求路径(含查询串)" />
+        <Column Name="HttpMethod" DataType="String" Length="10" Description="HTTP方法" />
+        <Column Name="AppId" DataType="String" Description="调用方账号" />
+        <Column Name="StatusCode" DataType="Int32" Description="响应状态码" />
+        <Column Name="IsReplay" DataType="Boolean" Description="是否重放调用" />
+        <Column Name="SourceLogId" DataType="Int64" Description="重放源日志编号，0表示原始调用" />
+        <Column Name="Operator" DataType="String" Description="重放操作人" />
+        <Column Name="ReplayPayload" DataType="String" Length="-1" Description="完整入参原文(仅用于重放)" />
       </Columns>
       <Indexes>
         <Index Columns="ApiName,ExternalId" />
         <Index Columns="CallTime" />
+        <Index Columns="SourceLogId" />
       </Indexes>
     </Table>
     <Table Name="DisposalRecord" Description="不合格处置记录(二期，JSON 扩展)">

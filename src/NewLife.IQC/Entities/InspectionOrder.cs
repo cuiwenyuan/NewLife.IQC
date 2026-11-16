@@ -216,6 +216,14 @@ public partial class InspectionOrder
     [DataObjectField(false, false, true, 0)]
     [BindColumn("CreateTime", "创建时间", "")]
     public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
+
+    private String _OriginalOrderNo;
+    /// <summary>原检验单号(复检单指向原单)</summary>
+    [DisplayName("原检验单号(复检单指向原单)")]
+    [Description("原检验单号(复检单指向原单)")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("OriginalOrderNo", "原检验单号(复检单指向原单)", "")]
+    public String OriginalOrderNo { get => _OriginalOrderNo; set { if (OnPropertyChanging("OriginalOrderNo", value)) { _OriginalOrderNo = value; OnPropertyChanged("OriginalOrderNo"); } } }
     #endregion
 
     #region 获取/设置 字段值
@@ -250,6 +258,7 @@ public partial class InspectionOrder
             "Creator" => _Creator,
             "SubmitTime" => _SubmitTime,
             "CreateTime" => _CreateTime,
+            "OriginalOrderNo" => _OriginalOrderNo,
             _ => base[name]
         };
         set
@@ -280,6 +289,7 @@ public partial class InspectionOrder
                 case "Creator": _Creator = Convert.ToString(value); break;
                 case "SubmitTime": _SubmitTime = value.ToDateTime(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
+                case "OriginalOrderNo": _OriginalOrderNo = Convert.ToString(value); break;
                 default: base[name] = value; break;
             }
         }
@@ -499,6 +509,9 @@ public partial class InspectionOrder
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
 
+        /// <summary>原检验单号(复检单指向原单)</summary>
+        public static readonly Field OriginalOrderNo = FindByName("OriginalOrderNo");
+
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
 
@@ -576,6 +589,9 @@ public partial class InspectionOrder
 
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
+
+        /// <summary>原检验单号(复检单指向原单)</summary>
+        public const String OriginalOrderNo = "OriginalOrderNo";
     }
     #endregion
 }

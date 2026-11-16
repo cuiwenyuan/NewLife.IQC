@@ -1,6 +1,6 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.0 ｜ 最后更新：2026-11-16 ｜ 状态：全量默认 SQL Server + Cube 认证权限已落地 ｜ 单测 61/61
+> 版本：v1.3 ｜ 最后更新：2026-11-17 ｜ 状态：全量默认 SQL Server + Cube 认证权限 + 外部接口 A1～A5 + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 已落地 ｜ 单测 138/138
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + NewLife.Cube（魔方后台）+ NewLife.XCode（ORM）。

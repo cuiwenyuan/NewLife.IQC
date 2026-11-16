@@ -302,14 +302,40 @@ export interface ReportItemDto {
   sampleCount: number;
   /** 逐件 PassFail=Fail 的件数。 */
   failCount: number;
+  /** 标准值（快照，0 表示未配置）。 */
+  stdValue: number;
+  lowerLimit: number;
+  upperLimit: number;
+  unit: string | null;
+  decimalPlaces: number;
+  includeLower: boolean;
+  includeUpper: boolean;
+  referenceValue: string | null;
+  equipment: string | null;
+  ac: number;
 }
 
 /** 检验报告（与后端 InspectionReportDto 对齐，生成即返回、不持久化）。 */
 export interface InspectionReportDto {
   orderID: number;
   orderNo: string;
+  rcNumber: string | null;
+  rcLineNo: number;
+  poNumber: string | null;
+  poLineNo: string | null;
+  sequenceNo: number;
+  inspectCount: number;
+  originalOrderNo: string | null;
+  planVersion: number;
   materialCode: string;
+  materialName: string | null;
   supplierCode: string | null;
+  supplierName: string | null;
+  sampleMode: string | null;
+  sampleCountVisual: number;
+  sampleCountDimension: number;
+  sampleCountFunction: number;
+  creator: string | null;
   status: string;
   disposition: string;
   dispositionApprover: string | null;
@@ -327,17 +353,43 @@ export interface InspectionReportDto {
 /** 报告发送请求（后端 ReportSendRequestDto）。 */
 export interface ReportSendRequestDto {
   orderID: number;
+  /** 显式收件人，留空自动取供应商主联系人；多个以分号分隔，含 @ 视为邮箱。 */
   receiver?: string | null;
+  /** 渠道：Screen（默认）/ Email / Print。 */
   channel?: string | null;
+  /** 是否已通过发送前二次确认；false（默认）只返回预览，不投递。 */
+  confirmed?: boolean;
+  /** 主题与正文语言。 */
+  language?: string | null;
 }
 
-/** 报告发送回执（后端 ReportSendResultDto，不持久化）。 */
+/** 报告收件人（后端 ReportRecipientDto）。 */
+export interface ReportRecipientDto {
+  name: string;
+  email: string | null;
+  isPrimary: boolean;
+}
+
+/** 报告发送回执（后端 ReportSendResultDto；确认发送后已落 SendLog）。 */
 export interface ReportSendResultDto {
   orderID: number;
   orderNo: string;
   sentAt: string;
   receiver: string | null;
   channel: string;
+  /** 主题（预览时展示）。 */
+  subject: string | null;
   message: string;
+  /** 是否需要二次确认（true 表示本次只预检）。 */
+  needsConfirm: boolean;
+  /** 是否具备发送条件（收件人可解析）。 */
+  canSend: boolean;
+  /** 是否发送成功。 */
+  success: boolean;
+  recipients: ReportRecipientDto[];
+  /** 发送日志编号，未投递为 0。 */
+  logID: number;
+  /** Success / Fail（未投递为 null）。 */
+  status: string | null;
   report: InspectionReportDto;
 }

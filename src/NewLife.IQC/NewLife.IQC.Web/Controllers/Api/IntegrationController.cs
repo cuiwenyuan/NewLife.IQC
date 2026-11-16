@@ -1,22 +1,27 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.Cube;
+using NewLife.IQC.Entities;
+using NewLife.IQC.Entities.Contracts;
 using NewLife.IQC.Services;
+using NewLife.IQC.Web.Dtos;
 using NewLife.IQC.Web.Filters;
-using NewLife.IQC.Web.Security;
 
 namespace NewLife.IQC.Web.Controllers.Api;
 
 /// <summary>
-/// 外部系统对接接口（FR-09 API-02 / API-03）。使用 appId + Token + IP 白名单认证，不走 Cube 会话。
+/// 外部系统对接接口（FR-09 API-02 / API-03 / API-04 / API-05）。使用 appId + Token + IP 白名单认证，不走 Cube 会话。
 /// </summary>
 /// <remarks>
 /// 路由前缀 <c>api/integrations</c> 与内部业务 API 隔离；所有端点挂 <see cref="ExternalApiAuthAttribute"/>，
 /// 不挂 EntityAuthorize / IqcPermission，避免被 Cube 登录态拦截。
+/// 每次调用由 <see cref="ApiLogAttribute"/> 写入接口日志，供追溯与重放（FR-09-02）。
 /// </remarks>
 [ApiController]
 [ExternalApiAuth]
+[ApiLog]
 [Menu(0, false)]
 [Route("api/integrations")]
 public class IntegrationController : ControllerBase
@@ -30,7 +35,7 @@ public class IntegrationController : ControllerBase
     /// <param name="items">供应商同步行集合。</param>
     /// <returns>同步统计（新增/更新/跳过）与逐条明细。</returns>
     [HttpPost("suppliers")]
-    public ActionResult<MasterDataSyncService.SyncResult<NewLife.IQC.Entities.Supplier>> Suppliers([FromBody] List<SupplierSyncItem> items)
+    public ActionResult<MasterDataSyncService.SyncResult> Suppliers([FromBody] List<SupplierSyncItem> items)
     {
         if (items == null || items.Count == 0)
             return BadRequest(new { code = 400, message = "同步数据不能为空" });
@@ -42,11 +47,95 @@ public class IntegrationController : ControllerBase
     /// <param name="items">物料同步行集合。</param>
     /// <returns>同步统计（新增/更新/跳过）与逐条明细。</returns>
     [HttpPost("materials")]
-    public ActionResult<MasterDataSyncService.SyncResult<NewLife.IQC.Entities.Material>> Materials([FromBody] List<MaterialSyncItem> items)
+    public ActionResult<MasterDataSyncService.SyncResult> Materials([FromBody] List<MaterialSyncItem> items)
     {
         if (items == null || items.Count == 0)
             return BadRequest(new { code = 400, message = "同步数据不能为空" });
 
         return Ok(_service.SyncMaterials(items));
     }
+
+    /// <summary>查询检验结果（API-04，只读）。按 PO 行 / 检验单号 / 收货单号精确过滤。</summary>
+    /// <param name="q">查询条件（含分页）。</param>
+    /// <returns>整批结论层级的检验结果分页列表；无匹配返回空列表。</returns>
+    [HttpGet("results")]
+    public ActionResult<PagedResult<ExternalInspectionResultDto>> Results([FromQuery] ExternalResultQueryDto q)
+    {
+        q ??= new ExternalResultQueryDto();
+
+        var pageIndex = q.PageIndex < 1 ? 1 : q.PageIndex;
+        var pageSize = q.PageSize < 1 ? 20 : (q.PageSize > 200 ? 200 : q.PageSize);
+
+        // 全部条件为空等于全表扫描，外部接口不应允许，要求至少一个过滤条件。
+        if (String.IsNullOrWhiteSpace(q.OrderNo) && String.IsNullOrWhiteSpace(q.RCNumber) &&
+            String.IsNullOrWhiteSpace(q.PONumber) && String.IsNullOrWhiteSpace(q.POLineNo) &&
+            String.IsNullOrWhiteSpace(q.SupplierCode) && !q.DateFrom.HasValue && !q.DateTo.HasValue)
+            return BadRequest(new { code = 400, message = "请至少提供一个查询条件（orderNo / rcNumber / poNumber / poLineNo / supplierCode / dateFrom / dateTo）" });
+
+        var list = InspectionOrder.SearchForIntegration(q.OrderNo, q.RCNumber, q.PONumber, q.POLineNo,
+            q.SupplierCode, q.DateFrom, q.DateTo, pageIndex, pageSize, out var total);
+
+        return Ok(new PagedResult<ExternalInspectionResultDto>
+        {
+            Total = total,
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            TotalPages = (Int32)Math.Ceiling((Double)total / pageSize),
+            Items = list.Select(ToExternalDto).ToList()
+        });
+    }
+
+    /// <summary>取消收货单（API-05）：关联检验单批量置为已作废。</summary>
+    /// <param name="req">取消请求，含收货单号。</param>
+    /// <returns>受影响检验单数量；收货单号为空返回 400，收货单不存在返回 404。</returns>
+    [HttpPost("receipts/cancel")]
+    public ActionResult<ReceiptCancelResult> CancelReceipt([FromBody] ReceiptCancelRequest req)
+    {
+        if (req == null || String.IsNullOrWhiteSpace(req.RCNumber))
+            return BadRequest(new { code = 400, message = "收货单号(RCNumber)不能为空" });
+
+        // 取消逻辑下沉到 ReceiptService，接口重放复用同一实现（避免两套语义）。
+        var result = new ReceiptService().CancelByRCNumber(req.RCNumber.Trim());
+        if (result == null)
+            return NotFound(new { code = 404, message = $"收货单 {req.RCNumber} 不存在" });
+
+        return Ok(new ReceiptCancelResult
+        {
+            RCNumber = result.Receipt.RCNumber,
+            AffectedOrders = result.AffectedOrders,
+            Message = $"收货单 {result.Receipt.RCNumber} 已取消，{result.AffectedOrders} 张检验单置为已作废"
+        });
+    }
+
+    private static ExternalInspectionResultDto ToExternalDto(InspectionOrder o) => new()
+    {
+        OrderNo = o.OrderNo,
+        RCNumber = o.RCNumber,
+        RCLineNo = o.RCLineNo,
+        PONumber = o.PONumber,
+        POLineNo = o.POLineNo,
+        SequenceNo = o.SequenceNo,
+        InspectCount = o.InspectCount,
+        MaterialCode = o.MaterialCode,
+        SupplierCode = o.SupplierCode,
+        Status = o.Status,
+        Disposition = o.Disposition,
+        DispositionApprover = o.DispositionApprover,
+        DispositionDate = o.DispositionDate,
+        SubmitTime = o.SubmitTime,
+        CreateTime = o.CreateTime
+    };
+}
+
+/// <summary>收货单取消结果。</summary>
+public class ReceiptCancelResult
+{
+    /// <summary>收货单号。</summary>
+    public String RCNumber { get; set; }
+
+    /// <summary>受影响的检验单数量。</summary>
+    public Int32 AffectedOrders { get; set; }
+
+    /// <summary>结果说明。</summary>
+    public String Message { get; set; }
 }

@@ -11,6 +11,7 @@ using NewLife.IQC.Web.Filters;
 
 using NewLife.Cube;
 using NewLife.IQC.Web.Security;
+using XCode.Membership;
 
 namespace NewLife.IQC.Web.Controllers.Api;
 
@@ -471,6 +472,43 @@ public class InspectionOrderController : ControllerBase
             Approver = order.DispositionApprover,
             DispositionDate = order.DispositionDate,
             IsLocked = order.IsLocked
+        });
+    }
+
+    /// <summary>
+    /// 生成复检单（FR-03 / §4.3）：为已完成的检验单在同 RC Line 下创建 InspectCount+1 的新单，
+    /// 检验项按原单快照复制、逐件网格重置为空，原单永久保留且不被修改。
+    /// </summary>
+    /// <param name="id">原检验单 ID。</param>
+    /// <returns>复检单摘要（新单号、检验次数、指向的原单号）；原单未完成或已作废返回 409。</returns>
+    [HttpPost("{id}/recheck")]
+    [IqcPermission(IqcPermission.SubmitOrder)]
+    public ActionResult<RecheckResultDto> Recheck(Int32 id)
+    {
+        var original = InspectionOrder.FindByID(id);
+        if (original == null)
+            return NotFound(new ApiError { Code = 404, Message = $"检验单 {id} 不存在" });
+
+        if (original.Status == "Voided")
+            return Conflict(new ApiError { Code = 409, Message = "已作废的检验单不能复检" });
+        if (!original.IsLocked)
+            return Conflict(new ApiError { Code = 409, Message = "检验单尚未完成，请直接继续录入或提交，无需复检" });
+
+        // 同一 RC Line 已有未完成的复检单时，禁止再开新复检，避免并行两单。
+        var pending = InspectionOrder.FindAllByRCNumberAndRCLineNo(original.RCNumber, original.RCLineNo)
+            .FirstOrDefault(o => !o.IsLocked && o.Status != "Voided" && o.InspectCount > original.InspectCount);
+        if (pending != null)
+            return Conflict(new ApiError { Code = 409, Message = $"已存在未完成的复检单 {pending.OrderNo}，请先完成后再复检" });
+
+        var user = ManagerProviderHelper.TryLogin(ManageProvider.Provider, HttpContext);
+        var result = new RecheckService().CreateFromOrder(id, user?.Name);
+
+        return Ok(new RecheckResultDto
+        {
+            OrderID = result.Order.ID,
+            OrderNo = result.Order.OrderNo,
+            InspectCount = result.Order.InspectCount,
+            OriginalOrderNo = result.Original.OrderNo
         });
     }
 }

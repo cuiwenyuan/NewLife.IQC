@@ -212,5 +212,62 @@ public partial class InspectionOrder : Entity<InspectionOrder>
         total = all.Count;
         return all.OrderByDescending(o => o.CreateTime).Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
     }
+
+    /// <summary>对外部系统的检验结果查询（FR-09 API-04）：按 PO 行 / 检验单号 / 收货单号过滤，只读。</summary>
+    /// <param name="orderNo">检验单号，精确匹配，为空不过滤</param>
+    /// <param name="rcNumber">收货单号，精确匹配，为空不过滤</param>
+    /// <param name="poNumber">采购订单号，精确匹配，为空不过滤</param>
+    /// <param name="poLineNo">采购订单行号，为空不过滤</param>
+    /// <param name="supplierCode">供应商编码，为空不过滤</param>
+    /// <param name="dateFrom">创建时间起（含），为空不过滤</param>
+    /// <param name="dateTo">创建时间止（含当日），为空不过滤</param>
+    /// <param name="pageIndex">页码，从 1 开始</param>
+    /// <param name="pageSize">每页条数</param>
+    /// <param name="total">输出：筛选结果总数</param>
+    /// <returns>当前页检验单列表，按创建时间倒序；无匹配时返回空列表</returns>
+    /// <remarks>与 <see cref="Search"/> 分开实现：外部查询以 PO/RC 精确匹配为主（ERP 回查语义），
+    /// 内部查询用模糊匹配；混用会让外部系统误命中相似单号。分页同 Search 保留手写 Skip/Take。</remarks>
+    public static IList<InspectionOrder> SearchForIntegration(String orderNo, String rcNumber, String poNumber,
+        String poLineNo, String supplierCode, DateTime? dateFrom, DateTime? dateTo,
+        Int32 pageIndex, Int32 pageSize, out Int32 total)
+    {
+        var exp = new WhereExpression();
+        if (!String.IsNullOrWhiteSpace(orderNo)) exp &= _.OrderNo == orderNo.Trim();
+        if (!String.IsNullOrWhiteSpace(rcNumber)) exp &= _.RCNumber == rcNumber.Trim();
+        if (!String.IsNullOrWhiteSpace(poNumber)) exp &= _.PONumber == poNumber.Trim();
+        if (!String.IsNullOrWhiteSpace(poLineNo)) exp &= _.POLineNo == poLineNo.Trim();
+        if (!String.IsNullOrWhiteSpace(supplierCode)) exp &= _.SupplierCode == supplierCode.Trim();
+        if (dateFrom.HasValue) exp &= _.CreateTime >= dateFrom.Value;
+        if (dateTo.HasValue) exp &= _.CreateTime <= dateTo.Value.Date.AddDays(1).AddTicks(-1);
+
+        var all = FindAll(exp);
+        total = all.Count;
+        return all.OrderByDescending(o => o.CreateTime).Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
+    }
+
+    /// <summary>按收货单号批量置为已作废（FR-09 API-05 整单取消）</summary>
+    /// <param name="rcNumber">收货单号</param>
+    /// <returns>受影响的检验单数量（已作废的跳过，不重复计数）</returns>
+    /// <remarks>已完成单据的数据永久保留，仅状态改为 Voided 并锁定，不可再编辑或出报告；
+    /// 该操作不可逆，调用方须先做二次确认。InspectionOrder 无 Remark 字段，作废原因记录在 Receipt 侧。</remarks>
+    public static Int32 VoidByRCNumber(String rcNumber)
+    {
+        if (String.IsNullOrWhiteSpace(rcNumber)) return 0;
+
+        var orders = FindAllByRCNumber(rcNumber);
+        var count = 0;
+        foreach (var order in orders)
+        {
+            if (order.Status == "Voided") continue;
+
+            order.Status = "Voided";
+            order.IsLocked = true;
+            order.Disposition = "Voided";
+            order.Update();
+            count++;
+        }
+
+        return count;
+    }
     #endregion
 }

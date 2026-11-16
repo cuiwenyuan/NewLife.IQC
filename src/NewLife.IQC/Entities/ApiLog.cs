@@ -19,6 +19,7 @@ namespace NewLife.IQC.Entities;
 [Description("接口调用日志(幂等与重放)")]
 [BindIndex("IX_ApiLog_ApiName_ExternalId", false, "ApiName,ExternalId")]
 [BindIndex("IX_ApiLog_CallTime", false, "CallTime")]
+[BindIndex("IX_ApiLog_SourceLogId", false, "SourceLogId")]
 [BindTable("ApiLog", Description = "接口调用日志(幂等与重放)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class ApiLog
 {
@@ -94,6 +95,70 @@ public partial class ApiLog
     [DataObjectField(false, false, true, 0)]
     [BindColumn("CallTime", "调用时间", "")]
     public DateTime CallTime { get => _CallTime; set { if (OnPropertyChanging("CallTime", value)) { _CallTime = value; OnPropertyChanged("CallTime"); } } }
+
+    private String _RequestPath;
+    /// <summary>请求路径(含查询串)</summary>
+    [DisplayName("请求路径(含查询串)")]
+    [Description("请求路径(含查询串)")]
+    [DataObjectField(false, false, true, 300)]
+    [BindColumn("RequestPath", "请求路径(含查询串)", "")]
+    public String RequestPath { get => _RequestPath; set { if (OnPropertyChanging("RequestPath", value)) { _RequestPath = value; OnPropertyChanged("RequestPath"); } } }
+
+    private String _HttpMethod;
+    /// <summary>HTTP方法</summary>
+    [DisplayName("HTTP方法")]
+    [Description("HTTP方法")]
+    [DataObjectField(false, false, true, 10)]
+    [BindColumn("HttpMethod", "HTTP方法", "")]
+    public String HttpMethod { get => _HttpMethod; set { if (OnPropertyChanging("HttpMethod", value)) { _HttpMethod = value; OnPropertyChanged("HttpMethod"); } } }
+
+    private String _AppId;
+    /// <summary>调用方账号</summary>
+    [DisplayName("调用方账号")]
+    [Description("调用方账号")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("AppId", "调用方账号", "")]
+    public String AppId { get => _AppId; set { if (OnPropertyChanging("AppId", value)) { _AppId = value; OnPropertyChanged("AppId"); } } }
+
+    private Int32 _StatusCode;
+    /// <summary>响应状态码</summary>
+    [DisplayName("响应状态码")]
+    [Description("响应状态码")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("StatusCode", "响应状态码", "")]
+    public Int32 StatusCode { get => _StatusCode; set { if (OnPropertyChanging("StatusCode", value)) { _StatusCode = value; OnPropertyChanged("StatusCode"); } } }
+
+    private Boolean _IsReplay;
+    /// <summary>是否重放调用</summary>
+    [DisplayName("是否重放调用")]
+    [Description("是否重放调用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("IsReplay", "是否重放调用", "")]
+    public Boolean IsReplay { get => _IsReplay; set { if (OnPropertyChanging("IsReplay", value)) { _IsReplay = value; OnPropertyChanged("IsReplay"); } } }
+
+    private Int64 _SourceLogId;
+    /// <summary>重放源日志编号，0表示原始调用</summary>
+    [DisplayName("重放源日志编号")]
+    [Description("重放源日志编号，0表示原始调用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("SourceLogId", "重放源日志编号，0表示原始调用", "")]
+    public Int64 SourceLogId { get => _SourceLogId; set { if (OnPropertyChanging("SourceLogId", value)) { _SourceLogId = value; OnPropertyChanged("SourceLogId"); } } }
+
+    private String _Operator;
+    /// <summary>重放操作人</summary>
+    [DisplayName("重放操作人")]
+    [Description("重放操作人")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("Operator", "重放操作人", "")]
+    public String Operator { get => _Operator; set { if (OnPropertyChanging("Operator", value)) { _Operator = value; OnPropertyChanged("Operator"); } } }
+
+    private String _ReplayPayload;
+    /// <summary>完整入参原文(仅用于重放)</summary>
+    [DisplayName("完整入参原文(仅用于重放)")]
+    [Description("完整入参原文(仅用于重放)")]
+    [DataObjectField(false, false, true, -1)]
+    [BindColumn("ReplayPayload", "完整入参原文(仅用于重放)", "")]
+    public String ReplayPayload { get => _ReplayPayload; set { if (OnPropertyChanging("ReplayPayload", value)) { _ReplayPayload = value; OnPropertyChanged("ReplayPayload"); } } }
     #endregion
 
     #region 获取/设置 字段值
@@ -113,6 +178,14 @@ public partial class ApiLog
             "Result" => _Result,
             "CallerIp" => _CallerIp,
             "CallTime" => _CallTime,
+            "RequestPath" => _RequestPath,
+            "HttpMethod" => _HttpMethod,
+            "AppId" => _AppId,
+            "StatusCode" => _StatusCode,
+            "IsReplay" => _IsReplay,
+            "SourceLogId" => _SourceLogId,
+            "Operator" => _Operator,
+            "ReplayPayload" => _ReplayPayload,
             _ => base[name]
         };
         set
@@ -128,6 +201,14 @@ public partial class ApiLog
                 case "Result": _Result = Convert.ToString(value); break;
                 case "CallerIp": _CallerIp = Convert.ToString(value); break;
                 case "CallTime": _CallTime = value.ToDateTime(); break;
+                case "RequestPath": _RequestPath = Convert.ToString(value); break;
+                case "HttpMethod": _HttpMethod = Convert.ToString(value); break;
+                case "AppId": _AppId = Convert.ToString(value); break;
+                case "StatusCode": _StatusCode = value.ToInt(); break;
+                case "IsReplay": _IsReplay = value.ToBoolean(); break;
+                case "SourceLogId": _SourceLogId = value.ToLong(); break;
+                case "Operator": _Operator = Convert.ToString(value); break;
+                case "ReplayPayload": _ReplayPayload = Convert.ToString(value); break;
                 default: base[name] = value; break;
             }
         }
@@ -168,23 +249,40 @@ public partial class ApiLog
 
         return FindAll(_.ApiName == apiName & _.ExternalId == externalId);
     }
+
+    /// <summary>根据重放源日志编号查找</summary>
+    /// <param name="sourceLogId">重放源日志编号</param>
+    /// <returns>实体列表</returns>
+    public static IList<ApiLog> FindAllBySourceLogId(Int64 sourceLogId)
+    {
+        if (sourceLogId < 0) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.SourceLogId == sourceLogId);
+
+        return FindAll(_.SourceLogId == sourceLogId);
+    }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
     /// <param name="apiName">接口名</param>
     /// <param name="externalId">外部单据标识</param>
+    /// <param name="sourceLogId">重放源日志编号，0表示原始调用</param>
+    /// <param name="isReplay">是否重放调用</param>
     /// <param name="start">调用时间开始</param>
     /// <param name="end">调用时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<ApiLog> Search(String apiName, String externalId, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<ApiLog> Search(String apiName, String externalId, Int64 sourceLogId, Boolean? isReplay, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (!apiName.IsNullOrEmpty()) exp &= _.ApiName == apiName;
         if (!externalId.IsNullOrEmpty()) exp &= _.ExternalId == externalId;
+        if (sourceLogId >= 0) exp &= _.SourceLogId == sourceLogId;
+        if (isReplay != null) exp &= _.IsReplay == isReplay;
         exp &= _.CallTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -223,6 +321,30 @@ public partial class ApiLog
         /// <summary>调用时间</summary>
         public static readonly Field CallTime = FindByName("CallTime");
 
+        /// <summary>请求路径(含查询串)</summary>
+        public static readonly Field RequestPath = FindByName("RequestPath");
+
+        /// <summary>HTTP方法</summary>
+        public static readonly Field HttpMethod = FindByName("HttpMethod");
+
+        /// <summary>调用方账号</summary>
+        public static readonly Field AppId = FindByName("AppId");
+
+        /// <summary>响应状态码</summary>
+        public static readonly Field StatusCode = FindByName("StatusCode");
+
+        /// <summary>是否重放调用</summary>
+        public static readonly Field IsReplay = FindByName("IsReplay");
+
+        /// <summary>重放源日志编号，0表示原始调用</summary>
+        public static readonly Field SourceLogId = FindByName("SourceLogId");
+
+        /// <summary>重放操作人</summary>
+        public static readonly Field Operator = FindByName("Operator");
+
+        /// <summary>完整入参原文(仅用于重放)</summary>
+        public static readonly Field ReplayPayload = FindByName("ReplayPayload");
+
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
 
@@ -255,6 +377,30 @@ public partial class ApiLog
 
         /// <summary>调用时间</summary>
         public const String CallTime = "CallTime";
+
+        /// <summary>请求路径(含查询串)</summary>
+        public const String RequestPath = "RequestPath";
+
+        /// <summary>HTTP方法</summary>
+        public const String HttpMethod = "HttpMethod";
+
+        /// <summary>调用方账号</summary>
+        public const String AppId = "AppId";
+
+        /// <summary>响应状态码</summary>
+        public const String StatusCode = "StatusCode";
+
+        /// <summary>是否重放调用</summary>
+        public const String IsReplay = "IsReplay";
+
+        /// <summary>重放源日志编号，0表示原始调用</summary>
+        public const String SourceLogId = "SourceLogId";
+
+        /// <summary>重放操作人</summary>
+        public const String Operator = "Operator";
+
+        /// <summary>完整入参原文(仅用于重放)</summary>
+        public const String ReplayPayload = "ReplayPayload";
     }
     #endregion
 }

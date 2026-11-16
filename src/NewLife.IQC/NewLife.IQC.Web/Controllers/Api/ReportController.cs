@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
 using NewLife.IQC.Web.Dtos;
 using NewLife.IQC.Web.Filters;
+using NewLife.IQC.Web.Reporting;
 
 using NewLife.Cube;
 using NewLife.IQC.Web.Security;
@@ -23,6 +25,124 @@ namespace NewLife.IQC.Web.Controllers.Api;
 [Route("api/report")]
 public class ReportController : ControllerBase
 {
+    /// <summary>批量导出单次上限（内存内生成 + 打包，必须限量）。</summary>
+    private const Int32 MaxBatchExportCount = 50;
+
+    /// <summary>
+    /// 导出单份检验报告文件（GET /api/report/{orderId}/export，FR-08-02）。
+    /// </summary>
+    /// <param name="orderId">检验单 ID。</param>
+    /// <param name="format">导出格式：xlsx（默认）/ pdf。</param>
+    /// <param name="lang">输出语言：zh-CN（默认）/ en-US。</param>
+    /// <returns>文件流；格式非法返回 400，检验单不存在返回 404。</returns>
+    /// <remarks>
+    /// 与 <c>GET /api/report/{orderId}</c> 同源同权限：结构化报告与文件导出共用 BuildReport，
+    /// 避免"屏幕看到的"和"导出的"出现两套口径。
+    /// </remarks>
+    [HttpGet("{orderId:int}/export")]
+    [IqcPermission(IqcPermission.ViewReport)]
+    public ActionResult Export(Int32 orderId, [FromQuery] String format, [FromQuery] String lang)
+    {
+        var kind = ReportFormatKind.Parse(format);
+        if (kind == null)
+            return BadRequest(new ApiError { Code = 400, Message = "format 仅支持 xlsx 或 pdf" });
+
+        var order = InspectionOrder.FindByID(orderId);
+        if (order == null)
+            return NotFound(new ApiError { Code = 404, Message = $"检验单 {orderId} 不存在" });
+
+        var language = ReportText.Parse(lang);
+        var report = BuildReport(order);
+        var file = Render(report, kind, language);
+
+        return File(file, ReportFormatKind.ContentType(kind), BuildFileName(report, kind));
+    }
+
+    /// <summary>
+    /// 批量导出检验报告（POST /api/report/export），返回 zip 包（FR-08-02）。
+    /// </summary>
+    /// <param name="req">批量导出请求：检验单 ID 列表 + 格式 + 语言。</param>
+    /// <returns>zip 文件流；参数非法返回 400。</returns>
+    /// <remarks>
+    /// 单次上限 50 份：报告在内存中生成并打包，不落临时文件，必须给上限防止大请求把工作进程内存打满。
+    /// 不存在的单号会被跳过并在文件名上体现——批量导出不应因一条脏 ID 整体失败。
+    /// </remarks>
+    [HttpPost("export")]
+    [IqcPermission(IqcPermission.ViewReport)]
+    public ActionResult ExportBatch([FromBody] ReportBatchExportRequest req)
+    {
+        if (req?.OrderIDs == null || req.OrderIDs.Count == 0)
+            return BadRequest(new ApiError { Code = 400, Message = "OrderIDs 不能为空" });
+
+        var kind = ReportFormatKind.Parse(req.Format);
+        if (kind == null)
+            return BadRequest(new ApiError { Code = 400, Message = "format 仅支持 xlsx 或 pdf" });
+
+        var ids = req.OrderIDs.Where(i => i > 0).Distinct().ToList();
+        if (ids.Count == 0)
+            return BadRequest(new ApiError { Code = 400, Message = "OrderIDs 无有效值" });
+        if (ids.Count > MaxBatchExportCount)
+            return BadRequest(new ApiError { Code = 400, Message = $"单次批量导出不超过 {MaxBatchExportCount} 份，请分批处理" });
+
+        var language = ReportText.Parse(req.Language);
+        var files = new List<(String Name, Byte[] Content)>();
+        var missing = new List<Int32>();
+
+        foreach (var id in ids)
+        {
+            var order = InspectionOrder.FindByID(id);
+            if (order == null)
+            {
+                missing.Add(id);
+                continue;
+            }
+
+            var report = BuildReport(order);
+            files.Add((BuildFileName(report, kind), Render(report, kind, language)));
+        }
+
+        if (files.Count == 0)
+            return NotFound(new ApiError { Code = 404, Message = $"检验单均不存在：{String.Join(",", missing)}" });
+
+        var zip = ReportPackage.Zip(files);
+        var name = $"IQC-Reports-{DateTime.Now:yyyyMMddHHmmss}.zip";
+
+        return File(zip, ReportFormatKind.ContentType(ReportFormatKind.Zip), name);
+    }
+
+    /// <summary>
+    /// 取当前操作人姓名。取不到（无 HttpContext、或认证组件未初始化）时返回 null。
+    /// </summary>
+    /// <returns>操作人姓名或 null。</returns>
+    /// <remarks>
+    /// 操作人只是留痕信息，不应成为发送的前置条件：Cube 的登录态解析在单元测试等
+    /// 无请求上下文的场景会失败，这里显式降级而不是让整次发送抛异常。
+    /// </remarks>
+    private String CurrentUserName()
+    {
+        var context = HttpContext;
+        var provider = ManageProvider.Provider;
+        if (context == null || provider == null) return null;
+
+        return ManagerProviderHelper.TryLogin(provider, context)?.Name;
+    }
+
+    /// <summary>渲染报告文件（格式分支集中在此，便于日后新增格式）。</summary>
+    private static Byte[] Render(InspectionReportDto report, String kind, ReportLanguage language)
+        => kind == ReportFormatKind.Pdf
+            ? ReportPdfExporter.Build(report, language)
+            : ReportExcelExporter.Build(report, language);
+
+    /// <summary>构造下载文件名：单号 + 扩展名，去掉路径非法字符。</summary>
+    private static String BuildFileName(InspectionReportDto report, String kind)
+    {
+        var orderNo = String.IsNullOrWhiteSpace(report.OrderNo) ? "report" : report.OrderNo;
+        var invalid = Path.GetInvalidFileNameChars();
+        var safe = new String(orderNo.Where(c => !invalid.Contains(c)).ToArray());
+
+        return $"{safe}.{kind}";
+    }
+
     /// <summary>
     /// 生成检验报告（POST /api/report，body: OrderID）。
     /// </summary>
@@ -59,11 +179,17 @@ public class ReportController : ControllerBase
     }
 
     /// <summary>
-    /// 发送检验报告（POST /api/report/send，FR-08）。生成报告并回执本次发送动作；
-    /// 当前 Screen 渠道仅返回报告（不持久化），Email/Print 预留扩展。
+    /// 发送检验报告（POST /api/report/send，FR-08）。两段式：未确认只返回收件人预览；
+    /// 确认后经渠道投递并落 <see cref="SendLog"/>（成功与失败都留痕）。
     /// </summary>
-    /// <param name="req">发送请求，含 OrderID、渠道与接收人。</param>
-    /// <returns>发送回执与报告快照；参数不合法返回 400，检验单不存在返回 404。</returns>
+    /// <param name="req">发送请求，含 OrderID、渠道、收件人与二次确认标记。</param>
+    /// <returns>
+    /// 发送回执与报告快照；参数不合法 / 渠道不支持 / 收件人无法解析返回 400，检验单不存在返回 404。
+    /// </returns>
+    /// <remarks>
+    /// 收件人默认取供应商主联系人（<c>SupplierContact</c>），可由 <c>Receiver</c> 覆盖。
+    /// 本期只注册屏幕回执渠道；SMTP / 企微 / 钉钉按 <see cref="IReportChannel"/> 新增实现即可接入。
+    /// </remarks>
     [HttpPost("send")]
     [IqcPermission(IqcPermission.SendReport)]
     public ActionResult<ReportSendResultDto> Send([FromBody] ReportSendRequestDto req)
@@ -76,16 +202,56 @@ public class ReportController : ControllerBase
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {req.OrderID} 不存在" });
 
         var report = BuildReport(order);
-        var channel = String.IsNullOrWhiteSpace(req.Channel) ? "Screen" : req.Channel.Trim();
+        var language = ReportText.Parse(req.Language);
+        var mail = ReportMailComposer.Compose(report, language);
+
+        var command = new ReportSendCommand
+        {
+            OrderID = order.ID,
+            OrderNo = order.OrderNo,
+            SupplierCode = report.SupplierCode,
+            Channel = req.Channel,
+            Receiver = req.Receiver,
+            Confirmed = req.Confirmed,
+            Subject = mail.Subject,
+            Body = mail.Body,
+            Sender = CurrentUserName(),
+            // 附件延迟渲染：只有需要附件的渠道才会真正生成 PDF
+            AttachmentFactory = () => Render(report, ReportFormatKind.Pdf, language),
+        };
+
+        ReportSendOutcome outcome;
+        try
+        {
+            outcome = new ReportSendService().Send(command);
+        }
+        catch (IqcBusinessException ex)
+        {
+            return BadRequest(new ApiError { Code = 400, Message = ex.Message });
+        }
+
+        // 已确认却发不出去（收件人缺失）必须明确报错，不能静默成功
+        if (req.Confirmed && !outcome.CanSend)
+            return BadRequest(new ApiError { Code = 400, Message = outcome.Message });
+
         return Ok(new ReportSendResultDto
         {
             OrderID = order.ID,
             OrderNo = order.OrderNo,
-            SentAt = DateTime.Now.ToString("o"),
-            Receiver = req.Receiver,
-            Channel = channel,
-            Message = "检验报告已发送（渠道 " + channel + "）" + (String.IsNullOrWhiteSpace(req.Receiver) ? "" : " 至 " + req.Receiver),
-            Report = report
+            SentAt = (outcome.Log?.SendTime ?? DateTime.Now).ToString("o"),
+            Receiver = outcome.Recipients.Count == 0 ? null : String.Join(";", outcome.Recipients.Select(e => e.Name)),
+            Channel = outcome.Channel,
+            Subject = outcome.Subject,
+            Message = outcome.Message,
+            NeedsConfirm = outcome.NeedsConfirm,
+            CanSend = outcome.CanSend,
+            Success = outcome.Success,
+            LogID = outcome.Log?.ID ?? 0,
+            Status = outcome.Log?.Status,
+            Recipients = outcome.Recipients
+                .Select(e => new ReportRecipientDto { Name = e.Name, Email = e.Email, IsPrimary = e.IsPrimary })
+                .ToList(),
+            Report = report,
         });
     }
 
@@ -137,6 +303,16 @@ public class ReportController : ControllerBase
                 ItemCode = it.ItemCode,
                 ItemName = it.ItemName,
                 Category = it.Category,
+                StdValue = it.StdValue,
+                LowerLimit = it.LowerLimit,
+                UpperLimit = it.UpperLimit,
+                Unit = it.Unit,
+                DecimalPlaces = it.DecimalPlaces,
+                IncludeUpper = it.IncludeUpper,
+                IncludeLower = it.IncludeLower,
+                ReferenceValue = it.ReferenceValue,
+                Equipment = it.Equipment,
+                Ac = it.Ac,
                 ItemResult = it.ItemResult,
                 IsKeyItem = it.IsKeyItem,
                 ForbidConcession = it.ForbidConcession,
@@ -149,8 +325,25 @@ public class ReportController : ControllerBase
         {
             OrderID = order.ID,
             OrderNo = order.OrderNo,
+            RCNumber = order.RCNumber,
+            RCLineNo = order.RCLineNo,
+            PONumber = order.PONumber,
+            POLineNo = order.POLineNo,
+            SequenceNo = order.SequenceNo,
+            InspectCount = order.InspectCount,
+            OriginalOrderNo = order.OriginalOrderNo,
+            PlanVersion = order.PlanVersion,
             MaterialCode = order.MaterialCode,
+            // 物料/供应商标名走生成实体的精确查询（带缓存），缺失时留空而不是抛错——报告不该因主数据缺失而不可出。
+            MaterialName = Entities.Material.FindByMaterialCode(order.MaterialCode)?.MaterialName,
             SupplierCode = order.SupplierCode,
+            // 全限定：本类有同名动作方法 Supplier()，直接用 Supplier 会被解析成方法组
+            SupplierName = NewLife.IQC.Entities.Supplier.FindBySupplierCode(order.SupplierCode)?.Name,
+            SampleMode = order.SampleMode,
+            SampleCountVisual = order.SampleCountVisual,
+            SampleCountDimension = order.SampleCountDimension,
+            SampleCountFunction = order.SampleCountFunction,
+            Creator = order.Creator,
             Status = order.Status,
             Disposition = order.Disposition,
             DispositionApprover = order.DispositionApprover,

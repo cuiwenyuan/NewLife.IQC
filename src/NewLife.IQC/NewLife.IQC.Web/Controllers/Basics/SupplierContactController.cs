@@ -1,0 +1,26 @@
+using System.ComponentModel;
+using Microsoft.AspNetCore.Mvc;
+using NewLife.Cube;
+using NewLife.IQC.Entities;
+
+namespace NewLife.IQC.Web.Controllers.Basics;
+
+/// <summary>
+/// 供应商联系人 Cube 后台维护（B3）。
+/// </summary>
+/// <remarks>
+/// 报告发送的收件人默认取本表的主联系人邮箱（<see cref="NewLife.IQC.Services.ReportSendService"/> 的自动解析）。
+/// 这张表是「本地质量字段」，主数据同步不会覆盖它，因此必须有人工维护入口，
+/// 否则发送功能会一直停在「供应商未维护联系人」。
+/// </remarks>
+[Area("Basics")]
+[Menu(62, true, Icon = "fa-address-book")]
+[DisplayName("供应商联系人")]
+public class SupplierContactController : EntityController<SupplierContact>
+{
+    static SupplierContactController()
+    {
+        // 列表页只保留业务字段，隐藏创建/更新/备注等扩展列（Cube 约定优于配置）。
+        ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
+    }
+}

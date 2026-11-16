@@ -1,6 +1,6 @@
 # 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v1.7 ｜ 状态：已落地（代码 + 单测 61 项全绿 + 端到端冒烟通过）｜ 日期：2026-08-08（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施）  
+> 版本：v2.1 ｜ 状态：已落地（代码 + 单测 **138** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-17（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**）  
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -53,11 +53,19 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/inspection-order/{id}`             | DELETE   | `InspectionOrderController` | 删除草稿（仅 `Status=Draft` 可删；已提交/已处置 409）                         |
 | `/api/report`                            | POST     | `ReportController`          | 生成检验报告（按 OrderID 汇总，不持久化）                                     |
 | `/api/report/{orderId}`                  | GET      | `ReportController`          | 获取检验报告                                                        |
-| `/api/report/send`                       | POST     | `ReportController`          | 推送检验报告（FR-08：生成报告 + 渠道/接收人回执，不持久化）                            |
+| `/api/report/send`                       | POST     | `ReportController`          | 发送检验报告（FR-08，B3：两段式预检→确认，落 `SendLog`，渠道可插拔）                     |
 | `/api/receipt`                           | POST     | `ReceiptController`         | 推送收货单，自动生成检验单与逐件网格                                            |
 | `/api/report/supplier`                   | GET      | `ReportController`          | 供应商只读报告（按 SupplierCode 精确隔离，PO Line 层级，不含 Sequence/逐件/内部判定）             |
 | `/api/integrations/suppliers`            | POST     | `IntegrationController`     | 外部接口：供应商主数据批量 Upsert（FR-09 API-02，A2）                              |
 | `/api/integrations/materials`            | POST     | `IntegrationController`     | 外部接口：物料主数据批量 Upsert（FR-09 API-03，A3）                               |
+| `/api/integrations/results`              | GET      | `IntegrationController`     | 外部接口：检验结果查询（FR-09 API-04，A4；至少一个过滤条件 + 分页上限 200）                |
+| `/api/integrations/receipts/cancel`      | POST     | `IntegrationController`     | 外部接口：收货单取消（FR-09 API-05，A5；整单作废 + 幂等）                             |
+| `/api/inspection-order/{id}/recheck`     | POST     | `InspectionOrderController` | 复检单生成（§4.3，A5；`InspectCount+1`、`OriginalOrderNo` 指回原单）             |
+| `/api/integration-log`                   | GET      | `IntegrationLogController`  | 接口日志分页查询（FR-09-02，B1；时间窗口默认 7 天、上限 90 天）                      |
+| `/api/integration-log/{id}`              | GET      | `IntegrationLogController`  | 日志详情 + 重放链（B1）                                              |
+| `/api/integration-log/{id}/replay`       | POST     | `IntegrationLogController`  | 手工重放（B1；允许重放已成功调用，写新日志并挂 `SourceLogId`）                     |
+| `/api/report/{orderId}/export`           | GET      | `ReportController`          | 导出单份报告文件（B2；`format=xlsx\|pdf`、`lang=zh-CN\|en-US`）              |
+| `/api/report/export`                     | POST     | `ReportController`          | 批量导出为 zip（B2；单次上限 50 份，脏单号跳过不整体失败）                          |
 
 ### 2.1 外部系统接口认证（A1，2026-11-16）
 
@@ -72,6 +80,141 @@ Controller 层是**最薄的一层**，只做四件事：
 - Upsert 保护边界：物料 `DefaultSupplierCode` 等本地质量字段、供应商 `SupplierContact` 均不被同步覆盖。
 
 > **路由必须写死 kebab-case**。`[Route("api/[controller]")]` 的 `[controller]` 令牌取的是**类名原文**（`InspectPlanController` → `/api/InspectPlan`），与《04》约定的 `/api/inspect-plan` 不符。三个控制器均已改为显式模板。
+
+### 2.2 A4 / A5 外部接口与复检（2026-11-16）
+
+#### GET /api/integrations/results（A4 · FR-09 API-04）
+
+外部系统只读查询检验结论，走 `[ExternalApiAuth]`。
+
+| 查询参数 | 说明 |
+|---|---|
+| `orderNo` / `rcNumber` / `poNumber` / `poLineNo` / `supplierCode` | 均为**精确匹配**（与内部 `/api/inspection-order` 的模糊查询刻意区分） |
+| `dateFrom` / `dateTo` | 按 `CreateTime` 区间 |
+| `pageIndex` / `pageSize` | 默认 1 / 20，`pageSize` **上限 200** |
+
+约束与设计取舍：
+
+1. **至少一个过滤条件**——全部为空等于全表扫描，直接 `400`，避免外部系统误拉全库。
+2. **只暴露整批结论层级**——`ExternalInspectionResultDto` 不含逐件实测值、`SequenceNo` 细节判定、关键项标记与不合格原因，与供应商端口径一致（详细数据仍走报告端点）。
+3. 过滤逻辑落在 `InspectionOrder.SearchForIntegration(...)`（`.Biz.cs`），Controller 不拼 `WhereExpression`；分页沿用项目既有手写 Skip/Take 方案（见 §2 与《02》§10 设计决策）。
+
+#### POST /api/integrations/receipts/cancel（A5 · FR-09 API-05）
+
+```json
+{ "rcNumber": "RC20261116001" }
+```
+
+- 收货单不存在 → `404`；`rcNumber` 为空 → `400`。
+- 命中后 `InspectionOrder.VoidByRCNumber` 把该 RC **全部**关联检验单置 `Status=Voided` + `IsLocked=true` + `Disposition=Voided`，`Receipt.Status` 同步置 `Voided`。
+- **幂等**：已作废的检验单被跳过，重复调用不报错，`affectedOrders` 返回本次实际变更数（第二次为 0）。
+- 取消原因暂不落库（`Receipt` 无备注字段），待 B1 接口日志统一记录，因此请求体**不提供** `Reason` 字段。
+
+#### POST /api/inspection-order/{id}/recheck（A5 · §4.3）
+
+内部端点，走 `[IqcPermission(SubmitOrder)]`（不是外部接口）。
+
+前置校验（任一不满足即 `409`）：
+
+| 条件 | 拒绝原因 |
+|---|---|
+| `Status == "Voided"` | 已作废的检验单不能复检 |
+| `IsLocked == false` | 未完成的单直接继续录入/提交，无需复检 |
+| 同 RC Line 已存在更新的未完成单 | 已存在未完成的复检单，须先完成 |
+
+生成规则（`RecheckService.CreateFromOrder`，事务包裹）：
+
+1. `InspectCount = 同 RC Line 最大次数 + 1`，**下限 2**（首检为 1）；
+2. `OriginalOrderNo` 指回原单，形成可追溯的复检链；
+3. 逐项复制检验标准快照（含 `FromPlan` / `Custom` 来源标记与检具），保证复检口径与原单一致；
+4. 逐件网格按原抽样数重建并**清空实测值**，`PassFail=None` 待录入；
+5. 返回 `RecheckResultDto`（`OrderID` / `OrderNo` / `InspectCount` / `OriginalOrderNo`）。
+
+> `OriginalOrderNo` 是 A5 新增字段（`Model.xml` → `xcode Model.xml` 重新生成）。XCode 重新生成会保留 `.Biz.cs` 手写方法，勿手改生成文件。
+
+### 2.3 接口日志与手工重放（B1，2026-11-16）
+
+#### 写入：`[ApiLog]` + `ApiLogFilter`
+
+`IntegrationController` 挂 `[ApiLog]`，每次调用自动落 `ApiLog` 一行：
+
+| 字段 | 取值 |
+|---|---|
+| `ApiName` | `Integration.{动作名}`（如 `Integration.Suppliers`），用于分组统计 |
+| `RequestPath` | 路径 + 查询串（≤300） |
+| `HttpMethod` / `AppId` / `CallerIp` | 来自请求头 `X-IQC-AppId` 与连接信息 |
+| `StatusCode` / `Result` | `Success`（<400）或 `Fail`（≥400 或抛异常） |
+| `RequestBody` | 入参摘要（截断 2000，展示用） |
+| `ReplayPayload` | **完整入参原文**（`ntext`，≤512 KB；超限留空即不可重放） |
+| `IsReplay` / `SourceLogId` / `Operator` | 原始调用为 `false` / `0` / `null`；重放行指回源日志并记录操作人 |
+
+实现要点（易踩坑）：
+
+1. 过滤器是 **`IAsyncResourceFilter`**，不是动作过滤器——只有资源过滤器在**模型绑定之前**执行，`Request.EnableBuffering()` 才来得及生效；动作过滤器阶段请求体已被读取，取不到原文。
+2. 序列化的请求体在读取后**复位 `Position=0`**，否则后续绑定/重放会读到空流。
+3. **认证失败（401）不写日志**：认证在授权过滤器阶段短路，请求进不到资源过滤器。这是有意取舍——若为未认证请求写库，垃圾请求可被用来放大数据库写入；认证稽核应看网关或 Cube 登录日志。
+4. `Length="-1"` 在 MSSQL 上生成 **`ntext`**（不是 `nvarchar(max)`），故不能对该列做 `LEN()` 等函数运算；宿主首次启动会自动迁移加列与 `IX_ApiLog_SourceLogId` 索引。
+
+#### 查询：`GET /api/integration-log`
+
+- 过滤：`apiName` / `appId` / `result`（精确）、`path`（模糊）、`isReplay`、`dateFrom` / `dateTo`。
+- **时间窗口必填**：未给默认最近 7 天；区间超 90 天直接 `400`（日志表增长快，不做全表扫描）。
+- 分页上限 200；列表**不统计重放次数**（避免 N+1），重放链在详情端点返回。
+- 权限：`[IqcPermission(SystemAdmin)]`——日志含调用方入参与 IP，属运维敏感数据。
+
+#### 重放：`POST /api/integration-log/{id}/replay`
+
+- **进程内重放，不走 HTTP 回环**：直接调用被重放端点的同一段 Service / Biz 代码（`IntegrationReplayService`），既不绕业务规则，也不需要为回环请求特殊放行 IP 白名单。
+- **允许重放已成功的调用**（2026-11-16 决策）：每次重放新增一条 `IsReplay=1` + `SourceLogId=源ID` 的日志，形成重放链；重复重放同一源单会留下多条记录。
+- 每次重放都会调用 `log.Insert()`；若原请求是 GET，则复用 `RequestPath` 上的查询串重新解析。
+- 返回 409 的两种情形：该路径不支持重放（400）；非查询类端点缺少完整 `ReplayPayload`（409「无法重放」）。
+- 取消类重放若目标收货单已消失 → `success=false` + `statusCode=404`（HTTP 仍 200，因为重放动作本身执行成功）。
+
+### 2.4 报告导出（B2，2026-11-17）
+
+#### 端点
+
+| 端点 | 说明 |
+|---|---|
+| `GET /api/report/{orderId}/export?format=xlsx\|pdf&lang=zh-CN\|en-US` | 单份导出，`Content-Disposition` 带 `{OrderNo}.{ext}` |
+| `POST /api/report/export` body `{ orderIDs, format, language }` | 批量导出为 zip，文件名 `IQC-Reports-yyyyMMddHHmmss.zip` |
+
+权限统一 `[IqcPermission(ViewReport)]`，与结构化报告同源同权限；数据来源同为 `BuildReport`，避免"屏幕看到的"与"导出的"出现两套口径。
+
+#### 库选型（许可硬约束）
+
+| 用途 | 库 | 许可 | 说明 |
+|---|---|---|---|
+| Excel | ClosedXML 0.105.1 | MIT | 无门槛 |
+| PDF | PDFsharp **6.1.1** | MIT | **必须锁 6.1.x**：6.2 起引入 `PdfSharpLicense` 校验，未注册直接抛 `PdfSharpLicenseException` |
+
+**明确不用**：QuestPDF（2026-07 起为 source-available 商业许可，免费仅限年收入 <100 万美元且**公共部门与上市公司一律不符合**）、iText（AGPL，闭源商用需买授权）。给制造企业客户私有化部署时，这两者都会把许可风险转嫁给交付方。
+
+#### 中文字体
+
+PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`ReportFontResolver`）：
+
+- 只接受**单文件 TTF**，刻意跳过 `.ttc`（TrueType Collection 在 PDFsharp 下解析不可靠，取错子字体会画成乱码）。
+- 候选顺序：`IQC_REPORT_FONT` 环境变量 → `simhei.ttf` → `simkai.ttf` → `simfang.ttf` → `Deng.ttf` → Linux 文泉驿/AR PL。
+- 全找不到时抛 `IqcBusinessException` → 400，提示"服务端未找到可用的中文字体（TTF）"，而不是吐一个空白 PDF。
+
+#### 排版要点（PDF）
+
+- A4 纵向、边距 36pt、11 列固定列宽（合计 514pt ≤ 可用 523pt）；列序与 Excel 完全一致。
+- **表头与单元格都逐字折行**：中文没有空格，不能按空格切分，只能按 `MeasureString` 累加；表头不折行会溢出到相邻列（英文 `Specification / Tolerance` 实测会压到 `Category` 上）。
+- 抬头标签列宽按语言区分（中文 68pt / 英文 94pt）：`Inspection Count`、`Batch Disposition` 在 68pt 下会压到取值。
+- 分页时自动重复表头；页码在所有内容画完后 `Finish()` 释放当前 `XGraphics`，再用 `Append` 模式追加——否则 PDFsharp 抛 `An XGraphics object already exists for this page`。
+- 不合格行整行标红（PDF `Firebrick` / Excel 字体红），打印后便于定位。
+
+#### 多语言
+
+`ReportText` 用静态字典（`zh-CN` / `en-US`）而非 `.resx`：同一进程内要按请求切换语言，字典最直接；未知键返回键名本身，便于发现漏配。冒号也随语言切换（中文全角「：」/ 英文半角「: 」）。
+
+#### 校验状态
+
+- Excel：`PK` 魔数 + 用 ClosedXML 反向打开断言单元格文本（含单号、项目名、结论）。
+- PDF：`%PDF` 魔数 + 尾部 `%%EOF`；另用 PyMuPDF 提取文本与渲染图片做人工比对（中英文各一版），确认无溢出/断词。
+- 批量：zip 条目数正确、重名自动加 `(2)` 序号、不存在的单号跳过。
 
 ---
 
@@ -451,44 +594,95 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ---
 
-## 4.5 POST /api/report/send（推送检验报告，FR-08，P3-②）
+## 4.5 POST /api/report/send（发送检验报告，FR-08，P3-② → B3 重构）
 
-在 `POST /api/report`（生成结构化报告）基础上增加**推送动作**：生成报告后附带渠道与接收人回执（`ReportSendResultDto`）。报告本身不持久化（与 §4.4 一致），推送动作亦不落库（仅返回回执，便于后续接邮件/消息总线）。
+**两段式发送**：第一次不带 `Confirmed`（或 false）调用只做**预检**——解析收件人、算出主题、回预览，**不投递、不写日志**；
+前端把预览摊给用户看（收件人 + 渠道 + 主题），用户确认后再带 `confirmed:true` 调一次，此时才投递并落 `SendLog`。
+
+这样「点一下就发给供应商」这种不可撤回的动作被彻底挡住，且预检是零副作用的（取消即完全无事发生）。
 
 ### 请求体 `ReportSendRequestDto`
 
 ```json
-{ "orderID": 5, "receiver": "QC经理", "channel": "Screen" }
+{ "orderID": 5, "channel": "Screen", "confirmed": false, "language": "zh-CN" }
 ```
 
-- `orderID`：必填，`<=0` → 400。
-- `receiver`：接收人（可选）。
-- `channel`：推送渠道（可选，默认 `Screen`；预留 `Email`/`Message` 等）。
+| 字段 | 说明 |
+|---|---|
+| `orderID` | 必填，`<=0` → 400 |
+| `receiver` | 显式收件人（可选）。留空自动取供应商主联系人；多个以 `;` `,` `；` `，` 分隔，含 `@` 视为邮箱，否则按姓名匹配 `SupplierContact` |
+| `channel` | 渠道，空 = `Screen`。大小写不敏感，未知渠道 400 并列出可用渠道 |
+| `confirmed` | **是否已二次确认**。false/缺省 = 只预检 |
+| `language` | 主题与正文语言：`zh-CN`（默认）/ `en-US` |
 
-### 处理
+### 处理（`ReportSendService.Send`）
 
-1. `InspectionOrder.FindByID(orderID)` 找不到 → 404。
-2. `BuildReport(order)` 生成 `InspectionReportDto`（同 §4.4）。
-3. `channel` 为空归默认 `Screen`；组装 `ReportSendResultDto`（含 `SentAt=DateTime.Now`、`Receiver`、`Channel`、`Message`、`Report`）。
+1. 归一化渠道 → 取 `IReportChannel` 实现；未注册渠道抛 `IqcBusinessException` → 400。
+2. **解析收件人**：
+   - 显式 `receiver` 优先；
+   - 否则取该供应商 `IsPrimary=true` 且邮箱非空的联系人（可多条）；
+   - 无主联系人 → 按 ID 升序取第一条有邮箱的（**不群发整个通讯录**）；
+   - 全部无邮箱 → 仍返回一个联系人，好让提示是「某某未填写邮箱」而不是含糊的「无联系人」。
+   - 读联系人前 `SupplierContact.Meta.Cache.Clear(null, true)`：收件人是「马上就要发出去」的数据，缓存分钟级延迟会让人以为系统坏了。
+3. `confirmed=false` → 直接返回 `needsConfirm=true` 的预览，**不投递、不写库**。
+4. `confirmed=true` → 渠道投递：异常一律吞掉转 `Fail`（不允许把发送请求打成 500），随后写一条 `SendLog`。
+5. 附件**延迟渲染**：只有 `IReportChannel.RequiresAttachment` 为 true 的渠道才会调 `AttachmentFactory` 生成 PDF，`Screen` 渠道零渲染开销。
 
 ### 响应（200，`ReportSendResultDto`）
 
 ```json
-{ "orderID": 5, "orderNo": "IQC-20260808-005", "sentAt": "2026-08-08T11:35:00.0000000+08:00",
-  "receiver": "QC经理", "channel": "Screen",
-  "message": "检验报告已发送（渠道 Screen） 至 QC经理",
+{ "orderID": 5, "orderNo": "IQC-20260808-005", "sentAt": "2026-11-17T07:41:55",
+  "receiver": "张经理", "channel": "Screen",
+  "subject": "[IQC] 进货检验报告 IQC-20260808-005 SMOKE-M-01",
+  "message": "已发送（渠道 Screen）至 1 位联系人：张经理",
+  "needsConfirm": false, "canSend": true, "success": true,
+  "recipients": [{ "name": "张经理", "email": "zhang@smoke.com", "isPrimary": true }],
+  "logID": 1, "status": "Success",
   "report": { "orderID": 5, "disposition": "Reject", "itemCount": 1 } }
 ```
 
 ### 状态码
 
-| 码   | 场景             |
-| --- | -------------- |
-| 200 | 推送成功，返回回执 + 报告 |
-| 400 | `OrderID<=0`   |
-| 404 | 检验单不存在         |
+| 码 | 场景 |
+|---|---|
+| 200 | 预检结果（`needsConfirm=true`）或发送回执 |
+| 400 | `OrderID<=0` / 渠道不支持 / **已确认但收件人解析不出来** |
+| 404 | 检验单不存在 |
 
-> 前端用途：`ReportView.vue` 新增「发送报告」按钮 → `sendReport({ orderID, channel:'Screen' })`，成功后顶部显示 `✓ 报告已于 {sentAt} 发送（渠道 Screen）` 横幅。
+### 渠道扩展（Q10 已答复：Screen 先行 + 可插拔）
+
+`IReportChannel` 只有三样东西：`Name`、`RequiresAttachment`、`Dispatch(context)`。接 SMTP / 企微 / 钉钉时：
+
+```csharp
+public class SmtpReportChannel : IReportChannel
+{
+    public String Name => "Email";
+    public Boolean RequiresAttachment => true;   // 需要 PDF，服务层会自动调 AttachmentFactory
+    public ReportDeliveryResult Dispatch(ReportDeliveryContext ctx) { /* 发信，失败返回 Success=false */ }
+}
+// 注册：new ReportSendService(new IReportChannel[] { new ScreenReportChannel(), new SmtpReportChannel() })
+```
+
+业务编排（收件人解析、二次确认、日志留痕）完全不用动。
+
+### 发送日志 `SendLog`（B3 重建为 11 列）
+
+| 列 | 说明 |
+|---|---|
+| `OrderID` / `OrderNo` | 关联检验单 |
+| `Channel` | Screen / Email / Print |
+| `Receiver` | 联系人姓名（多个以 `;` 分隔） |
+| `RecipientEmail` | 邮箱（多个以 `;` 分隔） |
+| `Subject` | 主题 |
+| `Sender` | 操作人（取 Cube 登录态；取不到则 null，不阻断发送） |
+| `SendTime` | 发送时间 |
+| `Status` | Success / Fail（**失败也落**，便于排查重发） |
+| `Message` | 结果说明 / 失败原因（截断到 500 字符，防列溢出打断日志写入） |
+
+> **每次发送一条日志**：同一单发两次会有两条（各自留痕），与 B1 的重放链同理，不做「更新同一条」。
+> **历史列残留**：`SendLog` 原 `ReportID` 列已从 `Model.xml` 移除，MSSQL 中该列仍在（无数据），可择机 `ALTER TABLE SendLog DROP COLUMN ReportID`；XCode 不会自动删列。
+
+> 前端用途：`ReportView.vue`「发送给供应商」→ `previewReportSend()` 拿收件人 → `ElMessageBox` 二次确认（用 VNode 渲染，避免拼 HTML 的注入风险）→ `sendReport({ confirmed:true })` → 成功后在卡片顶部显示发送横幅（渠道 / 收件人 / 日志号 / 时间）。
 
 ---
 
@@ -613,7 +807,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 ## 8. 测试覆盖
 
 
-### 单元/集成测试（xUnit，61/61 通过）
+### 单元/集成测试（xUnit，**138/138** 通过）
 
 `NewLife.IQC.Tests/ApiControllerTests.cs` 直接调用控制器动作方法（不启 TestServer），事务与判定走真实服务层，每个测试用唯一连接名的临时 SQLite 库。引擎层另由 `JudgerTests.cs` 覆盖。
 
@@ -634,6 +828,18 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 草稿续录详情：Draft 单（视觉 Fail + 尺寸 2 件超差）→ GetById 还原 MaterialCode/SampleMode/2 项，dim.Pieces=2 且 PieceNo=2 的 MeasureValue=51.00、视觉 PassFail=Fail；GetById(99999)→404 | P3-① 详情回填                 |
 | 草稿删除：Draft → Delete 200 → GetById 404；重提同 DTO 后 Delete 返回 409（已提交不可删）                                                                                        | P3-① 删除草稿                 |
 | 报告推送：提交 Reject 单 → Send 返回 SentAt 非空、Channel=Screen、Report.Disposition=Reject；Send(99999)→404                                                                | P3-② 报告推送（FR-08）          |
+| 外部接口认证 9 项：合法凭证 / 错误 Token / 未登记 appId / IP 不命中 / CIDR 命中 / 关闭 IP 校验 / 通配符 / 配置禁用 / 缺请求头                                               | A1 `ExternalApiAuthenticator` |
+| 主数据同步 6 项：供应商与物料 Upsert 幂等、联系人与本地质量字段不被覆盖、事务提交可见、缺自然键跳过                                                                    | A2/A3 `MasterDataSyncService` |
+| 对外结果查询 3 项：按 PO 行精确命中、单号精确不误命中、分页总数正确                                                                                              | A4 `SearchForIntegration`     |
+| 收货单取消 2 项：关联检验单全部置 `Voided`、重复调用幂等（第二次 affected=0）                                                                                     | A5 `VoidByRCNumber`           |
+| 复检 3 项：生成 `InspectCount+1` 且逐件网格重置、未完成单拒绝复检、已作废单拒绝复检                                                                                 | A5 `RecheckService`           |
+| 接口日志写入 5 项：成功落库（路径/账号/状态码/完整入参）、400 记 Fail、异常记 500、非外部路径不写、GET 不存入参                                        | B1 `ApiLogFilter`             |
+| 接口日志查询 3 项：结果与路径过滤 + 分页、区间超 90 天拒绝、分页返回 `CanReplay`                                                                     | B1 `ApiLog.SearchPaged`       |
+| 重放 8 项：供应商同步重放写链、重复重放两条链、缺入参 409、未知路径 400、收货单不存在 404、结果查询复用查询串、日志不存在 404、路径/查询串解析                  | B1 `IntegrationReplayService` |
+| 报告导出 23 项：Excel 合法性/中英表头、PDF 合法性/60 项跨页、字体解析、ZIP 重名、格式与语言解析、公差文本 4 例、单份与批量端点 7 例                          | B2 `Reporting/*`              |
+| 报告发送 29 项：收件人解析 7（主联系人优先/无主取最早/无联系人/显式邮箱/显式姓名命中与未命中/多收件人去重）、二次确认与日志 4、渠道 7（默认/大小写/未知/投递失败/抛异常/附件按需与跳过）、通知内容 3、端点 6 | B3 `ReportSendService`        |
+
+> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ **138**（B3 报告发送 29 项）。
 
 ### 端到端冒烟（真实宿主 + SQLite，7 项全通）
 
@@ -652,6 +858,66 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 
 落库核验：单号规则 `IQC-yyyyMMdd-NNN` 正确、逐件网格件数与 `ValueType` 正确、`None` 哨兵按预期写入、超差项 `ItemResult=Fail` 且整批 `Reject`。
 
+### A 批次外部接口冒烟（真实宿主，2026-11-16）
+
+| # | 请求 | 期望 | 实测 |
+|---|---|---|---|
+| 1 | `GET /api/integrations/results`（无凭证） | 401 | ✅ `HTTP 401` |
+| 2 | `GET /api/integrations/results`（有凭证、无任何条件） | 400 | ✅ `{"code":400,"message":"请至少提供一个查询条件（...）"}` |
+| 3 | `GET /api/integrations/results?poNumber=X&pageSize=5` | 200 | ✅ `{"total":0,"pageIndex":1,"pageSize":5,"totalPages":0,"items":[]}` |
+| 4 | `POST /api/integrations/receipts/cancel`（不存在的 RC） | 404 | ✅ `HTTP 404` |
+| 5 | `POST /api/inspection-order/{id}/recheck`（未登录） | 401 | ✅ `HTTP 401` |
+
+### B1 接口日志与重放冒烟（真实宿主 + SQL Server，2026-11-16）
+
+| # | 请求 | 期望 | 实测 |
+|---|---|---|---|
+| 1 | `POST /api/integrations/suppliers`（带 body） | 200 | ✅ `{"inserted":1,...}`，落库 1 行日志、`ReplayPayload` 94 字节 |
+| 2 | `POST /api/integrations/materials` | 200 | ✅ `{"inserted":1,...}`，日志 `ReplayPayload` 106 字节 |
+| 3 | `GET /api/integrations/results`（无条件） | 400 | ✅ 日志 `Result=Fail`、`StatusCode=400`、无入参 |
+| 4 | `POST /api/integrations/receipts/cancel`（不存在 RC） | 404 | ✅ 日志 `Result=Fail`、`StatusCode=404` |
+| 5 | `GET /api/integration-log`（未登录） | 401 | ✅ `HTTP 401` |
+| 6 | `GET /api/integration-log?pageSize=5`（admin） | 200 + 5 条 | ✅ `total:5`，字段齐备（`callerIp=127.0.0.1`、`canReplay=true`） |
+| 7 | `GET /api/integration-log/1` | 200 + 空重放链 | ✅ `replays:[]` |
+| 8 | `POST /api/integration-log/1/replay`（首次） | 200 + 新日志 | ✅ `newLogId:6`、`供应商同步完成：新增 0，更新 1，跳过 0` |
+| 9 | 同一日志再重放一次 | 200 + 第二条链 | ✅ `newLogId:7`，详情 `replays` 变 2 条、`operator=admin` |
+| 10 | `POST /api/integration-log/5/replay`（取消不存在 RC） | 200 + `success:false` | ✅ `statusCode:404`、新日志 `Result=Fail` |
+| 11 | `POST /api/integration-log/999999/replay` | 404 | ✅ `HTTP 404` |
+
+落库核验（SQL 直查 `ApiLog`）：原始调用 `IsReplay=0 / SourceLogId=0 / Operator=null`；重放行 `IsReplay=1 / SourceLogId=源ID / Operator=admin`，`Insert` 语句中 `ReplayPayload` 原文完整。
+
+### B2 报告导出冒烟（真实宿主 + SQL Server，2026-11-17）
+
+| # | 请求 | 期望 | 实测 |
+|---|---|---|---|
+| 1 | `GET /api/report/1/export?format=xlsx` | 200 + xlsx | ✅ 7,956 B，`PK` 魔数，`filename=IQC-SMOKE-B2-1.xlsx` |
+| 2 | `GET /api/report/1/export?format=pdf` | 200 + PDF | ✅ 61 KB（含字体子集），`%PDF-` |
+| 3 | 同上 `lang=en-US` | 200 + 英文版 | ✅ 50 KB，抬头 `Order No.:`、表头 `Description / Specification / Sampled` |
+| 4 | `format=docx` | 400 | ✅ `{"code":400,"message":"format 仅支持 xlsx 或 pdf"}` |
+| 5 | 不存在的单号 | 404 | ✅ `HTTP 404` |
+| 6 | `POST /api/report/export` body `{orderIDs:[1,999999],format:"pdf"}` | 200 + zip（1 条） | ✅ `IQC-Reports-20261117072328.zip`，含 `IQC-SMOKE-B2-1.pdf`，脏 ID 被跳过 |
+| 7 | PDF 渲染比对（PyMuPDF 出图） | 无溢出 | ✅ 中英文各一版人工核对，表头/抬头/页码/签核区均正常 |
+
+> 冒烟期间修掉三处排版缺陷：英文抬头标签压值、`Sampled` 与 `Inspection Item` 断词、表头单行溢出。均为实测发现，非推测。
+
+### B3 报告发送冒烟（真实宿主 + SQL Server，2026-11-17）
+
+| # | 请求 | 期望 | 实测 |
+|---|---|---|---|
+| 1 | `POST /api/report/send` `{orderID:1}`（无联系人） | 200 预检 + 拦截提示 | ✅ `needsConfirm:true, canSend:false`，文案「供应商 SMOKE-B1-01 未维护联系人…」，`SendLog` 仍 0 条 |
+| 2 | SQL 直插联系人（`张经理 / zhang@smoke.com / IsPrimary=1`） | — | ✅ 插入成功；**首次预检仍读不到**（命中实体缓存）→ 已改为发送前清缓存 |
+| 3 | 再次预检 | 200 + 收件人 | ✅ `canSend:true`、`recipients:[{name:张经理, email:zhang@smoke.com, isPrimary:true}]`，`logID:0` |
+| 4 | `{orderID:1, confirmed:true}` | 200 + 落日志 | ✅ `success:true, status:Success, logID:1, receiver:张经理`，`subject:"[IQC] 进货检验报告 IQC-SMOKE-B2-1 SMOKE-M-01"` |
+| 5 | 同单再确认一次 | 200 + 第二条日志 | ✅ `logID:2` |
+| 6 | `{channel:"Email"}` | 400 | ✅ `不支持的发送渠道「Email」，当前可用：Screen` |
+| 7 | `{orderID:999999, confirmed:true}` | 404 | ✅ `HTTP 404` |
+| 8 | 后台路由注册校验 | 与既有基础数据一致 | ✅ `/api/Basics/SupplierContact` → 403（已注册），`/api/Basics/NoSuchThing` → 404（对照） |
+| 9 | SQL 核验 `SendLog` | 字段完整 | ✅ 2 行；`OrderID/OrderNo/Channel/Receiver/RecipientEmail/Sender=admin/Status=Success/Message` 均正确，`SendTime` 为发送时刻 |
+
+> 列结构核验（`INFORMATION_SCHEMA.COLUMNS`）：新增 `OrderNo(50)/Channel(20)/Receiver(200)/RecipientEmail(300→原 100)/Message(500)` 全部到位，宿主首启自动 `ALTER TABLE`。
+> **`ReportID` 为历史列残留**（`Model.xml` 已移除、库中无数据），可由 DBA 择机 `ALTER TABLE SendLog DROP COLUMN ReportID`；XCode 只增列不删列。
+> 冒烟暴露的真实缺陷：**实体缓存让「刚维护的联系人发不出去」**（第 2 步）。修复为发送前 `Meta.Cache.Clear(null, true)`，并在第 3 步复验通过。
+
 ---
 
 
@@ -659,7 +925,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 
 1. ~~**查询类接口**：`GET /api/inspection-order`（列表 + 详情），供检验记录查询页与录入页回填。~~ ✅ **已实施（P2-1）**：列表查询 + 四维筛选 + 分页，前端 `InspectionHistory.vue` 已接入。
 2. ~~**Cube 后台基础数据**：`EntityController<T>` 驱动物料/供应商/检验项字典/方案维护 + `ConfigController<T>` 系统参数（未录默认判定、抽样上限），替代当前手工播种。~~ ✅ **已实施（P3-③）**：新增 `Controllers/Basics/` 下 6 个 `EntityController<T>` 子类（`Material`/`Supplier`/`InspectItemDict`/`InspectPlan`/`InspectPlanItem`/`SysParam`），经 `UseCube()` 自动挂后台菜单，中文 `[DisplayName]` 标注，提供 CRUD 维护页。
-3. ~~**报告接口**：`POST /api/report`、`POST /api/report/send`（FR-08）。~~ ✅ **已实施（P2-3 + P3-②）**：`POST /api/report` + `GET /api/report/{orderId}` 生成/获取结构化报告（不持久化），前端 `ReportView.vue` 已接入；`POST /api/report/send`（FR-08）推送动作已新增（返回渠道/接收人回执，不持久化），`ReportView.vue` 已加「发送报告」按钮。
+3. ~~**报告接口**：`POST /api/report`、`POST /api/report/send`（FR-08）。~~ ✅ **已实施（P2-3 + P3-②）**：`POST /api/report` + `GET /api/report/{orderId}` 生成/获取结构化报告（不持久化），前端 `ReportView.vue` 已接入；`POST /api/report/send`（FR-08）已按 B3 重构为两段式（预检 → 二次确认）+ `SendLog` 留痕 + 渠道可插拔，`ReportView.vue` 已加「发送给供应商」按钮与确认弹窗。
 4. ~~**草稿续录/提交链路**：当前 `draft` 仅落库，`InspectionEntry.vue` 尚未提供「载入草稿继续录入」回填入口（待 P3 或录入页增强）。~~ ✅ **已实施（P3-①）**：新增 `GET /api/inspection-order/{id}`（反向重建 SubmitDto）+ `DELETE /api/inspection-order/{id}`（仅草稿可删，已提交/处置 409）；前端 `InspectionHistory.vue` 加「续录」按钮、`InspectionEntry.vue` 挂载时按 `route.query.draftId` 回填网格、`submit()` 先删旧草稿再落新单。
 5. ~~**认证与权限**：当前 API 未鉴权。~~ ✅ **已实施（2026-11-16）**：Cube 内置 Membership + 自定义角色策略，详见 §11。
 6. ~~**提交锁定与审核流**：FR-06/FR-07 特采/让步流程编排。~~ ✅ **已实施（P1-3）**：`POST /api/inspection-order/{id}/disposition` 独立审核端点，处置三态 + 批准人 + 锁定，前端三态流程已接入。
@@ -669,7 +935,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 
 ## 10. Cube 后台基础数据维护（P3-③）
 
-`Program.cs` 已 `builder.Services.AddCube()` + `app.UseCube(env)`，NewLife.Cube 会为**每个 `[BindTable]` 实体自动生成约定路由的 CRUD 页**。本步在此基础上新增 6 个显式 `EntityController<T>` 子类（`NewLife.IQC.Web/Controllers/Basics/`），以获得**可中文标注、可覆写、可加权限**的维护页，而非依赖纯约定。
+`Program.cs` 已 `builder.Services.AddCube()` + `app.UseCube(env)`，NewLife.Cube 会为**每个 `[BindTable]` 实体自动生成约定路由的 CRUD 页**。本步在此基础上新增 7 个显式 `EntityController<T>` 子类（`NewLife.IQC.Web/Controllers/Basics/`），以获得**可中文标注、可覆写、可加权限**的维护页，而非依赖纯约定。
 
 | 控制器                         | 实体                | 后台菜单名（[DisplayName]） |
 | --------------------------- | ----------------- | -------------------- |
@@ -679,6 +945,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | `InspectPlanController`     | `InspectPlan`     | 检验方案                 |
 | `InspectPlanItemController` | `InspectPlanItem` | 检验方案明细               |
 | `SysParamController`        | `SysParam`        | 系统参数                 |
+| `SupplierContactController` | `SupplierContact` | 供应商联系人（B3 新增，报告发送收件人来源） |
 
 - 基类 `NewLife.Cube.EntityController<TEntity>`（`NewLife.Cube` 6.16.2026.1030），`[DisplayName]` 驱动菜单 label。
 - `AddCube()` 已自动把这些控制器挂入后台菜单（无需手写 `Area`）。
@@ -744,11 +1011,11 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 
 ### 11.5 验证结果
 
-- `dotnet build` 0 警告 0 错误；`dotnet test` **61/61**（含角色映射、供应商隔离与 MSSQL 配置契约）。
+- `dotnet build` 0 警告 0 错误；`dotnet test` **138/138**（含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送）。
 - 前端 `vue-tsc --noEmit` 0 error；`vite build` 成功。
 - 真实宿主冒烟：未登录 `GET /api/materials` → **401** `{"code":401,...}`；`POST /Auth/Login` → 200 + `access_token`；Bearer 携带后 `/api/materials` → **200**；`/api/report/supplier?supplierCode=NONE` → 200 空列表；`GET /Auth/Info` → 200 且 `roleNames="管理员"`。
 
 ---
 
 
-*文档 08 v1.7 结束。API 层已落地，61 项单测 + 端到端冒烟全绿；判定仍以 `InspectionJudger` 为单一事实源，Controller 保持薄层。P0-1/P0-2 已修复，P1-1（GET /api/materials）、P1-2（缺陷照片上传/取图）、P1-3（处置/审核端点 FR-06/FR-07）、P2-1（检验单查询）、P2-2（存草稿）、P2-3（检验报告）、P3-①（草稿续录详情/删除）、P3-②（报告推送 send，FR-08）、P3-③（Cube 基础数据 6 个 EntityController）、认证与权限/供应商报告隔离均已新增并前端接入，详见《09》。*
+*文档 08 v2.1 结束。API 层已落地，**138** 项单测 + 端到端冒烟全绿；判定仍以 `InspectionJudger` 为单一事实源，Controller 保持薄层。P0-1/P0-2 已修复，P1-1（GET /api/materials）、P1-2（缺陷照片上传/取图）、P1-3（处置/审核端点 FR-06/FR-07）、P2-1（检验单查询）、P2-2（存草稿）、P2-3（检验报告）、P3-①（草稿续录详情/删除）、P3-②（报告推送 send，FR-08）、P3-③（Cube 基础数据 7 个 EntityController）、认证与权限/供应商报告隔离、**A1～A5（外部接口认证 / 主数据同步 / 对外结果查询 / 收货单取消 / 复检单）**、**B1（接口日志写入 + 查询 + 手工重放）**、**B2（报告 Excel/PDF 导出 + 批量 ZIP + 双语模板）**、**B3（报告发送 SendLog + 二次确认 + 渠道可插拔）**均已新增并前端接入，详见《09》《12》。*
