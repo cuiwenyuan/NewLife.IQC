@@ -194,6 +194,14 @@ export const useInspectionStore = defineStore('inspection', () => {
     loading.value = true;
     try {
       const dto = await getInspectPlan(code);
+      // null 表示该物料未配置「已发布」检验方案（后端 404），属正常分支：允许用户手动添加检验项。
+      if (!dto) {
+        plan.value = null;
+        planLoaded.value = true;
+        items.value = [];
+        ElMessage.warning(`物料 ${code} 未配置已发布检验方案，可手动添加检验项`);
+        return;
+      }
       plan.value = dto;
       planLoaded.value = true;
       items.value = dto.items.map((p) => ({
@@ -225,7 +233,8 @@ export const useInspectionStore = defineStore('inspection', () => {
       plan.value = null;
       planLoaded.value = false;
       items.value = [];
-      // 404 等业务错误已由拦截器提示；此处仅做本地降级
+      // 「未配置方案」的 404 已在 getInspectPlan 内部转成 null 并给了黄色提示；
+      // 走到这里的是 401/403/500 等真异常，提示由 http.ts 统一拦截器负责，此处仅本地降级。
     } finally {
       loading.value = false;
     }

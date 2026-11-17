@@ -3,6 +3,17 @@ import { ElMessage } from 'element-plus';
 import type { ApiError } from '../types/api';
 import { getAuthHeaders } from './auth';
 
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    /**
+     * 为 true 时，该请求的 404 不自动弹红色错误提示，交由调用方自行处理。
+     * 适用场景：接口用 404 表达业务上的「没有这个东西」（如物料未配置检验方案），
+     * 属正常分支而非异常，弹红条会让用户误以为系统出错。
+     */
+    suppress404Message?: boolean;
+  }
+}
+
 // baseURL 指向 /api，由 vite dev proxy 转发到后端宿主（见 vite.config.ts）。
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || '/api',
@@ -39,7 +50,9 @@ http.interceptors.response.use(
       void import('../stores/auth').then(({ useAuthStore }) => useAuthStore().clearAuth());
       location.hash = '#/login';
     }
-    if (status !== 409 && status !== 401) {
+    // 404 若被调用方标记为 suppress404Message（业务性"没找到"，非异常），则不弹红条。
+    const silent404 = status === 404 && error.config?.suppress404Message;
+    if (status !== 409 && status !== 401 && !silent404) {
       // 409（重复 RC 行）属业务预期，由调用方自行提示，避免重复打扰。
       ElMessage.error(`[${status ?? 'ERR'}] ${message}`);
     }
