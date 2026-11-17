@@ -118,14 +118,8 @@ public class ReportController : ControllerBase
     /// 操作人只是留痕信息，不应成为发送的前置条件：Cube 的登录态解析在单元测试等
     /// 无请求上下文的场景会失败，这里显式降级而不是让整次发送抛异常。
     /// </remarks>
-    private String CurrentUserName()
-    {
-        var context = HttpContext;
-        var provider = ManageProvider.Provider;
-        if (context == null || provider == null) return null;
-
-        return ManagerProviderHelper.TryLogin(provider, context)?.Name;
-    }
+    // 沿用登录名（不是显示名）：SendLog 既有数据与单测均以登录名为准，改显示名会让历史记录口径不一致。
+    private String CurrentUserName() => CurrentUserAccessor.Get(HttpContext)?.Name;
 
     /// <summary>渲染报告文件（格式分支集中在此，便于日后新增格式）。</summary>
     private static Byte[] Render(InspectionReportDto report, String kind, ReportLanguage language)
@@ -264,13 +258,13 @@ public class ReportController : ControllerBase
     [IqcPermission(IqcPermission.ViewSupplierReport)]
     public ActionResult<SupplierReportDto> Supplier()
     {
-        var user = ManagerProviderHelper.TryLogin(ManageProvider.Provider, HttpContext);
-        var roles = IqcAccessPolicy.GetRoleNames(user);
+        var user = CurrentUserAccessor.Get(HttpContext);
+        var roles = user?.Roles ?? [];
         String supplierCode;
 
         if (IqcAccessPolicy.IsSupplier(roles))
         {
-            supplierCode = IqcAccessPolicy.GetSupplierCode(user);
+            supplierCode = user.SupplierCode;
             if (String.IsNullOrWhiteSpace(supplierCode))
                 return StatusCode(403, new ApiError { Code = 403, Message = "供应商账号未绑定部门（SupplierCode）" });
         }

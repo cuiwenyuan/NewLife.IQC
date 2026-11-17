@@ -73,11 +73,16 @@ public static class IqcAccessPolicy
         return roles != null && roles.Any(r => SupplierRoles.Contains(r, StringComparer.OrdinalIgnoreCase));
     }
 
-    /// <summary>取供应商账号绑定的 SupplierCode（Cube 部门名称）。</summary>
+    /// <summary>取用户所属部门名称（本项目约定：供应商账号的部门名即 SupplierCode）。</summary>
     /// <param name="user">Cube 当前用户。</param>
     /// <returns>部门名称；非 XCode 用户或未设置部门时返回 null。</returns>
-    public static String GetSupplierCode(IManageUser user) =>
+    public static String GetDepartmentName(IManageUser user) =>
         user is User user2 && !String.IsNullOrWhiteSpace(user2.DepartmentName)
             ? user2.DepartmentName.Trim()
             : null;
+
+    /// <summary>取供应商账号绑定的 SupplierCode（Cube 部门名称）。</summary>
+    /// <param name="user">Cube 当前用户。</param>
+    /// <returns>部门名称；非 XCode 用户或未设置部门时返回 null。</returns>
+    public static String GetSupplierCode(IManageUser user) => GetDepartmentName(user);
 }

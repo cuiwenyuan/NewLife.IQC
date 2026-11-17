@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NewLife.Cube;
 using NewLife.IQC.Web.Filters;
+using NewLife.IQC.Web.Security;
 using NewLife.Log;
 using XCode.DataAccessLayer;
 
@@ -58,6 +59,13 @@ builder.Services.AddCube();
 // 因此在 AddCube 之后用非 null 的 new DefaultTracer() 注册 ITracer（后注册者优先），确保解析到真实实例。
 // 注意：DefaultTracer.Instance 在未接入 Star 时为 null，故必须用 new DefaultTracer() 显式构造。
 builder.Services.AddSingleton<ITracer>(new DefaultTracer());
+
+// 当前用户解析（业务 API 与魔方宿主形态之间的唯一接缝）。
+// 业务控制器只依赖 ICurrentUserProvider，不直接引用 NewLife.Cube 类型：
+//   · 魔方切 WebAPI 版（令牌 Bearer）还是 MVC 版（会话 Cookie），业务层零改动；
+//   · 两者底层 ManagerProviderHelper.TryLogin 会自动适配各自的用户态载体，故一个实现即可覆盖。
+//   · 将来换掉魔方或改认证机制，只需替换实现类，控制器不动。
+builder.Services.AddSingleton<ICurrentUserProvider, CubeCurrentUserProvider>();
 
 var app = builder.Build();
 

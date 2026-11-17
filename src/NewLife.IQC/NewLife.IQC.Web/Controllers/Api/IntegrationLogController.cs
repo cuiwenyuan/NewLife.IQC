@@ -98,7 +98,8 @@ public class IntegrationLogController : ControllerBase
         var log = ApiLog.FindByID(id);
         if (log == null) return NotFound(new ApiError { Code = 404, Message = $"接口日志 {id} 不存在" });
 
-        var user = ManagerProviderHelper.TryLogin(ManageProvider.Provider, HttpContext);
+        // 操作人只用于留痕；通过宿主无关的 CurrentUserAccessor 取，避免业务层直接依赖魔方类型。
+        var user = CurrentUserAccessor.Get(HttpContext);
         var outcome = new IntegrationReplayService().Replay(log, user?.Name);
 
         var dto = new IntegrationLogReplayResultDto

@@ -500,7 +500,8 @@ public class InspectionOrderController : ControllerBase
         if (pending != null)
             return Conflict(new ApiError { Code = 409, Message = $"已存在未完成的复检单 {pending.OrderNo}，请先完成后再复检" });
 
-        var user = ManagerProviderHelper.TryLogin(ManageProvider.Provider, HttpContext);
+        // 操作人只用于留痕；通过宿主无关的 CurrentUserAccessor 取，避免业务层直接依赖魔方类型。
+        var user = CurrentUserAccessor.Get(HttpContext);
         var result = new RecheckService().CreateFromOrder(id, user?.Name);
 
         return Ok(new RecheckResultDto
