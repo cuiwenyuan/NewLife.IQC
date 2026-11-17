@@ -27,6 +27,8 @@ export interface SupplierReportDto {
 }
 
 /** 供应商只读报告端点（GET /api/report/supplier）。 */
-export function getSupplierReport(): Promise<SupplierReportDto> {
-  return http.get('/report/supplier');
+export async function getSupplierReport(): Promise<SupplierReportDto> {
+  // 必须取 resp.data：axios 返回的是 AxiosResponse 包装对象，直接返回会让调用方拿不到业务字段。
+  const resp = await http.get<SupplierReportDto>('/report/supplier');
+  return resp.data;
 }
