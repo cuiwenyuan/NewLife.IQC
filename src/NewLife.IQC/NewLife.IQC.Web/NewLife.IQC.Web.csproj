@@ -16,12 +16,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- NewLife.Cube 魔方后台：自动拉入 XCode（ORM）/ Core 及 Membership -->
-    <PackageReference Include="NewLife.Cube" Version="6.16.2026.1030" />
-    <!-- 魔方后台的 Vue 前端皮肤：Cube 6.16 起核心包只提供 API（EntityController 动作返回 JSON），
-         HTML 管理界面拆到独立皮肤包。前端编译产物以嵌入资源打在 DLL 内（约 45MB），引用即生效，
-         UseCube 会自动发现，无需在 Program.cs 里额外注册；不引用则 /Admin 等页面一律 404。 -->
-    <PackageReference Include="NewLife.Cube.Vue" Version="1.0.2026.1030" />
+    <!-- 魔方（NewLife.Cube）当前选型：MVC/Razor 版，包名 NewLife.Cube.Core。
+         ★ 关键事实：NewLife.Cube 与 NewLife.Cube.Core 是同一版本号的「二选一」，两个包都产出同名程序集
+           lib/net8.0/NewLife.Cube.dll，同时引用会 CS0433 冲突：
+             · NewLife.Cube      = WebAPI 核心库（EntityController 动作走 api/[area]/[controller]，恒返回 JSON）
+             · NewLife.Cube.Core = MVC/Razor 兼容层（ASP.NET Core MVC 宿主 + Razor 视图 + SSO/OAuth + 导出）
+         当前按用户选择先走 MVC 版（有服务端渲染的 Razor 管理界面，不依赖 SPA 皮肤包）。
+         两个包的最新稳定版均为 6.16.2026.1030（其后的 6.16.2026.1105-* 均为 beta，勿升）。 -->
+    <PackageReference Include="NewLife.Cube.Core" Version="6.16.2026.1030" />
     <!-- SQLite 驱动：XCode 内置 SQLite Provider 通过 Microsoft.Data.Sqlite 落地，
          但 XCode 包未将其列为传递依赖，需显式引用以支撑开发/测试环境的 SQLite 文件库 -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />

@@ -67,6 +67,15 @@ var app = builder.Build();
 // 启用 Cube 自动后台；IWebHostEnvironment 用于视图/静态资源定位
 app.UseCube(app.Environment);
 
+// 官方模板（dotnet new cube）同款：UseCube 之后必须 UseAuthorization，随后才是约定路由。
+app.UseAuthorization();
+
+// 魔方 MVC 版依赖约定路由 {controller}/{action}/{id?}：
+// 1）默认控制器是 CubeHome（不是 Index）——它负责首页/皮肤选择，裸访问 / 才能落到后台登录；
+// 2）非区域控制器（SsoController 的 /Sso/Token、/Sso/UserInfo、/Sso/LoginInfo 等）全靠它匹配，
+//    缺这一行这些端点会一律 404。区域控制器（/Admin/...、/Basics/...）由魔方内部注册，不受影响。
+app.MapControllerRoute(name: "default", pattern: "{controller=CubeHome}/{action=Index}/{id?}");
+
 // 注册属性路由的 API 控制器（[ApiController] + [Route("api/...")]），
 // 与 Cube 后台约定路由并存，互不影响。
 app.MapControllers();
