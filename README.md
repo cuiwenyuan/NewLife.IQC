@@ -1,9 +1,9 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.4 ｜ 最后更新：2026-11-17 ｜ 状态：全量默认 SQL Server + Cube 认证权限 + 外部接口 A1～A5 + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 + Cube 后台（Vue 皮肤 + 基础数据区）已落地 ｜ 单测 138/138
+> 版本：v1.6 ｜ 最后更新：2026-11-17 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 + Cube 后台（MVC 版 + 基础数据区）已落地 ｜ 单测 138/138
 
 ## 项目类型
-- **后端**：ASP.NET Core 8 + NewLife.Cube（魔方后台）+ NewLife.XCode（ORM）。
+- **后端**：ASP.NET Core 8 + **NewLife.Cube.Core 6.16.2026.1030（魔方 MVC/Razor 版）** + NewLife.XCode 12.3.2026.1024（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包。
 - **数据库（全部默认 SQL Server）**：
   - 业务库 `Default` 与 Cube 系统库 `Membership`（用户/角色/菜单/令牌）、`Log`（日志）、`Cube`（`MapTo=Membership`）全部指向 `IQC` 库，三份 appsettings 同值。
   - 连接串双写：`ConnectionStrings:*` 与 XCode 原生 `NewLife:Data:*` 保持一致，由配置测试锁定。
@@ -12,7 +12,9 @@
   - 单元测试：仍用每测试唯一连接的临时 SQLite（`TestDb.NewDb()`），与运行库解耦。
 - **前端**：Vue 3 + Element Plus + Vite（自建业务 SPA，位于 `src/NewLife.IQC.Frontend/`）。
   - 需要 **Node.js 18+**（本机当前用官方 LTS **v26.13.1**，便携版装在 `C://Users//Troy//Apps//node`，已加入用户 PATH）。
-- **Cube 后台**：Cube 6.16 核心包只提供 API，HTML 管理界面由皮肤包 `NewLife.Cube.Vue` 提供（Vue3 SPA，前端产物编译时嵌入 DLL，引用即生效、无需 npm 构建）。入口 `http://localhost:5131/`（`dotnet run` 后的地址），默认开发账号 `admin/admin`；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。与本项目业务 SPA 相互独立。约束见《08》§10.1、§10.2。
+- **Cube 后台（MVC 版，服务端渲染的 Razor 界面）**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，默认开发账号 `admin/admin`；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。与本项目业务 SPA 相互独立。包选型与路由约束见《08》§10.1，自建区域两条硬约束见 §10.2。
+- **业务 SPA 认证**（2026-11-17 由 Bearer 改为 Cookie）：复用魔方自带 OAuth2 —— `POST /Sso/Token`（密码模式）拿 JWT → `GET /Sso/Verify` 换 `.Cube.Session` 会话 Cookie → 之后所有 `/api/*` 靠 Cookie 认证。客户端凭据来自后台「Cube 区域 → 应用」（`OAuthApp`，需 `Enable=1` 且 `Scopes` 含 `password`），开发期用 `iqc-spa` / `IQC-SPA-DEV-SECRET`，**上线前必须改为真实密钥**。详见《08》§11。
+- **宿主形态可切换**（2026-11-17）：业务 API 不引用任何 Cube 认证类型，只依赖 `Security/ICurrentUserProvider`（实现在 `CubeCurrentUserProvider`）。已实测把 csproj 的 `NewLife.Cube.Core` 换成 `NewLife.Cube`（WebAPI 版）后，业务代码**零改动**、0 警告 0 错误、单测 138/138。前端登录入口同样策略化：环境变量 `VITE_AUTH_MODE=mvc|webapi` 切换，业务页面不动。切换清单见《08》§12。
 - **外部系统接口**：`api/integrations/*` 走独立认证（请求头 `X-IQC-AppId` + `X-IQC-Token`，IP 白名单可选），配置在 `Iqc:ExternalApi`；生产部署前必须替换 `CHANGE_ME_EXTERNAL_API_TOKEN` 并填实际内网 IP。详见《08》§2.1。
 - **部署**：公司内网 Windows Server，私有化。
 

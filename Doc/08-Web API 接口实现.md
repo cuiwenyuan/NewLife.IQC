@@ -1,6 +1,6 @@
 # 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.1 ｜ 状态：已落地（代码 + 单测 **138** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-17（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**）  
+> 版本：v2.4 ｜ 状态：已落地（代码 + 单测 **138** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-17（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**）  
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -31,6 +31,8 @@ Controller 层是**最薄的一层**，只做四件事：
 | Cube 后台 | 约定路由                      | `app.UseCube(env)`     | 基础数据/系统管理 |
 
 > **关键点**：`UseCube()` 只注册约定路由，**不会**注册特性路由。缺少 `app.MapControllers()` 时所有 `/api/*` 一律 404。二者顺序为先 `UseCube` 后 `MapControllers`。
+>
+> **MVC 版补充（2026-11-17）**：`NewLife.Cube.Core` 还需显式 `app.MapControllerRoute("{controller=CubeHome}/{action=Index}/{id?}")` —— 缺它则非区域控制器（`/Sso/Token` 等）全 404、裸访问 `/` 也 404。完整顺序见 §10.1。
 
 ---
 
@@ -777,27 +779,33 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 - 改用 `dynamic` 赋值 —— 编译能过，运行仍 500（`Meta.ConnName` 是线程级覆盖，不影响请求线程）。
 - 该启动钩子已归档至 `src/NewLife.IQC/_obsolete_shims/DbConfig.cs.bak`。
 
-### 7.5 XCode 驱动类型必须显式指定（2026-11-16 · 默认 MSSQL 踩坑）
+### 7.2 XCode 驱动类型必须显式指定（2026-11-16 · 默认 MSSQL 踩坑）
 
 - **现象**：三份 `appsettings` 连接串都已是 MSSQL，`DAL.ConnStrs["Default"]` 与 `DAL.Create("Default").ConnStr` 都显示 MSSQL，但启动日志仍是 `初始化数据库：Default/SQLite`，业务请求抛 `SQLiteMetaData.CreateDatabase` 的 500。
 - **根因**：XCode 官方源码 `DbFactory.GetProviderType(connStr, provider)` 在连接串没有 `provider` 参数且实参为 null 时，**默认返回 SQLite 提供者**（末尾直接 `return _dbs[DatabaseType.SQLite].GetType()`）。连接串负责「连哪里」，驱动类型独立推断——两者不一致就走错数据库。
 - **修复**：`Program.cs` 在 `AddCube()` 之前调用 `DAL.AddConnStr("Default", conn, null, "SqlServer")`，第 4 参显式指定 provider；该 API 会覆盖同名连接并重置已建 DAL 实例。
 - **验证**：日志变为 `初始化数据库：Default/SqlServer`；MSSQL `IQC` 库由 XCode 自动建立 19 张业务表；登录后 `GET /api/materials` 返回 200。
 - **注意**：`NewLife:Data:Default` 双写只保证连接串来源，不能修正驱动类型；不要只看连接串就以为切换成功，必须看启动日志的 `/SqlServer` 标记。
-- **系统库同样适用**：2026-11-16 已将 `Membership` / `Log` / `Cube` 一并切到 MSSQL（`Cube` 保持 `MapTo=Membership` 继承驱动）。原有 263 行系统数据（admin、4 角色、46 菜单、113 参数等）从 SQLite 迁移至 MSSQL，源库备份在 `bin/Data/*.bak_20261116`。启动日志应见 `Default` / `Membership` / `Log` / `Cube` 四行均为 `/SqlServer`；验证 `admin/admin` 登录与 `/Auth/Info` 返回管理员角色。
+- **系统库同样适用**：2026-11-16 已将 `Membership` / `Log` / `Cube` 一并切到 MSSQL（`Cube` 保持 `MapTo=Membership` 继承驱动）。原有 263 行系统数据（admin、4 角色、46 菜单、113 参数等）从 SQLite 迁移至 MSSQL，源库备份在 `bin/Data/*.bak_20261116`。启动日志应见 `Default` / `Membership` / `Log` / `Cube` 四行均为 `/SqlServer`；验证 `admin/admin` 登录与 `GET /Sso/UserInfo` 返回管理员角色（2026-11-17 切 MVC 版后端点已换，原 `/Auth/Info` 不再存在）。
 
 
-### 7.2 SQLite 相对路径解析基准
+### 7.3 `NewLife.Cube` 与 `NewLife.Cube.Core` 同时引用必炸（2026-11-17）
+
+- **现象**：`CS0433: 类型"EntityController<T>"同时存在于"NewLife.Cube"和"NewLife.Cube"中`。
+- **根因**：两个包**同版本号、同程序集名**（`lib/net8.0/NewLife.Cube.dll`），一个是 WebAPI 版、一个是 MVC/Razor 版，属于「二选一」而非「主包 + 扩展包」。注意报错里两个程序集显示同一个名字，极易看懵。
+- **修复**：Web 与 Tests 两个 csproj 统一成同一个包。当前选 MVC 版 → 都写 `NewLife.Cube.Core`。
+
+### 7.4 SQLite 相对路径解析基准
 
 `Data Source=App_Data/NewLife.IQC.db` 的相对路径按**应用基目录**解析，即 `bin/Debug/net8.0/App_Data/`，**不是**进程工作目录。排障时别找错库文件。
 
 > **2026-11-16 更新**：默认运行库已改为 SQL Server（`Initial Catalog=IQC`），SQLite 仅用于单元测试的临时隔离库。上述路径说明只对历史配置或通过环境变量临时覆盖的场景有效。
 
-### 7.3 `[controller]` 令牌不做 kebab 转换
+### 7.5 `[controller]` 令牌不做 kebab 转换
 
 详见 §2 说明。路由一律写显式模板。
 
-### 7.4 本机开发环境注意
+### 7.6 本机开发环境注意
 
 - 用 `dotnet xxx.dll` 启动时进程名是 `dotnet`，按名 kill 不掉；改用 apphost `bin/Debug/net8.0/NewLife.IQC.Web.exe` 启动，便于 `Stop-Process -Name NewLife.IQC.Web`。
 - 残留宿主进程会锁 `bin` 下 DLL 导致 MSB3021/MSB3027 构建失败，重编译前先确认已停服。
@@ -947,21 +955,48 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | `SysParamController`        | `SysParam`        | 系统参数                 |
 | `SupplierContactController` | `SupplierContact` | 供应商联系人（B3 新增，报告发送收件人来源） |
 
-- 基类 `NewLife.Cube.EntityController<TEntity>`（`NewLife.Cube` 6.16.2026.1030），`[DisplayName]` 驱动菜单 label。
+- 基类 `NewLife.Cube.EntityController<TEntity>`（包 `NewLife.Cube.Core` 6.16.2026.1030；两个工程须引同一个包，与 `NewLife.Cube` 二选一，详见 §10.1），`[DisplayName]` 驱动菜单 label。
 - 未写种子/Init 代码：基础数据由上述维护页人工录入，替代原「手工播种」设想。
 - 后续增强：在基控制器上加权限过滤（对应《01》权限矩阵）、系统参数（未录默认判定、抽样上限）从 `SysParam` 读取。
 
-### 10.1 后台界面必须引 `NewLife.Cube.Vue`（2026-11-17）
+### 10.1 包选型：WebAPI 版 vs MVC 版（2026-11-17 切换为 MVC 版）★
 
-Cube 6.16 起**核心包只提供 API**：`EntityController<T>` 的动作走特性路由 `api/[area]/[controller]`，**恒返回 JSON**（`{"page":{...},"code":0,"data":[...]}`），带 `Accept: text/html` 也一样。HTML 管理界面拆到独立皮肤包 `NewLife.Cube.Vue`（`1.0.2026.1030`），前端编译产物**编译时嵌入 DLL**（约 45MB），引用即生效，`UseCube()` 自动发现，**不需要改 `Program.cs`、不需要物理 wwwroot、不需要 npm 构建**。
+**`NewLife.Cube` 与 `NewLife.Cube.Core` 是二选一，不能同时引用**：两者**同版本号、同程序集名**（`lib/net8.0/NewLife.Cube.dll`），同时引用必 `CS0433`。
+
+| 包 | 形态 | HTML 管理界面来自 |
+|---|---|---|
+| `NewLife.Cube` | **WebAPI 版**：`EntityController<T>` 动作走特性路由 `api/[area]/[controller]`，**恒返回 JSON**（带 `Accept: text/html` 也一样） | 需另引皮肤包 `NewLife.Cube.Vue` |
+| `NewLife.Cube.Core` | **MVC/Razor 版**：ASP.NET Core MVC 宿主 + Razor 视图（包内含 `/Areas/Admin/Views/User/Login.cshtml` 等真视图）+ SSO/OAuth + 导出 | 自带，不需皮肤包 |
+
+**当前选型：`NewLife.Cube.Core`（MVC 版）**，两个工程（Web + Tests）必须引用同一个包，混用会冲突。
 
 ```xml
-<!-- 魔方后台的 Vue 前端皮肤：Cube 6.16 起核心包只提供 API，HTML 管理界面拆到独立皮肤包。
-     前端编译产物以嵌入资源打在 DLL 内，引用即生效；不引用则 /、/Admin、/Login 一律 404。 -->
-<PackageReference Include="NewLife.Cube.Vue" Version="1.0.2026.1030" />
+<!-- 魔方 MVC/Razor 版；与 NewLife.Cube 同程序集名，二选一 -->
+<PackageReference Include="NewLife.Cube.Core" Version="6.16.2026.1030" />
 ```
 
-启用后日志出现 `Enabled SPA skin: Vue3 + Element Plus (Vue)`，`GET /` 返回 200 `text/html`（title「魔方」）。
+> 版本核对（2026-11-17）：`NewLife.Cube` 与 `NewLife.Cube.Core` 最新稳定版均为 `6.16.2026.1030`；其后的 `6.16.2026.1105-beta0348/0802` 是 beta，勿升。同批核对全量 NewLife 包（`NewLife.XCode 12.3.2026.1024`、`NewLife.Core 12.0.2026.1024`，以及 Cube 6.16 传递锁定的 `NewLife.AI 1.7.2026.1024` / `NewLife.IP 2.6.2026.1024` / `NewLife.Office 1.5.2026.1024` / `NewLife.Remoting 4.0.2026.1024` / `NewLife.Stardust.Extensions 3.10.2026.1024`）**均已是该线最新稳定版**，更高版本只有 beta。
+
+#### MVC 版必须补的两条路由（缺则 404）
+
+`Program.cs` 末尾按官方 `dotnet new cube` 模板顺序写：
+
+```csharp
+app.UseCube(app.Environment);
+app.UseAuthorization();                    // 官方模板要求：UseCube 之后必须紧跟
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=CubeHome}/{action=Index}/{id?}");   // 默认控制器是 CubeHome，不是 Index
+app.MapControllers();                      // 我们的 [ApiController] + [Route("api/...")] 并存
+```
+
+- 缺 `MapControllerRoute` → **非区域控制器全 404**（`SsoController` 的 `/Sso/Token`、`/Sso/UserInfo` 等全靠约定路由匹配）。区域控制器（`/Admin/*`、`/Basics/*`）由魔方内部注册，不受影响。
+- 默认控制器写成 `Index` 或省略 → **`/` 404**。魔方用 `CubeHome` 承担首页/皮肤选择。
+- 不要再加 `app.MapGet("/", () => Results.Redirect("/Admin"))` 之类的兜底（曾这么写过，`ImplicitUsings=disable` 下还会因缺 `using Microsoft.AspNetCore.Http` 报 `CS0103: Results`），官方默认控制器方案更简洁。
+
+#### 历史：Skin 方案（已不适用）
+
+切 MVC 版之前用的是 WebAPI 版 + 皮肤包：`NewLife.Cube.Vue 1.0.2026.1030`，前端产物**编译时嵌入 DLL**（约 45MB），引用即生效、`UseCube()` 自动发现、不需改 `Program.cs`/不需物理 wwwroot/不需 npm 构建。启用后日志出现 `Enabled SPA skin: Vue3 + Element Plus (Vue)`。若将来切回 WebAPI 版，此方案仍有效。
 
 ### 10.2 自建区域的两个硬约束（2026-11-17 · 403 根因）★
 
@@ -991,29 +1026,60 @@ Insert Into Menu(...) Values('Material','物料主数据',...,47,'/Basics/Materi
 
 菜单落库形态（`Menu` 表）：根节点 `Basics` / `/Basics` / `ParentID=0` / `Sort=55`（取 `[Menu(55, true, Icon="fa-database")]`），7 个控制器菜单 `ParentID=47`、`Url=/Basics/{Controller}`（`WebHelper.TrimApiPrefix` 去掉 `/api` 前缀）。首次扫描会提示「没有任何角色拥有菜单[Basics]的权限」，超级管理员不受影响；普通角色需在后台「系统管理 → 角色」里勾选该菜单。
 
-**验证**（`admin/admin` 登录后带 Bearer）：`/api/Basics/SupplierContact`、`/api/Basics/Material`、`/api/Basics/SysParam` 均 200，`/api/Admin/Menu` 列表首项即 `/Basics`，SPA 路由 `/basics/material` 返回 200 `text/html`。
+**验证**（MVC 版，`admin/admin` 登录拿到会话 Cookie 后）：`/api/Basics/SupplierContact`、`/api/Basics/Material`、`/api/Basics/SysParam` 均 200；后台维护页 `/Basics/Material`、`/Basics/SupplierContact`、`/Basics/SysParam`、`/Basics/InspectPlan`、`/Admin/User` 均 200 `text/html` 且渲染真实数据（如「冒烟物料」）；`Menu` 表根节点 `/Basics` 存在，`/Admin/Menu` 列表首项即 `/Basics`。
 
 
 ---
 
-## 11. 认证与权限（2026-11-16 · Cube 内置 Membership）
+## 11. 认证与权限（2026-11-16 立项 · 2026-11-17 改为魔方 MVC 版 OAuth2 + 会话 Cookie）
 
 用户已确认两项决策：**认证走 Cube 内置 Membership**；**供应商数据隔离本期一起做**。
 供应商账号与 SupplierCode 的绑定采用 **Cube 用户部门名（User.DepartmentName = SupplierCode）**，不新增映射表。
+2026-11-17 切换到魔方 MVC 版（`NewLife.Cube.Core`）后，**认证链路整体换成魔方自带的 OAuth2 服务端**（用户拍板「魔方有类似的方案」，不自建令牌体系）。
 
-### 11.1 认证链路（均来自 Cube 6.16 XML 注释 + 官方源码查证）
+### 11.1 认证链路（MVC 版 · 实测契约）
 
 | 环节 | 实际契约 | 落地位置 |
 |---|---|---|
-| 登录 | `POST /Auth/Login`，响应 `{code:0,data:{access_token,refresh_token}}`（**snake_case**） | Cube `AuthController`，前端 `api/auth.ts` |
-| 当前用户 | `GET /Auth/Info`，响应 `data.roleNames`（**逗号分隔字符串**）、`data.roleName`、`data.displayName` | 前端 `fetchAuthInfo()` 兼容数组/字符串两种形态 |
-| 令牌传递 | `Authorization: Bearer <access_token>`；`ManagerProviderHelper.TryLogin` 优先 Header，Cookie 为回退（`CubeSetting.TokenCookie=true` 才写） | 前端 `api/http.ts` 请求拦截器 |
+| ① 换令牌 | `POST /Sso/Token`，`application/x-www-form-urlencoded`：`client_id`/`client_secret`/`username`/`password`/`grant_type=password` → `{"access_token","refresh_token","expires_in":7200,"scope":null}`（**snake_case**）；出错返回 `{"errcode":..,"error":".."}` | 前端 `api/auth.ts` → `login()` |
+| ② 换会话 | `GET /Sso/Verify?access_token=..&redirect_uri=/` → **302**（`location: /`）+ `Set-Cookie: .Cube.Session=..` | 前端 `establishSession()` |
+| ③ 取用户 | `GET /Sso/UserInfo?access_token=..` → `{"userid":1,"username":"admin","nickname":"管理员","rolename":"管理员","rolenames":"..","departmentname":..}`（`rolenames` 是**逗号分隔字符串**，不是数组） | 前端 `fetchAuthInfo()` |
+| 会话载体 | `.Cube.Session` Cookie（`path=/`，非 HttpOnly）。**之后的 `/api/*` 完全靠它认证** | `axios` 实例 `withCredentials: true` |
 | 登录认证 | 6 个 API 控制器类标 `[EntityAuthorize]`（无参 = 只需登录，不查菜单）+ `[Menu(0,false)]` 隐藏自动创建的菜单 | `Controllers/Api/*.cs` |
 | 业务权限 | action 标 `[IqcPermission(IqcPermission.X)]`，`IAuthorizationFilter` 复用 `ManagerProviderHelper.TryLogin` 取用户，再按角色名映射 | `Filters/IqcPermissionAttribute.cs`、`Security/IqcAccessPolicy.cs` |
+| 未授权响应 | 按请求头分流：`Accept: application/json` 或 AJAX → **401 JSON** `{"code":401,"message":"没有登录或登录超时！"}`；普通浏览器 → **302** 跳 `/Admin/User/Login?r=..` | 前端 401 拦截因此**无需改动** |
+| 登出 | `GET /Sso/Logout` 清服务端会话 | 前端 `logout()` |
+| 其他端点 | `POST /Sso/PasswordToken`（JSON body，字段名是 `clientId` 而非 `client_id`，易踩坑）；`GET /.well-known/openid-configuration` | 备用 |
 
-> **为何不直接用 `EntityAuthorize(PermissionFlags)`**：Cube 6.16 的 `PermissionFlags` 仅 `None/Detail/Insert/Update/Delete/All` 五个粗粒度位，无法区分「提交」与「审核」、「查看报告」与「发送报告」。带权限位的 `EntityAuthorize` 还要求菜单存在，否则拒绝（源码 `AuthorizeCore`）。因此采用「Cube 负责认证 + 自定义策略负责业务权限」的混合方案。
+**注意**：`/Sso/Token` 的响应**也会下发一个 `.Cube.Session`，但那是未登录态**（拿它访问 `/api/*` 仍 302）。真正建立登录态的是第 ② 步 `/Sso/Verify`，**两步都不能省**。
 
-### 11.2 角色权限矩阵
+### 11.2 `OAuthApp`（后台「Cube 区域 → 应用」）配置 ★
+
+| 字段 | 要求 | 踩坑 |
+|---|---|---|
+| `Name` | 即 `client_id`，本项目用 `iqc-spa` | **未知 `client_id` 首次请求会被自动登记成 `Enable=0` 的空行**，表现为「应用[iqc-spa]不可用」 |
+| `Enable` | 必须 `1` | 同上 |
+| `Scopes` | **必须含 `password`**（`password`、`password,token`、`authorization_code,password` 均可） | 为空时报「应用[IQC 业务前端]不允许使用密码授权」 |
+| `Secret` | 即 `client_secret`，前端 `VITE_IQC_CLIENT_SECRET` 必须一致 | 当前是**开发占位值 `IQC-SPA-DEV-SECRET`**，上线前须改为真实密钥 |
+
+相关全局参数：`JwtSecret='HS256:bpyhxuhUleGgejG8'`、`TokenExpire=7200`、`TokenRefreshThreshold=900`、`TokenCookie=false`（保持默认，不要为了让 Bearer 生效去改它）。
+
+### 11.3 为何放弃 `Authorization: Bearer`（耗时最久的坑）
+
+MVC 版的 `EntityAuthorize` **不认单独携带的 JWT**。四种传法全部 401，且 `TokenCookie=true` 也无效：
+
+```
+Authorization: Bearer <token>   → 401
+X-Token: <token>                → 401
+?token=<token>                  → 401
+?jwtToken=<token>               → 401
+```
+
+手工验签定位到根因：**签发端用 `client_secret` 原始串做 HMAC key**（实测 `key='bpyhxuhUleGgejG8'` 与 `key='HS256:bpyhxuhUleGgejG8'` 都能验过），而校验端 `TokenService.ParseSecret` / `CubeSetting.JwtSecret` 会按 `算法:密钥` 拆分、只取后半段。即使把 `OAuthApp.Secret` 改成纯 key 让两端签名一致，Bearer 仍然 401 —— 说明问题不在签名，而在 MVC 版的授权过滤器只走会话/登录态。
+
+**结论**：JWT 在 MVC 版里只当「登录凭证兑换券」用 —— 拿到它立刻换会话 Cookie，之后一切靠 Cookie。服务端日志受安全策略限制读不到，此结论由「二分探测端点 + 手工验签」推出。
+
+### 11.4 角色权限矩阵
 
 | 权限点 | 管理员 | 主管 | QE | 检验员 | 供应商 |
 |---|---|---|---|---|---|
@@ -1029,7 +1095,9 @@ Insert Into Menu(...) Values('Material','物料主数据',...,47,'/Basics/Materi
 
 角色名兼容中英文（如 `管理员`/`Admin`、`检验员`/`Inspector`、`供应商`/`Supplier`）；管理员恒有全权限。角色由 Cube 后台维护，`IqcAccessPolicy` 只做映射，不自建角色表。
 
-### 11.3 供应商数据隔离
+> **为何不直接用 `EntityAuthorize(PermissionFlags)`**：Cube 6.16 的 `PermissionFlags` 仅 `None/Detail/Insert/Update/Delete/All` 五个粗粒度位，无法区分「提交」与「审核」、「查看报告」与「发送报告」。带权限位的 `EntityAuthorize` 还要求菜单存在，否则拒绝（源码 `AuthorizeCore`）。因此采用「Cube 负责认证 + 自定义策略负责业务权限」的混合方案。此结论在切 MVC 版后依然成立。
+
+### 11.5 供应商数据隔离
 
 - 端点：`GET /api/report/supplier`（供应商角色无参调用；内部角色须带 `?supplierCode=xxx` 代查）。
 - 供应商账号从 `User.DepartmentName` 取 SupplierCode；未绑定部门返回 403。
@@ -1037,26 +1105,141 @@ Insert Into Menu(...) Values('Material','物料主数据',...,47,'/Basics/Materi
 - 响应 DTO 仅含 PO 号 / 行号 / 物料 / 报告份数 / 最近结论 / 报告编号+结论+提交时间；**不含 SequenceNo、检验项、逐件记录、FailCount、关键项与内部判定字段**（单测用反射断言字段不存在）。
 - 供应商角色对内部报告、建单、录入、审核等端点无权限（403），前端路由守卫同步限制页面访问。
 
-### 11.4 前端接入
+### 11.6 前端接入（2026-11-17 改造后）
 
 | 文件 | 变更 |
 |---|---|
-| `src/api/auth.ts` | `/Auth/*` 独立实例；兼容 `access_token`/`accessToken`、`roleNames`/`roles`；Bearer 拦截器 |
-| `src/stores/auth.ts` | Pinia：`token/user/roles/isAdmin/isSupplier`，登录/信息/登出 |
-| `src/api/http.ts` | 请求注入 Bearer；401 清凭证并跳 `#/login` |
-| `src/router/index.ts` | 新增 `/login`、`/supplier-report` 与角色守卫 |
-| `src/views/LoginView.vue` | 登录表单 |
-| `src/views/SupplierReportView.vue` | 供应商 PO Line 报告只读页 |
-| `src/App.vue` | 按角色显示菜单 + 当前用户/退出 |
-| `vite.config.ts` | 新增 `/Auth` 代理到后端宿主 |
+| `src/api/auth.ts` | 独立 axios 实例（`withCredentials: true`）；`/Sso/Token` → `/Sso/Verify` → `/Sso/UserInfo` 三步；兼容 `access_token`/`accessToken`、`errcode`/`code`；`rolenames` 逗号串按 `,` 拆分 |
+| `src/stores/auth.ts` | Pinia：`token/user/roles/isAdmin/isSupplier`；**用户信息缓存到 `localStorage.iqc_user`**（JWT 只有 2 小时，会话 Cookie 活得更久，缓存避免刷新页面被误踢）；`clearAuth()` 统一清本地态 |
+| `src/api/http.ts` | `withCredentials: true`；**删除 Bearer 注入拦截器**；401 时动态 `import` store 调 `clearAuth()`（避免与 store 的顶层循环依赖），再跳 `#/login` |
+| `src/router/index.ts` | `/login`、`/supplier-report` 与角色守卫（沿用，未改） |
+| `src/views/LoginView.vue` | 登录表单（沿用，未改） |
+| `src/views/SupplierReportView.vue` | 供应商 PO Line 报告只读页（沿用，未改） |
+| `src/App.vue` | 按角色显示菜单 + 当前用户/退出（沿用，未改） |
+| `vite.config.ts` | `/api` + **`/Sso`** 代理到后端宿主（原 `/Auth` 已移除）；`VITE_PROXY_TARGET` 可覆盖目标 |
+| `env.d.ts` | 补 `VITE_IQC_CLIENT_ID` / `VITE_IQC_CLIENT_SECRET` 声明 |
 
-### 11.5 验证结果
+前端环境变量：
+
+```bash
+# 开发期默认值即可跑通；正式环境必须改为后台「应用」里的真实 client_id / Secret
+VITE_IQC_CLIENT_ID=iqc-spa
+VITE_IQC_CLIENT_SECRET=IQC-SPA-DEV-SECRET
+VITE_PROXY_TARGET=http://localhost:5131
+```
+
+### 11.7 验证结果（2026-11-17 MVC 版）
 
 - `dotnet build` 0 警告 0 错误；`dotnet test` **138/138**（含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送）。
-- 前端 `vue-tsc --noEmit` 0 error；`vite build` 成功。
-- 真实宿主冒烟：未登录 `GET /api/materials` → **401** `{"code":401,...}`；`POST /Auth/Login` → 200 + `access_token`；Bearer 携带后 `/api/materials` → **200**；`/api/report/supplier?supplierCode=NONE` → 200 空列表；`GET /Auth/Info` → 200 且 `roleNames="管理员"`。
+- 前端 `vue-tsc --noEmit` 0 error；`vite build` 成功（1.14 MB，仅体积提示）。
+- **端到端链路实测**（vite 5173 代理 → 后端 5134，全部同源）：
+  1. `POST /Sso/Token`（`iqc-spa` / `IQC-SPA-DEV-SECRET` / `admin` / `admin`）→ **200** + `access_token`（JWT，`expires_in=7200`）
+  2. `GET /Sso/Verify?access_token=..` → **302**（`location: /`）+ `Set-Cookie: .Cube.Session=..`
+  3. `GET /Sso/UserInfo?access_token=..` → **200**
+  4. `GET /api/materials` 带 Cookie → **200**，返回真实数据（`MSMOKE1` / `SMOKE-M-01`，「冒烟物料」）
+- 未登录分流验证：带 `Accept: application/json`（axios 默认）→ **401 JSON** `{"code":401,"message":"没有登录或登录超时！"}`；带 `X-Requested-With: XMLHttpRequest` → **401**。故前端 401 拦截逻辑无需改动。
 
 ---
 
 
-*文档 08 v2.1 结束。API 层已落地，**138** 项单测 + 端到端冒烟全绿；判定仍以 `InspectionJudger` 为单一事实源，Controller 保持薄层。P0-1/P0-2 已修复，P1-1（GET /api/materials）、P1-2（缺陷照片上传/取图）、P1-3（处置/审核端点 FR-06/FR-07）、P2-1（检验单查询）、P2-2（存草稿）、P2-3（检验报告）、P3-①（草稿续录详情/删除）、P3-②（报告推送 send，FR-08）、P3-③（Cube 基础数据 7 个 EntityController）、认证与权限/供应商报告隔离、**A1～A5（外部接口认证 / 主数据同步 / 对外结果查询 / 收货单取消 / 复检单）**、**B1（接口日志写入 + 查询 + 手工重放）**、**B2（报告 Excel/PDF 导出 + 批量 ZIP + 双语模板）**、**B3（报告发送 SendLog + 二次确认 + 渠道可插拔）**均已新增并前端接入，详见《09》《12》。*
+
+## 12. 宿主形态可切换性（WebAPI 版 ↔ MVC 版）
+
+**目标**：IQC 的业务 API 只用一套技术实现，不因魔方换形态而改代码。后续可能切回 WebAPI 版，因此把「形态差异」全部挡在业务层之外。
+
+### 12.1 设计原则
+
+业务层（8 个 `/api/*` 控制器 + 过滤器 + 服务层）**不引用任何 Cube 的认证类型**，只依赖一个接缝：
+
+```
+业务控制器 ──► ICurrentUserProvider ──► CubeCurrentUserProvider ──► ManagerProviderHelper
+              （本项目抽象，POCO）        （唯一接触魔方类型的地方）
+```
+
+| 文件 | 职责 |
+|---|---|
+| `Security/CurrentUser.cs` | 当前用户快照 POCO：`Id/Name/DisplayName/Roles/DepartmentName` + `IsSupplier`/`SupplierCode`/`HasPermission()`。**不含任何 Cube/XCode 类型** |
+| `Security/ICurrentUserProvider.cs` | 接缝接口：`CurrentUser GetCurrentUser(HttpContext)` |
+| `Security/CubeCurrentUserProvider.cs` | **唯一**直接接触 `NewLife.Cube` 认证类型的业务侧文件（另有 `Program.cs` 的宿主装配）。`ManagerProviderHelper.TryLogin` 在 WebAPI 版与 MVC 版签名一致，且自动适配 Bearer / 会话 Cookie 两种载体 |
+| `Security/CurrentUserAccessor.cs` | 从 `HttpContext.RequestServices` 取实现，取不到用兜底实例。**不用构造函数注入**——单测有数十处 `new XxxController()`，加构造参数会全部编译失败 |
+
+改造后：`IqcPermissionAttribute` 不再 `using NewLife.Cube`；3 处业务控制器里的 `ManagerProviderHelper.TryLogin(...)` 全部换成 `CurrentUserAccessor.Get(HttpContext)`。
+
+### 12.2 已验证：两个包都能零改动编译
+
+把 Web 工程 csproj 的包在两个形态之间来回切换，分别构建：
+
+| 包 | 结果 |
+|---|---|
+| `NewLife.Cube.Core`（MVC 版） | 0 警告 0 错误 |
+| `NewLife.Cube`（WebAPI 版） | 0 警告 0 错误 |
+
+两次构建之间**业务代码一行未改**，单测均 **138/138**。运行期也已验证（MVC 版）：登录换会话 Cookie 后 `/api/materials`、`/api/report/supplier`、`/api/integration-log` 均 200，未登录 401。
+
+### 12.3 差异矩阵（哪些随形态变、哪些不变）
+
+| 关注点 | WebAPI 版（`NewLife.Cube`） | MVC 版（`NewLife.Cube.Core`） | 业务层受影响？ |
+|---|---|---|---|
+| 业务 API 路由/授权/判定 | 特性路由 + `[EntityAuthorize]` + `[IqcPermission]` | **完全相同** | 否 |
+| 用户态载体 | `Authorization: Bearer` | `.Cube.Session` 会话 Cookie | 否（由 provider 吸收） |
+| 登录入口 | `POST /Auth/Login` → `/Auth/Info` | `POST /Sso/Token` → `/Sso/Verify` → `/Sso/UserInfo` | 否（在前端策略里） |
+| HTML 管理后台 | 需另引皮肤包 `NewLife.Cube.Vue` | 自带 Razor 视图 | 否 |
+| 裸访问 `/` | 由皮肤包 SPA 接管 | 需 `{controller=CubeHome}` 默认路由 | 否 |
+| 未授权响应 | 恒 401 JSON | AJAX→401 JSON；普通浏览器→302 登录页 | 否（前端只判 401） |
+| 前端代理 | 需 `/Auth` | 需 `/Sso` | 否（两个代理都留着） |
+
+### 12.4 切换清单
+
+**后端**
+
+1. `NewLife.IQC.Web.csproj` 与 `NewLife.IQC.Tests.csproj` **两个都改**（同名程序集，混用 `CS0433`）：
+   ```xml
+   <!-- MVC 版 -->  <PackageReference Include="NewLife.Cube.Core" Version="6.16.2026.1030" />
+   <!-- WebAPI 版 --> <PackageReference Include="NewLife.Cube" Version="6.16.2026.1030" />
+   ```
+2. 要 HTML 管理后台时，WebAPI 版追加 `<PackageReference Include="NewLife.Cube.Vue" Version="1.0.2026.1030" />`。
+3. `Program.cs` 的 `MapControllerRoute("{controller=CubeHome}/...")` **可以保留不删**：WebAPI 版没有 `CubeHome` 控制器，该路由永不匹配，不影响 `MapControllers()` 的 `/api/*`。
+4. 无需改动：`Controllers/Api/*`、`Filters/*`、`Security/*`、`Services/*`、`Entities/*`。
+
+**前端**
+
+5. 改一个环境变量即可：
+   ```bash
+   VITE_AUTH_MODE=mvc      # 默认，MVC 版（/Sso + 会话 Cookie）
+   VITE_AUTH_MODE=webapi   # 切回 WebAPI 版（/Auth + Bearer）
+   ```
+6. `vite.config.ts` 已同时代理 `/api`、`/Sso`、`/Auth`，不必再改。
+7. 前端两套策略**均已实测**（对照表见 §12.6）：mvc 走 `/Sso/Token`（form）+ `/Sso/Verify`；webapi 走 `/Auth/Login`（**只吃 JSON**，发 form 会 415）+ `/Auth/Info`（Bearer）。字段归一化已兼容 `roleNames`/`roleName`/`rolename`/`roles`。
+
+**人工确认**
+
+8. MVC 版配 `OAuthApp`（`Enable=1` + `Scopes` 含 `password`）；WebAPI 版配 `CubeSetting` 的令牌项。
+9. 切换后重跑：`dotnet build` → `dotnet test`（应仍 138/138）→ 前端 `npm run typecheck && npm run build` → 登录冒烟。
+
+### 12.5 已知残留（不影响切换，但要知道）
+
+- `Areas/Basics/Controllers/*` 的 7 个 `EntityController<T>` 是 Cube 后台维护页，**本身属于宿主形态**（WebAPI 版下它们返回 JSON、界面靠 Vue 皮肤包）。这部分不追求中立，它属「后台」而非「业务 API」。
+- `IntegrationController`（`/api/integrations/*`）走自有 `X-IQC-AppId` + `X-IQC-Token` + IP 白名单，本来与魔方无关，两形态下行为一致。
+
+### 12.6 端点语义实测对照（两个包 6.16.2026.1030）
+
+直接扫两个包的 `lib/net8.0/NewLife.Cube.dll` 并起实例实测，结论如下：
+
+| 端点 | WebAPI 版 `NewLife.Cube` | MVC 版 `NewLife.Cube.Core` |
+|---|---|---|
+| `POST /Auth/Login` | ✅ 密码登录，**只吃 JSON** `{username,password}` → `data.access_token`；发 form-urlencoded 得 **415** | ❌ 不存在 |
+| `POST /Auth/Logout` | ✅ 只支持 POST（GET → 405） | ❌ 不存在 |
+| `GET /Auth/Info`（Bearer） | ✅ 返回 `data.name/displayName/roleName/roleNames/departmentID`，**无 departmentName** | ❌ 不存在 |
+| `POST /Sso/Token` | ⚠ **存在但语义相反**：用于 **refresh_token** 换令牌，传账号密码报 `refresh_token field is required` | ✅ **密码模式**换令牌（本项目登录入口） |
+| `GET /Sso/Verify?access_token=` | ✅ 存在（SSO 基座两版共用） | ✅ 换 `.Cube.Session` 会话 Cookie |
+| `GET /Sso/UserInfo` | ✅ 存在 | ✅ 存在 |
+| 业务 API 认证载体 | `Authorization: Bearer` → `/api/materials` **200** | `.Cube.Session` Cookie → **200** |
+| 未授权响应 | **恒 401 JSON**（带不带 `Accept: application/json` 都一样） | AJAX→401 JSON；普通浏览器→302 登录页 |
+
+**结论一：不能「统一用 /Sso 一套」。** 两个包里都有 `SsoController`（看起来能统一），但 `POST /Sso/Token` 的语义恰好相反 —— WebAPI 版是刷新令牌、MVC 版是密码授权。密码登录入口必须按形态区分，这就是前端需要两套策略的原因。
+
+**结论二：WebAPI 版的 `/Auth/Info` 不给 `departmentName`**，只给 `departmentID`。所以前端无法按部门名判定供应商身份；但供应商隔离在后端做（`CubeCurrentUserProvider` 直接用 `User` 实体的 `DepartmentName`），**不受影响**。
+
+**结论三：解耦层在两种形态下都正确。** WebAPI 版下 `GET /api/materials` 与 `GET /api/integration-log`（后者要求 `SystemAdmin`，会走 `[IqcPermission]` → `CurrentUserAccessor` → `CubeCurrentUserProvider`）带 Bearer 均返回 **200**，说明业务层确实对宿主形态无感。
+
+*文档 08 v2.4 结束（2026-11-17 切魔方 MVC 版 + OAuth2 会话认证 + 业务层与宿主解耦）。API 层已落地，**138** 项单测 + 端到端冒烟全绿；判定仍以 `InspectionJudger` 为单一事实源，Controller 保持薄层。P0-1/P0-2 已修复，P1-1（GET /api/materials）、P1-2（缺陷照片上传/取图）、P1-3（处置/审核端点 FR-06/FR-07）、P2-1（检验单查询）、P2-2（存草稿）、P2-3（检验报告）、P3-①（草稿续录详情/删除）、P3-②（报告推送 send，FR-08）、P3-③（Cube 基础数据 7 个 EntityController）、认证与权限/供应商报告隔离、**A1～A5（外部接口认证 / 主数据同步 / 对外结果查询 / 收货单取消 / 复检单）**、**B1（接口日志写入 + 查询 + 手工重放）**、**B2（报告 Excel/PDF 导出 + 批量 ZIP + 双语模板）**、**B3（报告发送 SendLog + 二次确认 + 渠道可插拔）**均已新增并前端接入，详见《09》《12》。*
