@@ -1,15 +1,46 @@
 import axios from 'axios';
 
-// Cube 认证端点不在 /api 前缀下，独立实例走同源 /Auth/*。
-const authHttp = axios.create({
-  baseURL: '',
-  timeout: 30000,
-  headers: { 'Content-Type': 'application/json' },
-});
+// ============================================================================
+// 宿主形态可切换的认证层
+// ----------------------------------------------------------------------------
+// 魔方（NewLife.Cube）有两种互斥的宿主形态，业务 API（/api/*）在两者下**完全一致**
+// （同样是 [EntityAuthorize] + [IqcPermission]，同样靠 ManagerProviderHelper 解析用户态），
+// 差异只出现在「登录入口」与「凭证载体」两处，因此在这里收敛成可切换的策略：
+//
+//   VITE_AUTH_MODE=mvc   （默认）MVC 版 NewLife.Cube.Core
+//     POST /Sso/Token   form: client_id/client_secret/username/password/grant_type=password
+//     GET  /Sso/Verify  用 JWT 换 .Cube.Session 会话 Cookie（**必须做，这步才建立登录态**）
+//     GET  /Sso/UserInfo?access_token=  取用户与角色
+//     业务请求靠 Cookie 认证，不发 Authorization 头
+//
+//   VITE_AUTH_MODE=webapi   WebAPI 版 NewLife.Cube
+//     POST /Auth/Login  拿 access_token
+//     GET  /Auth/Info   Bearer 取用户与角色
+//     业务请求靠 Authorization: Bearer 认证
+//
+// 切换宿主时只需：① 改后端 csproj 的包名；② 改这个环境变量。业务页面与业务 API 零改动。
+//
+// ★ 为什么不能"统一用 /Sso 一套"（已实测 6.16.2026.1030 两个包的 DLL）：
+//   两个包里都有 SsoController，但**同名端点语义不同**：
+//     · MVC 版 /Sso/Token  = 密码模式换令牌（本次用的就是这个）
+//     · WebAPI 版 /Sso/Token = 用 refresh_token 换令牌（传账号密码会报 "refresh_token field is required"）
+//   因此密码登录入口必须按形态区分：MVC 版 /Sso/Token，WebAPI 版 /Auth/Login（只吃 JSON）。
+// ============================================================================
+
+/** 本地保存 JWT 的键。MVC 版下它只用于取用户信息（认证靠 Cookie）；WebAPI 版下它就是认证凭证。 */
+export const TOKEN_KEY = 'iqc_access_token';
+
+export type AuthMode = 'mvc' | 'webapi';
+
+/** 认证模式：环境变量优先，默认按 MVC 版（当前部署形态）。 */
+export const authMode: AuthMode = (import.meta.env.VITE_AUTH_MODE || 'mvc').toLowerCase() === 'webapi'
+  ? 'webapi'
+  : 'mvc';
 
 export interface AuthLoginResult {
   accessToken: string;
   refreshToken?: string;
+  expiresIn?: number;
   [key: string]: unknown;
 }
 
@@ -20,52 +51,224 @@ export interface AuthUserInfo {
   [key: string]: unknown;
 }
 
-// Cube 认证端点也支持 Bearer Token；Info/Logout 需要携带登录令牌。
-authHttp.interceptors.request.use((config) => {
-  const token = localStorage.getItem('iqc_access_token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
+/** 一种宿主形态的认证策略。 */
+interface AuthStrategy {
+  readonly mode: AuthMode;
+  login(username: string, password: string): Promise<AuthLoginResult>;
+  fetchInfo(token: string): Promise<AuthUserInfo>;
+  logout(): Promise<void>;
+  /** 业务请求需要附加的认证头。MVC 版返回空对象（靠 Cookie），WebAPI 版返回 Bearer。 */
+  authHeaders(token: string): Record<string, string>;
+}
 
-/** Cube 6.16 的响应可能直接返回 DTO，也可能包裹在 { code, data } 中，做一层兼容。 */
+// ===== 公共工具 =====
+
+/** 魔方成功时直接返回 DTO，出错时返回 { errcode, error } 或 { code, message }，做一层兼容。 */
 function unwrap(data: any): any {
   return data?.data ?? data;
 }
 
-/** 调用 Cube 内置登录端点 POST /Auth/Login。 */
-export async function login(username: string, password: string): Promise<AuthLoginResult> {
-  const { data } = await authHttp.post('/Auth/Login', { username, password });
-  const payload = unwrap(data);
-  const token = payload?.accessToken ?? payload?.access_token;
-  if (!token) throw new Error('登录响应缺少 accessToken');
-  return {
-    ...payload,
-    accessToken: token,
-    refreshToken: payload?.refreshToken ?? payload?.refresh_token,
-  };
+/** 提取错误文案。 */
+function pickError(payload: any): string | undefined {
+  const code = payload?.errcode ?? payload?.code;
+  const msg = payload?.error ?? payload?.message;
+  if (msg && code && code !== 0) return String(msg);
+  return undefined;
 }
 
-/** 获取当前登录用户信息（含角色），GET /Auth/Info。 */
-export async function fetchAuthInfo(): Promise<AuthUserInfo> {
-  const { data } = await authHttp.get('/Auth/Info');
-  const payload = unwrap(data);
-  // Cube 6.16 实际返回 roleNames（逗号分隔字符串）与 roleName（主角色），部分版本返回 roles 数组。
-  const rawRoles = payload?.roles ?? payload?.roleNames ?? payload?.roleName ?? [];
+/**
+ * 把两种宿主的用户字段归一成同一形状。
+ * MVC 版：username / nickname / rolename（主角色）/ rolenames（多个，逗号串）
+ * WebAPI 版：name / displayName / roleNames（逗号串）/ roleName / roles
+ */
+function normalizeUser(payload: any): AuthUserInfo {
+  const rawRoles =
+    payload?.rolenames ??
+    payload?.roleNames ??
+    payload?.roles ??
+    payload?.roleName ??
+    payload?.rolename ??
+    [];
+
   const roles = (Array.isArray(rawRoles) ? rawRoles : String(rawRoles).split(','))
-    .map((r: unknown) => String(typeof r === 'string' ? r : (r as any)?.name ?? '').trim())
+    .map((r: unknown) => String(typeof r === 'string' ? r : ((r as any)?.name ?? '')).trim())
     .filter((r: string) => !!r);
+
   return {
-    name: payload?.name ?? '',
-    displayName: payload?.displayName ?? payload?.nickName,
+    // 原始字段先铺开，再用归一化结果覆盖，避免服务端同名字段把处理过的值冲掉。
+    ...payload,
+    name: payload?.username ?? payload?.name ?? '',
+    displayName: payload?.nickname ?? payload?.displayName,
     roles,
   };
 }
 
-/** 登出，POST /Auth/Logout。失败不阻断本地清理。 */
-export async function logout(): Promise<void> {
-  try {
-    await authHttp.post('/Auth/Logout');
-  } catch {
-    // 本地令牌清理由调用方负责，网络失败不影响退出体验。
-  }
+// ===== MVC 版（NewLife.Cube.Core）：OAuth2 换会话 Cookie =====
+
+// 会话 Cookie 是认证载体，必须 withCredentials；开发期由 vite 代理成同源，生产期建议同域部署。
+const mvcHttp = axios.create({ baseURL: '', timeout: 30000, withCredentials: true });
+
+// 客户端凭据来自魔方后台「Cube 区域 → 应用」（OAuthApp）：需 Enable=1 且 Scopes 含 password。
+const CLIENT_ID = import.meta.env.VITE_IQC_CLIENT_ID || 'iqc-spa';
+const CLIENT_SECRET = import.meta.env.VITE_IQC_CLIENT_SECRET || 'IQC-SPA-DEV-SECRET';
+
+/** 用 JWT 换服务端会话 Cookie（Cookie 在 302 响应头里下发）。 */
+async function establishSession(accessToken: string): Promise<void> {
+  await mvcHttp.get('/Sso/Verify', {
+    // redirect_uri 只决定服务端 302 的落点（实测返回的是相对路径 /），跟随跳转即可。
+    params: { access_token: accessToken, redirect_uri: '/' },
+    // maxRedirects 仅 Node 端（follow-redirects）生效；浏览器 XHR 本来就会自动跟随 302，留着无副作用。
+    maxRedirects: 5,
+    validateStatus: (s) => s >= 200 && s < 400,
+  });
+}
+
+const mvcStrategy: AuthStrategy = {
+  mode: 'mvc',
+
+  async login(username: string, password: string): Promise<AuthLoginResult> {
+    const body = new URLSearchParams({
+      client_id: CLIENT_ID,
+      client_secret: CLIENT_SECRET,
+      username,
+      password,
+      grant_type: 'password',
+    });
+
+    const { data } = await mvcHttp.post('/Sso/Token', body, {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    });
+
+    const payload = unwrap(data);
+    const message = pickError(payload);
+    if (message) throw new Error(message);
+
+    const token = payload?.access_token ?? payload?.accessToken;
+    if (!token) throw new Error('登录响应缺少 access_token');
+
+    // 注意：/Sso/Token 自身也会下发 .Cube.Session，但那是**未登录态**（拿它访问 /api/* 仍 302）。
+    // 必须再走 /Sso/Verify 才建立真正的登录态，两步都不能省。
+    await establishSession(token);
+
+    return {
+      ...payload,
+      accessToken: token,
+      refreshToken: payload?.refresh_token ?? payload?.refreshToken,
+      expiresIn: payload?.expires_in ?? payload?.expiresIn,
+    };
+  },
+
+  async fetchInfo(token: string): Promise<AuthUserInfo> {
+    const { data } = await mvcHttp.get('/Sso/UserInfo', { params: { access_token: token } });
+    const payload = unwrap(data);
+    const message = pickError(payload);
+    if (message) throw new Error(message);
+    return normalizeUser(payload);
+  },
+
+  async logout(): Promise<void> {
+    try {
+      await mvcHttp.get('/Sso/Logout', { validateStatus: () => true });
+    } catch {
+      // 本地清理由调用方负责，网络失败不影响退出体验。
+    }
+  },
+
+  authHeaders(): Record<string, string> {
+    // MVC 版靠会话 Cookie 认证，**不要**加 Authorization：
+    // 实测 MVC 版 EntityAuthorize 不认裸 Bearer（四种传法全 401），加了反而误导后来者。
+    return {};
+  },
+};
+
+// ===== WebAPI 版（NewLife.Cube）：Bearer 令牌 =====
+
+const webApiHttp = axios.create({ baseURL: '', timeout: 30000 });
+
+/** WebAPI 版魔方的认证端点（实测于 6.16.2026.1030，见 Doc/08 §12.6）。 */
+const webApiStrategy: AuthStrategy = {
+  mode: 'webapi',
+
+  async login(username: string, password: string): Promise<AuthLoginResult> {
+    // ★ 实测：/Auth/Login 只接受 JSON body，发 form-urlencoded 会 415 Unsupported Media Type。
+    //   返回 { code:0, message:"登录成功", data:{ access_token, captchaRequired, ... } }
+    const { data } = await webApiHttp.post(
+      '/Auth/Login',
+      { username, password },
+      { headers: { 'Content-Type': 'application/json' } },
+    );
+
+    const payload = unwrap(data);
+    const message = pickError(payload);
+    if (message) throw new Error(message);
+
+    const token = payload?.access_token ?? payload?.accessToken;
+    if (!token) throw new Error('登录响应缺少 access_token');
+
+    return {
+      ...payload,
+      accessToken: token,
+      refreshToken: payload?.refresh_token ?? payload?.refreshToken,
+      expiresIn: payload?.expires_in ?? payload?.expiresIn,
+    };
+  },
+
+  async fetchInfo(token: string): Promise<AuthUserInfo> {
+    // 实测返回 data: { id, name, displayName, roleID, roleName, roleNames, departmentID, ... }
+    // 注意 WebAPI 版只给 departmentID，**不给 departmentName** —— 故前端无法按部门名判供应商；
+    // 供应商隔离以后端为准（后端从 User 实体直接取 DepartmentName，不受影响）。
+    const { data } = await webApiHttp.get('/Auth/Info', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const payload = unwrap(data);
+    const message = pickError(payload);
+    if (message) throw new Error(message);
+    return normalizeUser(payload);
+  },
+
+  async logout(): Promise<void> {
+    try {
+      const token = localStorage.getItem(TOKEN_KEY) ?? '';
+      // 实测只支持 POST（GET 返回 405）。
+      await webApiHttp.post('/Auth/Logout', {}, {
+        headers: { Authorization: `Bearer ${token}` },
+        validateStatus: () => true,
+      });
+    } catch {
+      // 同上：网络失败不影响退出。
+    }
+  },
+
+  authHeaders(token: string): Record<string, string> {
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  },
+};
+
+// ===== 对外接口 =====
+
+const strategy: AuthStrategy = authMode === 'webapi' ? webApiStrategy : mvcStrategy;
+
+/** 登录。成功后返回令牌；MVC 版下同时已建立会话 Cookie。 */
+export function login(username: string, password: string): Promise<AuthLoginResult> {
+  return strategy.login(username, password);
+}
+
+/** 取当前登录用户与角色。不传 token 时从本地读取。 */
+export function fetchAuthInfo(token?: string): Promise<AuthUserInfo> {
+  const value = token ?? localStorage.getItem(TOKEN_KEY) ?? '';
+  if (!value) return Promise.reject(new Error('会话已失效，请重新登录'));
+  return strategy.fetchInfo(value);
+}
+
+/** 登出。失败不阻断本地清理。 */
+export function logout(): Promise<void> {
+  return strategy.logout();
+}
+
+/**
+ * 业务请求需要附加的认证头。
+ * MVC 版返回空对象（认证走 Cookie），WebAPI 版返回 Bearer —— 由 http.ts 的请求拦截器统一挂载。
+ */
+export function getAuthHeaders(): Record<string, string> {
+  return strategy.authHeaders(localStorage.getItem(TOKEN_KEY) ?? '');
 }

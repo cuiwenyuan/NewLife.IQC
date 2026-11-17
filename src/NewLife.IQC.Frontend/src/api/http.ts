@@ -1,19 +1,25 @@
 import axios from 'axios';
 import { ElMessage } from 'element-plus';
 import type { ApiError } from '../types/api';
+import { getAuthHeaders } from './auth';
 
 // baseURL 指向 /api，由 vite dev proxy 转发到后端宿主（见 vite.config.ts）。
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || '/api',
   timeout: 30000,
+  // 携带凭据：MVC 版魔方靠 .Cube.Session 会话 Cookie 认证时必须带；
+  // WebAPI 版走 Bearer，多带 Cookie 无副作用。开发期 vite 把 /api 代理成同源，生产期建议同域部署。
+  withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 });
 
-// 请求拦截：从 localStorage 读取 Cube 签发的 accessToken，按 Bearer 方式携带。
-// 后端 ManagerProviderHelper.TryLogin 优先读取 Authorization 头，Cookie 仅作为回退。
+// 认证载体由 auth.ts 的策略决定，这里只负责挂载：
+//   · MVC 版魔方（NewLife.Cube.Core）→ 返回空对象，认证走 .Cube.Session 会话 Cookie；
+//   · WebAPI 版魔方（NewLife.Cube）  → 返回 Authorization: Bearer。
+// 业务页面与业务接口对两种宿主完全透明，切换只改 VITE_AUTH_MODE。
 http.interceptors.request.use((config) => {
-  const token = localStorage.getItem('iqc_access_token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  const extra = getAuthHeaders();
+  Object.keys(extra).forEach((name) => config.headers.set(name, extra[name]));
   return config;
 });
 
@@ -26,8 +32,11 @@ http.interceptors.response.use(
     const data = error.response?.data as ApiError | undefined;
     const message = data?.message || error.message || '网络请求失败';
     if (status === 401 && !location.hash.startsWith('#/login')) {
-      // 令牌失效：清理本地凭证并切到登录页，避免后续请求持续 401。
-      localStorage.removeItem('iqc_access_token');
+      // 会话失效：清掉本地凭证（token + 缓存的用户信息）并切到登录页。
+      // 必须走 store 而不是直接删 localStorage，否则 store 里的 token ref 与磁盘不一致，
+      // 路由守卫会误判成「仍然已登录」，导致反复跳转。
+      // 用动态 import 避免 http.ts 与 stores/auth.ts 的顶层循环依赖。
+      void import('../stores/auth').then(({ useAuthStore }) => useAuthStore().clearAuth());
       location.hash = '#/login';
     }
     if (status !== 409 && status !== 401) {

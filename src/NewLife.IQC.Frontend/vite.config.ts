@@ -20,7 +20,14 @@ export default defineConfig({
         target: proxyTarget,
         changeOrigin: true,
       },
-      // Cube 内置认证端点 /Auth/* 与 API 同源转发，浏览器无需处理跨域 Cookie。
+      // 魔方 MVC 版的 OAuth2 端点（/Sso/Token、/Sso/Verify、/Sso/UserInfo、/Sso/Logout）同源转发，
+      // 浏览器才能正常接收并回传会话 Cookie。VITE_AUTH_MODE=mvc 时使用。
+      '/Sso': {
+        target: proxyTarget,
+        changeOrigin: true,
+      },
+      // 魔方 WebAPI 版的登录端点（/Auth/Login、/Auth/Info）。VITE_AUTH_MODE=webapi 时使用；
+      // 平时留在这里不影响 MVC 版（该路径在 MVC 版下不存在，请求会由后端返回 404）。
       '/Auth': {
         target: proxyTarget,
         changeOrigin: true,
