@@ -475,6 +475,13 @@ export const useInspectionStore = defineStore('inspection', () => {
 
   async function review() {
     if (!result.value || reviewed.value) return;
+    // 兜底：后端 JSON 键是 orderID（非 orderId），拿不到时给出明确提示，
+    // 避免拼出 /inspection-order/undefined/disposition 这类难排查的 400。
+    const orderId = result.value.orderID;
+    if (!orderId) {
+      ElMessage.error('提交结果缺少检验单 ID，请刷新后重新提交');
+      return;
+    }
     if (disposition.value === 'deviation' && !approver.value.trim()) {
       ElMessage.warning('让步接收必须填写批准人');
       return;
@@ -482,7 +489,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     reviewing.value = true;
     try {
       const kind = disposition.value === 'accept' ? 'Accept' : disposition.value === 'reject' ? 'Reject' : 'Concession';
-      const res = await reviewDisposition(result.value.orderId, {
+      const res = await reviewDisposition(orderId, {
         disposition: kind,
         approver: approver.value || null,
         remark: remark.value || null,

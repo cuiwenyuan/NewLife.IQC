@@ -786,7 +786,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 - **修复**：`Program.cs` 在 `AddCube()` 之前调用 `DAL.AddConnStr("Default", conn, null, "SqlServer")`，第 4 参显式指定 provider；该 API 会覆盖同名连接并重置已建 DAL 实例。
 - **验证**：日志变为 `初始化数据库：Default/SqlServer`；MSSQL `IQC` 库由 XCode 自动建立 19 张业务表；登录后 `GET /api/materials` 返回 200。
 - **注意**：`NewLife:Data:Default` 双写只保证连接串来源，不能修正驱动类型；不要只看连接串就以为切换成功，必须看启动日志的 `/SqlServer` 标记。
-- **系统库同样适用**：2026-11-16 已将 `Membership` / `Log` / `Cube` 一并切到 MSSQL（`Cube` 保持 `MapTo=Membership` 继承驱动）。原有 263 行系统数据（admin、4 角色、46 菜单、113 参数等）从 SQLite 迁移至 MSSQL，源库备份在 `bin/Data/*.bak_20261116`。启动日志应见 `Default` / `Membership` / `Log` / `Cube` 四行均为 `/SqlServer`；验证 `admin/admin` 登录与 `GET /Sso/UserInfo` 返回管理员角色（2026-11-17 切 MVC 版后端点已换，原 `/Auth/Info` 不再存在）。
+- **系统库同样适用**：2026-11-16 已将 `Membership` / `Log` / `Cube` 一并切到 MSSQL（`Cube` 保持 `MapTo=Membership` 继承驱动）。原有 263 行系统数据（admin、4 角色、46 菜单、113 参数等）从 SQLite 迁移至 MSSQL，源库备份在 `bin/Data/*.bak_20261116`。启动日志应见 `Default` / `Membership` / `Log` / `Cube` 四行均为 `/SqlServer`；验证 `admin` 登录（Cube 初始密码为 `admin`，**本项目开发库已改为非默认密码，向管理员索取**）与 `GET /Sso/UserInfo` 返回管理员角色（2026-11-17 切 MVC 版后端点已换，原 `/Auth/Info` 不再存在）。
 
 
 ### 7.3 `NewLife.Cube` 与 `NewLife.Cube.Core` 同时引用必炸（2026-11-17）
@@ -1026,7 +1026,7 @@ Insert Into Menu(...) Values('Material','物料主数据',...,47,'/Basics/Materi
 
 菜单落库形态（`Menu` 表）：根节点 `Basics` / `/Basics` / `ParentID=0` / `Sort=55`（取 `[Menu(55, true, Icon="fa-database")]`），7 个控制器菜单 `ParentID=47`、`Url=/Basics/{Controller}`（`WebHelper.TrimApiPrefix` 去掉 `/api` 前缀）。首次扫描会提示「没有任何角色拥有菜单[Basics]的权限」，超级管理员不受影响；普通角色需在后台「系统管理 → 角色」里勾选该菜单。
 
-**验证**（MVC 版，`admin/admin` 登录拿到会话 Cookie 后）：`/api/Basics/SupplierContact`、`/api/Basics/Material`、`/api/Basics/SysParam` 均 200；后台维护页 `/Basics/Material`、`/Basics/SupplierContact`、`/Basics/SysParam`、`/Basics/InspectPlan`、`/Admin/User` 均 200 `text/html` 且渲染真实数据（如「冒烟物料」）；`Menu` 表根节点 `/Basics` 存在，`/Admin/Menu` 列表首项即 `/Basics`。
+**验证**（MVC 版，`admin` 登录拿到会话 Cookie 后；开发库密码非默认，见 §7.2 注）：`/api/Basics/SupplierContact`、`/api/Basics/Material`、`/api/Basics/SysParam` 均 200；后台维护页 `/Basics/Material`、`/Basics/SupplierContact`、`/Basics/SysParam`、`/Basics/InspectPlan`、`/Admin/User` 均 200 `text/html` 且渲染真实数据（如「冒烟物料」）；`Menu` 表根节点 `/Basics` 存在，`/Admin/Menu` 列表首项即 `/Basics`。
 
 
 ---

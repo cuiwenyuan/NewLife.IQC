@@ -97,7 +97,19 @@ export interface ItemResultDto {
 }
 
 export interface OrderSubmitResultDto {
-  orderId: number;
+  /**
+   * 检验单 ID。
+   *
+   * ★ 必须是 `orderID` 而不是 `orderId`。后端 DTO 字段是 XCode 风格的 `OrderID`，
+   * ASP.NET Core 的 `JsonNamingPolicy.CamelCase` 规则是「小写开头连续的大写串，
+   * 遇到下一个后面跟小写字母的大写字符就停」，因此：
+   *   `ID`       → `id`        （两字母，整串小写）
+   *   `RCNumber` → `rcNumber`  （开头的 `RC` 小写，`N` 后面跟小写故停止）
+   *   `OrderID`  → `orderID`   （`O` 之后的 `r` 是小写，立即停止，`ID` 原样保留）
+   * 写成 `orderId` 会读不到值（undefined），进而拼出
+   * `/inspection-order/undefined/disposition` → 400。
+   */
+  orderID: number;
   orderNo: string;
   /** Accept / Reject。 */
   disposition: string;

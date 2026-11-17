@@ -12,7 +12,7 @@
   - 单元测试：仍用每测试唯一连接的临时 SQLite（`TestDb.NewDb()`），与运行库解耦。
 - **前端**：Vue 3 + Element Plus + Vite（自建业务 SPA，位于 `src/NewLife.IQC.Frontend/`）。
   - 需要 **Node.js 18+**（本机当前用官方 LTS **v26.13.1**，便携版装在 `C://Users//Troy//Apps//node`，已加入用户 PATH）。
-- **Cube 后台（MVC 版，服务端渲染的 Razor 界面）**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，默认开发账号 `admin/admin`；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。与本项目业务 SPA 相互独立。包选型与路由约束见《08》§10.1，自建区域两条硬约束见 §10.2。
+- **Cube 后台（MVC 版，服务端渲染的 Razor 界面）**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，账号 `admin`（Cube 初始密码为 `admin`，**本项目开发库已改为非默认密码，请向管理员获取**）；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。与本项目业务 SPA 相互独立。包选型与路由约束见《08》§10.1，自建区域两条硬约束见 §10.2。
 - **业务 SPA 认证**（2026-11-17 由 Bearer 改为 Cookie）：复用魔方自带 OAuth2 —— `POST /Sso/Token`（密码模式）拿 JWT → `GET /Sso/Verify` 换 `.Cube.Session` 会话 Cookie → 之后所有 `/api/*` 靠 Cookie 认证。客户端凭据来自后台「Cube 区域 → 应用」（`OAuthApp`，需 `Enable=1` 且 `Scopes` 含 `password`），开发期用 `iqc-spa` / `IQC-SPA-DEV-SECRET`，**上线前必须改为真实密钥**。详见《08》§11。
 - **宿主形态可切换**（2026-11-17）：业务 API 不引用任何 Cube 认证类型，只依赖 `Security/ICurrentUserProvider`（实现在 `CubeCurrentUserProvider`）。已实测把 csproj 的 `NewLife.Cube.Core` 换成 `NewLife.Cube`（WebAPI 版）后，业务代码**零改动**、0 警告 0 错误、单测 138/138。前端登录入口同样策略化：环境变量 `VITE_AUTH_MODE=mvc|webapi` 切换，业务页面不动。切换清单见《08》§12。
 - **外部系统接口**：`api/integrations/*` 走独立认证（请求头 `X-IQC-AppId` + `X-IQC-Token`，IP 白名单可选），配置在 `Iqc:ExternalApi`；生产部署前必须替换 `CHANGE_ME_EXTERNAL_API_TOKEN` 并填实际内网 IP。详见《08》§2.1。
