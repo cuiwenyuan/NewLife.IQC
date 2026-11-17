@@ -924,7 +924,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 ## 9. 下一步
 
 1. ~~**查询类接口**：`GET /api/inspection-order`（列表 + 详情），供检验记录查询页与录入页回填。~~ ✅ **已实施（P2-1）**：列表查询 + 四维筛选 + 分页，前端 `InspectionHistory.vue` 已接入。
-2. ~~**Cube 后台基础数据**：`EntityController<T>` 驱动物料/供应商/检验项字典/方案维护 + `ConfigController<T>` 系统参数（未录默认判定、抽样上限），替代当前手工播种。~~ ✅ **已实施（P3-③）**：新增 `Controllers/Basics/` 下 6 个 `EntityController<T>` 子类（`Material`/`Supplier`/`InspectItemDict`/`InspectPlan`/`InspectPlanItem`/`SysParam`），经 `UseCube()` 自动挂后台菜单，中文 `[DisplayName]` 标注，提供 CRUD 维护页。
+2. ~~**Cube 后台基础数据**：`EntityController<T>` 驱动物料/供应商/检验项字典/方案维护 + `ConfigController<T>` 系统参数（未录默认判定、抽样上限），替代当前手工播种。~~ ✅ **已实施（P3-③，2026-11-17 修正）**：`Areas/Basics/Controllers/` 下 7 个 `EntityController<T>` 子类（`Material`/`Supplier`/`SupplierContact`/`InspectItemDict`/`InspectPlan`/`InspectPlanItem`/`SysParam`），打 `[BasicsArea]` 后由 Cube 自动建菜单（根 `Basics` + 7 子项），中文 `[DisplayName]` 标注，提供 CRUD 维护页；命名空间与特性约束见 §10.2。
 3. ~~**报告接口**：`POST /api/report`、`POST /api/report/send`（FR-08）。~~ ✅ **已实施（P2-3 + P3-②）**：`POST /api/report` + `GET /api/report/{orderId}` 生成/获取结构化报告（不持久化），前端 `ReportView.vue` 已接入；`POST /api/report/send`（FR-08）已按 B3 重构为两段式（预检 → 二次确认）+ `SendLog` 留痕 + 渠道可插拔，`ReportView.vue` 已加「发送给供应商」按钮与确认弹窗。
 4. ~~**草稿续录/提交链路**：当前 `draft` 仅落库，`InspectionEntry.vue` 尚未提供「载入草稿继续录入」回填入口（待 P3 或录入页增强）。~~ ✅ **已实施（P3-①）**：新增 `GET /api/inspection-order/{id}`（反向重建 SubmitDto）+ `DELETE /api/inspection-order/{id}`（仅草稿可删，已提交/处置 409）；前端 `InspectionHistory.vue` 加「续录」按钮、`InspectionEntry.vue` 挂载时按 `route.query.draftId` 回填网格、`submit()` 先删旧草稿再落新单。
 5. ~~**认证与权限**：当前 API 未鉴权。~~ ✅ **已实施（2026-11-16）**：Cube 内置 Membership + 自定义角色策略，详见 §11。
@@ -935,7 +935,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 
 ## 10. Cube 后台基础数据维护（P3-③）
 
-`Program.cs` 已 `builder.Services.AddCube()` + `app.UseCube(env)`，NewLife.Cube 会为**每个 `[BindTable]` 实体自动生成约定路由的 CRUD 页**。本步在此基础上新增 7 个显式 `EntityController<T>` 子类（`NewLife.IQC.Web/Controllers/Basics/`），以获得**可中文标注、可覆写、可加权限**的维护页，而非依赖纯约定。
+`Program.cs` 已 `builder.Services.AddCube()` + `app.UseCube(env)`，NewLife.Cube 会为**每个 `[BindTable]` 实体自动生成约定路由的 CRUD 页**。本步在此基础上新增 7 个显式 `EntityController<T>` 子类（`NewLife.IQC.Web/Areas/Basics/Controllers/`），以获得**可中文标注、可覆写、可加权限**的维护页，而非依赖纯约定。
 
 | 控制器                         | 实体                | 后台菜单名（[DisplayName]） |
 | --------------------------- | ----------------- | -------------------- |
@@ -948,9 +948,50 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | `SupplierContactController` | `SupplierContact` | 供应商联系人（B3 新增，报告发送收件人来源） |
 
 - 基类 `NewLife.Cube.EntityController<TEntity>`（`NewLife.Cube` 6.16.2026.1030），`[DisplayName]` 驱动菜单 label。
-- `AddCube()` 已自动把这些控制器挂入后台菜单（无需手写 `Area`）。
 - 未写种子/Init 代码：基础数据由上述维护页人工录入，替代原「手工播种」设想。
 - 后续增强：在基控制器上加权限过滤（对应《01》权限矩阵）、系统参数（未录默认判定、抽样上限）从 `SysParam` 读取。
+
+### 10.1 后台界面必须引 `NewLife.Cube.Vue`（2026-11-17）
+
+Cube 6.16 起**核心包只提供 API**：`EntityController<T>` 的动作走特性路由 `api/[area]/[controller]`，**恒返回 JSON**（`{"page":{...},"code":0,"data":[...]}`），带 `Accept: text/html` 也一样。HTML 管理界面拆到独立皮肤包 `NewLife.Cube.Vue`（`1.0.2026.1030`），前端编译产物**编译时嵌入 DLL**（约 45MB），引用即生效，`UseCube()` 自动发现，**不需要改 `Program.cs`、不需要物理 wwwroot、不需要 npm 构建**。
+
+```xml
+<!-- 魔方后台的 Vue 前端皮肤：Cube 6.16 起核心包只提供 API，HTML 管理界面拆到独立皮肤包。
+     前端编译产物以嵌入资源打在 DLL 内，引用即生效；不引用则 /、/Admin、/Login 一律 404。 -->
+<PackageReference Include="NewLife.Cube.Vue" Version="1.0.2026.1030" />
+```
+
+启用后日志出现 `Enabled SPA skin: Vue3 + Element Plus (Vue)`，`GET /` 返回 200 `text/html`（title「魔方」）。
+
+### 10.2 自建区域的两个硬约束（2026-11-17 · 403 根因）★
+
+基础数据区曾在**接口全部 `403`**，日志只说：
+
+```
+Design error! Menu [....SupplierContactController/Index] was not found during permission validation.
+```
+
+真因不是权限配置，而是**自建区域没被 Cube 认领**，两个约束必须同时满足：
+
+1. **命名空间必须是 `<区域类命名空间>.Controllers`**。`AreaBase.RegisterArea` 里写死 `var ns = areaType.Namespace + ".Controllers"`，`MenuHelper.ScanController` 只挑 `Namespace` **完全相等**的类型建菜单；`AreaBase.Contains` 还要求控制器命名空间以 `.Controllers` 结尾。
+   曾把区域类放 `NewLife.IQC.Web.Controllers.Basics`、控制器也放同名命名空间 → 推导出 `...Controllers.Basics.Controllers` → 一个控制器都扫不到 → 菜单表不建行 → 恒 403。
+   **正确布局**：区域类 `NewLife.IQC.Web.Areas.Basics`（`Areas/Basics/BasicsArea.cs`）+ 控制器 `NewLife.IQC.Web.Areas.Basics.Controllers`（`Areas/Basics/Controllers/*.cs`）。
+2. **控制器必须打区域子类特性 `[BasicsArea]`，不能写 `[Area("Basics")]`**。`AreaAttribute` 是普通特性，实例化它不会触发 `BasicsArea` 的构造函数；而 `AreaBase` 的**实例构造函数**里才调 `RegisterArea`（→ 自动建菜单 + 登记 `CubeService.AreaNames`）。Cube 自带区域同理：`MenuController` 打的是 `[AdminArea]` 而不是 `[Area("Admin")]`。
+   用 `[Area("Basics")]` 时路由仍能匹配（`[area]` 令牌有了），所以**现象极具迷惑性**：接口可访问（401/403），但菜单永远不生成。
+
+修正后启动日志出现：
+
+```
+Registering administration area [Basics], controller namespace [NewLife.IQC.Web.Areas.Basics.Controllers]
+start------Initializing menu system of [Basics]------start
+Insert Into Menu(...) Values('Basics',...,0,'NewLife.IQC.Web.Areas.Basics.Controllers',0,'/Basics',...)
+Insert Into Menu(...) Values('Material','物料主数据',...,47,'/Basics/Material',...)
+...（7 个子菜单，ParentID=47）
+```
+
+菜单落库形态（`Menu` 表）：根节点 `Basics` / `/Basics` / `ParentID=0` / `Sort=55`（取 `[Menu(55, true, Icon="fa-database")]`），7 个控制器菜单 `ParentID=47`、`Url=/Basics/{Controller}`（`WebHelper.TrimApiPrefix` 去掉 `/api` 前缀）。首次扫描会提示「没有任何角色拥有菜单[Basics]的权限」，超级管理员不受影响；普通角色需在后台「系统管理 → 角色」里勾选该菜单。
+
+**验证**（`admin/admin` 登录后带 Bearer）：`/api/Basics/SupplierContact`、`/api/Basics/Material`、`/api/Basics/SysParam` 均 200，`/api/Admin/Menu` 列表首项即 `/Basics`，SPA 路由 `/basics/material` 返回 200 `text/html`。
 
 
 ---

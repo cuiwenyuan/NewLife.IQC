@@ -1,15 +1,14 @@
-﻿using System.ComponentModel;
-using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
 
-namespace NewLife.IQC.Web.Controllers.Basics;
+namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
 /// <summary>
 /// 检验项目字典（预设库）Cube 后台维护（替代手工播种，Doc/08 下一步 §2）。
 /// 录入页「从预设库勾选」即读取此表。
 /// </summary>
-[Area("Basics")]
+[BasicsArea]
 [Menu(58, true, Icon = "fa-list-alt")]
 [DisplayName("检验项目字典")]
 public class InspectItemDictController : EntityController<InspectItemDict>

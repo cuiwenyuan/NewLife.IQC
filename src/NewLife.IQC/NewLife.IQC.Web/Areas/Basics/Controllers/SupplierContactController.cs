@@ -1,9 +1,8 @@
 using System.ComponentModel;
-using Microsoft.AspNetCore.Mvc;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
 
-namespace NewLife.IQC.Web.Controllers.Basics;
+namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
 /// <summary>
 /// 供应商联系人 Cube 后台维护（B3）。
@@ -13,7 +12,7 @@ namespace NewLife.IQC.Web.Controllers.Basics;
 /// 这张表是「本地质量字段」，主数据同步不会覆盖它，因此必须有人工维护入口，
 /// 否则发送功能会一直停在「供应商未维护联系人」。
 /// </remarks>
-[Area("Basics")]
+[BasicsArea]
 [Menu(62, true, Icon = "fa-address-book")]
 [DisplayName("供应商联系人")]
 public class SupplierContactController : EntityController<SupplierContact>

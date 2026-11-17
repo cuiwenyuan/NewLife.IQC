@@ -1,6 +1,6 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.3 ｜ 最后更新：2026-11-17 ｜ 状态：全量默认 SQL Server + Cube 认证权限 + 外部接口 A1～A5 + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 已落地 ｜ 单测 138/138
+> 版本：v1.4 ｜ 最后更新：2026-11-17 ｜ 状态：全量默认 SQL Server + Cube 认证权限 + 外部接口 A1～A5 + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 + Cube 后台（Vue 皮肤 + 基础数据区）已落地 ｜ 单测 138/138
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + NewLife.Cube（魔方后台）+ NewLife.XCode（ORM）。
@@ -10,7 +10,9 @@
   - 关键：XCode 不会从 MSSQL 连接串自动推断驱动类型（缺省为 SQLite），`Program.cs` 对 `Default`/`Membership`/`Log` 均显式 `DAL.AddConnStr(name, conn, null, "SqlServer")`；启动日志出现 `Default`/`Membership`/`Log`/`Cube` 四行 `/SqlServer` 才算切换成功。
   - 临时覆盖：环境变量 `ConnectionStrings__Default` 等（如需 SQLite 联调）。
   - 单元测试：仍用每测试唯一连接的临时 SQLite（`TestDb.NewDb()`），与运行库解耦。
-- **前端**：Vue 3 + Element Plus + Vite（自建业务 SPA，位于 `src/NewLife.IQC.Frontend/`；Cube 自带后台仍为默认 Razor 风格，两者独立）。
+- **前端**：Vue 3 + Element Plus + Vite（自建业务 SPA，位于 `src/NewLife.IQC.Frontend/`）。
+  - 需要 **Node.js 18+**（本机当前用官方 LTS **v26.13.1**，便携版装在 `C://Users//Troy//Apps//node`，已加入用户 PATH）。
+- **Cube 后台**：Cube 6.16 核心包只提供 API，HTML 管理界面由皮肤包 `NewLife.Cube.Vue` 提供（Vue3 SPA，前端产物编译时嵌入 DLL，引用即生效、无需 npm 构建）。入口 `http://localhost:5131/`（`dotnet run` 后的地址），默认开发账号 `admin/admin`；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。与本项目业务 SPA 相互独立。约束见《08》§10.1、§10.2。
 - **外部系统接口**：`api/integrations/*` 走独立认证（请求头 `X-IQC-AppId` + `X-IQC-Token`，IP 白名单可选），配置在 `Iqc:ExternalApi`；生产部署前必须替换 `CHANGE_ME_EXTERNAL_API_TOKEN` 并填实际内网 IP。详见《08》§2.1。
 - **部署**：公司内网 Windows Server，私有化。
 
@@ -24,6 +26,10 @@ src/NewLife.IQC/
 │  └─ Model.htm              # 自动生成的数据字典
 └─ NewLife.IQC.Web/          # Web 工程（入口 + Cube 后台）
    ├─ Program.cs
+   ├─ Areas/Basics/               # ★ Cube 后台「基础数据」区：BasicsArea + Controllers/ 下 7 个 EntityController<T>
+   │                              #   命名空间必须满足 <区域类命名空间>.Controllers，且控制器打 [BasicsArea]（见《08》§10.2）
+   ├─ Reporting/                  # 报告导出/发送：ReportText/ReportFormat/Excel/PDF/ZIP/字体解析/邮件正文
+   ├─ Controllers/Api/            # 业务 API（属性路由，IqcPermission 授权）
    ├─ appsettings.json            # 基底默认（SQL Server）
    ├─ appsettings.Development.json# 开发环境（同为 SQL Server）
    ├─ appsettings.Production.json # 生产环境（SQL Server，可用环境变量 ConnectionStrings__Default 覆盖）

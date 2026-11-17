@@ -155,6 +155,6 @@ else
 6. ✅ **P2 端点（查询 / 草稿 / 报告）** —— 已实施（后端 `GET /api/inspection-order` + `POST /api/inspection-order/draft` + `ReportController`，+3 单测；前端 `InspectionHistory.vue` / `ReportView.vue` / 录入页「存草稿」按钮，typecheck + build 全绿）。
 7. ✅ **P3-① 草稿续录详情/删除** —— 已实施（后端 `GET /api/inspection-order/{id}` + `DELETE /api/inspection-order/{id}` +3 单测；前端 `InspectionHistory.vue`「续录」+ `InspectionEntry.vue` 回填，typecheck + build 全绿，43/43 单测全绿）。
 8. ✅ **P3-② 报告推送 send（FR-08）** —— 已实施（后端 `POST /api/report/send` + 单测；前端 `ReportView.vue`「发送报告」按钮）。
-9. ✅ **P3-③ Cube 基础数据维护** —— 已实施（`Controllers/Basics/` 下 6 个 `EntityController<T>` 子类，经 `UseCube()` 挂后台菜单，中文 `[DisplayName]` 标注）。
+9. ✅ **P3-③ Cube 基础数据维护** —— 已实施（`Areas/Basics/Controllers/` 下 7 个 `EntityController<T>` 子类，打 `[BasicsArea]` 后由 Cube 自动建菜单，中文 `[DisplayName]` 标注；曾因命名空间未按 `<区域类命名空间>.Controllers` 约定而全 403，2026-11-17 修正，详见《08》§10.2）。
 
 *文档 09 v0.9 结束。P0-1/P0-2 已修复并通过单测；P1-1 物料、P1-2 缺陷照片、P1-3 处置审核端点、P2 查询/草稿/报告、P3 草稿续录详情/删除·报告推送 send(FR-08)·Cube 基础数据维护、A1～A5 外部接口批次、B1 接口日志与重放、B2 报告导出（Excel/PDF/ZIP + 双语）、B3 报告发送（SendLog + 二次确认 + 渠道可插拔）均已落地并前端接入（当前 **138/138** 单测 + 前端 typecheck/build 全绿；阶段快照见正文）。*

@@ -1,14 +1,13 @@
-﻿using System.ComponentModel;
-using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
 
-namespace NewLife.IQC.Web.Controllers.Basics;
+namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
 /// <summary>
 /// 物料检验方案（带版本，发布后冻结只读）Cube 后台维护（Doc/08 下一步 §2）。
 /// </summary>
-[Area("Basics")]
+[BasicsArea]
 [Menu(57, true, Icon = "fa-check-square-o")]
 [DisplayName("检验方案")]
 public class InspectPlanController : EntityController<InspectPlan>
