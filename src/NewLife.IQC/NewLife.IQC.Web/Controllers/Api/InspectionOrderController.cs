@@ -264,7 +264,7 @@ public class InspectionOrderController : ControllerBase
         var pageSize = q.PageSize < 1 ? 20 : Math.Min(q.PageSize, 200);
 
         var paged = InspectionOrder.Search(q.MaterialCode, q.SupplierCode, q.Disposition,
-            q.DateFrom, q.DateTo, pageIndex, pageSize, out var total);
+            q.DateFrom, q.DateTo, pageIndex, pageSize, out var total, q.Status);
         var items = paged.Select(o => new InspectionOrderListItemDto
                         {
                             ID = o.ID,

@@ -1,6 +1,6 @@
 # 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.4 ｜ 状态：已落地（代码 + 单测 **138** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-17（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**）  
+> 版本：v2.5 ｜ 状态：已落地（代码 + 单测 **138** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-17（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**）  
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -439,7 +439,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ## 4.2. GET /api/inspection-order（检验单查询，P2-1）
 
-检验记录查询页（Doc/09 P2-1）的列表数据源：四维筛选（物料/供应商/处置）+ 创建日期范围 + 分页，按 `CreateTime` 倒序。
+检验记录查询页（Doc/09 P2-1）的列表数据源：状态 + 四维筛选（物料/供应商/处置）+ 创建日期范围 + 分页，按 `CreateTime` 倒序。
 
 ### 请求（Query）
 
@@ -447,6 +447,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 | -------------- | ------ | -- | ------------------------------------------------------- |
 | `MaterialCode` | string | 否  | 物料编码模糊匹配（`Contains`）                                    |
 | `SupplierCode` | string | 否  | 供应商编码模糊匹配                                               |
+| `Status`       | string | 否  | 单据状态精确匹配：`Pending` / `InProgress` / `Draft` / `Review` / `Completed` / `Voided`。传 `Draft` 即列出全部「做到一半」的续录草稿 |
 | `Disposition`  | string | 否  | 处置结论精确匹配：`Accept` / `Reject` / `Concession` / `Pending` |
 | `DateFrom`     | date   | 否  | 创建时间起（含）                                                |
 | `DateTo`       | date   | 否  | 创建时间止（含当日 23:59:59.9999999）                             |
@@ -455,7 +456,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ### 处理
 
-1. `WhereExpression` 拼接四个可选条件（空值跳过）。
+1. `WhereExpression` 拼接五个可选条件（空值跳过）。
 2. `InspectionOrder.FindAll(exp)` 取全量后 LINQ `OrderByDescending(CreateTime).Skip((pageIndex-1)*pageSize).Take(pageSize)`（XCode 12 无 `PageParameter`，采用手写分页，见 Doc/09 §3 踩坑）。
 3. `SubmitTime` 未录入（`== default(DateTime)`）以 `null` 返回，前端显式区分草稿/已提交。
 
@@ -476,6 +477,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 | 200 | 始终成功（空条件返回全量分页） |
 
 > 前端用途：`InspectionHistory.vue` 挂载即 `store.loadOrders()`；筛选表单合并进 `ordersQuery` 后翻页复用同一查询。
+> **续录入口**：历史页对 `status=Draft` 的行显示「继续录入」→ 跳 `/entry?draftId={id}`，由 `InspectionEntry.vue` 调 `GET /api/inspection-order/{id}` 回填三阶段网格（见 §4.5）；`DELETE` 按钮删草稿。页面亦支持 `/history?status=Draft` 直达。
 
 ---
 

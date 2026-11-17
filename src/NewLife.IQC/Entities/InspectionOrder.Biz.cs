@@ -185,7 +185,7 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     public static IList<InspectionOrder> FindAllByOrderNoPrefix(String prefix)
         => FindAll(_.OrderNo.StartsWith(prefix));
 
-    /// <summary>四维筛选 + 分页查询检验单，按创建时间倒序</summary>
+    /// <summary>四维筛选 + 状态筛选 + 分页查询检验单，按创建时间倒序</summary>
     /// <param name="materialCode">物料编码，为空不过滤</param>
     /// <param name="supplierCode">供应商编码，为空不过滤</param>
     /// <param name="disposition">处置结论，为空不过滤</param>
@@ -194,12 +194,14 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     /// <param name="pageIndex">页码，从 1 开始</param>
     /// <param name="pageSize">每页条数</param>
     /// <param name="total">输出：筛选结果总数</param>
+    /// <param name="status">单据状态精确匹配（Pending/InProgress/Draft/Review/Completed/Voided），为空不过滤。
+    /// 传 <c>Draft</c> 即可列出全部未完成的续录草稿。</param>
     /// <returns>当前页检验单列表，无匹配时返回空列表</returns>
     /// <remarks>DateTo 含当日，内部换算为次日零点前一 tick。分页采用内存 Skip/Take：
     /// XCode 12.3 的 FindAll(exp, PageParameter, null) 重载在本项目 SQLite 隔离测试环境下 TotalCount 恒为 0，
     /// 分页契约无法保持，故保留手写分页（见架构设计「设计决策」表，2026-11-16）。</remarks>
     public static IList<InspectionOrder> Search(String materialCode, String supplierCode, String disposition,
-        DateTime? dateFrom, DateTime? dateTo, Int32 pageIndex, Int32 pageSize, out Int32 total)
+        DateTime? dateFrom, DateTime? dateTo, Int32 pageIndex, Int32 pageSize, out Int32 total, String status = null)
     {
         var exp = new WhereExpression();
         if (!String.IsNullOrWhiteSpace(materialCode)) exp &= _.MaterialCode.Contains(materialCode);
@@ -207,6 +209,7 @@ public partial class InspectionOrder : Entity<InspectionOrder>
         if (!String.IsNullOrWhiteSpace(disposition)) exp &= _.Disposition == disposition;
         if (dateFrom.HasValue) exp &= _.CreateTime >= dateFrom.Value;
         if (dateTo.HasValue) exp &= _.CreateTime <= dateTo.Value.Date.AddDays(1).AddTicks(-1);
+        if (!String.IsNullOrWhiteSpace(status)) exp &= _.Status == status.Trim();
 
         var all = FindAll(exp);
         total = all.Count;

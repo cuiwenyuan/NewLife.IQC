@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { useInspectionStore } from '../stores/inspection';
+import { deleteDraft } from '../api/inspectionOrder';
 import type { InspectionOrderQueryDto } from '../types/api';
 
 const store = useInspectionStore();
 const router = useRouter();
+const route = useRoute();
 const {
   orders,
   ordersLoading,
@@ -19,6 +22,7 @@ const {
 const form = ref<InspectionOrderQueryDto>({
   materialCode: '',
   supplierCode: '',
+  status: '',
   disposition: '',
   dateFrom: '',
   dateTo: '',
@@ -30,12 +34,19 @@ function search() {
   store.loadOrders({
     materialCode: form.value.materialCode || null,
     supplierCode: form.value.supplierCode || null,
+    status: form.value.status || null,
     disposition: form.value.disposition || null,
     dateFrom: form.value.dateFrom || null,
     dateTo: form.value.dateTo || null,
     pageIndex: 1,
     pageSize: form.value.pageSize,
   });
+}
+
+/** 一键只看未完成的续录草稿。 */
+function showDraftsOnly() {
+  form.value.status = 'Draft';
+  search();
 }
 
 function onPageChange(page: number) {
@@ -50,8 +61,42 @@ function viewReport(row: { id: number }) {
   router.push({ name: 'report', params: { orderId: String(row.id) } });
 }
 
+/** 续录：把草稿 ID 带进录入页，由 InspectionEntry 的 ?draftId= 逻辑回填网格。 */
 function continueDraft(row: { id: number }) {
   router.push({ path: '/entry', query: { draftId: String(row.id) } });
+}
+
+/** 删除草稿（后端仅允许 Status=Draft，非草稿返回 409）。 */
+async function removeDraft(row: { id: number; orderNo: string }) {
+  try {
+    await ElMessageBox.confirm(
+      `确定删除草稿 ${row.orderNo}？该操作不可恢复。`,
+      '删除草稿',
+      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
+    );
+  } catch {
+    return; // 用户取消
+  }
+  try {
+    await deleteDraft(row.id);
+    ElMessage.success(`草稿 ${row.orderNo} 已删除`);
+    store.loadOrders();
+  } catch {
+    // 拦截器已提示（409 需单独说明）
+  }
+}
+
+/** 状态中文名（后端返回英文枚举）。 */
+function statusText(s: string): string {
+  switch (s) {
+    case 'Draft': return '草稿（未完成）';
+    case 'Review': return '待审核';
+    case 'Completed': return '已完成';
+    case 'Voided': return '已作废';
+    case 'Pending': return '待检验';
+    case 'InProgress': return '检验中';
+    default: return s;
+  }
 }
 
 function statusTagType(s: string): '' | 'success' | 'info' | 'warning' | 'danger' {
@@ -73,14 +118,33 @@ function dispTagType(d: string): '' | 'success' | 'danger' | 'warning' | 'info' 
   }
 }
 
-onMounted(() => store.loadOrders());
+// 支持 /history?status=Draft 直达（录入页「去检验查询」按钮即用此入口）
+onMounted(() => {
+  const preset = route.query.status;
+  if (typeof preset === 'string' && preset) {
+    form.value.status = preset;
+    search();
+  } else {
+    store.loadOrders();
+  }
+});
 </script>
 
 <template>
   <div class="history-page">
     <el-card class="card">
-      <template #header><span class="card-title">检验单查询（四维筛选 + 分页）</span></template>
+      <template #header>
+        <span class="card-title">检验单查询（状态 / 四维筛选 + 分页）</span>
+      </template>
       <el-form :inline="true" @submit.prevent="search">
+        <el-form-item label="状态">
+          <el-select v-model="form.status" placeholder="全部" clearable style="width:170px">
+            <el-option label="草稿（未完成，可续录）" value="Draft" />
+            <el-option label="待审核" value="Review" />
+            <el-option label="已完成" value="Completed" />
+            <el-option label="已作废" value="Voided" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="物料">
           <el-input v-model="form.materialCode" placeholder="物料编码（模糊）" clearable style="width:160px" />
         </el-form-item>
@@ -103,6 +167,7 @@ onMounted(() => store.loadOrders());
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="search">查询</el-button>
+          <el-button @click="showDraftsOnly">只看未完成草稿</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -112,9 +177,9 @@ onMounted(() => store.loadOrders());
         <el-table-column prop="orderNo" label="检验单号" width="170" />
         <el-table-column prop="materialCode" label="物料" width="130" />
         <el-table-column prop="supplierCode" label="供应商" width="120" />
-        <el-table-column label="状态" width="110">
+        <el-table-column label="状态" width="130">
           <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)" effect="light">{{ row.status }}</el-tag>
+            <el-tag :type="statusTagType(row.status)" effect="light">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="处置" width="120">
@@ -130,9 +195,14 @@ onMounted(() => store.loadOrders());
         <el-table-column prop="submitTime" label="提交时间" width="180">
           <template #default="{ row }">{{ row.submitTime ?? '—' }}</template>
         </el-table-column>
-        <el-table-column label="操作" fixed="right" min-width="120">
+        <el-table-column label="操作" fixed="right" width="200">
           <template #default="{ row }">
-            <el-button text type="primary" @click="viewReport(row)">查看报告</el-button>
+            <!-- 草稿：续录 + 删除；其余：查看报告（草稿尚无判定结论，报告无意义） -->
+            <template v-if="row.status === 'Draft'">
+              <el-button text type="primary" @click="continueDraft(row)">继续录入</el-button>
+              <el-button text type="danger" @click="removeDraft(row)">删除</el-button>
+            </template>
+            <el-button v-else text type="primary" @click="viewReport(row)">查看报告</el-button>
           </template>
         </el-table-column>
       </el-table>

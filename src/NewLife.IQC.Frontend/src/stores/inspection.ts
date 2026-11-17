@@ -517,10 +517,16 @@ export const useInspectionStore = defineStore('inspection', () => {
     drafting.value = true;
     try {
       const dto = buildSubmitDto();
+      const previousDraftId = continuingDraftId.value;
       const res = await saveDraft(dto);
+      // 续录中再存草稿：draft 端点每次新建单，必须删掉旧的那张，否则反复保存会堆出多份草稿
+      if (previousDraftId != null && previousDraftId !== res.orderID) {
+        try { await deleteDraft(previousDraftId); } catch { /* 已被删或不可删，忽略 */ }
+      }
+      continuingDraftId.value = res.orderID;
       draftResult.value = res;
       drafted.value = true;
-      ElMessage.success(`草稿已保存：${res.orderNo}（状态 ${res.status}，待续录/提交）`);
+      ElMessage.success(`草稿已保存：${res.orderNo}（状态 ${res.status}，可在「检验历史」中继续录入）`);
     } catch {
       // 拦截器已提示
     } finally {

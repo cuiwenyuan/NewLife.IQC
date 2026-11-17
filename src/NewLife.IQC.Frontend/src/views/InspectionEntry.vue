@@ -3,12 +3,18 @@ import { computed, ref, watch, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { ElMessage } from 'element-plus';
 import { useInspectionStore } from '../stores/inspection';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { uploadDefectPhoto } from '../api/defectPhoto';
 import type { Category, DefectPhotoDto } from '../types/api';
 
 const store = useInspectionStore();
 const route = useRoute();
+const router = useRouter();
+
+/** 跳到「检验查询」并预筛未完成草稿，供存完草稿后继续录入。 */
+function goDraftList() {
+  router.push({ path: '/history', query: { status: 'Draft' } });
+}
 const {
   stage,
   material,
@@ -82,17 +88,27 @@ const functionItems = computed(() => items.value.filter((i) => i.category === 'F
 
 // 进入页面即加载物料主数据（GET /api/materials，替换骨架期 Mock）
 // 若带 ?draftId= 查询参数，则载入对应草稿续录（回填阶段三网格）
+async function applyDraftQuery() {
+  const draftId = route.query.draftId;
+  if (draftId == null || draftId === '') return;
+  try {
+    await store.loadDraftById(Number(draftId));
+    ElMessage.success('已载入草稿，可继续录入或提交');
+  } catch {
+    ElMessage.warning('草稿载入失败，可能已被删除');
+  }
+}
+
 onMounted(async () => {
   await store.loadMaterials();
-  const draftId = route.query.draftId;
-  if (draftId != null && draftId !== '') {
-    try {
-      await store.loadDraftById(Number(draftId));
-    } catch {
-      ElMessage.warning('草稿载入失败，可能已被删除');
-    }
-  }
+  await applyDraftQuery();
 });
+
+// 已在录入页时再次带 draftId 跳转（组件不重新挂载），需监听 query 变化重载
+watch(
+  () => route.query.draftId,
+  () => { applyDraftQuery(); },
+);
 
 // 自定义项输入
 const addVisual = ref('');
@@ -495,7 +511,10 @@ watch(stage, () => {
           提交审核（锁定处置）
         </el-button>
         <span v-if="submitted && !reviewed" class="hint">审核后将按所选处置锁定，不可再改（反向调整须走复检）</span>
-        <span v-if="drafted && !submitted" class="locked-banner">✓ 草稿已保存：{{ draftResult?.orderNo }}（待续录/提交）</span>
+        <span v-if="drafted && !submitted" class="locked-banner">
+          ✓ 草稿已保存：{{ draftResult?.orderNo }}（未完成单据可在「检验查询」页继续录入）
+          <el-button text type="primary" size="small" @click="goDraftList">去检验查询</el-button>
+        </span>
         <span v-if="reviewed" class="locked-banner">
           ✓ 已处置并锁定：{{ reviewResult?.disposition }}
           <template v-if="reviewResult?.approver">（批准人：{{ reviewResult?.approver }}）</template>

@@ -190,6 +190,12 @@ public class InspectionOrderQueryDto
     /// <summary>处置结论筛选：Accept / Reject / Concession / Pending（精确匹配）。</summary>
     public String Disposition { get; set; }
 
+    /// <summary>
+    /// 单据状态筛选：Pending / InProgress / Draft / Review / Completed / Voided（精确匹配）。
+    /// </summary>
+    /// <remarks>传 <c>Draft</c> 可列出全部「做到一半」的续录草稿，前端「继续录入」入口即靠此筛选。</remarks>
+    public String Status { get; set; }
+
     /// <summary>页码（从 1 开始，默认 1）。</summary>
     public Int32 PageIndex { get; set; } = 1;
 

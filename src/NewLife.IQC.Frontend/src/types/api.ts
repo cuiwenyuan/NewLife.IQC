@@ -260,6 +260,11 @@ export interface InspectionOrderQueryDto {
   dateTo?: string | null;
   /** 处置结论精确匹配：Accept / Reject / Concession / Pending。 */
   disposition?: string | null;
+  /**
+   * 单据状态精确匹配：Pending / InProgress / Draft / Review / Completed / Voided。
+   * 传 `Draft` 即列出全部未完成的续录草稿。
+   */
+  status?: string | null;
   /** 页码（从 1 开始）。 */
   pageIndex?: number;
   /** 每页条数。 */
