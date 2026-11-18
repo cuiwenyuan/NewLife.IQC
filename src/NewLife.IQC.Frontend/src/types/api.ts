@@ -77,6 +77,12 @@ export interface OrderItemSubmitDto {
 }
 
 export interface InspectionOrderSubmitDto {
+  /**
+   * 续录中的原草稿 ID（仅 `POST /draft` 使用）。
+   * 大于 0 → 就地更新该草稿；不传 → 新建草稿。
+   * `GET /{id}` 回填草稿时会带回该值。
+   */
+  draftID?: number | null;
   materialCode: string;
   supplierCode: string | null;
   rcNumber: string | null;

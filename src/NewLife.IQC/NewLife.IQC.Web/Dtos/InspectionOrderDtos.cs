@@ -40,6 +40,21 @@ public class InspectionOrderSubmitDto
     /// <summary>创建人。</summary>
     public String Creator { get; set; }
 
+    /// <summary>
+    /// 续录中的原草稿 ID（仅 <c>POST /api/inspection-order/draft</c> 使用）。
+    /// </summary>
+    /// <remarks>
+    /// 大于 0 表示「就地更新这张草稿」，为空/0 表示新建草稿。
+    /// <c>GET /api/inspection-order/{id}</c> 回填草稿时会带回该值，前端续录后原样回传即可。
+    /// <para>
+    /// 之所以必须有这个字段：`InspectionOrder` 上有唯一索引
+    /// `IU_InspectionOrder_RCNumber_RCLineNo_InspectCount`，同一 RC 行同一检验次序只允许一张单。
+    /// 若续录存草稿时走「先建新单、再删旧草稿」，插入阶段就会撞索引报
+    /// `Cannot insert duplicate key row`。就地更新可完全避开该冲突，也不会让单号跳号。
+    /// </para>
+    /// </remarks>
+    public Int32? DraftID { get; set; }
+
     /// <summary>检验项集合（含逐件网格）。</summary>
     public List<OrderItemSubmitDto> Items { get; set; } = new List<OrderItemSubmitDto>();
 }

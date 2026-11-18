@@ -516,17 +516,15 @@ export const useInspectionStore = defineStore('inspection', () => {
     }
     drafting.value = true;
     try {
-      const dto = buildSubmitDto();
-      const previousDraftId = continuingDraftId.value;
+      // 续录中的草稿带上 draftID → 服务端就地更新；不带则新建。
+      // 不能走「先建新单再删旧草稿」：InspectionOrder 上有唯一索引
+      // IU_InspectionOrder_RCNumber_RCLineNo_InspectCount，插入阶段就会撞键。
+      const dto = { ...buildSubmitDto(), draftID: continuingDraftId.value };
       const res = await saveDraft(dto);
-      // 续录中再存草稿：draft 端点每次新建单，必须删掉旧的那张，否则反复保存会堆出多份草稿
-      if (previousDraftId != null && previousDraftId !== res.orderID) {
-        try { await deleteDraft(previousDraftId); } catch { /* 已被删或不可删，忽略 */ }
-      }
       continuingDraftId.value = res.orderID;
       draftResult.value = res;
       drafted.value = true;
-      ElMessage.success(`草稿已保存：${res.orderNo}（状态 ${res.status}，可在「检验历史」中继续录入）`);
+      ElMessage.success(`草稿已保存：${res.orderNo}（可在「检验查询」中继续录入）`);
     } catch {
       // 拦截器已提示
     } finally {
@@ -538,7 +536,8 @@ export const useInspectionStore = defineStore('inspection', () => {
   async function loadDraftById(id: number) {
     const dto = await getInspectionOrder(id);
     loadDraft(dto);
-    continuingDraftId.value = id;
+    // 后端对草稿会回填 draftID；取不到时退化为入参 id
+    continuingDraftId.value = dto.draftID ?? id;
   }
 
   /** 将提交 DTO 反向映射回录入状态（阶段三网格），供续录/回填。 */

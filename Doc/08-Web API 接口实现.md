@@ -1,6 +1,6 @@
 # 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.5 ｜ 状态：已落地（代码 + 单测 **138** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-17（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**）  
+> 版本：v2.6 ｜ 状态：已落地（代码 + 单测 **139** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-18（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**）  
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -487,11 +487,20 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ### 请求体
 
-与 `POST /api/inspection-order` 完全相同（`InspectionOrderSubmitDto`）。结构校验：`Items` 为空 → 400。
+与 `POST /api/inspection-order` 完全相同（`InspectionOrderSubmitDto`），**额外支持 `DraftID`**（可空）。结构校验：`Items` 为空 → 400。
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `DraftID` | int? | 大于 0 → **就地更新**该草稿；不传/0 → 新建草稿。`GET /{id}` 回填草稿时会带回该值 |
+
+> ⚠️ **为什么要 `DraftID`**：`InspectionOrder` 上有唯一索引 `IU_InspectionOrder_RCNumber_RCLineNo_InspectCount`，同一 RC 行同一检验次序只允许一张单。续录中再存草稿若走「先建新单、再删旧草稿」，`INSERT` 阶段就会撞索引报 `Cannot insert duplicate key row`（2026-11-18 实测踩坑）。就地更新不仅避开冲突，还不会让单号跳号。
 
 ### 处理
 
-复用 `CreateOrder`（状态置 `Draft` 而非 `InProgress`）+ `SaveItemsAndRecords`（仅落库，不判定），同一事务；`InspectOrderItem.ItemResult` 保持 `Pending`，`InspectRecord.PassFail`（含 `Fail`）原样保留，便于续录后判定。
+- **新建**（`DraftID` 为空）：复用 `CreateOrder`（状态置 `Draft` 而非 `InProgress`）+ `SaveItemsAndRecords`（仅落库，不判定）。
+- **更新**（`DraftID > 0`）：先校验（事务外，避免 `BeginTransaction` 后 `return` 留下悬挂事务）——不存在 → 404；`Status != "Draft"` → 409（已提交的单不能改回草稿）。随后 `ApplyOrderFields` 覆盖业务字段（**保留原单号与创建时间**）→ `RemoveChildren(order.ID)` 清空子表 → 重建。
+
+同一事务；`InspectOrderItem.ItemResult` 保持 `Pending`，`InspectRecord.PassFail`（含 `Fail`）原样保留，便于续录后判定。
 
 ### 响应（200，`DraftResultDto`）
 
@@ -501,12 +510,14 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ### 状态码
 
-| 码   | 场景     |
-| --- | ------ |
-| 200 | 草稿保存成功 |
-| 400 | 无检验项   |
+| 码   | 场景 |
+| --- | --- |
+| 200 | 草稿保存/更新成功 |
+| 400 | 无检验项 |
+| 404 | 指定 `DraftID` 的草稿不存在 |
+| 409 | 指定 `DraftID` 的单已提交（非 Draft 状态），不能改回草稿 |
 
-> 前端用途：`InspectionEntry.vue` 阶段三「存草稿（不判定）」按钮 → `store.saveDraftOrder()`，复用 `buildSubmitDto()` 装配。
+> 前端用途：`InspectionEntry.vue` 阶段三「存草稿（不判定）」按钮 → `store.saveDraftOrder()`，复用 `buildSubmitDto()` 装配并附加 `draftID: continuingDraftId`。
 
 ---
 
@@ -530,7 +541,9 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 | 200 | 返回提交 DTO |
 | 404 | 检验单不存在   |
 
-> 前端用途：`InspectionHistory.vue` 行内「续录」按钮 → `router.push({ path:'/entry', query:{ draftId } })`；`InspectionEntry.vue` 挂载时若 `route.query.draftId` 存在，调 `store.loadDraftById(id)` → `getInspectionOrder(id)` → `loadDraft(dto)` 反向映射回网格（`stage=3`），提交时先 `deleteDraft(continuingDraftId)` 再落新单，避免重复单。
+> 前端用途：`InspectionHistory.vue` 行内「续录」按钮 → `router.push({ path:'/entry', query:{ draftId } })`；`InspectionEntry.vue` 挂载时若 `route.query.draftId` 存在，调 `store.loadDraftById(id)` → `getInspectionOrder(id)` → `loadDraft(dto)` 反向映射回网格（`stage=3`）。
+> 提交时先 `deleteDraft(continuingDraftId)` 再落新单（避免重复单）；**续录中再存草稿**则带着 `draftID` 走就地更新（见 §4.3），草稿始终只有一张。
+> 响应中 `draftID` 仅在单据为 `Draft` 状态时返回该单 ID，已提交的单返回 `null`。
 
 ---
 
@@ -817,7 +830,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 ## 8. 测试覆盖
 
 
-### 单元/集成测试（xUnit，**138/138** 通过）
+### 单元/集成测试（xUnit，**139/139** 通过）
 
 `NewLife.IQC.Tests/ApiControllerTests.cs` 直接调用控制器动作方法（不启 TestServer），事务与判定走真实服务层，每个测试用唯一连接名的临时 SQLite 库。引擎层另由 `JudgerTests.cs` 覆盖。
 
@@ -849,7 +862,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 报告导出 23 项：Excel 合法性/中英表头、PDF 合法性/60 项跨页、字体解析、ZIP 重名、格式与语言解析、公差文本 4 例、单份与批量端点 7 例                          | B2 `Reporting/*`              |
 | 报告发送 29 项：收件人解析 7（主联系人优先/无主取最早/无联系人/显式邮箱/显式姓名命中与未命中/多收件人去重）、二次确认与日志 4、渠道 7（默认/大小写/未知/投递失败/抛异常/附件按需与跳过）、通知内容 3、端点 6 | B3 `ReportSendService`        |
 
-> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ **138**（B3 报告发送 29 项）。
+> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ 138（B3 报告发送 29 项）→ **139**（草稿续录就地更新 1 项）。
 
 ### 端到端冒烟（真实宿主 + SQLite，7 项全通）
 
@@ -1132,7 +1145,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 
 ### 11.7 验证结果（2026-11-17 MVC 版）
 
-- `dotnet build` 0 警告 0 错误；`dotnet test` **138/138**（含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送）。
+- `dotnet build` 0 警告 0 错误；`dotnet test` **139/139**（含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送、草稿续录就地更新）。
 - 前端 `vue-tsc --noEmit` 0 error；`vite build` 成功（1.14 MB，仅体积提示）。
 - **端到端链路实测**（vite 5173 代理 → 后端 5134，全部同源）：
   1. `POST /Sso/Token`（`iqc-spa` / `IQC-SPA-DEV-SECRET` / `admin` / `admin`）→ **200** + `access_token`（JWT，`expires_in=7200`）

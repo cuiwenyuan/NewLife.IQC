@@ -609,6 +609,78 @@ public class ApiControllerTests
         }
     }
 
+    [Fact(DisplayName = "API·草稿续录：带 DraftID 就地更新，不新建单据（唯一索引回归）")]
+    public void InspectionOrder_Draft_WithDraftID_UpdatesInPlace()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var ctrl = new InspectionOrderController();
+
+            InspectionOrderSubmitDto BuildDto(String rcNumber, String itemCode, String itemName, String passFail) => new()
+            {
+                MaterialCode = "M001", SupplierCode = "S001", RCNumber = rcNumber, RCLineNo = 1,
+                SampleMode = SamplingService.ModeUnified, Creator = "tester",
+                Items = new List<OrderItemSubmitDto>
+                {
+                    new OrderItemSubmitDto
+                    {
+                        ItemCode = itemCode, ItemName = itemName, Category = InspectionJudger.CategoryVisual,
+                        Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
+                        Pieces = new List<PieceValueDto>
+                        {
+                            new PieceValueDto { PieceNo = 1, ValueType = InspectionJudger.ValueTypeVisual, PassFail = passFail }
+                        }
+                    }
+                }
+            };
+
+            // 首次保存草稿
+            var first = Assert.IsType<OkObjectResult>(ctrl.Draft(BuildDto("RC-UPD", "V001", "外观", InspectionJudger.Pass)).Result);
+            var firstRes = Assert.IsType<DraftResultDto>(first.Value);
+
+            // 续录：同一 RC 行 + 带 DraftID → 必须就地更新。
+            // 若实现成「先建新单、再删旧草稿」，插入阶段就会撞唯一索引
+            // IU_InspectionOrder_RCNumber_RCLineNo_InspectCount 抛 XSqlException。
+            var second = BuildDto("RC-UPD", "V002", "划痕", InspectionJudger.Fail);
+            second.DraftID = firstRes.OrderID;
+            var updated = Assert.IsType<OkObjectResult>(ctrl.Draft(second).Result);
+            var updatedRes = Assert.IsType<DraftResultDto>(updated.Value);
+
+            Assert.Equal(firstRes.OrderID, updatedRes.OrderID);   // 同一张单，ID 不变
+            Assert.Equal(firstRes.OrderNo, updatedRes.OrderNo);   // 单号不跳号
+            Assert.Equal("Draft", updatedRes.Status);
+
+            // 该 RC 行仍然只有一张单
+            var rows = InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-UPD").ToList();
+            Assert.Single(rows);
+
+            // 子表按新内容重建：旧项已删除，新项生效
+            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderID == firstRes.OrderID).ToList();
+            Assert.Single(items);
+            Assert.Equal("划痕", items[0].ItemName);
+            var recs = InspectRecord.FindAll(InspectRecord._.ItemID == items[0].ID).ToList();
+            Assert.Single(recs);
+            Assert.Equal(InspectionJudger.Fail, recs[0].PassFail);
+
+            // 已提交的单不能改回草稿 → 409（换一个 RC 行，避开草稿占位）
+            var submitted = Assert.IsType<OkObjectResult>(ctrl.Post(BuildDto("RC-UPD-SUB", "V003", "外观", InspectionJudger.Pass)).Result);
+            var submittedId = Assert.IsType<OrderSubmitResultDto>(submitted.Value).OrderID;
+            var conflict = BuildDto("RC-UPD-SUB", "V004", "外观", InspectionJudger.Pass);
+            conflict.DraftID = submittedId;
+            Assert.IsType<ConflictObjectResult>(ctrl.Draft(conflict).Result);
+
+            // 不存在的草稿 → 404
+            var missing = BuildDto("RC-UPD-NONE", "V005", "外观", InspectionJudger.Pass);
+            missing.DraftID = 99999;
+            Assert.IsType<NotFoundObjectResult>(ctrl.Draft(missing).Result);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
     [Fact(DisplayName = "API·报告：按检验单生成结构化报告（POST + GET）")]
     public void Report_Generate_ReturnsSummary()
     {

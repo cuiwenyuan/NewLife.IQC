@@ -122,8 +122,11 @@ public class InspectionOrderController : ControllerBase
     /// 中途存草稿（POST /api/inspection-order/draft）：保存检验单/项/逐件记录，但跳过三级判定，
     /// 状态置 Draft，供后续续录/提交。草稿不做 RC 行重复校验（中间态，最终提交时再校验）。
     /// </summary>
-    /// <param name="dto">与提交相同的检验单内容。</param>
-    /// <returns>草稿结果（OrderID/OrderNo/Status）。</returns>
+    /// <param name="dto">
+    /// 与提交相同的检验单内容。续录场景须带 <see cref="InspectionOrderSubmitDto.DraftID"/>，
+    /// 服务端据此**就地更新**原草稿；不带动新建一张草稿。
+    /// </param>
+    /// <returns>草稿结果（OrderID/OrderNo/Status）；草稿不存在 404；已提交不可改回草稿 409。</returns>
     [HttpPost("draft")]
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult<DraftResultDto> Draft([FromBody] InspectionOrderSubmitDto dto)
@@ -131,13 +134,42 @@ public class InspectionOrderController : ControllerBase
         if (dto == null || dto.Items == null || dto.Items.Count == 0)
             return BadRequest(new ApiError { Code = 400, Message = "至少包含一个检验项" });
 
+        // 续录更新：校验放在事务外，避免 BeginTransaction 后 return 留下悬挂事务
+        InspectionOrder existing = null;
+        if (dto.DraftID is > 0)
+        {
+            existing = InspectionOrder.FindByID(dto.DraftID.Value);
+            if (existing == null)
+                return NotFound(new ApiError { Code = 404, Message = $"草稿 {dto.DraftID} 不存在" });
+            if (existing.Status != "Draft")
+                return Conflict(new ApiError
+                {
+                    Code = 409,
+                    Message = $"检验单 {existing.OrderNo} 已是 {existing.Status} 状态，不能改回草稿；如需继续录入请新建检验单"
+                });
+        }
+
         var dal = InspectionOrder.Meta.Session.Dal;
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
-            var order = CreateOrder(dto);
-            order.Status = "Draft";
-            order.Insert();
+            InspectionOrder order;
+            if (existing != null)
+            {
+                // 就地更新：保留原单号与创建时间，清空子表后按新内容重建。
+                // 这样不会插入第二条同 RC 行的单据，也就不会撞唯一索引。
+                order = existing;
+                ApplyOrderFields(order, dto);
+                order.Update();
+                RemoveChildren(order.ID);
+            }
+            else
+            {
+                order = CreateOrder(dto);
+                order.Status = "Draft";
+                order.Insert();
+            }
+
             SaveItemsAndRecords(order, dto); // 仅落库，不判定
 
             dal.Commit();
@@ -156,30 +188,54 @@ public class InspectionOrderController : ControllerBase
     }
 
     /// <summary>
-    /// 构造检验单实体（不含判定相关状态）：生成单号、钳制件数、写入快照字段。
+    /// 把提交内容中的业务字段写入检验单实体（新建草稿与续录更新共用）。
+    /// 单号、状态、创建时间由调用方决定，此处不覆盖。
     /// </summary>
-    private static InspectionOrder CreateOrder(InspectionOrderSubmitDto dto)
+    private static void ApplyOrderFields(InspectionOrder order, InspectionOrderSubmitDto dto)
     {
         var clamped = SamplingService.ResolveSampleCounts(
             dto.SampleMode, 0, dto.SampleCountVisual, dto.SampleCountDimension, dto.SampleCountFunction, MaxSampleCount);
 
-        return new InspectionOrder
+        order.RCNumber = dto.RCNumber;
+        order.RCLineNo = dto.RCLineNo;
+        order.MaterialCode = dto.MaterialCode;
+        order.SupplierCode = dto.SupplierCode;
+        order.SampleMode = dto.SampleMode;
+        order.SampleCountVisual = clamped.Visual;
+        order.SampleCountDimension = clamped.Dimension;
+        order.SampleCountFunction = clamped.Function;
+    }
+
+    /// <summary>
+    /// 级联删除检验单的子表记录（检验项 + 逐件记录），供草稿更新与草稿删除共用。
+    /// </summary>
+    private static void RemoveChildren(Int32 orderId)
+    {
+        var items = InspectOrderItem.FindAllByOrderID(orderId);
+        foreach (var oi in items)
+        {
+            var recs = InspectRecord.FindAllByItemID(oi.ID);
+            foreach (var r in recs) r.Delete();
+            oi.Delete();
+        }
+    }
+
+    /// <summary>
+    /// 构造检验单实体（不含判定相关状态）：生成单号、钳制件数、写入快照字段。
+    /// </summary>
+    private static InspectionOrder CreateOrder(InspectionOrderSubmitDto dto)
+    {
+        var order = new InspectionOrder
         {
             OrderNo = SamplingService.GenerateOrderNo(),
-            RCNumber = dto.RCNumber,
-            RCLineNo = dto.RCLineNo,
-            MaterialCode = dto.MaterialCode,
-            SupplierCode = dto.SupplierCode,
-            SampleMode = dto.SampleMode,
-            SampleCountVisual = clamped.Visual,
-            SampleCountDimension = clamped.Dimension,
-            SampleCountFunction = clamped.Function,
             Status = "InProgress",
             Disposition = "Pending",
             IsLocked = false,
             Creator = dto.Creator,
             CreateTime = DateTime.Now
         };
+        ApplyOrderFields(order, dto);
+        return order;
     }
 
     /// <summary>
@@ -326,13 +382,7 @@ public class InspectionOrderController : ControllerBase
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
-            var items = InspectOrderItem.FindAllByOrderID(order.ID);
-            foreach (var oi in items)
-            {
-                var recs = InspectRecord.FindAllByItemID(oi.ID);
-                foreach (var r in recs) r.Delete();
-                oi.Delete();
-            }
+            RemoveChildren(order.ID);
             order.Delete();
             dal.Commit();
             return Ok(new { code = 0, message = "草稿已删除" });
@@ -387,6 +437,8 @@ public class InspectionOrderController : ControllerBase
 
         return new InspectionOrderSubmitDto
         {
+            // 仅草稿回填时带上 DraftID：前端续录后原样回传，服务端据此就地更新而不是新建
+            DraftID = order.Status == "Draft" ? order.ID : (Int32?)null,
             MaterialCode = order.MaterialCode,
             SupplierCode = order.SupplierCode,
             RCNumber = order.RCNumber,

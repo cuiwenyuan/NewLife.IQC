@@ -1,6 +1,6 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.6 ｜ 最后更新：2026-11-17 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 + Cube 后台（MVC 版 + 基础数据区）已落地 ｜ 单测 138/138
+> 版本：v1.7 ｜ 最后更新：2026-11-18 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 + Cube 后台（MVC 版 + 基础数据区）已落地 ｜ 单测 139/139
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube.Core 6.16.2026.1030（魔方 MVC/Razor 版）** + NewLife.XCode 12.3.2026.1024（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包。
