@@ -29,9 +29,6 @@ public class ReceiptSubmitDto
     /// <summary>来源：Api / Manual。</summary>
     public String Source { get; set; }
 
-    /// <summary>创建人（检验员或接口账号）。</summary>
-    public String Creator { get; set; }
-
     /// <summary>收货单行集合（一行绑定一个 Sequence = 一检验单）。</summary>
     public List<ReceiptLineDto> Lines { get; set; } = new List<ReceiptLineDto>();
 }

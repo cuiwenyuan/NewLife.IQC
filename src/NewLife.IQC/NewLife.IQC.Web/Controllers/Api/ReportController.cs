@@ -337,7 +337,7 @@ public class ReportController : ControllerBase
             SampleCountVisual = order.SampleCountVisual,
             SampleCountDimension = order.SampleCountDimension,
             SampleCountFunction = order.SampleCountFunction,
-            Creator = order.Creator,
+            CreateUserName = order.CreateUserName,
             Status = order.Status,
             Disposition = order.Disposition,
             DispositionApprover = order.DispositionApprover,

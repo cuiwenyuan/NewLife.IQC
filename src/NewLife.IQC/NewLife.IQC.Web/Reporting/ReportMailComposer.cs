@@ -72,7 +72,7 @@ public static class ReportMailComposer
         Line("PONumber", Join(report.PONumber, report.POLineNo));
         Line("InspectCount", report.InspectCount.ToString());
         Line("Disposition", String.IsNullOrWhiteSpace(report.Disposition) ? null : ReportText.Get(language, report.Disposition));
-        Line("Inspector", report.Creator);
+        Line("Inspector", report.CreateUserName);
 
         sb.AppendLine();
         sb.AppendLine(ReportText.Format(language, "Summary",

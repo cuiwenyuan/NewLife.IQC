@@ -146,7 +146,7 @@ onMounted(load);
           {{ report.inspectCount }}
           <span v-if="report.originalOrderNo" class="hint">（复检自 {{ report.originalOrderNo }}）</span>
         </el-descriptions-item>
-        <el-descriptions-item label="检验员">{{ report.creator ?? '—' }}</el-descriptions-item>
+        <el-descriptions-item label="检验员">{{ report.createUserName ?? '—' }}</el-descriptions-item>
         <el-descriptions-item label="状态">{{ report.status }}</el-descriptions-item>
         <el-descriptions-item label="整批处置">{{ dispLabel(report.disposition) }}</el-descriptions-item>
         <el-descriptions-item label="处置批准人">{{ report.dispositionApprover ?? '—' }}</el-descriptions-item>

@@ -57,7 +57,6 @@ export const useInspectionStore = defineStore('inspection', () => {
   const poLine = ref('');
   const rcNumber = ref('');
   const rcLineNo = ref(1);
-  const creator = ref('');
 
   const sampleMode = ref<SampleMode>('Category');
   const counts = ref<Record<Category, number>>({ ...DEFAULT_COUNTS });
@@ -433,7 +432,6 @@ export const useInspectionStore = defineStore('inspection', () => {
       sampleCountVisual: counts.value.Visual,
       sampleCountDimension: counts.value.Dimension,
       sampleCountFunction: counts.value.Function,
-      creator: creator.value || null,
       items: orderItems,
     };
   }
@@ -546,7 +544,6 @@ export const useInspectionStore = defineStore('inspection', () => {
     supplierCode.value = dto.supplierCode ?? '';
     rcNumber.value = dto.rcNumber ?? '';
     rcLineNo.value = dto.rcLineNo;
-    creator.value = dto.creator ?? '';
     sampleMode.value = (dto.sampleMode as SampleMode) || 'Category';
     counts.value = {
       Visual: dto.sampleCountVisual || DEFAULT_COUNTS.Visual,
@@ -638,7 +635,6 @@ export const useInspectionStore = defineStore('inspection', () => {
     poLine,
     rcNumber,
     rcLineNo,
-    creator,
     sampleMode,
     counts,
     plan,

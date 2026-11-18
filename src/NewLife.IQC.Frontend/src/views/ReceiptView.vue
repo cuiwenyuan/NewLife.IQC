@@ -10,7 +10,6 @@ const supplierCode = ref('');
 const receivedQty = ref(0);
 const receiptDate = ref(new Date().toISOString().slice(0, 10));
 const externalReceiptId = ref('');
-const creator = ref('');
 
 // 收货单行（骨架期支持多行，至少一行）
 const lines = ref<ReceiptLineDto[]>([
@@ -54,7 +53,6 @@ async function onSubmit() {
     receiptDate: receiptDate.value,
     externalReceiptId: externalReceiptId.value || null,
     source: 'Api',
-    creator: creator.value || null,
     lines: lines.value,
   };
   submitting.value = true;

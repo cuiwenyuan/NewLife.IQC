@@ -52,11 +52,14 @@ public class ReceiptService
     /// </summary>
     /// <param name="receipt">收货单（RCNumber 必填；ExternalReceiptId 用于幂等）。</param>
     /// <param name="lines">收货单行集合（每行绑定一个 Sequence = 一检验单）。</param>
-    /// <param name="creator">创建人（检验员/接口账号）。</param>
     /// <returns>建单结果（含生成或已存在的检验单）。</returns>
+    /// <remarks>
+    /// 创建人/创建时间不在这里传参：由实体 <c>OnInsert</c> 钩子从 <c>AuditContext</c> 统一填充，
+    /// 避免控制器、外部接口、复检、后台维护页各写一套口径（见 Doc/14）。
+    /// </remarks>
     /// <exception cref="ArgumentException">收货单号为空或行集合为空。</exception>
     /// <exception cref="IqcBusinessException">某行物料缺少已发布检验方案。</exception>
-    public ReceiptGenResult GenerateFromReceipt(Receipt receipt, IList<ReceiptLine> lines, String creator)
+    public ReceiptGenResult GenerateFromReceipt(Receipt receipt, IList<ReceiptLine> lines)
     {
         if (String.IsNullOrEmpty(receipt.RCNumber))
             throw new ArgumentException("收货单号(RCNumber)不能为空", nameof(receipt));
@@ -80,8 +83,6 @@ public class ReceiptService
         {
             receipt.Status = "Pending";
             if (String.IsNullOrEmpty(receipt.Source)) receipt.Source = "Manual";
-            receipt.Creator = creator;
-            receipt.CreateTime = DateTime.Now;
             receipt.Insert();
 
             foreach (var line in lines)
@@ -96,7 +97,7 @@ public class ReceiptService
 
                 line.PlanID = plan.ID;
 
-                var order = BuildOrder(receipt, line, plan, creator);
+                var order = BuildOrder(receipt, line, plan);
                 order.Insert();
                 line.InspectCount = order.InspectCount;
                 line.Insert();
@@ -139,7 +140,7 @@ public class ReceiptService
     /// <summary>
     /// 构造一张检验单抬头（状态 Pending，抽样双模式默认 5/3/1，钳制上限）。
     /// </summary>
-    private InspectionOrder BuildOrder(Receipt receipt, ReceiptLine line, InspectPlan plan, String creator)
+    private InspectionOrder BuildOrder(Receipt receipt, ReceiptLine line, InspectPlan plan)
     {
         var counts = SamplingService.ResolveSampleCounts(
             SamplingService.ModeCategory,
@@ -169,9 +170,7 @@ public class ReceiptService
             SampleCountFunction = counts.Function,
             Status = "Pending",
             Disposition = "Pending",
-            IsLocked = false,
-            Creator = creator,
-            CreateTime = DateTime.Now
+            IsLocked = false
         };
     }
 

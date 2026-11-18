@@ -85,6 +85,54 @@ public partial class Material
     [DataObjectField(false, false, true, 0)]
     [BindColumn("UpdateTime", "更新时间", "")]
     public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
+
+    private Int32 _CreateUserId;
+    /// <summary>创建人编码(0=系统/接口)</summary>
+    [DisplayName("创建人编码(0=系统_接口)")]
+    [Description("创建人编码(0=系统/接口)")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("CreateUserId", "创建人编码(0=系统/接口)", "")]
+    public Int32 CreateUserId { get => _CreateUserId; set { if (OnPropertyChanging("CreateUserId", value)) { _CreateUserId = value; OnPropertyChanged("CreateUserId"); } } }
+
+    private String _CreateUserName;
+    /// <summary>创建人名称</summary>
+    [DisplayName("创建人名称")]
+    [Description("创建人名称")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("CreateUserName", "创建人名称", "")]
+    public String CreateUserName { get => _CreateUserName; set { if (OnPropertyChanging("CreateUserName", value)) { _CreateUserName = value; OnPropertyChanged("CreateUserName"); } } }
+
+    private String _CreateIP;
+    /// <summary>创建IP</summary>
+    [DisplayName("创建IP")]
+    [Description("创建IP")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("CreateIP", "创建IP", "")]
+    public String CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
+
+    private Int32 _UpdateUserId;
+    /// <summary>最后更新人编码(0=系统/接口)</summary>
+    [DisplayName("最后更新人编码(0=系统_接口)")]
+    [Description("最后更新人编码(0=系统/接口)")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("UpdateUserId", "最后更新人编码(0=系统/接口)", "")]
+    public Int32 UpdateUserId { get => _UpdateUserId; set { if (OnPropertyChanging("UpdateUserId", value)) { _UpdateUserId = value; OnPropertyChanged("UpdateUserId"); } } }
+
+    private String _UpdateUserName;
+    /// <summary>最后更新人名称</summary>
+    [DisplayName("最后更新人名称")]
+    [Description("最后更新人名称")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("UpdateUserName", "最后更新人名称", "")]
+    public String UpdateUserName { get => _UpdateUserName; set { if (OnPropertyChanging("UpdateUserName", value)) { _UpdateUserName = value; OnPropertyChanged("UpdateUserName"); } } }
+
+    private String _UpdateIP;
+    /// <summary>最后更新IP</summary>
+    [DisplayName("最后更新IP")]
+    [Description("最后更新IP")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("UpdateIP", "最后更新IP", "")]
+    public String UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
     #endregion
 
     #region 获取/设置 字段值
@@ -103,6 +151,12 @@ public partial class Material
             "IsActive" => _IsActive,
             "CreateTime" => _CreateTime,
             "UpdateTime" => _UpdateTime,
+            "CreateUserId" => _CreateUserId,
+            "CreateUserName" => _CreateUserName,
+            "CreateIP" => _CreateIP,
+            "UpdateUserId" => _UpdateUserId,
+            "UpdateUserName" => _UpdateUserName,
+            "UpdateIP" => _UpdateIP,
             _ => base[name]
         };
         set
@@ -117,6 +171,12 @@ public partial class Material
                 case "IsActive": _IsActive = value.ToBoolean(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
+                case "CreateUserId": _CreateUserId = value.ToInt(); break;
+                case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
+                case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
                 default: base[name] = value; break;
             }
         }
@@ -207,6 +267,24 @@ public partial class Material
         /// <summary>更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
 
+        /// <summary>创建人编码(0=系统/接口)</summary>
+        public static readonly Field CreateUserId = FindByName("CreateUserId");
+
+        /// <summary>创建人名称</summary>
+        public static readonly Field CreateUserName = FindByName("CreateUserName");
+
+        /// <summary>创建IP</summary>
+        public static readonly Field CreateIP = FindByName("CreateIP");
+
+        /// <summary>最后更新人编码(0=系统/接口)</summary>
+        public static readonly Field UpdateUserId = FindByName("UpdateUserId");
+
+        /// <summary>最后更新人名称</summary>
+        public static readonly Field UpdateUserName = FindByName("UpdateUserName");
+
+        /// <summary>最后更新IP</summary>
+        public static readonly Field UpdateIP = FindByName("UpdateIP");
+
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
 
@@ -236,6 +314,24 @@ public partial class Material
 
         /// <summary>更新时间</summary>
         public const String UpdateTime = "UpdateTime";
+
+        /// <summary>创建人编码(0=系统/接口)</summary>
+        public const String CreateUserId = "CreateUserId";
+
+        /// <summary>创建人名称</summary>
+        public const String CreateUserName = "CreateUserName";
+
+        /// <summary>创建IP</summary>
+        public const String CreateIP = "CreateIP";
+
+        /// <summary>最后更新人编码(0=系统/接口)</summary>
+        public const String UpdateUserId = "UpdateUserId";
+
+        /// <summary>最后更新人名称</summary>
+        public const String UpdateUserName = "UpdateUserName";
+
+        /// <summary>最后更新IP</summary>
+        public const String UpdateIP = "UpdateIP";
     }
     #endregion
 }

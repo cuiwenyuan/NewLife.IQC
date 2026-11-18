@@ -344,7 +344,7 @@ public class IntegrationLogTests
             Status = "Completed",
             Disposition = "Accept",
             IsLocked = true,
-            Creator = "tester",
+            CreateUserName = "tester",
             CreateTime = DateTime.Now
         }.Insert();
 

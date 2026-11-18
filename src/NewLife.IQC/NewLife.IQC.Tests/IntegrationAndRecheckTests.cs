@@ -25,7 +25,7 @@ public class IntegrationAndRecheckTests
             Status = locked ? "Completed" : "InProgress",
             Disposition = locked ? "Reject" : "Pending",
             IsLocked = locked,
-            Creator = "tester",
+            CreateUserName = "tester",
             CreateTime = DateTime.Now,
             // XCode 12 不产出可空值类型；未提交时保持默认值即视为未提交
             SubmitTime = locked ? DateTime.Now : default
@@ -132,7 +132,7 @@ public class IntegrationAndRecheckTests
         var item = InspectOrderItem.FindAllByOrderID(original.ID).Single();
         new InspectRecord { OrderID = original.ID, ItemID = item.ID, PieceNo = 1, ValueType = "数值", MeasureValue = 50.01m, PassFail = "Pass" }.Insert();
 
-        var result = new RecheckService().CreateFromOrder(original.ID, "tester");
+        var result = new RecheckService().CreateFromOrder(original.ID);
 
         Assert.Equal(2, result.Order.InspectCount);
         Assert.Equal("IQC-F1", result.Order.OriginalOrderNo);
@@ -157,7 +157,7 @@ public class IntegrationAndRecheckTests
         TestDb.NewDb();
         var order = CreateOrder("IQC-G1", "RC21", 1, 1, locked: false);
 
-        var ex = Assert.Throws<IqcBusinessException>(() => new RecheckService().CreateFromOrder(order.ID, "tester"));
+        var ex = Assert.Throws<IqcBusinessException>(() => new RecheckService().CreateFromOrder(order.ID));
         Assert.Contains("无需复检", ex.Message);
     }
 
@@ -169,7 +169,7 @@ public class IntegrationAndRecheckTests
         order.Status = "Voided";
         order.Update();
 
-        var ex = Assert.Throws<IqcBusinessException>(() => new RecheckService().CreateFromOrder(order.ID, "tester"));
+        var ex = Assert.Throws<IqcBusinessException>(() => new RecheckService().CreateFromOrder(order.ID));
         Assert.Contains("已作废", ex.Message);
     }
 }

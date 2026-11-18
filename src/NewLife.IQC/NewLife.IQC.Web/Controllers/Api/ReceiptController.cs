@@ -50,8 +50,7 @@ public class ReceiptController : ControllerBase
             ReceivedQty = dto.ReceivedQty,
             ReceiptDate = dto.ReceiptDate,
             ExternalReceiptId = dto.ExternalReceiptId,
-            Source = String.IsNullOrEmpty(dto.Source) ? "Api" : dto.Source,
-            Creator = dto.Creator
+            Source = String.IsNullOrEmpty(dto.Source) ? "Api" : dto.Source
         };
 
         var lines = dto.Lines.Select(l => new ReceiptLine
@@ -67,7 +66,7 @@ public class ReceiptController : ControllerBase
             InspectCount = 0
         }).ToList();
 
-        var result = new ReceiptService(MaxSampleCount).GenerateFromReceipt(receipt, lines, dto.Creator);
+        var result = new ReceiptService(MaxSampleCount).GenerateFromReceipt(receipt, lines);
 
         return Ok(new ReceiptGenResultDto
         {

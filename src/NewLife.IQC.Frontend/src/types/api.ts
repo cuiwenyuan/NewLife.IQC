@@ -91,7 +91,6 @@ export interface InspectionOrderSubmitDto {
   sampleCountVisual: number;
   sampleCountDimension: number;
   sampleCountFunction: number;
-  creator: string | null;
   items: OrderItemSubmitDto[];
 }
 
@@ -145,7 +144,6 @@ export interface ReceiptSubmitDto {
   receiptDate: string;
   externalReceiptId: string | null;
   source: string | null;
-  creator: string | null;
   lines: ReceiptLineDto[];
 }
 
@@ -180,8 +178,8 @@ export interface DefectPhotoDto {
   filePath: string;
   /** 取图 URL：GET /api/defect-photo/{id}/file。 */
   url: string;
-  uploader: string | null;
-  uploadTime: string;
+  createUserName: string | null;
+  createTime: string;
 }
 
 /* ===================== 处置/审核 POST /api/inspection-order/{id}/disposition（P1-3） ===================== */
@@ -295,8 +293,13 @@ export interface InspectionOrderListItemDto {
   status: string;
   disposition: string;
   isLocked: boolean;
-  creator: string | null;
+  /** 创建人（服务端按登录用户留痕，不接受客户端指定）。 */
+  createUserName: string | null;
   createTime: string;
+  /** 最后更新人。 */
+  updateUserName: string | null;
+  /** 最后更新时间。 */
+  updateTime: string;
   submitTime: string | null;
 }
 
@@ -358,7 +361,8 @@ export interface InspectionReportDto {
   sampleCountVisual: number;
   sampleCountDimension: number;
   sampleCountFunction: number;
-  creator: string | null;
+  /** 检验员（检验单创建人）。 */
+  createUserName: string | null;
   status: string;
   disposition: string;
   dispositionApprover: string | null;

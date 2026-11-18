@@ -92,9 +92,7 @@ public class DefectPhotoController : ControllerBase
             PieceNo = dto.PieceNo,
             SeqInPiece = seq,
             FileName = dto.File.FileName,
-            FilePath = relPath,
-            Uploader = dto.Uploader,
-            UploadTime = DateTime.Now
+            FilePath = relPath
         };
         entity.Insert();
 
@@ -167,8 +165,8 @@ public class DefectPhotoController : ControllerBase
             FileName = p.FileName,
             FilePath = p.FilePath,
             Url = $"/api/defect-photo/{p.ID}/file",
-            Uploader = p.Uploader,
-            UploadTime = p.UploadTime
+            CreateUserName = p.CreateUserName,
+            CreateTime = p.CreateTime
         };
     }
 }

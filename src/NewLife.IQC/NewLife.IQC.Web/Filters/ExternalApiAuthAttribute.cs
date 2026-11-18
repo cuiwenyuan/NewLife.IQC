@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using NewLife.IQC.Entities.Audit;
 using NewLife.IQC.Web.Security;
 
 namespace NewLife.IQC.Web.Filters;
@@ -39,6 +40,11 @@ public class ExternalApiAuthAttribute : Attribute, IAuthorizationFilter
         if (!ExternalApiAuthenticator.TryAuthenticate(options, appId, token, clientIp, out var error))
         {
             context.Result = new JsonResult(new { code = 401, message = error ?? "外部接口认证失败" }) { StatusCode = 401 };
+            return;
         }
+
+        // 认证通过后把审计身份改写成接口账号：这批数据不是人录的，留痕要能一眼区分（Doc/14 §5.3）。
+        // 不还原：同一请求内后续所有写入都属于这个应用，请求结束时由 AuditContextMiddleware 统一还原。
+        AuditContext.Current = AuditUser.Create(0, "api:" + appId, clientIp);
     }
 }

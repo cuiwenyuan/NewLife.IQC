@@ -37,7 +37,7 @@ public class ReportExportTests
         SampleCountVisual = 5,
         SampleCountDimension = 3,
         SampleCountFunction = 1,
-        Creator = "tester",
+        CreateUserName = "tester",
         Status = "Completed",
         Disposition = "Reject",
         DispositionApprover = "QE",
@@ -98,7 +98,7 @@ public class ReportExportTests
             Status = "Completed",
             Disposition = fail ? "Reject" : "Accept",
             IsLocked = true,
-            Creator = "tester",
+            CreateUserName = "tester",
             CreateTime = DateTime.Now,
             SubmitTime = DateTime.Now
         };

@@ -111,7 +111,7 @@ public class ReceiptServiceTests
                 InspectCount = 0
             };
 
-            var result = new ReceiptService(10).GenerateFromReceipt(receipt, new List<ReceiptLine> { line }, "tester");
+            var result = new ReceiptService(10).GenerateFromReceipt(receipt, new List<ReceiptLine> { line });
 
             // 结果
             Assert.False(result.IsDuplicate);
@@ -181,11 +181,11 @@ public class ReceiptServiceTests
                 ReceivedQty = 100
             };
 
-            var first = svc.GenerateFromReceipt(MakeReceipt(), new List<ReceiptLine> { MakeLine() }, "tester");
+            var first = svc.GenerateFromReceipt(MakeReceipt(), new List<ReceiptLine> { MakeLine() });
             Assert.False(first.IsDuplicate);
             Assert.Single(first.Orders);
 
-            var second = svc.GenerateFromReceipt(MakeReceipt(), new List<ReceiptLine> { MakeLine() }, "tester");
+            var second = svc.GenerateFromReceipt(MakeReceipt(), new List<ReceiptLine> { MakeLine() });
             Assert.True(second.IsDuplicate);
             Assert.Empty(second.Orders);
         }
@@ -224,7 +224,7 @@ public class ReceiptServiceTests
             };
 
             Assert.Throws<IqcBusinessException>(() =>
-                new ReceiptService(10).GenerateFromReceipt(receipt, new List<ReceiptLine> { line }, "tester"));
+                new ReceiptService(10).GenerateFromReceipt(receipt, new List<ReceiptLine> { line }));
         }
         finally
         {

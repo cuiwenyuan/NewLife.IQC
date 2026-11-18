@@ -1,6 +1,6 @@
 # 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.6 ｜ 状态：已落地（代码 + 单测 **139** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-18（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**）  
+> 版本：v2.7 ｜ 状态：已落地（代码 + 单测 **147** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-18（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**）  
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -307,7 +307,6 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 | `ItemName`    | string    | 是  | 检验项名称（解析 ItemID，须与提交时一致）                       |
 | `PieceNo`     | int       | 是  | 第几件（≥1）                                        |
 | `Description` | string    | 否  | 缺陷描述（本版仅落库 `DefectPhoto.FileName` 等，描述字段后续可扩展） |
-| `Uploader`    | string    | 否  | 上传人                                            |
 | `File`        | IFormFile | 是  | 图片（jpg/png/gif/webp/bmp，≤10MB）                 |
 
 ### 处理
@@ -713,7 +712,7 @@ API-00 入口，把仓库收货单转成检验单 + 空白逐件网格，供检�
 ReceiptSubmitDto
 ├── RCNumber（必填）/ PONumber / SupplierCode / ReceivedQty / ReceiptDate
 ├── ExternalReceiptId  ← 幂等键
-├── Source（默认 "Api"）/ Creator
+├── Source（默认 "Api"）
 └── Lines: ReceiptLineDto[]
         { RCLineNo, PONumber, POLineNo(string), SequenceNo, MaterialCode, OrderQty, ReceivedQty }
 ```
@@ -722,7 +721,7 @@ ReceiptSubmitDto
 
 ### 处理
 
-全部委托 `ReceiptService.GenerateFromReceipt(receipt, lines, creator)`，Controller 只做映射。  
+全部委托 `ReceiptService.GenerateFromReceipt(receipt, lines)`，Controller 只做映射（创建人/时间由实体钩子按登录身份留痕，见 §13）。  
 幂等命中（`ExternalReceiptId` 已存在）时返回 `isDuplicate=true` 且 `orderNos` 为空，**不重复建单**。
 
 ### 响应（200）
@@ -830,7 +829,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 ## 8. 测试覆盖
 
 
-### 单元/集成测试（xUnit，**139/139** 通过）
+### 单元/集成测试（xUnit，**147/147** 通过）
 
 `NewLife.IQC.Tests/ApiControllerTests.cs` 直接调用控制器动作方法（不启 TestServer），事务与判定走真实服务层，每个测试用唯一连接名的临时 SQLite 库。引擎层另由 `JudgerTests.cs` 覆盖。
 
@@ -862,7 +861,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 报告导出 23 项：Excel 合法性/中英表头、PDF 合法性/60 项跨页、字体解析、ZIP 重名、格式与语言解析、公差文本 4 例、单份与批量端点 7 例                          | B2 `Reporting/*`              |
 | 报告发送 29 项：收件人解析 7（主联系人优先/无主取最早/无联系人/显式邮箱/显式姓名命中与未命中/多收件人去重）、二次确认与日志 4、渠道 7（默认/大小写/未知/投递失败/抛异常/附件按需与跳过）、通知内容 3、端点 6 | B3 `ReportSendService`        |
 
-> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ 138（B3 报告发送 29 项）→ **139**（草稿续录就地更新 1 项）。
+> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ 138（B3 报告发送 29 项）→ **139**（草稿续录就地更新 1 项）→ **147**（审计字段填充/更新/无上下文/全表接入 8 项）。
 
 ### 端到端冒烟（真实宿主 + SQLite，7 项全通）
 
@@ -1145,7 +1144,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 
 ### 11.7 验证结果（2026-11-17 MVC 版）
 
-- `dotnet build` 0 警告 0 错误；`dotnet test` **139/139**（含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送、草稿续录就地更新）。
+- `dotnet build` 0 警告 0 错误；`dotnet test` **147/147**（含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送、草稿续录就地更新）。
 - 前端 `vue-tsc --noEmit` 0 error；`vite build` 成功（1.14 MB，仅体积提示）。
 - **端到端链路实测**（vite 5173 代理 → 后端 5134，全部同源）：
   1. `POST /Sso/Token`（`iqc-spa` / `IQC-SPA-DEV-SECRET` / `admin` / `admin`）→ **200** + `access_token`（JWT，`expires_in=7200`）
@@ -1258,3 +1257,37 @@ VITE_PROXY_TARGET=http://localhost:5131
 **结论三：解耦层在两种形态下都正确。** WebAPI 版下 `GET /api/materials` 与 `GET /api/integration-log`（后者要求 `SystemAdmin`，会走 `[IqcPermission]` → `CurrentUserAccessor` → `CubeCurrentUserProvider`）带 Bearer 均返回 **200**，说明业务层确实对宿主形态无感。
 
 *文档 08 v2.4 结束（2026-11-17 切魔方 MVC 版 + OAuth2 会话认证 + 业务层与宿主解耦）。API 层已落地，**138** 项单测 + 端到端冒烟全绿；判定仍以 `InspectionJudger` 为单一事实源，Controller 保持薄层。P0-1/P0-2 已修复，P1-1（GET /api/materials）、P1-2（缺陷照片上传/取图）、P1-3（处置/审核端点 FR-06/FR-07）、P2-1（检验单查询）、P2-2（存草稿）、P2-3（检验报告）、P3-①（草稿续录详情/删除）、P3-②（报告推送 send，FR-08）、P3-③（Cube 基础数据 7 个 EntityController）、认证与权限/供应商报告隔离、**A1～A5（外部接口认证 / 主数据同步 / 对外结果查询 / 收货单取消 / 复检单）**、**B1（接口日志写入 + 查询 + 手工重放）**、**B2（报告 Excel/PDF 导出 + 批量 ZIP + 双语模板）**、**B3（报告发送 SendLog + 二次确认 + 渠道可插拔）**均已新增并前端接入，详见《09》《12》。*
+
+---
+
+## 13. 审计字段契约（v2.7，2026-11-18）
+
+所有业务表统一 9 个审计字段（`ID` + 创建侧 4 + 更新侧 4），规范见《14-业务表审计字段规范》。对 API 契约的影响：
+
+### 入参：不再接受客户端指定
+
+| 端点 | 移除字段 | 原因 |
+| --- | --- | --- |
+| `POST /api/inspection-order`、`POST /api/inspection-order/draft` | `creator` | 创建人取登录会话，客户端可伪造 |
+| `POST /api/receipt` | `creator` | 同上 |
+| `POST /api/defect-photo` | `Uploader`（表单字段） | 同上 |
+
+服务端在实体 `OnInsert` 钩子里写 `CreateUserId` / `CreateUserName` / `CreateTime` / `CreateIP`，外部接口走 `api:{appId}` 身份。
+**传了也不会报错**（模型绑定忽略未知字段），但值会被服务端覆盖或忽略。
+
+### 出参：字段名对齐实体
+
+| 端点 | 变更 |
+| --- | --- |
+| `GET /api/inspection-order` | `creator` → `createUserName`；**新增** `updateUserName`、`updateTime` |
+| `GET /api/inspection-order/{id}`（回填） | 不再返回 `creator`（该 DTO 是提交契约） |
+| `GET /api/defect-photo` | `uploader`/`uploadTime` → `createUserName`/`createTime` |
+| `GET /api/report/{orderId}` | 抬头 `creator` → `createUserName`（PDF/Excel 的 "Inspector" 标签同步取值） |
+
+> JSON 键名遵循 .NET 8 的 CamelCase 智能规则：`CreateUserName` → `createUserName`（直译），
+> 但 `CreateIP` → **`createIP`**（`IP` 仅两字母，不触发智能规则）。
+
+### 数据迁移
+
+旧列（`Creator`/`Uploader`/`UploadTime`/`Generator`/`GenerateTime`/`Handler`/`HandleTime`）数据搬迁 SQL 见《14》§7，
+**未执行前历史单据的「创建人」列会是空的**（旧值还留在旧列里）。

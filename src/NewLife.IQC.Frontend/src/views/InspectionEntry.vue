@@ -3,13 +3,18 @@ import { computed, ref, watch, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { ElMessage } from 'element-plus';
 import { useInspectionStore } from '../stores/inspection';
+import { useAuthStore } from '../stores/auth';
 import { useRoute, useRouter } from 'vue-router';
 import { uploadDefectPhoto } from '../api/defectPhoto';
 import type { Category, DefectPhotoDto } from '../types/api';
 
 const store = useInspectionStore();
+const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
+
+/** 检验员姓名：只用于界面展示——创建人由服务端按登录会话留痕，前端不再提交（见 Doc/14）。 */
+const operatorName = computed(() => auth.user?.displayName || auth.user?.name || '—');
 
 /** 跳到「检验查询」并预筛未完成草稿，供存完草稿后继续录入。 */
 function goDraftList() {
@@ -22,7 +27,6 @@ const {
   poLine,
   rcNumber,
   rcLineNo,
-  creator,
   sampleMode,
   counts,
   items,
@@ -69,7 +73,6 @@ async function onPhotoSelected(itemName: string, pieceNo: number, ev: Event) {
     fd.append('OrderNo', result.value.orderNo);
     fd.append('ItemName', itemName);
     fd.append('PieceNo', String(pieceNo));
-    fd.append('Uploader', creator.value || '');
     fd.append('File', file);
     const dto = await uploadDefectPhoto(fd);
     (photos.value[key] ??= []).push(dto);
@@ -277,7 +280,8 @@ watch(stage, () => {
           </el-col>
           <el-col :span="8">
             <el-form-item label="检验员">
-              <el-input v-model="creator" placeholder="操作人" />
+              <span class="operator-name">{{ operatorName }}</span>
+              <span class="hint">按登录账号自动留痕</span>
             </el-form-item>
           </el-col>
         </el-row>
@@ -569,6 +573,10 @@ watch(stage, () => {
   color: #ba7517;
   font-size: 12px;
   margin-left: 8px;
+}
+/* 检验员只读展示：不再是输入框，视觉上弱化为文本，避免被误认为是可填项 */
+.operator-name {
+  font-weight: 600;
 }
 .mode-box {
   margin-top: 12px;

@@ -230,9 +230,7 @@ public class InspectionOrderController : ControllerBase
             OrderNo = SamplingService.GenerateOrderNo(),
             Status = "InProgress",
             Disposition = "Pending",
-            IsLocked = false,
-            Creator = dto.Creator,
-            CreateTime = DateTime.Now
+            IsLocked = false
         };
         ApplyOrderFields(order, dto);
         return order;
@@ -330,8 +328,10 @@ public class InspectionOrderController : ControllerBase
                             Status = o.Status,
                             Disposition = o.Disposition,
                             IsLocked = o.IsLocked,
-                            Creator = o.Creator,
+                            CreateUserName = o.CreateUserName,
                             CreateTime = o.CreateTime,
+                            UpdateUserName = o.UpdateUserName,
+                            UpdateTime = o.UpdateTime,
                             SubmitTime = o.SubmitTime == default ? null : o.SubmitTime
                         }).ToList();
 
@@ -447,7 +447,6 @@ public class InspectionOrderController : ControllerBase
             SampleCountVisual = order.SampleCountVisual,
             SampleCountDimension = order.SampleCountDimension,
             SampleCountFunction = order.SampleCountFunction,
-            Creator = order.Creator,
             Items = dtoItems
         };
     }
@@ -552,9 +551,8 @@ public class InspectionOrderController : ControllerBase
         if (pending != null)
             return Conflict(new ApiError { Code = 409, Message = $"已存在未完成的复检单 {pending.OrderNo}，请先完成后再复检" });
 
-        // 操作人只用于留痕；通过宿主无关的 CurrentUserAccessor 取，避免业务层直接依赖魔方类型。
-        var user = CurrentUserAccessor.Get(HttpContext);
-        var result = new RecheckService().CreateFromOrder(id, user?.Name);
+        // 操作人不需要在这里取：复检单的创建人/创建时间由实体 OnInsert 钩子从 AuditContext 统一留痕（Doc/14）。
+        var result = new RecheckService().CreateFromOrder(id);
 
         return Ok(new RecheckResultDto
         {

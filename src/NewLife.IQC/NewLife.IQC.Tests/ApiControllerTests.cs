@@ -38,7 +38,6 @@ public class ApiControllerTests
                 SampleCountVisual = 2,
                 SampleCountDimension = 3,
                 SampleCountFunction = 0,
-                Creator = "tester",
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -117,7 +116,6 @@ public class ApiControllerTests
                 RCNumber = "RC-DUP",
                 RCLineNo = 1,
                 SampleMode = SamplingService.ModeUnified,
-                Creator = "tester",
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -208,7 +206,6 @@ public class ApiControllerTests
                 SupplierCode = "S001",
                 ExternalReceiptId = "EXT-001",
                 Source = "Api",
-                Creator = "tester",
                 Lines = new List<ReceiptLineDto>
                 {
                     new ReceiptLineDto { RCLineNo = 1, MaterialCode = "M001", ReceivedQty = 10 }
@@ -247,7 +244,6 @@ public class ApiControllerTests
                 RCNumber = "RC-FN",
                 RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory,
-                Creator = "tester",
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -349,7 +345,6 @@ public class ApiControllerTests
                 RCNumber = "RC-PH",
                 RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory,
-                Creator = "tester",
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -376,7 +371,6 @@ public class ApiControllerTests
                 OrderNo = orderNo,
                 ItemName = "外观检查",
                 PieceNo = 1,
-                Uploader = "tester",
                 File = new FormFile(stream, 0, bytes.Length, "File", "ng1.png")
             };
 
@@ -419,7 +413,6 @@ public class ApiControllerTests
             {
                 MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-REV", RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory, SampleCountVisual = 2, SampleCountDimension = 0, SampleCountFunction = 0,
-                Creator = "tester",
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -471,7 +464,6 @@ public class ApiControllerTests
             {
                 MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-REV2", RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory, SampleCountVisual = 1, SampleCountDimension = 0, SampleCountFunction = 0,
-                Creator = "tester",
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -568,7 +560,7 @@ public class ApiControllerTests
             var dto = new InspectionOrderSubmitDto
             {
                 MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-DR", RCLineNo = 1,
-                SampleMode = SamplingService.ModeUnified, Creator = "tester",
+                SampleMode = SamplingService.ModeUnified,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -620,7 +612,7 @@ public class ApiControllerTests
             InspectionOrderSubmitDto BuildDto(String rcNumber, String itemCode, String itemName, String passFail) => new()
             {
                 MaterialCode = "M001", SupplierCode = "S001", RCNumber = rcNumber, RCLineNo = 1,
-                SampleMode = SamplingService.ModeUnified, Creator = "tester",
+                SampleMode = SamplingService.ModeUnified,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -692,7 +684,6 @@ public class ApiControllerTests
             {
                 MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-RP", RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory, SampleCountVisual = 1, SampleCountDimension = 0, SampleCountFunction = 0,
-                Creator = "tester",
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -748,7 +739,6 @@ public class ApiControllerTests
             {
                 MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-DTL", RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory, SampleCountVisual = 1, SampleCountDimension = 2, SampleCountFunction = 0,
-                Creator = "tester",
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -815,7 +805,7 @@ public class ApiControllerTests
             var draftDto = new InspectionOrderSubmitDto
             {
                 MaterialCode = "M001", RCNumber = "RC-DEL", RCLineNo = 1,
-                SampleMode = SamplingService.ModeUnified, Creator = "tester",
+                SampleMode = SamplingService.ModeUnified,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -857,7 +847,6 @@ public class ApiControllerTests
             {
                 MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-SND", RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory, SampleCountVisual = 1, SampleCountDimension = 0, SampleCountFunction = 0,
-                Creator = "tester",
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
@@ -899,7 +888,7 @@ public class ApiControllerTests
         var dto = new InspectionOrderSubmitDto
         {
             MaterialCode = material, SupplierCode = supplier, RCNumber = rc, RCLineNo = 1,
-            SampleMode = SamplingService.ModeUnified, Creator = "tester",
+            SampleMode = SamplingService.ModeUnified,
             Items = new List<OrderItemSubmitDto>
             {
                 new OrderItemSubmitDto

@@ -71,8 +71,8 @@ public class InspectionReportDto
     /// <summary>性能类抽检件数。</summary>
     public Int32 SampleCountFunction { get; set; }
 
-    /// <summary>检验员。</summary>
-    public String Creator { get; set; }
+    /// <summary>检验员（检验单创建人）。</summary>
+    public String CreateUserName { get; set; }
 
     /// <summary>状态。</summary>
     public String Status { get; set; }

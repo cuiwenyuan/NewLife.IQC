@@ -364,7 +364,7 @@ public class ReportSendTests
         MaterialName = "测试物料",
         SupplierCode = "SUP1",
         SupplierName = "测试供应商",
-        Creator = "tester",
+        CreateUserName = "tester",
         Status = "Review",
         Disposition = "Reject",
         ItemCount = 2,
@@ -476,7 +476,7 @@ public class ReportSendTests
             SupplierCode = "SUP1",
             Status = "Review",
             Disposition = "Reject",
-            Creator = "tester",
+            CreateUserName = "tester",
             CreateTime = DateTime.Now,
             SubmitTime = DateTime.Now
         };

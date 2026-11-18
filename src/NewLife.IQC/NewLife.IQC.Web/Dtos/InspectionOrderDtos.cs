@@ -37,9 +37,6 @@ public class InspectionOrderSubmitDto
     /// <summary>性能抽检件数。</summary>
     public Int32 SampleCountFunction { get; set; }
 
-    /// <summary>创建人。</summary>
-    public String Creator { get; set; }
-
     /// <summary>
     /// 续录中的原草稿 ID（仅 <c>POST /api/inspection-order/draft</c> 使用）。
     /// </summary>
@@ -265,11 +262,17 @@ public class InspectionOrderListItemDto
     /// <summary>是否锁定。</summary>
     public Boolean IsLocked { get; set; }
 
-    /// <summary>创建人。</summary>
-    public String Creator { get; set; }
+    /// <summary>创建人（服务端按登录用户留痕，不接受客户端指定）。</summary>
+    public String CreateUserName { get; set; }
 
     /// <summary>创建时间。</summary>
     public DateTime CreateTime { get; set; }
+
+    /// <summary>最后更新人。</summary>
+    public String UpdateUserName { get; set; }
+
+    /// <summary>最后更新时间。</summary>
+    public DateTime UpdateTime { get; set; }
 
     /// <summary>提交时间（草稿为 null）。</summary>
     public DateTime? SubmitTime { get; set; }

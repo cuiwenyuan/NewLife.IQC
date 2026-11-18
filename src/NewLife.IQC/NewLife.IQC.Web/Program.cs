@@ -72,6 +72,10 @@ var app = builder.Build();
 // 业务实体连接名由 Model.xml 的 <ConnName>Default</ConnName> 生成到 [BindTable(ConnName="Default")]，
 // 与 appsettings 的 ConnectionStrings:Default 对齐，无需运行期再做绑定。
 
+// 审计上下文：把当前登录用户与来源 IP 压入 AuditContext，实体 OnInsert/OnUpdate 钩子据此写留痕字段。
+// 必须在 UseCube 之前，保证 SPA 接口、魔方后台维护页、外部接口三条链路都能取到同一份身份。
+app.UseMiddleware<AuditContextMiddleware>();
+
 // 启用 Cube 自动后台；IWebHostEnvironment 用于视图/静态资源定位
 app.UseCube(app.Environment);
 

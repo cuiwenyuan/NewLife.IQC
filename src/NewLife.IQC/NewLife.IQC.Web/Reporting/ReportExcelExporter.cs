@@ -84,7 +84,7 @@ public static class ReportExcelExporter
             ("SampleCounts", $"{ReportText.Get(language, "CategoryVisual")} {report.SampleCountVisual} / " +
                             $"{ReportText.Get(language, "CategoryDimension")} {report.SampleCountDimension} / " +
                             $"{ReportText.Get(language, "CategoryFunction")} {report.SampleCountFunction}"),
-            ("Inspector", report.Creator),
+            ("Inspector", report.CreateUserName),
             ("PlanVersion", report.PlanVersion.ToString()),
             ("Status", ReportFormat.Disposition(language, report.Status)),
             ("Disposition", ReportFormat.Disposition(language, report.Disposition)),
@@ -195,7 +195,7 @@ public static class ReportExcelExporter
 
         // 签核区：编制 / 批准，留出手写空间
         sheet.Cell(row, 1).Value = ReportText.Get(language, "PreparedBy") + "：";
-        sheet.Cell(row, 3).Value = report.Creator;
+        sheet.Cell(row, 3).Value = report.CreateUserName;
         sheet.Cell(row, 7).Value = ReportText.Get(language, "ApprovedBy") + "：";
         sheet.Cell(row, 9).Value = report.DispositionApprover;
     }

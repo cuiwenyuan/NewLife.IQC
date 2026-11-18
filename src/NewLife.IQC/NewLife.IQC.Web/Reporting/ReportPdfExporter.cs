@@ -161,7 +161,7 @@ public static class ReportPdfExporter
                 (T("Supplier"), $"{r.SupplierCode} {r.SupplierName}".Trim()),
                 (T("SampleMode"), ReportFormat.SampleMode(_language, r.SampleMode)),
                 (T("SampleCounts"), $"{r.SampleCountVisual} / {r.SampleCountDimension} / {r.SampleCountFunction}"),
-                (T("Inspector"), r.Creator),
+                (T("Inspector"), r.CreateUserName),
                 (T("PlanVersion"), r.PlanVersion.ToString()),
                 (T("Status"), ReportFormat.Disposition(_language, r.Status)),
                 (T("Disposition"), ReportFormat.Disposition(_language, r.Disposition)),
@@ -305,7 +305,7 @@ public static class ReportPdfExporter
             _y += 26;
 
             // 签核区：编制 / 批准
-            _gfx.DrawString(ReportText.Get(_language, "PreparedBy") + "：" + (report.Creator ?? String.Empty), _body, XBrushes.Black,
+            _gfx.DrawString(ReportText.Get(_language, "PreparedBy") + "：" + (report.CreateUserName ?? String.Empty), _body, XBrushes.Black,
                 new XRect(MarginX, _y, ContentWidth / 2, LineHeight), XStringFormats.TopLeft);
             _gfx.DrawString(ReportText.Get(_language, "ApprovedBy") + "：" + (report.DispositionApprover ?? String.Empty), _body, XBrushes.Black,
                 new XRect(MarginX + ContentWidth / 2, _y, ContentWidth / 2, LineHeight), XStringFormats.TopLeft);

@@ -1,6 +1,6 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.7 ｜ 最后更新：2026-11-18 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 + Cube 后台（MVC 版 + 基础数据区）已落地 ｜ 单测 139/139
+> 版本：v1.8 ｜ 最后更新：2026-11-18 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 + Cube 后台（MVC 版 + 基础数据区）+ 业务表统一审计字段（17 张表）已落地 ｜ 单测 147/147
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube.Core 6.16.2026.1030（魔方 MVC/Razor 版）** + NewLife.XCode 12.3.2026.1024（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包。
@@ -23,15 +23,19 @@
 src/NewLife.IQC/
 ├─ NewLife.IQC.sln            # 解决方案
 ├─ Entities/                 # XCode 单一事实源与生成产物（Model.xml -> xcode -gen）
-│  ├─ Model.xml              # ★ 数据模型单一事实源，任何表/字段变更先改这里
 │  ├─ *.cs / *.Biz.cs        # xcode 生成的实体（勿手改）
-│  └─ Model.htm              # 自动生成的数据字典
+│  ├─ Model.htm              # 自动生成的数据字典
+│  └─ Model.xml              # ★ 数据模型单一事实源，任何表/字段变更先改这里
+├─ NewLife.IQC.Entities/     # 实体工程（编译上行的生成产物 + 手写扩展）
+│  ├─ Audit/                 # ★ 审计字段填充层：AuditUser / AuditContext / AuditStamp + 17 个 {Entity}.Audit.cs
+│  └─ Contracts/             # 外部接口输入契约（被 Services 复用，避免反向依赖 Web）
 └─ NewLife.IQC.Web/          # Web 工程（入口 + Cube 后台）
    ├─ Program.cs
    ├─ Areas/Basics/               # ★ Cube 后台「基础数据」区：BasicsArea + Controllers/ 下 7 个 EntityController<T>
    │                              #   命名空间必须满足 <区域类命名空间>.Controllers，且控制器打 [BasicsArea]（见《08》§10.2）
    ├─ Reporting/                  # 报告导出/发送：ReportText/ReportFormat/Excel/PDF/ZIP/字体解析/邮件正文
    ├─ Controllers/Api/            # 业务 API（属性路由，IqcPermission 授权）
+   ├─ Security/                   # 宿主无关认证 + 审计上下文中间件（AuditContextMiddleware）
    ├─ appsettings.json            # 基底默认（SQL Server）
    ├─ appsettings.Development.json# 开发环境（同为 SQL Server）
    ├─ appsettings.Production.json # 生产环境（SQL Server，可用环境变量 ConnectionStrings__Default 覆盖）
@@ -48,6 +52,8 @@ dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj
 ## 本地运行（默认 SQL Server）
 
 > 📖 **前后端一起启动的完整步骤、端口约定、自检命令与排错清单见《[13-本地开发与调试指南](Doc/13-本地开发与调试指南.md)》。**
+
+> 📖 **所有业务表的创建人/创建时间/最后更新人/最后更新时间等 9 个字段是统一规范，业务代码不要手写；规则见《[14-业务表审计字段规范](Doc/14-业务表审计字段规范.md)》。**
 
 ```
 cd src/NewLife.IQC

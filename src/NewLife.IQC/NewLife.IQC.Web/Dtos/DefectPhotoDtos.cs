@@ -21,9 +21,6 @@ public class DefectPhotoUploadDto
     /// <summary>缺陷描述（可选）。</summary>
     public String Description { get; set; }
 
-    /// <summary>上传人（可选，缺省取空）。</summary>
-    public String Uploader { get; set; }
-
     /// <summary>图片文件（jpg/png/gif/webp/bmp，≤ 10MB）。</summary>
     public IFormFile File { get; set; }
 }
@@ -57,9 +54,9 @@ public class DefectPhotoDto
     /// <summary>取图 URL（GET /api/defect-photo/{id}/file）。</summary>
     public String Url { get; set; }
 
-    /// <summary>上传人。</summary>
-    public String Uploader { get; set; }
+    /// <summary>上传人（服务端按登录用户留痕）。</summary>
+    public String CreateUserName { get; set; }
 
     /// <summary>上传时间。</summary>
-    public DateTime UploadTime { get; set; }
+    public DateTime CreateTime { get; set; }
 }

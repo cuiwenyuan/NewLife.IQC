@@ -57,6 +57,14 @@ function onSizeChange(size: number) {
   store.loadOrders({ pageIndex: 1, pageSize: size });
 }
 
+/** 时间列展示：保留到秒，去掉 .NET 序列化带来的毫秒尾巴；空值显示破折号。 */
+function formatTime(value?: string | null): string {
+  if (!value) return '—';
+  const at = value.indexOf('T');
+  const text = at > 0 ? `${value.slice(0, at)} ${value.slice(at + 1, at + 9)}` : value;
+  return text.endsWith(' 00:00:00') ? text.slice(0, 10) : text;
+}
+
 function viewReport(row: { id: number }) {
   router.push({ name: 'report', params: { orderId: String(row.id) } });
 }
@@ -190,10 +198,16 @@ onMounted(() => {
         <el-table-column label="锁定" width="80" align="center">
           <template #default="{ row }">{{ row.isLocked ? '✓' : '—' }}</template>
         </el-table-column>
-        <el-table-column prop="creator" label="创建人" width="110" />
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column prop="submitTime" label="提交时间" width="180">
-          <template #default="{ row }">{{ row.submitTime ?? '—' }}</template>
+        <el-table-column prop="createUserName" label="创建人" width="110" />
+        <el-table-column prop="updateUserName" label="最后更新人" width="110" />
+        <el-table-column label="最后更新时间" width="170">
+          <template #default="{ row }">{{ formatTime(row.updateTime) }}</template>
+        </el-table-column>
+        <el-table-column label="创建时间" width="170">
+          <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+        </el-table-column>
+        <el-table-column label="提交时间" width="170">
+          <template #default="{ row }">{{ formatTime(row.submitTime) }}</template>
         </el-table-column>
         <el-table-column label="操作" fixed="right" width="200">
           <template #default="{ row }">
