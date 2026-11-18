@@ -33,7 +33,7 @@
 - **原状**：`InspectionOrder` 的「是否锁定」字段在 Model.xml 中名为 `Locked`。
 - **规范**：xcode-conventions 明确要求「布尔用 `IsXxx`/`HasXxx`」。
 - **修复**：改为 `IsLocked`，重新 `xcode -gen` 生成 19 个实体，`.cs`/`_Biz.cs` 同步更新。
-- **复核**：Model.xml 全量布尔字段扫描结果 —— `IsActive / IsPrimary / IsDefault / IsApplicable / IncludeUpper / IncludeLower / IsKeyItem / ForbidConcession / IsLocked / IsNa` 已统一前缀规范（见第四节观察项①对 `ForbidConcession` 的说明）。
+- **复核**：Model.xml 全量布尔字段扫描结果 —— `IsActive / IsPrimary / IsDefault / IsApplicable / IncludeUpper / IncludeLower / IsKeyItem / ForbidConcession / IsLocked / IsNa` 已统一前缀规范（见第四节观察项①对 `ForbidConcession` 的说明）。**例外**：2026-11-18 统一新增的启停标志 `Enable` 属有意豁免，见第四节观察项④。
 
 ### ② 数据库连接硬编码 SQL Server，未做环境切换（newlife-global-standards 单一事实源 / 部署约定）
 - **原状**：`appsettings.json` 仅写死 SQL Server 连接串，开发阶段无可用库。
@@ -98,6 +98,12 @@
 - 现状：工程仅 `net8`，未覆盖 `.NET Framework / netstandard` 三目标。
 - 评估：本项目为**公司内网私有化部署**，net8 单目标合理；唯一的 FX 专有 API（`System.Web`）已被 `SystemWebCompat` 垫片吸收。
 - 建议：保持现状即可；若未来需被 FX 旧系统集成再考虑多目标。
+
+### ④ 启停标志统一命名为 `Enable`（**有意豁免** `IsXxx` 规则，勿再"修正"）
+- 位置：19 张业务表的通用状态字段，规范见《03-数据模型设计》§1.2。
+- 现状：与第二节①的修复方向相反——按 `IsXxx/HasXxx` 规则应叫 `IsEnabled`，但最终定为 `Enable`。
+- 理由：① 与魔方内置实体（`OAuthApp` / `User` / `Menu` / `AppModule` …）的 `Enable` 同名，跨「业务表 / 框架表」无需做名字映射；② 后台维护页、通用列表、导出等公共逻辑可复用同一套字段约定；③ 该字段是全表统一的横切标志，不是某张表的业务语义字段，风格上向框架靠拢比向单表靠拢更划算。
+- **对后续审计的提醒**：本条是显式决策，不是遗漏。再跑 xcode-conventions 检查时会报 `Enable` 不符合 `IsXxx`，**请勿据此改名**；若要改，必须同步 19 张表 + 3 张表的 `IsActive` 合并迁移 + 全部 DTO/前端，属独立议题。
 
 ---
 

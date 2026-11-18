@@ -79,6 +79,14 @@ public partial class DefectPhoto
     [BindColumn("FilePath", "相对路径(落本地磁盘)", "")]
     public String FilePath { get => _FilePath; set { if (OnPropertyChanging("FilePath", value)) { _FilePath = value; OnPropertyChanged("FilePath"); } } }
 
+    private Boolean _Enable;
+    /// <summary>是否启用</summary>
+    [DisplayName("是否启用")]
+    [Description("是否启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -159,6 +167,7 @@ public partial class DefectPhoto
             "SeqInPiece" => _SeqInPiece,
             "FileName" => _FileName,
             "FilePath" => _FilePath,
+            "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateTime" => _CreateTime,
@@ -180,6 +189,7 @@ public partial class DefectPhoto
                 case "SeqInPiece": _SeqInPiece = value.ToInt(); break;
                 case "FileName": _FileName = Convert.ToString(value); break;
                 case "FilePath": _FilePath = Convert.ToString(value); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -234,12 +244,13 @@ public partial class DefectPhoto
     /// <param name="itemId">检验项ID</param>
     /// <param name="pieceNo">第几件</param>
     /// <param name="seqInPiece">同一件内第几张</param>
+    /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
     /// <param name="end">最后更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<DefectPhoto> Search(Int32 orderId, Int32 itemId, Int32 pieceNo, Int32 seqInPiece, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<DefectPhoto> Search(Int32 orderId, Int32 itemId, Int32 pieceNo, Int32 seqInPiece, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
@@ -247,6 +258,7 @@ public partial class DefectPhoto
         if (itemId >= 0) exp &= _.ItemID == itemId;
         if (pieceNo >= 0) exp &= _.PieceNo == pieceNo;
         if (seqInPiece >= 0) exp &= _.SeqInPiece == seqInPiece;
+        if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -278,6 +290,9 @@ public partial class DefectPhoto
 
         /// <summary>相对路径(落本地磁盘)</summary>
         public static readonly Field FilePath = FindByName("FilePath");
+
+        /// <summary>是否启用</summary>
+        public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -329,6 +344,9 @@ public partial class DefectPhoto
 
         /// <summary>相对路径(落本地磁盘)</summary>
         public const String FilePath = "FilePath";
+
+        /// <summary>是否启用</summary>
+        public const String Enable = "Enable";
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";

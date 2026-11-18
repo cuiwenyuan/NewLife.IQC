@@ -272,9 +272,11 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 
 ### 处理
 
-按 `IsActive=true` 取全部启用物料，内存过滤 `keyword`（避免 XCode 字符串 Contains 的方言差异）；按 `MaterialCode` 升序；`DefaultSupplierName` 由 `Supplier.FindByKey(DefaultSupplierCode)` 联表带出（编码为空则为 null）。
+按 `Enable=true` 取全部启用物料，内存过滤 `keyword`（避免 XCode 字符串 Contains 的方言差异）；按 `MaterialCode` 升序；`DefaultSupplierName` 由 `Supplier.FindByKey(DefaultSupplierCode)` 联表带出（编码为空则为 null）。
 
 > 主数据量小，内存过滤足够；若后续物料规模大，再改为 XCode 条件拼接。
+>
+> 启停标志已统一为 `Enable`（《03》§1.2），实现落在 `Material.FindAllActive()`（`_.Enable == true`）；ERP 同步契约的 `isActive` 仍是外部字段，由 `MasterDataSyncService` 映射。
 
 ### 响应（200，始终返回数组，空列表表示无匹配）
 

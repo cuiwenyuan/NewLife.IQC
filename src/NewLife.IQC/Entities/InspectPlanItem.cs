@@ -190,6 +190,14 @@ public partial class InspectPlanItem
     [BindColumn("OrderNo", "排序", "")]
     public Int32 OrderNo { get => _OrderNo; set { if (OnPropertyChanging("OrderNo", value)) { _OrderNo = value; OnPropertyChanged("OrderNo"); } } }
 
+    private Boolean _Enable;
+    /// <summary>是否启用</summary>
+    [DisplayName("是否启用")]
+    [Description("是否启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -284,6 +292,7 @@ public partial class InspectPlanItem
             "Equipment" => _Equipment,
             "ReferenceValue" => _ReferenceValue,
             "OrderNo" => _OrderNo,
+            "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateTime" => _CreateTime,
@@ -319,6 +328,7 @@ public partial class InspectPlanItem
                 case "Equipment": _Equipment = Convert.ToString(value); break;
                 case "ReferenceValue": _ReferenceValue = Convert.ToString(value); break;
                 case "OrderNo": _OrderNo = value.ToInt(); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -375,12 +385,13 @@ public partial class InspectPlanItem
     /// <param name="isKeyItem">是否关键项</param>
     /// <param name="forbidConcession">禁止让步接收</param>
     /// <param name="isApplicable">本物料是否适用(物料级N/A)</param>
+    /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
     /// <param name="end">最后更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectPlanItem> Search(Int32 planId, Boolean? includeUpper, Boolean? includeLower, Boolean? isKeyItem, Boolean? forbidConcession, Boolean? isApplicable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<InspectPlanItem> Search(Int32 planId, Boolean? includeUpper, Boolean? includeLower, Boolean? isKeyItem, Boolean? forbidConcession, Boolean? isApplicable, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
@@ -390,6 +401,7 @@ public partial class InspectPlanItem
         if (isKeyItem != null) exp &= _.IsKeyItem == isKeyItem;
         if (forbidConcession != null) exp &= _.ForbidConcession == forbidConcession;
         if (isApplicable != null) exp &= _.IsApplicable == isApplicable;
+        if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -463,6 +475,9 @@ public partial class InspectPlanItem
 
         /// <summary>排序</summary>
         public static readonly Field OrderNo = FindByName("OrderNo");
+
+        /// <summary>是否启用</summary>
+        public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -556,6 +571,9 @@ public partial class InspectPlanItem
 
         /// <summary>排序</summary>
         public const String OrderNo = "OrderNo";
+
+        /// <summary>是否启用</summary>
+        public const String Enable = "Enable";
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";

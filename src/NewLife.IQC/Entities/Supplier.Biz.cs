@@ -78,7 +78,7 @@ public partial class Supplier : Entity<Supplier>
     //    entity.Name = "abc";
     //    entity.EnglishName = "abc";
     //    entity.ShortName = "abc";
-    //    entity.IsActive = true;
+    //    entity.Enable = true;
     //    entity.Insert();
 
     //    if (XTrace.Debug) XTrace.WriteLine("完成初始化Supplier[供应商主数据]数据！");

@@ -160,6 +160,14 @@ public partial class ApiLog
     [BindColumn("ReplayPayload", "完整入参原文(仅用于重放)", "")]
     public String ReplayPayload { get => _ReplayPayload; set { if (OnPropertyChanging("ReplayPayload", value)) { _ReplayPayload = value; OnPropertyChanged("ReplayPayload"); } } }
 
+    private Boolean _Enable;
+    /// <summary>是否启用</summary>
+    [DisplayName("是否启用")]
+    [Description("是否启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -250,6 +258,7 @@ public partial class ApiLog
             "SourceLogId" => _SourceLogId,
             "Operator" => _Operator,
             "ReplayPayload" => _ReplayPayload,
+            "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateTime" => _CreateTime,
@@ -281,6 +290,7 @@ public partial class ApiLog
                 case "SourceLogId": _SourceLogId = value.ToLong(); break;
                 case "Operator": _Operator = Convert.ToString(value); break;
                 case "ReplayPayload": _ReplayPayload = Convert.ToString(value); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -350,12 +360,13 @@ public partial class ApiLog
     /// <param name="externalId">外部单据标识</param>
     /// <param name="sourceLogId">重放源日志编号，0表示原始调用</param>
     /// <param name="isReplay">是否重放调用</param>
+    /// <param name="enable">是否启用</param>
     /// <param name="start">调用时间开始</param>
     /// <param name="end">调用时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<ApiLog> Search(String apiName, String externalId, Int64 sourceLogId, Boolean? isReplay, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<ApiLog> Search(String apiName, String externalId, Int64 sourceLogId, Boolean? isReplay, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
@@ -363,6 +374,7 @@ public partial class ApiLog
         if (!externalId.IsNullOrEmpty()) exp &= _.ExternalId == externalId;
         if (sourceLogId >= 0) exp &= _.SourceLogId == sourceLogId;
         if (isReplay != null) exp &= _.IsReplay == isReplay;
+        if (enable != null) exp &= _.Enable == enable;
         exp &= _.CallTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -424,6 +436,9 @@ public partial class ApiLog
 
         /// <summary>完整入参原文(仅用于重放)</summary>
         public static readonly Field ReplayPayload = FindByName("ReplayPayload");
+
+        /// <summary>是否启用</summary>
+        public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -505,6 +520,9 @@ public partial class ApiLog
 
         /// <summary>完整入参原文(仅用于重放)</summary>
         public const String ReplayPayload = "ReplayPayload";
+
+        /// <summary>是否启用</summary>
+        public const String Enable = "Enable";
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";

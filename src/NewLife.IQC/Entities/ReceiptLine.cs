@@ -120,6 +120,14 @@ public partial class ReceiptLine
     [BindColumn("InspectCount", "当前检验次数", "")]
     public Int32 InspectCount { get => _InspectCount; set { if (OnPropertyChanging("InspectCount", value)) { _InspectCount = value; OnPropertyChanged("InspectCount"); } } }
 
+    private Boolean _Enable;
+    /// <summary>是否启用</summary>
+    [DisplayName("是否启用")]
+    [Description("是否启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -205,6 +213,7 @@ public partial class ReceiptLine
             "OrderQty" => _OrderQty,
             "ReceivedQty" => _ReceivedQty,
             "InspectCount" => _InspectCount,
+            "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateTime" => _CreateTime,
@@ -231,6 +240,7 @@ public partial class ReceiptLine
                 case "OrderQty": _OrderQty = value.ToInt(); break;
                 case "ReceivedQty": _ReceivedQty = value.ToInt(); break;
                 case "InspectCount": _InspectCount = value.ToInt(); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -326,12 +336,13 @@ public partial class ReceiptLine
     /// <param name="rCNumber">收货单号</param>
     /// <param name="rCLineNo">收货单行号</param>
     /// <param name="materialCode">物料编码</param>
+    /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
     /// <param name="end">最后更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<ReceiptLine> Search(Int32 receiptId, String rCNumber, Int32 rCLineNo, String materialCode, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<ReceiptLine> Search(Int32 receiptId, String rCNumber, Int32 rCLineNo, String materialCode, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
@@ -339,6 +350,7 @@ public partial class ReceiptLine
         if (!rCNumber.IsNullOrEmpty()) exp &= _.RCNumber == rCNumber;
         if (rCLineNo >= 0) exp &= _.RCLineNo == rCLineNo;
         if (!materialCode.IsNullOrEmpty()) exp &= _.MaterialCode == materialCode;
+        if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -385,6 +397,9 @@ public partial class ReceiptLine
 
         /// <summary>当前检验次数</summary>
         public static readonly Field InspectCount = FindByName("InspectCount");
+
+        /// <summary>是否启用</summary>
+        public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -451,6 +466,9 @@ public partial class ReceiptLine
 
         /// <summary>当前检验次数</summary>
         public const String InspectCount = "InspectCount";
+
+        /// <summary>是否启用</summary>
+        public const String Enable = "Enable";
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";

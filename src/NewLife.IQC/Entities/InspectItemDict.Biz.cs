@@ -81,7 +81,7 @@ public partial class InspectItemDict : Entity<InspectItemDict>
     //    entity.ToleranceMode = "abc";
     //    entity.DefaultSampleCount = 0;
     //    entity.ReferenceValue = "abc";
-    //    entity.IsActive = true;
+    //    entity.Enable = true;
     //    entity.Insert();
 
     //    if (XTrace.Debug) XTrace.WriteLine("完成初始化InspectItemDict[检验项目字典(预设库)]数据！");

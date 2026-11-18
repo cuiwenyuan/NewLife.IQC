@@ -217,6 +217,14 @@ public partial class InspectionOrder
     [BindColumn("OriginalOrderNo", "原检验单号(复检单指向原单)", "")]
     public String OriginalOrderNo { get => _OriginalOrderNo; set { if (OnPropertyChanging("OriginalOrderNo", value)) { _OriginalOrderNo = value; OnPropertyChanged("OriginalOrderNo"); } } }
 
+    private Boolean _Enable;
+    /// <summary>是否启用</summary>
+    [DisplayName("是否启用")]
+    [Description("是否启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -306,6 +314,7 @@ public partial class InspectionOrder
             "SubmitTime" => _SubmitTime,
             "CreateTime" => _CreateTime,
             "OriginalOrderNo" => _OriginalOrderNo,
+            "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateIP" => _CreateIP,
@@ -343,6 +352,7 @@ public partial class InspectionOrder
                 case "SubmitTime": _SubmitTime = value.ToDateTime(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "OriginalOrderNo": _OriginalOrderNo = Convert.ToString(value); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
@@ -470,12 +480,13 @@ public partial class InspectionOrder
     /// <param name="supplierCode">供应商编码</param>
     /// <param name="status">状态：Pending/InProgress/Review/Completed/Voided</param>
     /// <param name="isLocked">是否锁定(完成后true)</param>
+    /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
     /// <param name="end">最后更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectionOrder> Search(String rCNumber, Int32 rCLineNo, Int32 inspectCount, String materialCode, String supplierCode, String status, Boolean? isLocked, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<InspectionOrder> Search(String rCNumber, Int32 rCLineNo, Int32 inspectCount, String materialCode, String supplierCode, String status, Boolean? isLocked, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
@@ -486,6 +497,7 @@ public partial class InspectionOrder
         if (!supplierCode.IsNullOrEmpty()) exp &= _.SupplierCode == supplierCode;
         if (!status.IsNullOrEmpty()) exp &= _.Status == status;
         if (isLocked != null) exp &= _.IsLocked == isLocked;
+        if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -568,6 +580,9 @@ public partial class InspectionOrder
 
         /// <summary>原检验单号(复检单指向原单)</summary>
         public static readonly Field OriginalOrderNo = FindByName("OriginalOrderNo");
+
+        /// <summary>是否启用</summary>
+        public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -667,6 +682,9 @@ public partial class InspectionOrder
 
         /// <summary>原检验单号(复检单指向原单)</summary>
         public const String OriginalOrderNo = "OriginalOrderNo";
+
+        /// <summary>是否启用</summary>
+        public const String Enable = "Enable";
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";

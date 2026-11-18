@@ -54,13 +54,13 @@ public partial class Supplier
     [BindColumn("ShortName", "简称", "")]
     public String ShortName { get => _ShortName; set { if (OnPropertyChanging("ShortName", value)) { _ShortName = value; OnPropertyChanged("ShortName"); } } }
 
-    private Boolean _IsActive;
+    private Boolean _Enable;
     /// <summary>是否启用</summary>
     [DisplayName("是否启用")]
     [Description("是否启用")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("IsActive", "是否启用", "")]
-    public Boolean IsActive { get => _IsActive; set { if (OnPropertyChanging("IsActive", value)) { _IsActive = value; OnPropertyChanged("IsActive"); } } }
+    [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
 
     private DateTime _CreateTime;
     /// <summary>创建时间</summary>
@@ -139,7 +139,7 @@ public partial class Supplier
             "Name" => _Name,
             "EnglishName" => _EnglishName,
             "ShortName" => _ShortName,
-            "IsActive" => _IsActive,
+            "Enable" => _Enable,
             "CreateTime" => _CreateTime,
             "UpdateTime" => _UpdateTime,
             "CreateUserId" => _CreateUserId,
@@ -158,7 +158,7 @@ public partial class Supplier
                 case "Name": _Name = Convert.ToString(value); break;
                 case "EnglishName": _EnglishName = Convert.ToString(value); break;
                 case "ShortName": _ShortName = Convert.ToString(value); break;
-                case "IsActive": _IsActive = value.ToBoolean(); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
@@ -209,17 +209,17 @@ public partial class Supplier
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="isActive">是否启用</param>
+    /// <param name="enable">是否启用</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<Supplier> Search(Boolean? isActive, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<Supplier> Search(Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
-        if (isActive != null) exp &= _.IsActive == isActive;
+        if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -244,7 +244,7 @@ public partial class Supplier
         public static readonly Field ShortName = FindByName("ShortName");
 
         /// <summary>是否启用</summary>
-        public static readonly Field IsActive = FindByName("IsActive");
+        public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
@@ -289,7 +289,7 @@ public partial class Supplier
         public const String ShortName = "ShortName";
 
         /// <summary>是否启用</summary>
-        public const String IsActive = "IsActive";
+        public const String Enable = "Enable";
 
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";

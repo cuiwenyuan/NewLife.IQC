@@ -21,7 +21,12 @@ public class SupplierSyncItem
     /// <summary>简称。</summary>
     public String ShortName { get; set; }
 
-    /// <summary>是否启用；为空时新建默认 true、更新保持原值。</summary>
+    /// <summary>ERP 侧的启用状态；为空时新建默认 true、更新保持原值。</summary>
+    /// <remarks>
+    /// 这是**外部系统字段**，契约名固定为 <c>isActive</c>，不随本地字段改名。
+    /// 同步时由 <c>MasterDataSyncService</c> 映射到本地的启停标志 <c>Enable</c>（见 Doc/03 §1.2），
+    /// 二者语义相邻但来源不同：ERP 停用是上游决定，本地停用是本公司管理动作。
+    /// </remarks>
     public Boolean? IsActive { get; set; }
 }
 
@@ -40,6 +45,11 @@ public class MaterialSyncItem
     /// <summary>单位。</summary>
     public String Unit { get; set; }
 
-    /// <summary>是否启用；为空时新建默认 true、更新保持原值。</summary>
+    /// <summary>ERP 侧的启用状态；为空时新建默认 true、更新保持原值。</summary>
+    /// <remarks>
+    /// 这是**外部系统字段**，契约名固定为 <c>isActive</c>，不随本地字段改名。
+    /// 同步时由 <c>MasterDataSyncService</c> 映射到本地的启停标志 <c>Enable</c>（见 Doc/03 §1.2），
+    /// 二者语义相邻但来源不同：ERP 停用是上游决定，本地停用是本公司管理动作。
+    /// </remarks>
     public Boolean? IsActive { get; set; }
 }

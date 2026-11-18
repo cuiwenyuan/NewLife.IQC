@@ -162,7 +162,8 @@ export interface MaterialSummaryDto {
   unit: string | null;
   defaultSupplierCode: string | null;
   defaultSupplierName: string | null;
-  isActive: boolean;
+  /** 是否启用（停用后不再出现在新建单下拉；Doc/03 §1.2） */
+  enable: boolean;
 }
 
 /* ===================== 缺陷照片 POST /api/defect-photo（P1-2） ===================== */

@@ -62,6 +62,14 @@ public partial class SysParam
     [BindColumn("Remark", "备注", "")]
     public String Remark { get => _Remark; set { if (OnPropertyChanging("Remark", value)) { _Remark = value; OnPropertyChanged("Remark"); } } }
 
+    private Boolean _Enable;
+    /// <summary>是否启用</summary>
+    [DisplayName("是否启用")]
+    [Description("是否启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -140,6 +148,7 @@ public partial class SysParam
             "ParamValue" => _ParamValue,
             "ParamName" => _ParamName,
             "Remark" => _Remark,
+            "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateTime" => _CreateTime,
@@ -159,6 +168,7 @@ public partial class SysParam
                 case "ParamValue": _ParamValue = Convert.ToString(value); break;
                 case "ParamName": _ParamName = Convert.ToString(value); break;
                 case "Remark": _Remark = Convert.ToString(value); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -210,16 +220,18 @@ public partial class SysParam
     #region 高级查询
     /// <summary>高级查询</summary>
     /// <param name="paramKey">参数键</param>
+    /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
     /// <param name="end">最后更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<SysParam> Search(String paramKey, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<SysParam> Search(String paramKey, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (!paramKey.IsNullOrEmpty()) exp &= _.ParamKey == paramKey;
+        if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -245,6 +257,9 @@ public partial class SysParam
 
         /// <summary>备注</summary>
         public static readonly Field Remark = FindByName("Remark");
+
+        /// <summary>是否启用</summary>
+        public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -290,6 +305,9 @@ public partial class SysParam
 
         /// <summary>备注</summary>
         public const String Remark = "Remark";
+
+        /// <summary>是否启用</summary>
+        public const String Enable = "Enable";
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";

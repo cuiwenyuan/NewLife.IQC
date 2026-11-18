@@ -36,7 +36,7 @@ public class EntityCrudTests
             {
                 SupplierCode = code,
                 Name = "测试供应商",
-                IsActive = true
+                Enable = true
             };
             var affected = supplier.Insert();
             Assert.Equal(1, affected);
@@ -44,7 +44,7 @@ public class EntityCrudTests
             var loaded = Supplier.Find(Supplier._.SupplierCode == code);
             Assert.NotNull(loaded);
             Assert.Equal("测试供应商", loaded.Name);
-            Assert.True(loaded.IsActive);
+            Assert.True(loaded.Enable);
         }
         finally
         {

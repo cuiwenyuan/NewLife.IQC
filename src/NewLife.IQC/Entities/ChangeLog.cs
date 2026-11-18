@@ -94,6 +94,14 @@ public partial class ChangeLog
     [BindColumn("Ip", "IP", "")]
     public String Ip { get => _Ip; set { if (OnPropertyChanging("Ip", value)) { _Ip = value; OnPropertyChanged("Ip"); } } }
 
+    private Boolean _Enable;
+    /// <summary>是否启用</summary>
+    [DisplayName("是否启用")]
+    [Description("是否启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -176,6 +184,7 @@ public partial class ChangeLog
             "Operator" => _Operator,
             "OperateTime" => _OperateTime,
             "Ip" => _Ip,
+            "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateTime" => _CreateTime,
@@ -199,6 +208,7 @@ public partial class ChangeLog
                 case "Operator": _Operator = Convert.ToString(value); break;
                 case "OperateTime": _OperateTime = value.ToDateTime(); break;
                 case "Ip": _Ip = Convert.ToString(value); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -253,17 +263,19 @@ public partial class ChangeLog
     /// <summary>高级查询</summary>
     /// <param name="objectType">对象类型</param>
     /// <param name="objectId">对象ID</param>
+    /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
     /// <param name="end">最后更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<ChangeLog> Search(String objectType, String objectId, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<ChangeLog> Search(String objectType, String objectId, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (!objectType.IsNullOrEmpty()) exp &= _.ObjectType == objectType;
         if (!objectId.IsNullOrEmpty()) exp &= _.ObjectID == objectId;
+        if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -301,6 +313,9 @@ public partial class ChangeLog
 
         /// <summary>IP</summary>
         public static readonly Field Ip = FindByName("Ip");
+
+        /// <summary>是否启用</summary>
+        public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -358,6 +373,9 @@ public partial class ChangeLog
 
         /// <summary>IP</summary>
         public const String Ip = "Ip";
+
+        /// <summary>是否启用</summary>
+        public const String Enable = "Enable";
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";

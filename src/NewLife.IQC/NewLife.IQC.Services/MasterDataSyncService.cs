@@ -78,7 +78,7 @@ public class MasterDataSyncService
                         Name = item.Name ?? code,
                         EnglishName = item.EnglishName,
                         ShortName = item.ShortName,
-                        IsActive = item.IsActive ?? true
+                        Enable = item.IsActive ?? true
                     }.Insert();
                     result.Inserted++;
                     result.Items.Add(new SyncItemResult { Code = code, Action = "Insert" });
@@ -88,8 +88,8 @@ public class MasterDataSyncService
                     existing.Name = item.Name ?? existing.Name;
                     existing.EnglishName = item.EnglishName ?? existing.EnglishName;
                     existing.ShortName = item.ShortName ?? existing.ShortName;
-                    if (item.IsActive.HasValue) existing.IsActive = item.IsActive.Value;
-                    existing.UpdateTime = DateTime.Now;
+                    // ERP 的 isActive 是外部字段，映射到本地启停标志 Enable（Doc/03 §1.2）
+                    if (item.IsActive.HasValue) existing.Enable = item.IsActive.Value;
                     existing.Update();
                     result.Updated++;
                     result.Items.Add(new SyncItemResult { Code = code, Action = "Update" });
@@ -139,7 +139,7 @@ public class MasterDataSyncService
                         MaterialName = item.MaterialName ?? code,
                         Specification = item.Specification,
                         Unit = item.Unit,
-                        IsActive = item.IsActive ?? true
+                        Enable = item.IsActive ?? true
                     }.Insert();
                     result.Inserted++;
                     result.Items.Add(new SyncItemResult { Code = code, Action = "Insert" });
@@ -149,8 +149,8 @@ public class MasterDataSyncService
                     existing.MaterialName = item.MaterialName ?? existing.MaterialName;
                     existing.Specification = item.Specification ?? existing.Specification;
                     existing.Unit = item.Unit ?? existing.Unit;
-                    if (item.IsActive.HasValue) existing.IsActive = item.IsActive.Value;
-                    existing.UpdateTime = DateTime.Now;
+                    // ERP 的 isActive 是外部字段，映射到本地启停标志 Enable（Doc/03 §1.2）
+                    if (item.IsActive.HasValue) existing.Enable = item.IsActive.Value;
                     existing.Update();
                     result.Updated++;
                     result.Items.Add(new SyncItemResult { Code = code, Action = "Update" });

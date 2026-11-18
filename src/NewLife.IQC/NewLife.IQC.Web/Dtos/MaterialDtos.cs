@@ -27,6 +27,6 @@ public class MaterialDto
     /// <summary>默认供应商名称（来自 <see cref="NewLife.IQC.Entities.Supplier"/>，可能为空）。</summary>
     public String DefaultSupplierName { get; set; }
 
-    /// <summary>是否启用。</summary>
-    public Boolean IsActive { get; set; }
+    /// <summary>是否启用（停用后不再出现在新建单的下拉与默认方案匹配里）。</summary>
+    public Boolean Enable { get; set; }
 }

@@ -40,15 +40,15 @@ public class ReceiptServiceTests
 
     private static void SeedPlanWithItems()
     {
-        new Material { MaterialCode = "M001", MaterialName = "测试物料", IsActive = true }.Insert();
+        new Material { MaterialCode = "M001", MaterialName = "测试物料", Enable = true }.Insert();
 
-        new InspectItemDict { ItemCode = "V001", ItemName = "外观检查", Category = "Visual", IsActive = true }.Insert();
+        new InspectItemDict { ItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
         new InspectItemDict
         {
             ItemCode = "D001",
             ItemName = "长度",
             Category = "Dimension",
-            IsActive = true
+            Enable = true
         }.Insert();
 
         var plan = new InspectPlan { MaterialCode = "M001", PlanCode = "P-M001", Version = 1, Status = "Published", IsDefault = true };
@@ -201,7 +201,7 @@ public class ReceiptServiceTests
         var dbPath = NewDb();
         try
         {
-            new Material { MaterialCode = "M002", MaterialName = "无方案物料", IsActive = true }.Insert();
+            new Material { MaterialCode = "M002", MaterialName = "无方案物料", Enable = true }.Insert();
 
             var receipt = new Receipt
             {

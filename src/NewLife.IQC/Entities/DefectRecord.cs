@@ -70,6 +70,14 @@ public partial class DefectRecord
     [BindColumn("CreateTime", "创建时间", "")]
     public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
 
+    private Boolean _Enable;
+    /// <summary>是否启用</summary>
+    [DisplayName("是否启用")]
+    [Description("是否启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -141,6 +149,7 @@ public partial class DefectRecord
             "PieceNo" => _PieceNo,
             "Description" => _Description,
             "CreateTime" => _CreateTime,
+            "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateIP" => _CreateIP,
@@ -160,6 +169,7 @@ public partial class DefectRecord
                 case "PieceNo": _PieceNo = value.ToInt(); break;
                 case "Description": _Description = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
@@ -244,18 +254,20 @@ public partial class DefectRecord
     /// <param name="orderId">检验单ID</param>
     /// <param name="itemId">检验项ID</param>
     /// <param name="pieceNo">第几件</param>
+    /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
     /// <param name="end">最后更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<DefectRecord> Search(Int32 orderId, Int32 itemId, Int32 pieceNo, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<DefectRecord> Search(Int32 orderId, Int32 itemId, Int32 pieceNo, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (orderId >= 0) exp &= _.OrderID == orderId;
         if (itemId >= 0) exp &= _.ItemID == itemId;
         if (pieceNo >= 0) exp &= _.PieceNo == pieceNo;
+        if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -284,6 +296,9 @@ public partial class DefectRecord
 
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
+
+        /// <summary>是否启用</summary>
+        public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -329,6 +344,9 @@ public partial class DefectRecord
 
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
+
+        /// <summary>是否启用</summary>
+        public const String Enable = "Enable";
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";

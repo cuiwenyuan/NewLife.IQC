@@ -47,7 +47,7 @@
         <Column Name="Name" DataType="String" Master="True" Length="100" Nullable="False" Description="供应商名称(中文)" />
         <Column Name="EnglishName" DataType="String" Length="100" Description="英文名" />
         <Column Name="ShortName" DataType="String" Description="简称" />
-        <Column Name="IsActive" DataType="Boolean" Description="是否启用" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
@@ -69,6 +69,7 @@
         <Column Name="Email" DataType="String" Length="100" Description="邮箱(发报告用)" />
         <Column Name="Phone" DataType="String" Description="电话" />
         <Column Name="IsPrimary" DataType="Boolean" Description="是否主联系人" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -89,7 +90,7 @@
         <Column Name="Specification" DataType="String" Length="100" Description="规格" />
         <Column Name="Unit" DataType="String" Length="10" Description="单位" />
         <Column Name="DefaultSupplierCode" DataType="String" Description="默认供应商编码" />
-        <Column Name="IsActive" DataType="Boolean" Description="是否启用" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
         <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
@@ -112,7 +113,7 @@
         <Column Name="ToleranceMode" DataType="String" Length="20" Description="公差模式：Deviation/Range/Percent/None" />
         <Column Name="DefaultSampleCount" DataType="Int32" Description="默认抽检数" />
         <Column Name="ReferenceValue" DataType="String" Length="100" Description="参考值(性能测试用，如≥XX N·m)" />
-        <Column Name="IsActive" DataType="Boolean" Description="是否启用" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -137,6 +138,7 @@
         <Column Name="Remark" DataType="String" Length="200" Description="备注" />
         <Column Name="Publisher" DataType="String" Description="发布人" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateIP" DataType="String" Description="创建IP" />
@@ -173,6 +175,7 @@
         <Column Name="Equipment" DataType="String" Description="检具" />
         <Column Name="ReferenceValue" DataType="String" Length="100" Description="参考值" />
         <Column Name="OrderNo" DataType="Int32" Description="排序" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -198,6 +201,7 @@
         <Column Name="ExternalReceiptId" DataType="String" Length="100" Description="外部单据标识(幂等键)" />
         <Column Name="Source" DataType="String" Length="20" Description="来源：Api/Manual" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateIP" DataType="String" Description="创建IP" />
@@ -226,6 +230,7 @@
         <Column Name="OrderQty" DataType="Int32" Description="订单行数量" />
         <Column Name="ReceivedQty" DataType="Int32" Description="本行实收数量" />
         <Column Name="InspectCount" DataType="Int32" Description="当前检验次数" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -267,6 +272,7 @@
         <Column Name="SubmitTime" DataType="DateTime" Description="提交时间" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
         <Column Name="OriginalOrderNo" DataType="String" Description="原检验单号(复检单指向原单)" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateIP" DataType="String" Description="创建IP" />
@@ -306,6 +312,7 @@
         <Column Name="SampleCount" DataType="Int32" Description="该项实际抽检件数" />
         <Column Name="ItemResult" DataType="String" Length="20" Description="单项结论：Pass/Fail/NA/Pending" />
         <Column Name="OrderNo" DataType="Int32" Description="排序" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -330,6 +337,7 @@
         <Column Name="PassFail" DataType="String" Length="20" Description="判定：Pass/Fail/NA/None" />
         <Column Name="IsNa" DataType="Boolean" Description="逐件级不适用" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateIP" DataType="String" Description="创建IP" />
@@ -351,6 +359,7 @@
         <Column Name="PieceNo" DataType="Int32" Description="第几件" />
         <Column Name="Description" DataType="String" Length="500" Description="不合格描述" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateIP" DataType="String" Description="创建IP" />
@@ -372,6 +381,7 @@
         <Column Name="SeqInPiece" DataType="Int32" Description="同一件内第几张" />
         <Column Name="FileName" DataType="String" Length="200" Description="文件名" />
         <Column Name="FilePath" DataType="String" Length="500" Description="相对路径(落本地磁盘)" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -398,6 +408,7 @@
         <Column Name="SequenceNo" DataType="Int32" Description="到货序次" />
         <Column Name="FilePathPdf" DataType="String" Length="500" Description="PDF路径" />
         <Column Name="FilePathExcel" DataType="String" Length="500" Description="Excel路径" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -425,6 +436,7 @@
         <Column Name="SendTime" DataType="DateTime" Description="发送时间" />
         <Column Name="Status" DataType="String" Length="20" Description="状态：Success/Fail" />
         <Column Name="Message" DataType="String" Length="500" Description="结果说明(失败原因)" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -446,6 +458,7 @@
         <Column Name="ParamValue" DataType="String" Length="200" Description="参数值" />
         <Column Name="ParamName" DataType="String" Length="100" Description="参数名" />
         <Column Name="Remark" DataType="String" Length="200" Description="备注" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -470,6 +483,7 @@
         <Column Name="Operator" DataType="String" Description="操作人" />
         <Column Name="OperateTime" DataType="DateTime" Description="操作时间" />
         <Column Name="Ip" DataType="String" Description="IP" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -502,6 +516,7 @@
         <Column Name="SourceLogId" DataType="Int64" Description="重放源日志编号，0表示原始调用" />
         <Column Name="Operator" DataType="String" Description="重放操作人" />
         <Column Name="ReplayPayload" DataType="String" Length="-1" Description="完整入参原文(仅用于重放)" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
@@ -524,6 +539,7 @@
         <Column Name="DispositionType" DataType="String" Length="20" Description="处置方式：Return/Concession/Sort/Rework/Scrap" />
         <Column Name="Opinion" DataType="String" Length="500" Description="处置意见" />
         <Column Name="ExtJson" DataType="String" Length="1000" Description="扩展JSON(二期不同选项不同字段)" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
         <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
         <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />

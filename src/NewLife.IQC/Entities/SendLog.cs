@@ -111,6 +111,14 @@ public partial class SendLog
     [BindColumn("Message", "结果说明(失败原因)", "")]
     public String Message { get => _Message; set { if (OnPropertyChanging("Message", value)) { _Message = value; OnPropertyChanged("Message"); } } }
 
+    private Boolean _Enable;
+    /// <summary>是否启用</summary>
+    [DisplayName("是否启用")]
+    [Description("是否启用")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
+    public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -195,6 +203,7 @@ public partial class SendLog
             "SendTime" => _SendTime,
             "Status" => _Status,
             "Message" => _Message,
+            "Enable" => _Enable,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateTime" => _CreateTime,
@@ -220,6 +229,7 @@ public partial class SendLog
                 case "SendTime": _SendTime = value.ToDateTime(); break;
                 case "Status": _Status = Convert.ToString(value); break;
                 case "Message": _Message = Convert.ToString(value); break;
+                case "Enable": _Enable = value.ToBoolean(); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -271,16 +281,18 @@ public partial class SendLog
     #region 高级查询
     /// <summary>高级查询</summary>
     /// <param name="orderId">检验单编号</param>
+    /// <param name="enable">是否启用</param>
     /// <param name="start">发送时间开始</param>
     /// <param name="end">发送时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<SendLog> Search(Int32 orderId, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<SendLog> Search(Int32 orderId, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (orderId >= 0) exp &= _.OrderID == orderId;
+        if (enable != null) exp &= _.Enable == enable;
         exp &= _.SendTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
 
@@ -324,6 +336,9 @@ public partial class SendLog
 
         /// <summary>结果说明(失败原因)</summary>
         public static readonly Field Message = FindByName("Message");
+
+        /// <summary>是否启用</summary>
+        public static readonly Field Enable = FindByName("Enable");
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
@@ -387,6 +402,9 @@ public partial class SendLog
 
         /// <summary>结果说明(失败原因)</summary>
         public const String Message = "Message";
+
+        /// <summary>是否启用</summary>
+        public const String Enable = "Enable";
 
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";

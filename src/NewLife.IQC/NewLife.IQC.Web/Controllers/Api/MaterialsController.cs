@@ -45,7 +45,7 @@ public class MaterialsController : ControllerBase
             DefaultSupplierName = String.IsNullOrEmpty(m.DefaultSupplierCode)
                 ? null
                 : Supplier.FindByKey(m.DefaultSupplierCode)?.Name,
-            IsActive = m.IsActive
+            Enable = m.Enable
         }).ToList();
 
         return Ok(dtos);

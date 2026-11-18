@@ -37,7 +37,7 @@ public class MasterDataSyncTests
     public void Supplier_Contacts_NotOverwritten()
     {
         TestDb.NewDb();
-        new Supplier { SupplierCode = "SUP2", Name = "供应商二", IsActive = true }.Insert();
+        new Supplier { SupplierCode = "SUP2", Name = "供应商二", Enable = true }.Insert();
         new SupplierContact { SupplierCode = "SUP2", ContactName = "本地联系人", Email = "local@iqc.cn", IsPrimary = true }.Insert();
 
         new MasterDataSyncService().SyncSuppliers(new List<SupplierSyncItem>
@@ -81,7 +81,7 @@ public class MasterDataSyncTests
             MaterialName = "本地物料",
             Specification = "本地规格",
             DefaultSupplierCode = "SUP-LOCAL",
-            IsActive = true
+            Enable = true
         }.Insert();
 
         new MasterDataSyncService().SyncMaterials(new List<MaterialSyncItem>

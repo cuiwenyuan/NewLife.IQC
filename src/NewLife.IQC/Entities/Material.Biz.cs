@@ -79,7 +79,7 @@ public partial class Material : Entity<Material>
     //    entity.Specification = "abc";
     //    entity.Unit = "abc";
     //    entity.DefaultSupplierCode = "abc";
-    //    entity.IsActive = true;
+    //    entity.Enable = true;
     //    entity.Insert();
 
     //    if (XTrace.Debug) XTrace.WriteLine("完成初始化Material[物料主数据]数据！");
@@ -121,7 +121,7 @@ public partial class Material : Entity<Material>
     /// <summary>查找全部启用物料，按编码升序</summary>
     /// <returns>启用物料列表，无匹配时返回空列表</returns>
     public static IList<Material> FindAllActive()
-        => FindAll(_.IsActive == true).OrderBy(m => m.MaterialCode).ToList();
+        => FindAll(_.Enable == true).OrderBy(m => m.MaterialCode).ToList();
 
     /// <summary>查询启用物料，并按编码/名称关键字过滤（大小写不敏感）</summary>
     /// <param name="keyword">关键字，为空或空白时不过滤</param>

@@ -291,10 +291,10 @@ public class ApiControllerTests
         var dbPath = TestDb.NewDb();
         try
         {
-            new Supplier { SupplierCode = "S001", Name = "鸿运精密", IsActive = true }.Insert();
-            new Material { MaterialCode = "M001", MaterialName = "不锈钢螺栓", Specification = "M6×20", Unit = "PCS", DefaultSupplierCode = "S001", IsActive = true }.Insert();
-            new Material { MaterialCode = "M002", MaterialName = "工程塑料壳", Specification = "ABS", Unit = "PCS", IsActive = true }.Insert();
-            new Material { MaterialCode = "M003", MaterialName = "已停用物料", IsActive = false }.Insert();
+            new Supplier { SupplierCode = "S001", Name = "鸿运精密", Enable = true }.Insert();
+            new Material { MaterialCode = "M001", MaterialName = "不锈钢螺栓", Specification = "M6×20", Unit = "PCS", DefaultSupplierCode = "S001", Enable = true }.Insert();
+            new Material { MaterialCode = "M002", MaterialName = "工程塑料壳", Specification = "ABS", Unit = "PCS", Enable = true }.Insert();
+            new Material { MaterialCode = "M003", MaterialName = "已停用物料", Enable = false }.Insert();
 
             var ctrl = new MaterialsController();
 
