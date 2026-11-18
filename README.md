@@ -46,13 +46,18 @@ dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj
 ```
 
 ## 本地运行（默认 SQL Server）
+
+> 📖 **前后端一起启动的完整步骤、端口约定、自检命令与排错清单见《[13-本地开发与调试指南](Doc/13-本地开发与调试指南.md)》。**
+
 ```
-cd src/NewLife.IQC/NewLife.IQC.Web
-dotnet run                        # Development -> SQL Server（Initial Catalog=IQC，集成认证）
-dotnet run --environment Production       # 同为 SQL Server
+cd src/NewLife.IQC
+dotnet run --project NewLife.IQC.Web/NewLife.IQC.Web.csproj --urls http://localhost:5131
+dotnet run --project NewLife.IQC.Web/NewLife.IQC.Web.csproj --urls http://localhost:5131 --environment Production   # 同为 SQL Server
 # 临时切 SQLite 联调：
-ConnectionStrings__Default="Data Source=/path/to/iqc.db" dotnet run
+ConnectionStrings__Default="Data Source=/path/to/iqc.db" dotnet run --project NewLife.IQC.Web/NewLife.IQC.Web.csproj --urls http://localhost:5131
 ```
+> ⚠️ **必须带 `--urls http://localhost:5131`**：`launchSettings.json` 里的 `applicationUrl` 是 `5000`，
+> 而前端 `vite.config.ts` 的代理默认目标是 `5131`。不带 `--urls` 时后端起在 5000，前端所有请求都会 502。
 > 注：实体表由 XCode 按“首次访问时建表”（CheckTableWhenFirstUse），无需手动建库建表。
 > Cube 系统库（Membership/Log/Cube）与业务库同指 `IQC` 库，均由 XCode 自动建表；历史 SQLite 系统库已归档于 `bin/Data/_obsolete_sqlite_20261116/`。
 
