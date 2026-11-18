@@ -696,7 +696,8 @@ public class SmtpReportChannel : IReportChannel
 | `Message` | 结果说明 / 失败原因（截断到 500 字符，防列溢出打断日志写入） |
 
 > **每次发送一条日志**：同一单发两次会有两条（各自留痕），与 B1 的重放链同理，不做「更新同一条」。
-> **历史列残留**：`SendLog` 原 `ReportID` 列已从 `Model.xml` 移除，MSSQL 中该列仍在（无数据），可择机 `ALTER TABLE SendLog DROP COLUMN ReportID`；XCode 不会自动删列。
+> **历史列残留（已清理，2026-11-18）**：`SendLog.ReportID` 已从 `Model.xml` 移除，MSSQL 侧连同索引 `IX_SendLog_ReportID` 与默认约束一并 `DROP`。
+> 删除前核对：2 行数据该列均为 `0`（占位默认值，未指向任何报告），`InspectReport` 此时无数据，故无信息丢失。
 
 > 前端用途：`ReportView.vue`「发送给供应商」→ `previewReportSend()` 拿收件人 → `ElMessageBox` 二次确认（用 VNode 渲染，避免拼 HTML 的注入风险）→ `sendReport({ confirmed:true })` → 成功后在卡片顶部显示发送横幅（渠道 / 收件人 / 日志号 / 时间）。
 
@@ -937,7 +938,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 9 | SQL 核验 `SendLog` | 字段完整 | ✅ 2 行；`OrderID/OrderNo/Channel/Receiver/RecipientEmail/Sender=admin/Status=Success/Message` 均正确，`SendTime` 为发送时刻 |
 
 > 列结构核验（`INFORMATION_SCHEMA.COLUMNS`）：新增 `OrderNo(50)/Channel(20)/Receiver(200)/RecipientEmail(300→原 100)/Message(500)` 全部到位，宿主首启自动 `ALTER TABLE`。
-> **`ReportID` 为历史列残留**（`Model.xml` 已移除、库中无数据），可由 DBA 择机 `ALTER TABLE SendLog DROP COLUMN ReportID`；XCode 只增列不删列。
+> **`ReportID` 历史残留已清除**（2026-11-18）：`Model.xml` 早前已移除该列，MSSQL 侧本次连同索引与默认约束一并 `DROP`，启动日志不再有 `禁止手工修改表[SendLog]` 提示。
 > 冒烟暴露的真实缺陷：**实体缓存让「刚维护的联系人发不出去」**（第 2 步）。修复为发送前 `Meta.Cache.Clear(null, true)`，并在第 3 步复验通过。
 
 ---
@@ -1289,5 +1290,5 @@ VITE_PROXY_TARGET=http://localhost:5131
 
 ### 数据迁移
 
-旧列（`Creator`/`Uploader`/`UploadTime`/`Generator`/`GenerateTime`/`Handler`/`HandleTime`）数据搬迁 SQL 见《14》§7，
-**未执行前历史单据的「创建人」列会是空的**（旧值还留在旧列里）。
+旧列（`Creator`/`Uploader`/`UploadTime`/`Generator`/`GenerateTime`/`Handler`/`HandleTime`）数据已于 2026-11-18
+搬迁到新列并**物理 DROP**（脚本与坑位说明见《14》§7）。历史单据的「创建人」现已正常显示。
