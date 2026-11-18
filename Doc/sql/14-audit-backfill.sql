@@ -9,6 +9,8 @@
    nothing at all (zero output, zero errors). Keep it ASCII, or save
    it as GBK if you must use Chinese.
 
+   Covers all 19 business/log tables (ApiLog and SendLog included).
+
    Two steps in one transaction, idempotent:
      1) old columns -> new columns (only when the target column is empty,
         never overwrite an existing value)
@@ -64,7 +66,7 @@ DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
     SELECT TABLE_NAME
       FROM INFORMATION_SCHEMA.TABLES
      WHERE TABLE_SCHEMA = 'dbo'
-       AND TABLE_NAME IN ('Supplier','SupplierContact','Material','InspectItemDict','InspectPlan','InspectPlanItem','Receipt','ReceiptLine','InspectionOrder','InspectOrderItem','InspectRecord','DefectRecord','DefectPhoto','InspectReport','SysParam','ChangeLog','DisposalRecord')
+       AND TABLE_NAME IN ('Supplier','SupplierContact','Material','InspectItemDict','InspectPlan','InspectPlanItem','Receipt','ReceiptLine','InspectionOrder','InspectOrderItem','InspectRecord','DefectRecord','DefectPhoto','InspectReport','SysParam','ChangeLog','DisposalRecord','ApiLog','SendLog')
      ORDER BY TABLE_NAME;
 
 OPEN cur;
@@ -95,4 +97,6 @@ COMMIT;
 SELECT 'InspectionOrder.EmptyCreateUser' AS chk, COUNT(*) AS n FROM dbo.InspectionOrder WHERE ISNULL(CreateUserName, '') = ''
 UNION ALL SELECT 'InspectionOrder.EmptyCreateTime', COUNT(*) FROM dbo.InspectionOrder WHERE CreateTime IS NULL
 UNION ALL SELECT 'InspectionOrder.EmptyUpdateTime', COUNT(*) FROM dbo.InspectionOrder WHERE UpdateTime IS NULL
-UNION ALL SELECT 'InspectionOrder.EmptyUpdateUser', COUNT(*) FROM dbo.InspectionOrder WHERE ISNULL(UpdateUserName, '') = '';
+UNION ALL SELECT 'InspectionOrder.EmptyUpdateUser', COUNT(*) FROM dbo.InspectionOrder WHERE ISNULL(UpdateUserName, '') = ''
+UNION ALL SELECT 'ApiLog.EmptyCreateUser', COUNT(*) FROM dbo.ApiLog WHERE ISNULL(CreateUserName, '') = ''
+UNION ALL SELECT 'SendLog.EmptyCreateUser', COUNT(*) FROM dbo.SendLog WHERE ISNULL(CreateUserName, '') = '';

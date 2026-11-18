@@ -67,6 +67,22 @@ public class AuditFieldTests
         Assert.Equal(createTime, loaded.CreateTime);
     }
 
+    [Fact(DisplayName = "审计字段：调用方显式置 null 时被兜底覆盖，不会撞列级 NOT NULL")]
+    public void Insert_ExplicitNull_AbsorbedByHook()
+    {
+        TestDb.NewDb();
+
+        // 列已全部置 NOT NULL：显式塞 null 若不兜底，整条 INSERT 会直接失败
+        var order = NewOrder("IQC-AUD-NULL", "RC-AUD-NULL");
+        order.CreateUserName = null;
+        order.CreateIP = null;
+        order.Insert();
+
+        var loaded = InspectionOrder.FindByID(order.ID);
+        Assert.Equal("system", loaded.CreateUserName);
+        Assert.True(String.IsNullOrEmpty(loaded.CreateIP));
+    }
+
     [Fact(DisplayName = "审计字段：更新只刷新最后更新人/时间/IP，创建侧保持不变")]
     public void Update_RefreshesUpdateSideOnly()
     {
@@ -102,7 +118,9 @@ public class AuditFieldTests
         // 单测环境本来就没有 HttpContext，这里同时验证「读不炸」与默认值
         Assert.Equal("system", AuditContext.Current.UserName);
         Assert.Equal(0, AuditContext.Current.UserId);
-        Assert.Null(AuditContext.Current.IP);
+
+        // 8 个审计列已全部置 NOT NULL，取不到 IP 必须是空串而不是 null
+        Assert.Equal(String.Empty, AuditContext.Current.IP);
     }
 
     [Fact(DisplayName = "审计上下文：Push 作用域结束后恢复原身份")]
@@ -128,17 +146,16 @@ public class AuditFieldTests
         Assert.Equal(0, user.UserId);
     }
 
-    [Fact(DisplayName = "审计字段：除 ApiLog/SendLog 外全部 17 张表都接了 OnInsert/OnUpdate 钩子")]
+    [Fact(DisplayName = "审计字段：全部 19 张表都接了 OnInsert/OnUpdate 钩子")]
     public void AllBusinessEntities_HaveAuditHooks()
     {
         // 新增实体后若忘记生成 *.Audit.cs，本断言会立刻失败，避免留痕悄悄缺表
         var types = typeof(InspectionOrder).Assembly.GetTypes()
             .Where(t => t.IsClass && !t.IsAbstract && typeof(IEntity).IsAssignableFrom(t))
-            .Where(t => t.Name != nameof(ApiLog) && t.Name != nameof(SendLog))
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(17, types.Count);
+        Assert.Equal(19, types.Count);
 
         foreach (var type in types)
         {

@@ -1,6 +1,6 @@
 # 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.7 ｜ 状态：已落地（代码 + 单测 **147** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-18（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**）  
+> 版本：v2.8 ｜ 状态：已落地（代码 + 单测 **148** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-18（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**）  
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -830,7 +830,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 ## 8. 测试覆盖
 
 
-### 单元/集成测试（xUnit，**147/147** 通过）
+### 单元/集成测试（xUnit，**148/148** 通过）
 
 `NewLife.IQC.Tests/ApiControllerTests.cs` 直接调用控制器动作方法（不启 TestServer），事务与判定走真实服务层，每个测试用唯一连接名的临时 SQLite 库。引擎层另由 `JudgerTests.cs` 覆盖。
 
@@ -862,7 +862,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 报告导出 23 项：Excel 合法性/中英表头、PDF 合法性/60 项跨页、字体解析、ZIP 重名、格式与语言解析、公差文本 4 例、单份与批量端点 7 例                          | B2 `Reporting/*`              |
 | 报告发送 29 项：收件人解析 7（主联系人优先/无主取最早/无联系人/显式邮箱/显式姓名命中与未命中/多收件人去重）、二次确认与日志 4、渠道 7（默认/大小写/未知/投递失败/抛异常/附件按需与跳过）、通知内容 3、端点 6 | B3 `ReportSendService`        |
 
-> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ 138（B3 报告发送 29 项）→ **139**（草稿续录就地更新 1 项）→ **147**（审计字段填充/更新/无上下文/全表接入 8 项）。
+> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ 138（B3 报告发送 29 项）→ **139**（草稿续录就地更新 1 项）→ **147**（审计字段填充/更新/无上下文/全表接入 8 项）→ **148**（显式 null 兜底 1 项）。
 
 ### 端到端冒烟（真实宿主 + SQLite，7 项全通）
 
@@ -1145,7 +1145,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 
 ### 11.7 验证结果（2026-11-17 MVC 版）
 
-- `dotnet build` 0 警告 0 错误；`dotnet test` **147/147**（含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送、草稿续录就地更新）。
+- `dotnet build` 0 警告 0 错误；`dotnet test` **148/148**（含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送、草稿续录就地更新）。
 - 前端 `vue-tsc --noEmit` 0 error；`vite build` 成功（1.14 MB，仅体积提示）。
 - **端到端链路实测**（vite 5173 代理 → 后端 5134，全部同源）：
   1. `POST /Sso/Token`（`iqc-spa` / `IQC-SPA-DEV-SECRET` / `admin` / `admin`）→ **200** + `access_token`（JWT，`expires_in=7200`）
@@ -1292,3 +1292,17 @@ VITE_PROXY_TARGET=http://localhost:5131
 
 旧列（`Creator`/`Uploader`/`UploadTime`/`Generator`/`GenerateTime`/`Handler`/`HandleTime`）数据已于 2026-11-18
 搬迁到新列并**物理 DROP**（脚本与坑位说明见《14》§7）。历史单据的「创建人」现已正常显示。
+
+### 数据库级约束（v2.8，2026-11-18 补）
+
+审计值不只由代码保证，19 张表的 8 个审计列在数据库层面**均为 `NOT NULL` 且带 `DEFAULT`**：
+
+| 列 | `DEFAULT` | 约束名 |
+| --- | --- | --- |
+| `CreateUserId` / `UpdateUserId` | `0` | `DF_{表名}_CreateUserId` / `_UpdateUserId` |
+| `CreateUserName` / `UpdateUserName` | `N'system'` | `DF_{表名}_CreateUserName` / `_UpdateUserName` |
+| `CreateTime` / `UpdateTime` | `GETDATE()` | `DF_{表名}_CreateTime` / `_UpdateTime` |
+| `CreateIP` / `UpdateIP` | `N''`（空串） | `DF_{表名}_CreateIP` / `_UpdateIP` |
+
+对调用方可见的影响：**取不到 IP 时落空串而不是 `null`**（出参同理，前端不必判 `null`）；
+若显式向这些列写 `NULL`，SQL Server 会直接报错而不是静默留空。执行脚本 `Doc/sql/14-audit-notnull.sql`。

@@ -35,6 +35,7 @@ public class ExternalApiAuthAttribute : Attribute, IAuthorizationFilter
         var request = context.HttpContext.Request;
         var appId = request.Headers[ExternalApiAuthenticator.AppIdHeader].ToString();
         var token = request.Headers[ExternalApiAuthenticator.TokenHeader].ToString();
+        // 认证用原始地址：白名单可能只登记了 ::1，归一化会改变匹配结果
         var clientIp = context.HttpContext.Connection.RemoteIpAddress?.ToString();
 
         if (!ExternalApiAuthenticator.TryAuthenticate(options, appId, token, clientIp, out var error))
@@ -45,6 +46,7 @@ public class ExternalApiAuthAttribute : Attribute, IAuthorizationFilter
 
         // 认证通过后把审计身份改写成接口账号：这批数据不是人录的，留痕要能一眼区分（Doc/14 §5.3）。
         // 不还原：同一请求内后续所有写入都属于这个应用，请求结束时由 AuditContextMiddleware 统一还原。
-        AuditContext.Current = AuditUser.Create(0, "api:" + appId, clientIp);
+        // 留痕 IP 走中间件的归一化口径，避免同一台机器上出现 ::1 与 127.0.0.1 两种写法。
+        AuditContext.Current = AuditUser.Create(0, "api:" + appId, AuditContextMiddleware.ResolveClientIp(context.HttpContext));
     }
 }

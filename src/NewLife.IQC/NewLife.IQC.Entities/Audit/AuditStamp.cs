@@ -74,9 +74,13 @@ public static class AuditStamp
     /// <param name="entity">待填充实体。</param>
     /// <param name="name">字段名。</param>
     /// <param name="value">字段值。</param>
+    /// <remarks>
+    /// 「显式赋过 null」视同未赋值：8 个审计列已置 NOT NULL，
+    /// 保留调用方塞进来的 null 会让整条 INSERT 直接失败，代价远大于覆盖一个没有任何信息量的空值。
+    /// </remarks>
     private static void FillIfAbsent(IEntity entity, String name, Object value)
     {
-        if (entity.IsDirty(name)) return;
+        if (entity.IsDirty(name) && entity[name] != null) return;
 
         entity.SetItem(name, value);
     }
