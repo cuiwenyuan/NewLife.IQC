@@ -1,6 +1,6 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.13 ｜ 最后更新：2026-11-19 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A7（含 A6 收货单拉取 / A7 结果回推，手动+定时） + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 + Cube 后台（MVC 版 + 基础数据区）+ 业务表统一审计字段（19 张表，含 DB 级 NOT NULL+DEFAULT）已落地 ｜ 单测 177 项（172 通过 + 5 已知假阴性）
+> 版本：v1.13 ｜ 最后更新：2026-11-19 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 推送模式 + A6 拉取模式（IQC 主动取 ERP/OA 收货单，手动+定时） + 接口日志/重放 B1 + 报告导出 B2 + 报告发送 B3 + Cube 后台（MVC 版 + 基础数据区）+ 业务表统一审计字段（19 张表，含 DB 级 NOT NULL+DEFAULT）已落地 ｜ 单测 173 项（168 通过 + 5 已知假阴性）
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube.Core 6.16.2026.1030（魔方 MVC/Razor 版）** + NewLife.XCode 12.3.2026.1024（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包。
@@ -16,7 +16,7 @@
 - **业务 SPA 认证**（2026-11-17 由 Bearer 改为 Cookie）：复用魔方自带 OAuth2 —— `POST /Sso/Token`（密码模式）拿 JWT → `GET /Sso/Verify` 换 `.Cube.Session` 会话 Cookie → 之后所有 `/api/*` 靠 Cookie 认证。客户端凭据来自后台「Cube 区域 → 应用」（`OAuthApp`，需 `Enable=1` 且 `Scopes` 含 `password`），开发期用 `iqc-spa` / `IQC-SPA-DEV-SECRET`，**上线前必须改为真实密钥**。详见《08》§11。
 - **宿主形态可切换**（2026-11-17）：业务 API 不引用任何 Cube 认证类型，只依赖 `Security/ICurrentUserProvider`（实现在 `CubeCurrentUserProvider`）。已实测把 csproj 的 `NewLife.Cube.Core` 换成 `NewLife.Cube`（WebAPI 版）后，业务代码**零改动**、0 警告 0 错误、单测 138/138。前端登录入口同样策略化：环境变量 `VITE_AUTH_MODE=mvc|webapi` 切换，业务页面不动。切换清单见《08》§12。
 - **外部系统接口**：`api/integrations/*` 走独立认证（请求头 `X-IQC-AppId` + `X-IQC-Token`，IP 白名单可选），配置在 `Iqc:ExternalApi`；生产部署前必须替换 `CHANGE_ME_EXTERNAL_API_TOKEN` 并填实际内网 IP。详见《08》§2.1。
-- **双向对接**：入向 `POST /api/integrations/receipts/pull`（本系统去 ERP 拉收货单）+ 出向 `POST /api/integrations/results/push`（回推检验结果），内部另有 `/api/sync/*` 供 SPA 按钮调用；定时任务默认关闭，配置在 `Iqc:ReceiptSync` / `Iqc:ResultPush`。详见《08》§2.5。
+- **两种对接形态**：推送（ERP/OA 调 `POST /api/receipt` 等接口，A1～A5，既有）+ 拉取（IQC 按水位调上游接口取收货单，`POST /api/integrations/receipts/pull`，内部按钮走 `POST /api/sync/receipts`）；定时任务默认关闭，配置在 `Iqc:ReceiptSync`。详见《08》§2.5。
 - **部署**：公司内网 Windows Server，私有化。
 
 ## 目录结构

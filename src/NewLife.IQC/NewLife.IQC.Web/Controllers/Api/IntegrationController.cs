@@ -31,16 +31,13 @@ public class IntegrationController : ControllerBase
 {
     private readonly MasterDataSyncService _service;
     private readonly ReceiptSyncService _receiptSync;
-    private readonly ResultPushService _resultPush;
 
     /// <summary>实例化外部集成控制器。</summary>
     /// <param name="receiptSync">收货单拉取服务（API-06）。</param>
-    /// <param name="resultPush">检验结果回推服务（API-07）。</param>
-    public IntegrationController(ReceiptSyncService receiptSync, ResultPushService resultPush)
+    public IntegrationController(ReceiptSyncService receiptSync)
     {
         _service = new MasterDataSyncService();
         _receiptSync = receiptSync;
-        _resultPush = resultPush;
     }
 
     /// <summary>批量同步供应商主数据（API-02）。</summary>
@@ -97,33 +94,18 @@ public class IntegrationController : ControllerBase
         });
     }
 
-    /// <summary>主动拉取收货单（API-06，入向）：本系统按水位向 ERP/OA 取收货单并生成检验单。</summary>
+    /// <summary>主动拉取收货单（API-06，拉取模式）：本系统按水位向 ERP/OA 取收货单并生成检验单。</summary>
     /// <param name="since">可选：显式起点（补拉历史/排障用）；为空按水位增量。</param>
     /// <param name="cancellationToken">请求取消令牌。</param>
     /// <returns>同步统计（拉取/新建/跳过/失败 + 失败明细）。</returns>
     /// <remarks>
-    /// 与 API-00（<c>POST /api/integrations/receipts</c> 推送建单）互补：
-    /// 上游推不动（如 ERP 无法主动调用本系统）时，改由本系统拉。两条链路共用 <see cref="ReceiptService.Import"/>，口径一致。
+    /// 与 API-00（<c>POST /api/receipt</c> 推送建单）互补：
+    /// ERP 无法主动调用本系统时，改由本系统去拉。两条链路共用 <see cref="ReceiptService.Import"/>，口径一致。
     /// </remarks>
     [HttpPost("receipts/pull")]
     public async Task<ActionResult<ReceiptSyncService.SyncResult>> PullReceipts([FromQuery] DateTime? since, CancellationToken cancellationToken)
     {
         var result = await _receiptSync.SyncAsync(since, cancellationToken);
-        return Ok(result);
-    }
-
-    /// <summary>回推检验结果（API-07，出向）：把已判定/已审核的检验单批量推给 ERP/OA。</summary>
-    /// <param name="orderNo">可选：只推指定检验单（补推/排障）；为空按水位增量。</param>
-    /// <param name="since">可选：显式增量起点。</param>
-    /// <param name="cancellationToken">请求取消令牌。</param>
-    /// <returns>回推统计（命中/成功 + 检验单号）。</returns>
-    /// <remarks>
-    /// 与 API-04（<c>GET /api/integrations/results</c> 被动查询）互补：ERP 不便轮询时，由本系统推送。
-    /// </remarks>
-    [HttpPost("results/push")]
-    public async Task<ActionResult<ResultPushService.PushResult>> PushResults([FromQuery] String orderNo, [FromQuery] DateTime? since, CancellationToken cancellationToken)
-    {
-        var result = await _resultPush.PushAsync(orderNo, since, cancellationToken);
         return Ok(result);
     }
 

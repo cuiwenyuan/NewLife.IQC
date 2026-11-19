@@ -6,7 +6,7 @@ using NewLife.IQC.Entities.Contracts;
 namespace NewLife.IQC.Services.Integration;
 
 /// <summary>
-/// 收货单数据源（入向适配层）。把「从哪里取收货单」与「取来怎么落库」解耦：
+/// 收货单数据源（拉取模式适配层）。把「从哪里取收货单」与「取来怎么落库」解耦：
 /// 本期实现 <see cref="RestReceiptSource"/>（REST/JSON），
 /// 将来换成中间库直读、消息队列或文件投递只需新增一个实现，<see cref="ReceiptSyncService"/> 不动。
 /// </summary>

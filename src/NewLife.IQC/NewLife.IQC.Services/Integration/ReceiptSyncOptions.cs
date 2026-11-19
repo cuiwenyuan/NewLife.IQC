@@ -6,7 +6,8 @@ namespace NewLife.IQC.Services.Integration;
 /// 收货单拉取同步配置。对应 appsettings 节点 <c>Iqc:ReceiptSync</c>。
 /// </summary>
 /// <remarks>
-/// 入向链路（ERP/OA → 本系统）：本系统按水位主动 <c>GET</c> 上游分页取收货单，
+/// 对接形态有两条：**推送模式**（ERP/OA 调 IQC 的 API-00 推收货单）与 **拉取模式**（本配置，IQC 调 ERP/OA 的接口取收货单）。
+/// 本类只负责拉取模式：本系统按水位主动 <c>GET</c> 上游分页取收货单，
 /// 逐单交给 <see cref="ReceiptService"/> 生成检验单（Pending，等检验员「继续检验」）。
 /// <para>
 /// 默认 <see cref="Enabled"/>=false：不做定时拉取，只保留手动触发（前端「同步收货单」按钮 / API）。

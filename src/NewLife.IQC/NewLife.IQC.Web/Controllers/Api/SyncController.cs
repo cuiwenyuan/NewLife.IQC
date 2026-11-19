@@ -11,9 +11,13 @@ using NewLife.IQC.Web.Security;
 namespace NewLife.IQC.Web.Controllers.Api;
 
 /// <summary>
-/// 外部对接同步接口（内部入口）：供 SPA「同步收货单 / 回推结果」按钮与运维手动触发。
+/// 收货单拉取同步接口（内部入口）：供 SPA「同步收货单」按钮与运维手动触发。
 /// </summary>
 /// <remarks>
+/// <para>
+/// 对接形态两条，这里只承担**拉取模式**（IQC 主动调 ERP/OA 取数）；
+/// **推送模式**（ERP/OA 调 IQC）由 <c>/api/integrations/*</c> 与 <c>/api/receipt</c> 承担。
+/// </para>
 /// <para>
 /// 与 <c>/api/integrations/*</c> 的分工：那边是**给外部系统调用**（appId + Token + IP 白名单），
 /// 这边是**内部登录用户调用**（Cube 会话 + <see cref="IqcPermission"/>），两者共用同一套服务实现，
@@ -31,22 +35,15 @@ namespace NewLife.IQC.Web.Controllers.Api;
 public class SyncController : ControllerBase
 {
     private readonly ReceiptSyncService _receiptSync;
-    private readonly ResultPushService _resultPush;
     private readonly ReceiptSyncOptions _receiptOptions;
-    private readonly ResultPushOptions _pushOptions;
 
     /// <summary>实例化同步控制器。</summary>
     /// <param name="receiptSync">收货单拉取服务。</param>
-    /// <param name="resultPush">检验结果回推服务。</param>
     /// <param name="receiptOptions">收货单拉取配置。</param>
-    /// <param name="pushOptions">结果回推配置。</param>
-    public SyncController(ReceiptSyncService receiptSync, ResultPushService resultPush,
-        ReceiptSyncOptions receiptOptions, ResultPushOptions pushOptions)
+    public SyncController(ReceiptSyncService receiptSync, ReceiptSyncOptions receiptOptions)
     {
         _receiptSync = receiptSync;
-        _resultPush = resultPush;
         _receiptOptions = receiptOptions;
-        _pushOptions = pushOptions;
     }
 
     /// <summary>手动拉取 ERP/OA 收货单并生成检验单（Pending）。</summary>
@@ -61,20 +58,7 @@ public class SyncController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>手动回推检验结果给 ERP/OA。</summary>
-    /// <param name="orderNo">可选：只推指定检验单（补推/排障）；为空按水位增量。</param>
-    /// <param name="since">可选：显式增量起点，补齐历史用。</param>
-    /// <param name="cancellationToken">请求取消令牌。</param>
-    /// <returns>回推统计（命中/成功 + 检验单号）。</returns>
-    [HttpPost("results")]
-    [IqcPermission(IqcPermission.ReviewDisposition)]
-    public async Task<ActionResult<ResultPushService.PushResult>> PushResults([FromQuery] String orderNo, [FromQuery] DateTime? since, CancellationToken cancellationToken)
-    {
-        var result = await _resultPush.PushAsync(orderNo, since, cancellationToken);
-        return Ok(result);
-    }
-
-    /// <summary>查询双向同步状态（配置是否就绪 + 上次水位与摘要）。</summary>
+    /// <summary>查询拉取同步状态（配置是否就绪 + 上次水位与摘要）。</summary>
     /// <returns>同步状态。</returns>
     [HttpGet("status")]
     [IqcPermission(IqcPermission.EnterResult)]
@@ -85,11 +69,7 @@ public class SyncController : ControllerBase
             ReceiptSyncEnabled = _receiptOptions.Enabled,
             ReceiptSyncConfigured = _receiptOptions.IsConfigured,
             ReceiptLastSyncTime = IntegrationState.GetTime(IntegrationState.ReceiptLastSyncKey),
-            ReceiptLastSummary = IntegrationState.Get(IntegrationState.ReceiptLastSummaryKey),
-            ResultPushEnabled = _pushOptions.Enabled,
-            ResultPushConfigured = _pushOptions.IsConfigured,
-            ResultLastPushTime = IntegrationState.GetTime(IntegrationState.ResultLastPushKey),
-            ResultLastSummary = IntegrationState.Get(IntegrationState.ResultLastSummaryKey)
+            ReceiptLastSummary = IntegrationState.Get(IntegrationState.ReceiptLastSummaryKey)
         });
     }
 }

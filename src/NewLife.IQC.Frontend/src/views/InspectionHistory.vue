@@ -5,7 +5,6 @@ import { storeToRefs } from 'pinia';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useInspectionStore } from '../stores/inspection';
 import { deleteDraft } from '../api/inspectionOrder';
-import { pushResults } from '../api/sync';
 import type { InspectionOrderQueryDto } from '../types/api';
 
 const store = useInspectionStore();
@@ -78,17 +77,6 @@ function continueDraft(row: { id: number }) {
 /** 继续检验：待检验/检验中单已预建并占用 RC 行，带 orderId 回填后就地提交原单。 */
 function continueInspection(row: { id: number }) {
   router.push({ path: '/entry', query: { orderId: String(row.id) } });
-}
-
-/** 手动回推单张检验结果给 ERP/OA（补推用；定时任务会自动推增量的判定/审核结果）。 */
-async function pushOne(row: { orderNo: string }) {
-  try {
-    const r = await pushResults(row.orderNo);
-    if (r.success) ElMessage.success(`${row.orderNo}：${r.message}`);
-    else ElMessage.error(r.message || '回推失败');
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || e?.message || '回推失败');
-  }
 }
 
 /** 删除草稿（后端仅允许 Status=Draft，非草稿返回 409）。 */
@@ -229,7 +217,7 @@ onMounted(() => {
         <el-table-column label="提交时间" width="170">
           <template #default="{ row }">{{ formatTime(row.submitTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" fixed="right" width="240">
+        <el-table-column label="操作" fixed="right" width="200">
           <template #default="{ row }">
             <!-- 草稿：续录 + 删除；待检验/检验中：继续检验（就地提交原单）；
                  其余：查看报告（草稿/待检验尚无判定结论，报告无意义） -->
@@ -241,15 +229,7 @@ onMounted(() => {
               <el-button text type="primary" @click="continueInspection(row)">继续检验</el-button>
               <el-button v-if="row.status === 'InProgress'" text type="primary" @click="viewReport(row)">查看报告</el-button>
             </template>
-            <template v-else>
-              <el-button text type="primary" @click="viewReport(row)">查看报告</el-button>
-              <el-button
-                v-if="row.status === 'Review' || row.status === 'Completed'"
-                text
-                type="primary"
-                @click="pushOne(row)"
-              >回推结果</el-button>
-            </template>
+            <el-button v-else text type="primary" @click="viewReport(row)">查看报告</el-button>
           </template>
         </el-table-column>
       </el-table>

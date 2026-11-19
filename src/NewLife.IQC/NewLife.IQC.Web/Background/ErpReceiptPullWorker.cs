@@ -10,7 +10,7 @@ using NewLife.Log;
 namespace NewLife.IQC.Web.Background;
 
 /// <summary>
-/// 收货单定时拉取（入向，API-06）。默认关闭，由 <c>Iqc:ReceiptSync:Enabled</c> 打开。
+/// 收货单定时拉取（API-06 拉取模式）。默认关闭，由 <c>Iqc:ReceiptSync:Enabled</c> 打开。
 /// </summary>
 /// <remarks>
 /// 用 <see cref="BackgroundService"/> + <see cref="IServiceScopeFactory"/> 建作用域：
@@ -56,7 +56,7 @@ public class ErpReceiptPullWorker : BackgroundService
                 using var scope = _scopeFactory.CreateScope();
                 var service = scope.ServiceProvider.GetRequiredService<ReceiptSyncService>();
                 var result = await service.SyncAsync(null, stoppingToken).ConfigureAwait(false);
-                XTrace.WriteLine($"[IQC] 收货单定时同步：{result.Message}");
+                XTrace.WriteLine($"[IQC] 收货单定时拉取：{result.Message}");
             }
             catch (OperationCanceledException)
             {
@@ -65,76 +65,6 @@ public class ErpReceiptPullWorker : BackgroundService
             catch (Exception ex)
             {
                 // 定时任务异常不能影响宿主，记录后等下一轮
-                XTrace.WriteException(ex);
-            }
-
-            var minutes = options.IntervalMinutes > 0 ? options.IntervalMinutes : 30;
-            if (!await DelayAsync(TimeSpan.FromMinutes(minutes), stoppingToken)) return;
-        }
-    }
-
-    /// <summary>可取消的等待，返回 false 表示已请求停止。</summary>
-    private static async Task<Boolean> DelayAsync(TimeSpan delay, CancellationToken token)
-    {
-        try
-        {
-            await Task.Delay(delay, token).ConfigureAwait(false);
-            return true;
-        }
-        catch (OperationCanceledException)
-        {
-            return false;
-        }
-    }
-}
-
-/// <summary>
-/// 检验结果定时回推（出向，API-07）。默认关闭，由 <c>Iqc:ResultPush:Enabled</c> 打开。
-/// </summary>
-/// <remarks>与入向独立的循环与间隔，避免一条链路卡住另一条。</remarks>
-public class ErpResultPushWorker : BackgroundService
-{
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IOptionsMonitor<ResultPushOptions> _options;
-
-    /// <summary>实例化结果回推后台服务。</summary>
-    /// <param name="scopeFactory">作用域工厂。</param>
-    /// <param name="options">回推配置（支持热更新）。</param>
-    public ErpResultPushWorker(IServiceScopeFactory scopeFactory, IOptionsMonitor<ResultPushOptions> options)
-    {
-        _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
-        _options = options ?? throw new ArgumentNullException(nameof(options));
-    }
-
-    /// <summary>后台循环。</summary>
-    /// <param name="stoppingToken">停止令牌。</param>
-    /// <returns>异步任务。</returns>
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        if (!await DelayAsync(TimeSpan.FromSeconds(60), stoppingToken)) return;
-
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            var options = _options.CurrentValue;
-            if (!options.Enabled || !options.IsConfigured)
-            {
-                if (!await DelayAsync(TimeSpan.FromMinutes(1), stoppingToken)) return;
-                continue;
-            }
-
-            try
-            {
-                using var scope = _scopeFactory.CreateScope();
-                var service = scope.ServiceProvider.GetRequiredService<ResultPushService>();
-                var result = await service.PushAsync(null, null, stoppingToken).ConfigureAwait(false);
-                XTrace.WriteLine($"[IQC] 检验结果定时回推：{result.Message}");
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
                 XTrace.WriteException(ex);
             }
 

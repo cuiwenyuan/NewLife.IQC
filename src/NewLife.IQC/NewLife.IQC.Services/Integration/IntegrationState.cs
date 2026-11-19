@@ -4,11 +4,11 @@ using NewLife.IQC.Entities;
 namespace NewLife.IQC.Services.Integration;
 
 /// <summary>
-/// 集成水位存取（借 <see cref="SysParam"/> 落库，不新增表）。
+/// 拉取水位存取（借 <see cref="SysParam"/> 落库，不新增表）。
 /// </summary>
 /// <remarks>
-/// 水位是「上次成功同步的开始时刻」，写成 <c>yyyy-MM-dd HH:mm:ss.fff</c>。
-/// 不新增表的原因：水位只有两三个键值，加一张同步状态表会让 19 表审计规范多一个维护面，
+/// 水位是「上次成功拉取的开始时刻」，写成 <c>yyyy-MM-dd HH:mm:ss.fff</c>。
+/// 不新增表的原因：水位只有一个键值，加一张同步状态表会让 19 表审计规范多一个维护面，
 /// 而 Cube 后台本就有系统参数维护页，运维可人工改写（排障时想把水位往前拨就用它）。
 /// </remarks>
 public static class IntegrationState
@@ -18,12 +18,6 @@ public static class IntegrationState
 
     /// <summary>收货单拉取最近一次摘要键。</summary>
     public const String ReceiptLastSummaryKey = "ReceiptSync.LastSummary";
-
-    /// <summary>检验结果回推水位键。</summary>
-    public const String ResultLastPushKey = "ResultPush.LastTime";
-
-    /// <summary>检验结果回推最近一次摘要键。</summary>
-    public const String ResultLastSummaryKey = "ResultPush.LastSummary";
 
     /// <summary>读取参数值；不存在返回 <c>null</c>。</summary>
     /// <param name="key">参数键。</param>
@@ -76,8 +70,8 @@ public static class IntegrationState
     /// <param name="key">参数键。</param>
     /// <param name="time">水位时刻。</param>
     /// <remarks>
-    /// 带毫秒：水位是「上次同步开始时刻」，若只存到秒，同一秒内已经处理过的单据
-    /// 会在下次用 <c>&gt;</c> 比较时被整批重新捞出来（回推链路表现为重复推送）。
+    /// 带毫秒：水位是「上次拉取开始时刻」，若只存到秒，同一秒内已经处理过的单据
+    /// 会在下次用 <c>&gt;</c> 比较时被整批重新捞出来。
     /// </remarks>
     public static void SetTime(String key, DateTime time) => Set(key, time.ToString("yyyy-MM-dd HH:mm:ss.fff"));
 }

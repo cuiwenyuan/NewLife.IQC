@@ -14,10 +14,10 @@ using Xunit;
 namespace NewLife.IQC.Tests;
 
 /// <summary>
-/// 双向对接测试（API-06 收货单拉取 / API-07 结果回推）：水位、幂等、失败隔离与响应解析。
+/// 收货单拉取同步测试（API-06 拉取模式）：水位、幂等、失败隔离与响应解析。
 /// </summary>
 /// <remarks>
-/// 全部走假数据源 / 假出口 / 桩 HttpClient，不依赖外部 ERP。
+/// 全部走假数据源 / 桩 HttpClient，不依赖外部 ERP。
 /// 真实链路（Cube 会话、接口日志、定时任务）由集成环境验证。
 /// </remarks>
 public class ReceiptSyncTests
@@ -38,24 +38,6 @@ public class ReceiptSyncTests
             LastSince = since;
             var page = pageIndex <= Pages.Count ? Pages[pageIndex - 1] : new ReceiptSyncPage();
             return Task.FromResult(page);
-        }
-    }
-
-    /// <summary>假结果出口：记录每批推送内容，可按需抛错模拟上游故障。</summary>
-    private class FakeResultSink : IResultSink
-    {
-        public String Name => "Fake";
-
-        public IList<IList<InspectionResultSyncItem>> Batches { get; } = new List<IList<InspectionResultSyncItem>>();
-
-        public Exception Throw { get; set; }
-
-        public Task PushAsync(IList<InspectionResultSyncItem> items, CancellationToken cancellationToken = default)
-        {
-            if (Throw != null) throw Throw;
-
-            Batches.Add(items);
-            return Task.CompletedTask;
         }
     }
 
@@ -104,40 +86,10 @@ public class ReceiptSyncTests
         }
     };
 
-    /// <summary>插入一张指定状态的检验单，供回推筛选断言。</summary>
-    private static InspectionOrder MakeOrder(String orderNo, String rcNumber, String status, String disposition)
-    {
-        var order = new InspectionOrder
-        {
-            OrderNo = orderNo,
-            RCNumber = rcNumber,
-            RCLineNo = 1,
-            PONumber = "PO-PUSH",
-            POLineNo = "10",
-            SequenceNo = 1,
-            InspectCount = 1,
-            ItemCode = "M001",
-            SupplierCode = "S001",
-            PlanVersion = 1,
-            SampleMode = "Category",
-            SampleCountVisual = 5,
-            SampleCountDimension = 3,
-            SampleCountFunction = 1,
-            Status = status,
-            Disposition = disposition,
-            SubmitTime = DateTime.Now
-        };
-        order.Insert();
-
-        return order;
-    }
-
     private static ReceiptSyncOptions PullOptions() => new() { BaseUrl = "http://erp.local", PageSize = 50 };
-
-    private static ResultPushOptions PushOptions() => new() { BaseUrl = "http://erp.local" };
     #endregion
 
-    #region 收货单拉取
+    #region 拉取用例
     [Fact(DisplayName = "拉取同步：新建检验单，重复拉取按收货单号跳过")]
     public async Task Pull_CreatesOrder_ThenSkipsDuplicate()
     {
@@ -261,118 +213,6 @@ public class ReceiptSyncTests
             new HttpClient(new StubHandler("boom", HttpStatusCode.InternalServerError)), PullOptions());
         var ex = await Assert.ThrowsAsync<IqcBusinessException>(() => errorSource.PullAsync(DateTime.Now, 1, 50));
         Assert.Contains("500", ex.Message);
-    }
-    #endregion
-
-    #region 结果回推
-    [Fact(DisplayName = "结果回推：只推判定/审核状态的单据，成功后才推进水位")]
-    public async Task Push_OnlyJudgedOrders_AdvancesWatermark()
-    {
-        var dbPath = TestDb.NewDb();
-        try
-        {
-            MakeOrder("IQC-PUSH-1", "RC-PUSH-1", "Review", "Accept");
-            MakeOrder("IQC-PUSH-2", "RC-PUSH-2", "Completed", "Reject");
-            MakeOrder("IQC-PUSH-3", "RC-PUSH-3", "Pending", "Pending");
-
-            var sink = new FakeResultSink();
-            var service = new ResultPushService(sink, PushOptions());
-
-            var result = await service.PushAsync();
-
-            Assert.True(result.Success);
-            Assert.Equal(2, result.Matched);
-            Assert.Equal(2, result.Pushed);
-            var batch = Assert.Single(sink.Batches);
-            Assert.Equal(2, batch.Count);
-            Assert.DoesNotContain(batch, i => i.OrderNo == "IQC-PUSH-3");
-            Assert.NotNull(IntegrationState.GetTime(IntegrationState.ResultLastPushKey));
-
-            // 增量：水位已过，再推同一批不再命中。
-            // 注意用 OverlapMinutes=0 断言——生产默认回退 10 分钟重叠窗口，
-            // 刚推过的单据仍会落在窗口内被重推一次（这是「宁可重推，不可漏单」的代价，上游须按单号幂等）。
-            var tight = new ResultPushService(sink, new ResultPushOptions { BaseUrl = "http://erp.local", OverlapMinutes = 0 });
-            var again = await tight.PushAsync();
-            Assert.True(again.Success);
-            Assert.Equal(0, again.Matched);
-        }
-        finally
-        {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
-        }
-    }
-
-    [Fact(DisplayName = "结果回推：上游失败不推进水位，下次重推同一批")]
-    public async Task Push_UpstreamFailure_KeepsWatermark()
-    {
-        var dbPath = TestDb.NewDb();
-        try
-        {
-            MakeOrder("IQC-PUSH-F1", "RC-PUSH-F1", "Review", "Accept");
-
-            var sink = new FakeResultSink { Throw = new IqcBusinessException("上游 503") };
-            var result = await new ResultPushService(sink, PushOptions()).PushAsync();
-
-            Assert.False(result.Success);
-            Assert.Equal(1, result.Matched);
-            Assert.Equal(0, result.Pushed);
-            Assert.Contains("503", result.Message);
-            Assert.Null(IntegrationState.GetTime(IntegrationState.ResultLastPushKey));
-        }
-        finally
-        {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
-        }
-    }
-
-    [Fact(DisplayName = "结果回推：指定单号补推，未判定完成的单据不推")]
-    public async Task Push_SingleOrder_RespectsStatus()
-    {
-        var dbPath = TestDb.NewDb();
-        try
-        {
-            MakeOrder("IQC-PUSH-S1", "RC-PUSH-S1", "Review", "Accept");
-            MakeOrder("IQC-PUSH-S2", "RC-PUSH-S2", "Pending", "Pending");
-
-            var sink = new FakeResultSink();
-            var service = new ResultPushService(sink, PushOptions());
-
-            var ok = await service.PushAsync("IQC-PUSH-S1");
-            Assert.True(ok.Success);
-            Assert.Equal(1, ok.Pushed);
-            Assert.Equal("IQC-PUSH-S1", Assert.Single(Assert.Single(sink.Batches)).OrderNo);
-
-            var rejected = await service.PushAsync("IQC-PUSH-S2");
-            Assert.False(rejected.Success);
-            Assert.Contains("尚未判定完成", rejected.Message);
-
-            var missing = await service.PushAsync("IQC-NOT-EXIST");
-            Assert.False(missing.Success);
-            Assert.Contains("不存在", missing.Message);
-        }
-        finally
-        {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
-        }
-    }
-
-    [Fact(DisplayName = "结果回推：未配置上游地址时给出明确提示")]
-    public async Task Push_NotConfigured_ReturnsHint()
-    {
-        var dbPath = TestDb.NewDb();
-        try
-        {
-            var sink = new FakeResultSink();
-            var result = await new ResultPushService(sink, new ResultPushOptions()).PushAsync();
-
-            Assert.False(result.Success);
-            Assert.Contains("BaseUrl", result.Message);
-            Assert.Empty(sink.Batches);
-        }
-        finally
-        {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
-        }
     }
     #endregion
 }

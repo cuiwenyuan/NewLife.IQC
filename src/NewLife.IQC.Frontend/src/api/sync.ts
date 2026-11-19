@@ -16,29 +16,12 @@ export interface ReceiptSyncResult {
   message: string;
 }
 
-/** 检验结果回推结果（POST /api/sync/results）。 */
-export interface ResultPushResult {
-  success: boolean;
-  sink?: string | null;
-  since?: string | null;
-  lastPushTime?: string | null;
-  matched: number;
-  pushed: number;
-  orderNos: string[];
-  elapsedMs: number;
-  message: string;
-}
-
-/** 双向同步状态（GET /api/sync/status）。 */
+/** 拉取同步状态（GET /api/sync/status）。 */
 export interface SyncStatus {
   receiptSyncEnabled: boolean;
   receiptSyncConfigured: boolean;
   receiptLastSyncTime?: string | null;
   receiptLastSummary?: string | null;
-  resultPushEnabled: boolean;
-  resultPushConfigured: boolean;
-  resultLastPushTime?: string | null;
-  resultLastSummary?: string | null;
 }
 
 /**
@@ -52,21 +35,7 @@ export async function pullReceipts(since?: string): Promise<ReceiptSyncResult> {
   return resp.data;
 }
 
-/**
- * 手动回推检验结果给 ERP/OA。
- * @param orderNo 可选：只推指定检验单号（补推）。
- * @param since 可选：增量起点。
- */
-export async function pushResults(orderNo?: string, since?: string): Promise<ResultPushResult> {
-  const params: Record<string, string> = {};
-  if (orderNo) params.orderNo = orderNo;
-  if (since) params.since = since;
-
-  const resp = await http.post<ResultPushResult>('/sync/results', null, { params });
-  return resp.data;
-}
-
-/** 查询双向同步状态（配置是否就绪 + 上次水位与摘要）。 */
+/** 查询拉取同步状态（配置是否就绪 + 上次水位与摘要）。 */
 export async function getSyncStatus(): Promise<SyncStatus> {
   const resp = await http.get<SyncStatus>('/sync/status');
   return resp.data;
