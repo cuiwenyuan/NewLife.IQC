@@ -67,6 +67,33 @@ public class IntegrationController : ControllerBase
         return Ok(_service.SyncItemMasters(items));
     }
 
+    /// <summary>推送收货单并生成检验单（API-00 的外部凭证版本）。</summary>
+    /// <param name="item">收货单同步行（含抬头与行）。</param>
+    /// <returns>建单结果（是否重复 + 检验单号集合）；RC 或行缺失返回 400。</returns>
+    /// <remarks>
+    /// 与内部 <c>POST /api/receipt</c> 的差别只有认证方式：本端点走 <see cref="ExternalApiAuthAttribute"/>（appId + Token + IP 白名单），
+    /// 供 ERP/OA 无人值守调用；内部端点继续用 Cube 会话 + <c>IqcPermission</c>，供 SPA 与人工补录。
+    /// 建单逻辑完全一致——都走 <see cref="ReceiptService.Import"/>，幂等键、方案冻结、抽样、事务不分叉。
+    /// </remarks>
+    [HttpPost("receipts")]
+    public ActionResult<ReceiptGenResultDto> Receipts([FromBody] ReceiptSyncItem item)
+    {
+        if (item == null || String.IsNullOrWhiteSpace(item.RCNumber))
+            return BadRequest(new { code = 400, message = "收货单号(RCNumber)不能为空" });
+        if (item.Lines == null || item.Lines.Count == 0)
+            return BadRequest(new { code = 400, message = "收货单行不能为空" });
+
+        // 推来的单标记为 Api（拉取侧默认 Sync），便于事后区分数据来源
+        if (String.IsNullOrEmpty(item.Source)) item.Source = "Api";
+
+        var result = new ReceiptService().Import(item);
+        return Ok(new ReceiptGenResultDto
+        {
+            IsDuplicate = result.IsDuplicate,
+            OrderNos = result.Orders.Select(o => o.OrderNo).ToList()
+        });
+    }
+
     /// <summary>查询检验结果（API-04，只读）。按 PO 行 / 检验单号 / 收货单号精确过滤。</summary>
     /// <param name="q">查询条件（含分页）。</param>
     /// <returns>整批结论层级的检验结果分页列表；无匹配返回空列表。</returns>

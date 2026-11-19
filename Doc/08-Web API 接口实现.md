@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.13 ｜ 状态：已落地（代码 + 单测 **177** 项：172 通过 + 5 已知假阴性 + 端到端冒烟通过）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）  
+> 版本：v2.14 ｜ 状态：已落地（代码 + 单测 **180** 项：175 通过 + 5 已知假阴性 + 端到端冒烟通过）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）  
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -56,6 +56,7 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/report`                            | POST     | `ReportController` | 生成检验报告（按 OrderID 汇总，不持久化）                                     |
 | `/api/report/{orderId}`                  | GET      | `ReportController` | 获取检验报告                                                        |
 | `/api/report/send`                       | POST     | `ReportController` | 发送检验报告（FR-08，B3：两段式预检→确认，落 `SendLog`，渠道可插拔）                     |
+| `/api/integrations/receipts`             | POST     | `IntegrationController` | 外部接口：推送收货单生成检验单（API-00 外部凭证版；AppId/Token + `ApiLog`；内部同功能端点 `POST /api/receipt` 走会话 + `IqcPermission`） |
 | `/api/receipt`                           | POST     | `ReceiptController` | 推送收货单，自动生成检验单与逐件网格                                            |
 | `/api/receipt/lookup`                    | GET      | `ReceiptController` | 按 RC 号查询已落库收货单抬头与行（原录入页「RC 快速带入」用；前端已不再调用，保留供外部/排障）                    |
 | `/api/sync/receipts`                     | POST     | `SyncController` | 内部接口：手动拉取 ERP/OA 收货单并生成待检验单（API-07 拉取模式；`CreateOrder` 权限）        |
@@ -236,7 +237,7 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 
 | 形态 | 谁主动 | 链路 | 端点 | 落地时间 |
 | --- | --- | --- | --- | --- |
-| **推送模式** | ERP/OA | 上游调 IQC 接口，把数据推过来 | `POST /api/receipt`（收货单）、`/api/integrations/suppliers`、`/api/integrations/item-masters`、`/api/integrations/receipts/cancel` | A1～A5（既有） |
+| **推送模式** | ERP/OA | 上游调 IQC 接口，把数据推过来 | `POST /api/integrations/receipts` 或内部 `POST /api/receipt`（收货单）、`/api/integrations/suppliers`、`/api/integrations/item-masters`、`/api/integrations/receipts/cancel` | A1～A5（既有） |
 | **拉取模式** | IQC | 本系统按水位调上游接口取数 | 外部触发：`/api/integrations/receipts/pull`、`/suppliers/pull`、`/item-masters/pull`；内部触发：`/api/sync/receipts`、`/suppliers`、`/item-masters` | 本轮新增（API-07 / API-08 / API-09） |
 
 两条路都**只往 IQC 里写**，不存在「IQC 把检验结果推回 ERP」的链路 —— ERP 要看结果走 `GET /api/integrations/results`（API-04）主动查即可。
@@ -835,6 +836,10 @@ public class SmtpReportChannel : IReportChannel
 ## 5. POST /api/receipt
 
 API-00 入口，把仓库收货单转成检验单 + 空白逐件网格，供检验员后续录入。
+
+> **对外请用 `POST /api/integrations/receipts`**：建单逻辑完全相同（同一个 `ReceiptService.Import`），
+> 差别只在认证 —— 外部端点走 `X-IQC-AppId` / `X-IQC-Token` + IP 白名单并写 `ApiLog`；
+> 本节这个内部端点走 Cube 会话 + `IqcPermission`，供 SPA 与人工补录。详见《17》第 6 章。
 
 ### 请求体要点
 

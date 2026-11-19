@@ -38,6 +38,9 @@ public class IntegrationReplayService
     /// <summary>收货单取消路径。</summary>
     public const String PathCancelReceipt = "/api/integrations/receipts/cancel";
 
+    /// <summary>收货单推送路径。</summary>
+    public const String PathReceipts = "/api/integrations/receipts";
+
     /// <summary>请求体/响应体在日志表里的最大留存长度（与 Model.xml 的 2000 对齐）。</summary>
     private const Int32 MaxBodyLength = 2000;
 
@@ -95,6 +98,9 @@ public class IntegrationReplayService
                         break;
                     case PathResults:
                         outcome = ReplayResults(source);
+                        break;
+                    case PathReceipts:
+                        outcome = ReplayReceipts(source);
                         break;
                     case PathCancelReceipt:
                         outcome = ReplayCancelReceipt(source);
@@ -187,6 +193,19 @@ public class IntegrationReplayService
             dateFrom, dateTo, 1, 200, out var total);
 
         return Ok($"查询完成：命中 {total} 条，本次返回 {list.Count} 条");
+    }
+
+    private static ReplayOutcome ReplayReceipts(ApiLog source)
+    {
+        var item = Deserialize<ReceiptSyncItem>(source);
+        if (item == null || String.IsNullOrWhiteSpace(item.RCNumber))
+            return NotReplayable("入参缺少收货单号(RCNumber)");
+
+        var result = new ReceiptService().Import(item);
+        if (result.IsDuplicate)
+            return Ok($"收货单 {item.RCNumber} 已存在（幂等命中），未新建检验单");
+
+        return Ok($"收货单 {item.RCNumber} 建单完成，生成 {result.Orders.Count} 张检验单");
     }
 
     private static ReplayOutcome ReplayCancelReceipt(ApiLog source)

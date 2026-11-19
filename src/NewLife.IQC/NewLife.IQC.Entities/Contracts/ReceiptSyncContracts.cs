@@ -3,10 +3,11 @@ using System.Collections.Generic;
 
 namespace NewLife.IQC.Entities.Contracts;
 
-/// <summary>收货单同步行（拉取模式契约，API-07）。</summary>
+/// <summary>收货单同步行（API-00 外部推送 / API-07 拉取共用契约）。</summary>
 /// <remarks>
-/// 与 <c>ReceiptSubmitDto</c>（API-00 推送模式）字段一致，但定位不同：
-/// API-00 是 **上游推给本系统**，本契约供本系统 **主动向 ERP/OA 拉取**时承载返回数据。
+/// 与 <c>ReceiptSubmitDto</c> 字段一致，但那个是 Web 层 DTO（内部 <c>POST /api/receipt</c> 用）。
+/// 本契约同时承载两个方向：外部系统推给本系统（<c>POST /api/integrations/receipts</c>），
+/// 以及本系统主动向 ERP/OA 拉取时的返回数据（API-07）。
 /// 放在实体工程的理由同 <see cref="SupplierSyncItem"/>：Services 需要引用它，
 /// 放 Web 层会导致 Services 反向依赖 Web。
 /// </remarks>
