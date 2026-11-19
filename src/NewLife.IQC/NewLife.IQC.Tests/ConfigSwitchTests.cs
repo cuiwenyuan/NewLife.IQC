@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Xunit;
 
@@ -11,10 +12,24 @@ namespace NewLife.IQC.Tests;
 /// </summary>
 public class ConfigSwitchTests
 {
-    // 测试输出目录形如 src/NewLife.IQC/NewLife.IQC.Tests/bin/Debug/net8.0/，
-    // 需向上四级（net8.0→Debug→bin→NewLife.IQC.Tests→src/NewLife.IQC）再进入 Web 工程目录。
-    private static String WebProjectDir() =>
-        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "NewLife.IQC.Web"));
+    private static String _webDir;
+
+    // 定位 Web 工程目录。优先从测试程序集输出目录向上找（正常 dotnet test 命中）；
+    // 找不到再按本文件的编译期路径回退——用 dotnet build -o <临时目录> 绕开 bin 锁时，
+    // 输出目录在仓库外，向上找会一路走到盘符根，只能靠源文件位置定位。
+    // 早先写死「向上四级」在 -o 场景下会算成 C:\NewLife.IQC.Web，导致 5 项测试假失败。
+    private static String WebProjectDir() => _webDir ??= FindWebDir();
+
+    private static String FindWebDir([CallerFilePath] String sourceFile = null)
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, "NewLife.IQC.Web");
+            if (Directory.Exists(candidate)) return candidate;
+        }
+
+        return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourceFile)!, "..", "NewLife.IQC.Web"));
+    }
 
     private static String ReadConnString(String environment)
     {
