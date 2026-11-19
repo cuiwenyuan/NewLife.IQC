@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace NewLife.IQC.Web.Dtos;
@@ -14,12 +14,15 @@ namespace NewLife.IQC.Web.Dtos;
 public class InspectionOrderSubmitDto
 {
     /// <summary>物料编码。</summary>
-    public String MaterialCode { get; set; }
+    public String ItemCode { get; set; }
 
     /// <summary>供应商编码。</summary>
     public String SupplierCode { get; set; }
 
-    /// <summary>收货单号（关联用）。</summary>
+    /// <summary>
+    /// 收货单号，必填（关联收货单行）。
+    /// 与 RCLineNo、InspectCount 组成唯一索引；空值会撞唯一键，提交/草稿端点均校验非空。
+    /// </summary>
     public String RCNumber { get; set; }
 
     /// <summary>收货单行号。</summary>
@@ -52,6 +55,18 @@ public class InspectionOrderSubmitDto
     /// </remarks>
     public Int32? DraftID { get; set; }
 
+    /// <summary>
+    /// 继续检验的原单 ID（仅 <c>POST /api/inspection-order</c> 使用）。
+    /// </summary>
+    /// <remarks>
+    /// 大于 0 表示「就地提交这张已存在的检验单」，适用于查询页「继续检验」入口：
+    /// 收货单/复检服务预建的 <c>Pending</c> 单或修改中的 <c>InProgress</c> 单已有 RC 行占用，
+    /// 若新建一张再提交会撞唯一索引 `IU_InspectionOrder_RCNumber_RCLineNo_InspectCount`，
+    /// 也会把预建单孤留在库里。原单号、创建时间与检验次序（InspectCount）均保留。
+    /// <c>GET /api/inspection-order/{id}</c> 对非草稿单回填该值，前端提交时原样回传。
+    /// </remarks>
+    public Int32? UpdateOrderID { get; set; }
+
     /// <summary>检验项集合（含逐件网格）。</summary>
     public List<OrderItemSubmitDto> Items { get; set; } = new List<OrderItemSubmitDto>();
 }
@@ -62,7 +77,7 @@ public class InspectionOrderSubmitDto
 public class OrderItemSubmitDto
 {
     /// <summary>项目编码（自定义项可为空）。</summary>
-    public String ItemCode { get; set; }
+    public String InspectItemCode { get; set; }
 
     /// <summary>项目名称。</summary>
     public String ItemName { get; set; }
@@ -173,7 +188,7 @@ public class OrderSubmitResultDto
 public class ItemResultDto
 {
     /// <summary>项目编码。</summary>
-    public String ItemCode { get; set; }
+    public String InspectItemCode { get; set; }
 
     /// <summary>项目名称。</summary>
     public String ItemName { get; set; }
@@ -188,7 +203,7 @@ public class ItemResultDto
 public class InspectionOrderQueryDto
 {
     /// <summary>物料编码（模糊匹配）。</summary>
-    public String MaterialCode { get; set; }
+    public String ItemCode { get; set; }
 
     /// <summary>供应商编码（模糊匹配）。</summary>
     public String SupplierCode { get; set; }
@@ -248,7 +263,7 @@ public class InspectionOrderListItemDto
     public String OrderNo { get; set; }
 
     /// <summary>物料编码。</summary>
-    public String MaterialCode { get; set; }
+    public String ItemCode { get; set; }
 
     /// <summary>供应商编码。</summary>
     public String SupplierCode { get; set; }

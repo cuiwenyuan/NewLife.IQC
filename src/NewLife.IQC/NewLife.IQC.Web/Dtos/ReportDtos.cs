@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace NewLife.IQC.Web.Dtos;
@@ -48,10 +48,10 @@ public class InspectionReportDto
     public Int32 PlanVersion { get; set; }
 
     /// <summary>物料编码。</summary>
-    public String MaterialCode { get; set; }
+    public String ItemCode { get; set; }
 
     /// <summary>物料名称。</summary>
-    public String MaterialName { get; set; }
+    public String ItemName { get; set; }
 
     /// <summary>供应商编码。</summary>
     public String SupplierCode { get; set; }
@@ -111,7 +111,7 @@ public class InspectionReportDto
 public class ReportItemDto
 {
     /// <summary>项目编码。</summary>
-    public String ItemCode { get; set; }
+    public String InspectItemCode { get; set; }
 
     /// <summary>项目名称。</summary>
     public String ItemName { get; set; }
@@ -298,7 +298,7 @@ public class SupplierPoLineReportDto
     public String POLineNo { get; set; }
 
     /// <summary>物料编码。</summary>
-    public String MaterialCode { get; set; }
+    public String ItemCode { get; set; }
 
     /// <summary>该 PO Line 下的报告份数。</summary>
     public Int32 ReportCount { get; set; }

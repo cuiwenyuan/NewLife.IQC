@@ -34,7 +34,7 @@
         background: #FFF
     }
 </style>
-<h3>供应商主数据（Supplier）</h3>
+<h3>供应商主数据（IQC_Supplier）</h3>
 <table>
     <thead>
         <tr>
@@ -105,25 +105,36 @@
         </tr>
 
         <tr>
-            <td>CreateTime</td>
-            <td>创建时间</td>
-            <td>DateTime</td>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
-            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
         </tr>
 
         <tr>
-            <td>UpdateTime</td>
-            <td>更新时间</td>
-            <td>DateTime</td>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
             <td></td>
             <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
         </tr>
 
         <tr>
@@ -144,7 +155,18 @@
             <td>50</td>
             <td></td>
             <td></td>
+            <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateTime</td>
+            <td>创建时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -155,7 +177,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -177,7 +199,18 @@
             <td>50</td>
             <td></td>
             <td></td>
+            <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>UpdateTime</td>
+            <td>更新时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -188,13 +221,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>供应商联系人(本地维护（SupplierContact）</h3>
+<h3>供应商联系人(本地维护（IQC_SupplierContact）</h3>
 <table>
     <thead>
         <tr>
@@ -287,6 +320,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -304,7 +370,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -315,7 +381,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -326,7 +392,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -348,7 +414,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -359,7 +425,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -370,13 +436,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>物料主数据（Material）</h3>
+<h3>物料主数据（IQC_ItemMaster）</h3>
 <table>
     <thead>
         <tr>
@@ -392,18 +458,29 @@
     </thead>
     <tbody>
         <tr>
-            <td>MaterialCode</td>
-            <td>物料编码（自然键）</td>
-            <td>String</td>
-            <td>50</td>
+            <td>ID</td>
+            <td>编号</td>
+            <td>Int32</td>
             <td></td>
-            <td title="主键">PK</td>
             <td></td>
+            <td title="自增">AI</td>
+            <td>N</td>
             <td></td>
         </tr>
 
         <tr>
-            <td>MaterialName</td>
+            <td>ItemCode</td>
+            <td>料号（唯一键）</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td title="唯一索引">UQ</td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>ItemName</td>
             <td>物料名称</td>
             <td>String</td>
             <td>100</td>
@@ -458,25 +535,36 @@
         </tr>
 
         <tr>
-            <td>CreateTime</td>
-            <td>创建时间</td>
-            <td>DateTime</td>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
-            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
         </tr>
 
         <tr>
-            <td>UpdateTime</td>
-            <td>更新时间</td>
-            <td>DateTime</td>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
             <td></td>
             <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
         </tr>
 
         <tr>
@@ -497,7 +585,18 @@
             <td>50</td>
             <td></td>
             <td></td>
+            <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateTime</td>
+            <td>创建时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -508,7 +607,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -530,7 +629,18 @@
             <td>50</td>
             <td></td>
             <td></td>
+            <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>UpdateTime</td>
+            <td>更新时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -541,13 +651,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>检验项目字典(预设库)（InspectItemDict）</h3>
+<h3>检验项目字典(预设库)（IQC_InspectItemDict）</h3>
 <table>
     <thead>
         <tr>
@@ -563,8 +673,8 @@
     </thead>
     <tbody>
         <tr>
-            <td>ItemCode</td>
-            <td>项目编码（自然键）</td>
+            <td>InspectItemCode</td>
+            <td>检验项目编码（自然键）</td>
             <td>String</td>
             <td>50</td>
             <td></td>
@@ -651,6 +761,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -668,7 +811,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -679,7 +822,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -690,7 +833,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -712,7 +855,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -723,7 +866,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -734,13 +877,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>物料检验方案(带版本（InspectPlan）</h3>
+<h3>物料检验方案(带版本（IQC_InspectPlan）</h3>
 <table>
     <thead>
         <tr>
@@ -778,8 +921,8 @@
         </tr>
 
         <tr>
-            <td>MaterialCode</td>
-            <td>物料编码</td>
+            <td>ItemCode</td>
+            <td>料号</td>
             <td>String</td>
             <td>50</td>
             <td></td>
@@ -844,17 +987,6 @@
         </tr>
 
         <tr>
-            <td>CreateTime</td>
-            <td>创建时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-
-        <tr>
             <td>Enable</td>
             <td>是否启用</td>
             <td>Boolean</td>
@@ -863,6 +995,39 @@
             <td></td>
             <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
         </tr>
 
         <tr>
@@ -883,7 +1048,18 @@
             <td>50</td>
             <td></td>
             <td></td>
+            <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateTime</td>
+            <td>创建时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -894,7 +1070,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -916,7 +1092,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -927,7 +1103,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -938,13 +1114,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>检验方案明细(含物料级适用标志与公差)（InspectPlanItem）</h3>
+<h3>检验方案明细(含物料级适用标志与公差)（IQC_InspectPlanItem）</h3>
 <table>
     <thead>
         <tr>
@@ -982,8 +1158,8 @@
         </tr>
 
         <tr>
-            <td>ItemCode</td>
-            <td>项目编码</td>
+            <td>InspectItemCode</td>
+            <td>检验项目编码</td>
             <td>String</td>
             <td>50</td>
             <td></td>
@@ -1202,6 +1378,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -1219,7 +1428,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1230,7 +1439,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1241,7 +1450,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1263,7 +1472,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1274,7 +1483,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1285,13 +1494,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>仓库收货单(检验单触发源（Receipt）</h3>
+<h3>仓库收货单(检验单触发源（IQC_Receipt）</h3>
 <table>
     <thead>
         <tr>
@@ -1406,17 +1615,6 @@
         </tr>
 
         <tr>
-            <td>CreateTime</td>
-            <td>创建时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-
-        <tr>
             <td>Enable</td>
             <td>是否启用</td>
             <td>Boolean</td>
@@ -1425,6 +1623,39 @@
             <td></td>
             <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
         </tr>
 
         <tr>
@@ -1445,7 +1676,18 @@
             <td>50</td>
             <td></td>
             <td></td>
+            <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateTime</td>
+            <td>创建时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1456,7 +1698,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1478,7 +1720,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1489,7 +1731,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1500,13 +1742,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>收货单行(一一对应POLine下的一个Sequence)（ReceiptLine）</h3>
+<h3>收货单行(一一对应POLine下的一个Sequence)（IQC_ReceiptLine）</h3>
 <table>
     <thead>
         <tr>
@@ -1599,8 +1841,8 @@
         </tr>
 
         <tr>
-            <td>MaterialCode</td>
-            <td>物料编码</td>
+            <td>ItemCode</td>
+            <td>料号</td>
             <td>String</td>
             <td>50</td>
             <td></td>
@@ -1665,6 +1907,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -1682,7 +1957,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1693,7 +1968,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1704,7 +1979,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1726,7 +2001,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1737,7 +2012,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -1748,13 +2023,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>检验单(一RCLine=一检验单（InspectionOrder）</h3>
+<h3>检验单(一RCLine=一检验单（IQC_InspectionOrder）</h3>
 <table>
     <thead>
         <tr>
@@ -1858,8 +2133,8 @@
         </tr>
 
         <tr>
-            <td>MaterialCode</td>
-            <td>物料编码</td>
+            <td>ItemCode</td>
+            <td>料号</td>
             <td>String</td>
             <td>50</td>
             <td></td>
@@ -2012,17 +2287,6 @@
         </tr>
 
         <tr>
-            <td>CreateTime</td>
-            <td>创建时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-
-        <tr>
             <td>OriginalOrderNo</td>
             <td>原检验单号(复检单指向原单)</td>
             <td>String</td>
@@ -2045,6 +2309,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -2062,7 +2359,18 @@
             <td>50</td>
             <td></td>
             <td></td>
+            <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateTime</td>
+            <td>创建时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2073,7 +2381,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2095,7 +2403,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2106,7 +2414,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2117,13 +2425,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>检验单项(含标准快照与来源标记)（InspectOrderItem）</h3>
+<h3>检验单项(含标准快照与来源标记)（IQC_InspectOrderItem）</h3>
 <table>
     <thead>
         <tr>
@@ -2161,8 +2469,8 @@
         </tr>
 
         <tr>
-            <td>ItemCode</td>
-            <td>项目编码(自由项可为空)</td>
+            <td>InspectItemCode</td>
+            <td>检验项目编码(自由项可为空)</td>
             <td>String</td>
             <td>50</td>
             <td></td>
@@ -2392,6 +2700,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -2409,7 +2750,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2420,7 +2761,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2431,7 +2772,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2453,7 +2794,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2464,7 +2805,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2475,13 +2816,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>逐件实测值(检验单×项目×件号)（InspectRecord）</h3>
+<h3>逐件实测值(检验单×项目×件号)（IQC_InspectRecord）</h3>
 <table>
     <thead>
         <tr>
@@ -2585,17 +2926,6 @@
         </tr>
 
         <tr>
-            <td>CreateTime</td>
-            <td>创建时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-
-        <tr>
             <td>Enable</td>
             <td>是否启用</td>
             <td>Boolean</td>
@@ -2604,6 +2934,39 @@
             <td></td>
             <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
         </tr>
 
         <tr>
@@ -2624,7 +2987,18 @@
             <td>50</td>
             <td></td>
             <td></td>
+            <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateTime</td>
+            <td>创建时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2635,7 +3009,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2657,7 +3031,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2668,7 +3042,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2679,13 +3053,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>不合格描述(按检验项+第几件维度)（DefectRecord）</h3>
+<h3>不合格描述(按检验项+第几件维度)（IQC_DefectRecord）</h3>
 <table>
     <thead>
         <tr>
@@ -2756,17 +3130,6 @@
         </tr>
 
         <tr>
-            <td>CreateTime</td>
-            <td>创建时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-
-        <tr>
             <td>Enable</td>
             <td>是否启用</td>
             <td>Boolean</td>
@@ -2775,6 +3138,39 @@
             <td></td>
             <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
         </tr>
 
         <tr>
@@ -2795,7 +3191,18 @@
             <td>50</td>
             <td></td>
             <td></td>
+            <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateTime</td>
+            <td>创建时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2806,7 +3213,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2828,7 +3235,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2839,7 +3246,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2850,13 +3257,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>缺陷照片(逐件级（DefectPhoto）</h3>
+<h3>缺陷照片(逐件级（IQC_DefectPhoto）</h3>
 <table>
     <thead>
         <tr>
@@ -2960,6 +3367,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -2977,7 +3417,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2988,7 +3428,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -2999,7 +3439,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3021,7 +3461,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3032,7 +3472,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3043,13 +3483,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>质检报告(按RCLine_Sequence逐份)（InspectReport）</h3>
+<h3>质检报告(按RCLine_Sequence逐份)（IQC_InspectReport）</h3>
 <table>
     <thead>
         <tr>
@@ -3186,6 +3626,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -3203,7 +3676,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3214,7 +3687,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3225,7 +3698,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3247,7 +3720,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3258,7 +3731,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3269,13 +3742,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>报告发送日志(发给供应商)（SendLog）</h3>
+<h3>报告发送日志(发给供应商)（IQC_SendLog）</h3>
 <table>
     <thead>
         <tr>
@@ -3423,6 +3896,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -3440,7 +3946,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3451,7 +3957,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3462,7 +3968,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3484,7 +3990,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3495,7 +4001,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3506,13 +4012,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>系统参数(抽样上限等)（SysParam）</h3>
+<h3>系统参数(抽样上限等)（IQC_SysParam）</h3>
 <table>
     <thead>
         <tr>
@@ -3594,6 +4100,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -3611,7 +4150,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3622,7 +4161,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3633,7 +4172,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3655,7 +4194,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3666,7 +4205,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3677,13 +4216,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>变更日志(字段级留痕（ChangeLog）</h3>
+<h3>变更日志(字段级留痕（IQC_ChangeLog）</h3>
 <table>
     <thead>
         <tr>
@@ -3809,6 +4348,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -3826,7 +4398,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3837,7 +4409,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3848,7 +4420,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3870,7 +4442,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3881,7 +4453,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -3892,13 +4464,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>接口调用日志(幂等与重放)（ApiLog）</h3>
+<h3>接口调用日志(幂等与重放)（IQC_ApiLog）</h3>
 <table>
     <thead>
         <tr>
@@ -4112,6 +4684,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -4129,7 +4734,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -4140,7 +4745,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -4151,7 +4756,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -4173,7 +4778,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -4184,7 +4789,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -4195,13 +4800,13 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>
 </table>
 <br></br>
-<h3>不合格处置记录(二期（DisposalRecord）</h3>
+<h3>不合格处置记录(二期（IQC_DisposalRecord）</h3>
 <table>
     <thead>
         <tr>
@@ -4283,6 +4888,39 @@
         </tr>
 
         <tr>
+            <td>SortCode</td>
+            <td>排序编号（兼容DotNet</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util）</td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（兼容DotNet</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>.Util，独立于Enable）</td>
+        </tr>
+
+        <tr>
             <td>CreateUserId</td>
             <td>创建人编码(0=系统_接口)</td>
             <td>Int32</td>
@@ -4300,7 +4938,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -4311,7 +4949,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -4322,7 +4960,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -4344,7 +4982,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -4355,7 +4993,7 @@
             <td></td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
 
@@ -4366,7 +5004,7 @@
             <td>50</td>
             <td></td>
             <td></td>
-            <td></td>
+            <td>N</td>
             <td></td>
         </tr>
     </tbody>

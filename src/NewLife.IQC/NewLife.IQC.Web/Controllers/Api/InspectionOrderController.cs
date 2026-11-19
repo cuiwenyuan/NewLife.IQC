@@ -37,8 +37,10 @@ public class InspectionOrderController : ControllerBase
 
     /// <summary>
     /// 提交检验单（含逐件值），服务端运行判定并落库。
+    /// 带 <see cref="InspectionOrderSubmitDto.UpdateOrderID"/> 时对已有 Pending/InProgress 单就地提交，
+    /// 用于查询页「继续检验」（预建单已占用 RC 行，不能新建）。
     /// </summary>
-    /// <param name="dto">检验单提交内容（检验项 + 逐件网格）。</param>
+    /// <param name="dto">检验单提交内容（检验项 + 逐件网格，可带继续检验的原单 ID）。</param>
     /// <returns>判定结果（单项 + 整批）；入参缺失返回 400。</returns>
     [HttpPost]
     [IqcPermission(IqcPermission.SubmitOrder)]
@@ -47,11 +49,40 @@ public class InspectionOrderController : ControllerBase
         if (dto == null || dto.Items == null || dto.Items.Count == 0)
             return BadRequest(new ApiError { Code = 400, Message = "至少包含一个检验项" });
 
-        // 重复提交前置校验：同一 RC 行同一检验次序只能有一张检验单
-        // （数据库有唯一约束 RCNumber+RCLineNo+InspectCount，此处提前拦截给出可读提示，避免落到 500）
-        if (!String.IsNullOrEmpty(dto.RCNumber))
+        // RC 号必填：收货单号是检验单的业务主键之一（唯一索引 RCNumber+RCLineNo+InspectCount）。
+        // 空值曾穿透到数据库撞唯一键报 500（空 RC 单天生只能存在一张），此处提前拦截为 400。
+        if (String.IsNullOrWhiteSpace(dto.RCNumber))
+            return BadRequest(new ApiError { Code = 400, Message = "收货单号 RC 不能为空" });
+
+        // 继续检验：对已存在的 Pending/InProgress 单就地提交，不新建、不删旧单。
+        // 这类单由收货单/复检服务预建，已占用 RC 行；新建会撞唯一索引并留下孤儿单。
+        InspectionOrder existingOrder = null;
+        if (dto.UpdateOrderID is > 0)
         {
-            var exists = InspectionOrder.FindByRCAndLine(dto.RCNumber, dto.RCLineNo, 0);
+            existingOrder = InspectionOrder.FindByID(dto.UpdateOrderID.Value);
+            if (existingOrder == null)
+                return NotFound(new ApiError { Code = 404, Message = $"检验单 {dto.UpdateOrderID} 不存在" });
+            if (existingOrder.Status != "Pending" && existingOrder.Status != "InProgress")
+                return Conflict(new ApiError
+                {
+                    Code = 409,
+                    Message = $"检验单 {existingOrder.OrderNo} 已是 {existingOrder.Status} 状态，不能继续提交"
+                });
+
+            // 就地提交不允许把 RC 行改成另一张单占用的行
+            var taken = InspectionOrder.FindByRCAndLine(dto.RCNumber.Trim(), dto.RCLineNo, existingOrder.InspectCount);
+            if (taken != null && taken.ID != existingOrder.ID)
+                return Conflict(new ApiError
+                {
+                    Code = 409,
+                    Message = $"收货单 {dto.RCNumber} 第 {dto.RCLineNo} 行已存在检验单 {taken.OrderNo}，如需重检请走复检流程"
+                });
+        }
+        else
+        {
+            // 重复提交前置校验：同一 RC 行同一检验次序只能有一张检验单
+            // （数据库有唯一约束 RCNumber+RCLineNo+InspectCount，此处提前拦截给出可读提示，避免落到 500）
+            var exists = InspectionOrder.FindByRCAndLine(dto.RCNumber.Trim(), dto.RCLineNo, 0);
             if (exists != null)
                 return Conflict(new ApiError
                 {
@@ -64,8 +95,20 @@ public class InspectionOrderController : ControllerBase
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
-            var order = CreateOrder(dto);
-            order.Insert();
+            InspectionOrder order;
+            if (existingOrder != null)
+            {
+                // 保留原单号/创建时间/检验次序，仅覆盖业务字段并重建子表
+                order = existingOrder;
+                ApplyOrderFields(order, dto);
+                order.Update();
+                RemoveChildren(order.ID);
+            }
+            else
+            {
+                order = CreateOrder(dto);
+                order.Insert();
+            }
 
             var saved = SaveItemsAndRecords(order, dto);
 
@@ -86,7 +129,7 @@ public class InspectionOrderController : ControllerBase
                 });
                 itemResults.Add(new ItemResultDto
                 {
-                    ItemCode = oi.ItemCode,
+                    InspectItemCode = oi.InspectItemCode,
                     ItemName = oi.ItemName,
                     ItemResult = itemResult
                 });
@@ -133,6 +176,11 @@ public class InspectionOrderController : ControllerBase
     {
         if (dto == null || dto.Items == null || dto.Items.Count == 0)
             return BadRequest(new ApiError { Code = 400, Message = "至少包含一个检验项" });
+
+        // RC 号必填（与 Post 端点一致）：草稿同样走 CreateOrder → Insert，
+        // 空 RC 会撞唯一索引 (RCNumber,RCLineNo,InspectCount)，提前拦截为 400。
+        if (String.IsNullOrWhiteSpace(dto.RCNumber))
+            return BadRequest(new ApiError { Code = 400, Message = "收货单号 RC 不能为空" });
 
         // 续录更新：校验放在事务外，避免 BeginTransaction 后 return 留下悬挂事务
         InspectionOrder existing = null;
@@ -196,9 +244,9 @@ public class InspectionOrderController : ControllerBase
         var clamped = SamplingService.ResolveSampleCounts(
             dto.SampleMode, 0, dto.SampleCountVisual, dto.SampleCountDimension, dto.SampleCountFunction, MaxSampleCount);
 
-        order.RCNumber = dto.RCNumber;
+        order.RCNumber = dto.RCNumber?.Trim();
         order.RCLineNo = dto.RCLineNo;
-        order.MaterialCode = dto.MaterialCode;
+        order.ItemCode = dto.ItemCode;
         order.SupplierCode = dto.SupplierCode;
         order.SampleMode = dto.SampleMode;
         order.SampleCountVisual = clamped.Visual;
@@ -249,7 +297,7 @@ public class InspectionOrderController : ControllerBase
             var oi = new InspectOrderItem
             {
                 OrderID = order.ID,
-                ItemCode = itemDto.ItemCode,
+                InspectItemCode = itemDto.InspectItemCode,
                 ItemName = itemDto.ItemName,
                 Category = itemDto.Category,
                 Source = itemDto.Source,
@@ -317,13 +365,13 @@ public class InspectionOrderController : ControllerBase
         var pageIndex = q.PageIndex < 1 ? 1 : q.PageIndex;
         var pageSize = q.PageSize < 1 ? 20 : Math.Min(q.PageSize, 200);
 
-        var paged = InspectionOrder.Search(q.MaterialCode, q.SupplierCode, q.Disposition,
+        var paged = InspectionOrder.Search(q.ItemCode, q.SupplierCode, q.Disposition,
             q.DateFrom, q.DateTo, pageIndex, pageSize, out var total, q.Status);
         var items = paged.Select(o => new InspectionOrderListItemDto
                         {
                             ID = o.ID,
                             OrderNo = o.OrderNo,
-                            MaterialCode = o.MaterialCode,
+                            ItemCode = o.ItemCode,
                             SupplierCode = o.SupplierCode,
                             Status = o.Status,
                             Disposition = o.Disposition,
@@ -406,7 +454,7 @@ public class InspectionOrderController : ControllerBase
             var recs = InspectRecord.FindAllByItemID(oi.ID);
             dtoItems.Add(new OrderItemSubmitDto
             {
-                ItemCode = oi.ItemCode,
+                InspectItemCode = oi.InspectItemCode,
                 ItemName = oi.ItemName,
                 Category = oi.Category,
                 Source = oi.Source,
@@ -437,9 +485,11 @@ public class InspectionOrderController : ControllerBase
 
         return new InspectionOrderSubmitDto
         {
-            // 仅草稿回填时带上 DraftID：前端续录后原样回传，服务端据此就地更新而不是新建
+            // 草稿回填 DraftID（走 draft 端点就地更新）；Pending/InProgress 回填 UpdateOrderID
+            // （走 Post 端点就地提交），避免继续检验时新建重复单。
             DraftID = order.Status == "Draft" ? order.ID : (Int32?)null,
-            MaterialCode = order.MaterialCode,
+            UpdateOrderID = order.Status == "Draft" ? (Int32?)null : order.ID,
+            ItemCode = order.ItemCode,
             SupplierCode = order.SupplierCode,
             RCNumber = order.RCNumber,
             RCLineNo = order.RCLineNo,

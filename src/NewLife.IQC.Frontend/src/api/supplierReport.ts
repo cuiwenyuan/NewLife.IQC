@@ -1,4 +1,4 @@
-import http from './http';
+﻿import http from './http';
 
 /** 供应商可见的单份报告摘要，不含 Sequence 与内部判定细节。 */
 export interface SupplierReportSummaryDto {
@@ -11,7 +11,7 @@ export interface SupplierReportSummaryDto {
 export interface SupplierPoLineReportDto {
   poNumber: string;
   poLineNo: string;
-  materialCode: string;
+  itemCode: string;
   reportCount: number;
   latestDisposition: string;
   latestReportDate: string | null;

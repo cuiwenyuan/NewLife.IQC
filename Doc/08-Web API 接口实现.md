@@ -1,6 +1,6 @@
-# 08 · Web API 接口实现（Controller Layer）
+﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.8 ｜ 状态：已落地（代码 + 单测 **148** 项全绿 + 端到端冒烟通过）｜ 日期：2026-11-18（续：P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**）  
+> 版本：v2.12 ｜ 状态：已落地（代码 + 单测 **177** 项：172 通过 + 5 已知假阴性 + 端到端冒烟通过）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据更名 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：双向对接落地——API-06 收货单拉取（`IReceiptSource`/`ReceiptSyncService`/定时 Worker）+ API-07 结果回推（`IResultSink`/`ResultPushService`），水位落 `SysParam`，手动与定时双触发**）  
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -44,10 +44,10 @@ Controller 层是**最薄的一层**，只做四件事：
 | 端点                                       | 方法       | 控制器                         | 说明                                                            |
 | ---------------------------------------- | -------- | --------------------------- | ------------------------------------------------------------- |
 | `/api/inspect-plan?material={code}`      | GET      | `InspectPlanController`     | 查询物料默认已发布方案的适用项                                               |
-| `/api/materials`                         | GET      | `MaterialsController`       | 物料主数据列表（启用项 + 关键字过滤）                                          |
+| `/api/item-masters`                         | GET      | `ItemMasterController`       | 物料主数据列表（启用项 + 关键字过滤）                                          |
 | `/api/defect-photo`                      | POST/GET | `DefectPhotoController`     | 缺陷照片上传 / 列表（逐件级，可多张）                                          |
 | `/api/defect-photo/{id}/file`            | GET      | `DefectPhotoController`     | 取照片字节（供缩略图/原图）                                                |
-| `/api/inspection-order`                  | POST     | `InspectionOrderController` | 提交检验单（含逐件值），服务端判定并落库                                          |
+| `/api/inspection-order`                  | POST     | `InspectionOrderController` | 提交检验单（含逐件值），服务端判定并落库；带 `UpdateOrderID` 时对已有待检验/检验中单就地提交 |
 | `/api/inspection-order`                  | GET      | `InspectionOrderController` | 检验单列表查询（四维筛选 + 分页，按创建时间倒序）                                    |
 | `/api/inspection-order/draft`            | POST     | `InspectionOrderController` | 中途存草稿（落库但不判定，状态置 Draft）                                       |
 | `/api/inspection-order/{id}/disposition` | POST     | `InspectionOrderController` | 审核/处置（Accept/Reject/Concession + 批准人），锁定检验单（FR-06/FR-07，决策 A） |
@@ -57,11 +57,17 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/report/{orderId}`                  | GET      | `ReportController`          | 获取检验报告                                                        |
 | `/api/report/send`                       | POST     | `ReportController`          | 发送检验报告（FR-08，B3：两段式预检→确认，落 `SendLog`，渠道可插拔）                     |
 | `/api/receipt`                           | POST     | `ReceiptController`         | 推送收货单，自动生成检验单与逐件网格                                            |
+| `/api/receipt/lookup`                    | GET      | `ReceiptController`         | 按 RC 号查询已落库收货单抬头与行（原录入页「RC 快速带入」用；前端已不再调用，保留供外部/排障）                    |
+| `/api/sync/receipts`                     | POST     | `SyncController`            | 内部接口：手动拉取 ERP/OA 收货单并生成待检验单（API-06 入向；`CreateOrder` 权限）        |
+| `/api/sync/results`                      | POST     | `SyncController`            | 内部接口：手动回推检验结果（API-07 出向；`ReviewDisposition` 权限；可带 `orderNo` 补推单张） |
+| `/api/sync/status`                       | GET      | `SyncController`            | 内部接口：双向同步配置是否就绪 + 上次水位与摘要                                     |
 | `/api/report/supplier`                   | GET      | `ReportController`          | 供应商只读报告（按 SupplierCode 精确隔离，PO Line 层级，不含 Sequence/逐件/内部判定）             |
 | `/api/integrations/suppliers`            | POST     | `IntegrationController`     | 外部接口：供应商主数据批量 Upsert（FR-09 API-02，A2）                              |
 | `/api/integrations/materials`            | POST     | `IntegrationController`     | 外部接口：物料主数据批量 Upsert（FR-09 API-03，A3）                               |
 | `/api/integrations/results`              | GET      | `IntegrationController`     | 外部接口：检验结果查询（FR-09 API-04，A4；至少一个过滤条件 + 分页上限 200）                |
 | `/api/integrations/receipts/cancel`      | POST     | `IntegrationController`     | 外部接口：收货单取消（FR-09 API-05，A5；整单作废 + 幂等）                             |
+| `/api/integrations/receipts/pull`        | POST     | `IntegrationController`     | 外部接口：主动拉取收货单（API-06，入向；外部系统触发本系统去 ERP 取数）                     |
+| `/api/integrations/results/push`         | POST     | `IntegrationController`     | 外部接口：回推检验结果（API-07，出向；外部系统触发本系统推送）                            |
 | `/api/inspection-order/{id}/recheck`     | POST     | `InspectionOrderController` | 复检单生成（§4.3，A5；`InspectCount+1`、`OriginalOrderNo` 指回原单）             |
 | `/api/integration-log`                   | GET      | `IntegrationLogController`  | 接口日志分页查询（FR-09-02，B1；时间窗口默认 7 天、上限 90 天）                      |
 | `/api/integration-log/{id}`              | GET      | `IntegrationLogController`  | 日志详情 + 重放链（B1）                                              |
@@ -220,26 +226,101 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 
 ---
 
+## 2.5 双向对接：收货单拉取 + 结果回推（API-06 / API-07，2026-11-19）
+
+### 为什么是双向
+
+原有外部接口是**单向来料**：ERP 推主数据（API-02/03）、推收货单（API-00）、查结果（API-04）、发取消（API-05）。
+实际对接中两个方向都会出现「谁主动」的问题，故补齐反向两条：
+
+| 方向 | 链路 | 触发方式 | 实现 |
+| --- | --- | --- | --- |
+| 入向 | ERP/OA → 本系统 | 手动按钮 / `POST` 触发 / 定时（默认关） | `IReceiptSource` → `RestReceiptSource` |
+| 出向 | 本系统 → ERP/OA | 手动按钮 / `POST` 触发 / 定时（默认关） | `IResultSink` → `RestResultSink` |
+
+设计要点：**适配层与业务编排分离**。`ReceiptSyncService` / `ResultPushService` 只依赖接口，
+换成中间库直读、MQ 或文件投递时只改 `Program.cs` 里的两处注册。业务编排与推送口径不变。
+
+### 上游契约（本系统作为客户端）
+
+入向拉取：
+
+```
+GET {Iqc:ReceiptSync:BaseUrl}{PullPath}?since=2026-11-19T10:00:00&pageIndex=1&pageSize=50
+X-IQC-AppId: {AppId}
+X-IQC-Token: {Token}
+```
+
+响应接受两种形态（忽略大小写，camelCase / PascalCase 均可）：
+
+```json
+{ "total": 1, "items": [ { "rcNumber": "RC001", "poNumber": "PO1", "supplierCode": "S001",
+  "receivedQty": 100, "receiptDate": "2026-11-19T09:00:00", "externalReceiptId": "EXT-1",
+  "lines": [ { "rcLineNo": 1, "poLineNo": "10", "sequenceNo": 1,
+               "itemCode": "M001", "orderQty": 100, "receivedQty": 100 } ] } ] }
+```
+
+或裸数组 `[ { ... } ]`（不分页时）。非 2xx 视为链路失败。
+
+出向回推：
+
+```
+POST {Iqc:ResultPush:BaseUrl}{PushPath}
+X-IQC-AppId / X-IQC-Token
+{ "items": [ { "orderNo": "IQC-...", "rcNumber": "RC001", "status": "Review",
+               "disposition": "Accept", ... } ] }
+```
+
+字段与 `GET /api/integrations/results`（API-04）返回一致，便于上游用同一模型处理「查」与「收」。
+
+### 水位与幂等
+
+- 水位落在 `SysParam`，不新增表：`ReceiptSync.LastSyncTime` / `ResultPush.LastTime`（`yyyy-MM-dd HH:mm:ss.fff`）+ 各自 `LastSummary`。
+- 水位 = **本次同步开始时刻**，每次回退 `OverlapMinutes`（默认 10）分钟，靠单号幂等去重 —— 宁可重推，不可漏单。
+- 入向幂等键：先按 `RCNumber` 查重（上游未给 `ExternalReceiptId` 时也不会撞唯一索引），再走实体内置 `ExternalReceiptId` 幂等。
+- 出向增量口径：`Status ∈ {Review, Completed}` 且 `UpdateTime > 水位`，因此「审核后改处置」「作废」也能推出去；上游须按 `OrderNo` 覆盖写。
+- 失败处理：单据级失败（缺检验方案等）只计数 + 收集明细，不中断整批，**水位照常推进**（否则一条坏单会永久卡死链路）；链路级失败（HTTP 非 2xx、超时）**不推进水位**，下次重试。
+- 补拉/补推：两个端点都支持 `since`（时间段）与 `orderNo`（单张）显式入参，用于补数据与排障。
+
+### 配置（`appsettings.json`；`appsettings.{Environment}.json` 可按需覆盖 `BaseUrl`/`Token`）
+
+| 节点 | 关键项 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `Iqc:ReceiptSync` | `Enabled` / `BaseUrl` / `PullPath` / `AppId` / `Token` | `false` / 空 | `Enabled=false` 只保留手动触发；`BaseUrl` 为空时手动触发返回「未配置」而非 0 条 |
+| 〃 | `PageSize` / `InitialSinceDays` / `OverlapMinutes` / `IntervalMinutes` / `TimeoutSeconds` / `MaxSampleCount` / `MaxPages` | 50 / 7 / 10 / 30 / 30 / 10 / 200 | `MaxSampleCount` 与 API-00 建单同口径 |
+| `Iqc:ResultPush` | `Enabled` / `BaseUrl` / `PushPath` / `AppId` / `Token` / `BatchSize` / `IntervalMinutes` | `false` / 空 / 50 / 30 | 与入向独立循环，互不牵连 |
+
+定时任务为两个独立 `BackgroundService`（`ErpReceiptPullWorker` / `ErpResultPushWorker`）：启动后延迟 30s / 60s 再跑首轮，
+未启用时每分钟只看一眼配置（支持热更新，改完不必重启）；异常只记日志不退出宿主。
+
+### 权限与日志
+
+- 内部端点 `/api/sync/*`：`[EntityAuthorize]` + `IqcPermission`（拉取 `CreateOrder`、回推 `ReviewDisposition`、状态 `EnterResult`）。
+  前端按钮走内部端点，是因为 SPA 只持登录 Cookie，不该再存一套外部接口凭证。
+- 外部端点 `/api/integrations/receipts/pull`、`/results/push`：`[ExternalApiAuth]` + `[ApiLog]`，与其余外部接口同口径可追溯、可重放。
+
+---
+
 ## 3. GET /api/inspect-plan
 
 ### 请求
 
 | 参数         | 位置    | 类型     | 必填 | 说明   |
 | ---------- | ----- | ------ | -- | ---- |
-| `material` | Query | string | 是  | 物料编码 |
+| `material` | Query | string | 是  | 料号 |
 
 ### 处理
 
-按 `MaterialCode + IsDefault=true + Status="Published"` 定位方案，再取 `IsApplicable=true` 的明细。  
-`ItemName` 优先取检验项目字典 `InspectItemDict.FindByKey(ItemCode)`，**字典缺失时回落为 ItemCode**（不报错，保证前端可用）。
+按 `ItemCode + IsDefault=true + Status="Published"` 定位方案，再取 `IsApplicable=true` 的明细。  
+`ItemName` 优先取检验项目字典 `InspectItemDict.FindByKey(InspectItemCode)`，**字典缺失时回落为 InspectItemCode**（不报错，保证前端可用）。
 
 ### 响应（200）
 
 ```json
 {
-  "materialCode": "M002", "planCode": "P-M002", "version": 1,
+  "itemCode": "M002", "planCode": "P-M002", "version": 1,
   "items": [
-    { "itemCode": "D001", "itemName": "长度", "category": "Dimension",
+    { "inspectItemCode": "D001", "itemName": "长度", "category": "Dimension",
       "equipment": "卡尺", "stdValue": 50, "upperLimit": 50.1, "lowerLimit": 49.9,
       "unit": "mm", "decimalPlaces": 2, "includeUpper": true, "includeLower": true,
       "ac": 0, "isKeyItem": true, "forbidConcession": true,
@@ -260,7 +341,7 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 
 ---
 
-## 3.1 GET /api/materials（P1-1）
+## 3.1 GET /api/item-masters（P1-1）
 
 物料主数据查询，供前端阶段一「物料下拉」选择（替换骨架期 Mock，见《09》§2.1）。
 
@@ -268,21 +349,21 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 
 | 参数        | 位置    | 类型     | 必填 | 说明                               |
 | --------- | ----- | ------ | -- | -------------------------------- |
-| `keyword` | Query | string | 否  | 按物料编码或名称模糊匹配（不区分大小写）；省略则返回全部启用物料 |
+| `keyword` | Query | string | 否  | 按料号或名称模糊匹配（不区分大小写）；省略则返回全部启用物料 |
 
 ### 处理
 
-按 `Enable=true` 取全部启用物料，内存过滤 `keyword`（避免 XCode 字符串 Contains 的方言差异）；按 `MaterialCode` 升序；`DefaultSupplierName` 由 `Supplier.FindByKey(DefaultSupplierCode)` 联表带出（编码为空则为 null）。
+按 `Enable=true` 取全部启用物料，内存过滤 `keyword`（避免 XCode 字符串 Contains 的方言差异）；按 `ItemCode` 升序；`DefaultSupplierName` 由 `Supplier.FindByKey(DefaultSupplierCode)` 联表带出（编码为空则为 null）。
 
 > 主数据量小，内存过滤足够；若后续物料规模大，再改为 XCode 条件拼接。
 >
-> 启停标志已统一为 `Enable`（《03》§1.2），实现落在 `Material.FindAllActive()`（`_.Enable == true`）；ERP 同步契约的 `isActive` 仍是外部字段，由 `MasterDataSyncService` 映射。
+> 启停标志已统一为 `Enable`（《03》§1.2），实现落在 `ItemMaster.FindAllActive()`（`_.Enable == true`）；ERP 同步契约的 `isActive` 仍是外部字段，由 `MasterDataSyncService` 映射。
 
 ### 响应（200，始终返回数组，空列表表示无匹配）
 
 ```json
 [
-  { "materialCode": "M002", "materialName": "工程塑料壳", "specification": "ABS",
+  { "itemCode": "M002", "itemName": "工程塑料壳", "specification": "ABS",
     "unit": "PCS", "defaultSupplierCode": "S001", "defaultSupplierName": "鸿运精密", "isActive": true }
 ]
 ```
@@ -293,7 +374,7 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 | --- | ---------- |
 | 200 | 始终成功（含空数组） |
 
-> 前端用途：录入页挂载时 `store.loadMaterials()` 拉取；选物料自动带出 `DefaultSupplierCode` 到供应商字段。
+> 前端用途：录入页挂载时 `store.loadItemMasters()` 拉取；选物料自动带出 `DefaultSupplierCode` 到供应商字段。
 
 ---
 
@@ -346,11 +427,12 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 
 ```
 InspectionOrderSubmitDto
-├── MaterialCode / SupplierCode / RCNumber / RCLineNo
+├── UpdateOrderID?（继续检验时带回原 Pending/InProgress 单 ID；就地提交，不新建）
+├── ItemCode / SupplierCode / RCNumber（必填） / RCLineNo
 ├── SampleMode: "Category" | "Unified"
 ├── SampleCountVisual / SampleCountDimension / SampleCountFunction
 └── Items: OrderItemSubmitDto[]
-        ├── ItemCode / ItemName / Category / Source / Equipment
+        ├── InspectItemCode / ItemName / Category / Source / Equipment
         ├── 标准快照：StdValue / UpperLimit / LowerLimit / Unit / DecimalPlaces
         │             / IncludeUpper / IncludeLower / Ac / IsKeyItem / ForbidConcession
         ├── SampleCount
@@ -360,14 +442,15 @@ InspectionOrderSubmitDto
 ### 处理流程
 
 1. **结构校验**：`Items` 为空 → 400。
-2. **重复拦截**：按 `RCNumber + RCLineNo + InspectCount=0` 查重，已存在 → 409（提前拦住数据库唯一约束，给出可读提示）。
-3. **件数钳制**：`SamplingService.ResolveSampleCounts(...)` 按双模式规则裁剪，上限 10。
-4. **开启事务**：`var dal = InspectionOrder.Meta.Session.Dal; dal.BeginTransaction(ReadCommitted);`
-5. 插入 `InspectionOrder`（`Status="InProgress"`、`Disposition="Pending"`、单号由 `SamplingService.GenerateOrderNo()` 生成）。
-6. 逐项插入 `InspectOrderItem`（含标准快照）+ 逐件插入 `InspectRecord`（应用下方 D-01 规则）。
-7. 每项调 `InspectionJudger.JudgeItem(...)` 回写 `ItemResult`，累积 L2 结果。
-8. 调 `InspectionJudger.JudgeBatch(l2)` 回写 `Disposition`，`Status` 置 `Completed`。
-9. `Commit()`；异常 `Rollback()`。
+2. **RC 必填校验**：`RCNumber` 为空/空白 → 400「收货单号 RC 不能为空」。`RCNumber` 与 `RCLineNo`、`InspectCount` 组成数据库唯一索引；空 RC 曾穿透到数据库撞唯一键报 500（且空 RC 单天生只能存在一张），故必须在入口拦截。草稿端点同样校验。
+3. **原单分支**：带 `UpdateOrderID` 时查该单，不存在 → 404，非 `Pending`/`InProgress` → 409；并按该单的 `InspectCount` 查重排除自身，防止把 RC 行改成其他单占用的行。**不带时才**按 `RCNumber + RCLineNo + InspectCount=0` 查重，已存在 → 409（提前拦住数据库唯一约束，给出可读提示）。
+4. **件数钳制**：`SamplingService.ResolveSampleCounts(...)` 按双模式规则裁剪，上限 10。
+5. **开启事务**：`var dal = InspectionOrder.Meta.Session.Dal; dal.BeginTransaction(ReadCommitted);`
+6. 新建分支插入 `InspectionOrder`（`Status="InProgress"`、`Disposition="Pending"`、单号由 `SamplingService.GenerateOrderNo()` 生成）；**继续检验分支就地更新原单字段、清空子表后重建**，保留原单号、创建时间与 `InspectCount`。
+7. 逐项插入 `InspectOrderItem`（含标准快照）+ 逐件插入 `InspectRecord`（应用下方 D-01 规则）。
+8. 每项调 `InspectionJudger.JudgeItem(...)` 回写 `ItemResult`，累积 L2 结果。
+9. 调 `InspectionJudger.JudgeBatch(l2)` 回写 `Disposition`，`Status` 置 `Review`（待人工审核/处置，审核端点才转 `Completed`）。
+10. `Commit()`；异常 `Rollback()`。
 
 ### D-01 录入标记规则（重要）
 
@@ -393,8 +476,8 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
   "orderID": 2, "orderNo": "IQC-20260808-002",
   "disposition": "Reject", "forbidConcession": true, "hasKeyItemFail": true,
   "items": [
-    { "itemCode": "V001", "itemName": "外观", "itemResult": "Pass" },
-    { "itemCode": "D001", "itemName": "长度", "itemResult": "Fail" }
+    { "inspectItemCode": "V001", "itemName": "外观", "itemResult": "Pass" },
+    { "inspectItemCode": "D001", "itemName": "长度", "itemResult": "Fail" }
   ]
 }
 ```
@@ -404,7 +487,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 | 码   | 场景                    |
 | --- | --------------------- |
 | 200 | 提交成功，返回三级判定结果         |
-| 400 | 无检验项                  |
+| 400 | 无检验项；收货单号 RC 为空/空白       |
 | 409 | 同一 RC 行已存在检验单（需走复检流程） |
 
 ---
@@ -446,7 +529,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 | 参数             | 类型     | 必填 | 说明                                                      |
 | -------------- | ------ | -- | ------------------------------------------------------- |
-| `MaterialCode` | string | 否  | 物料编码模糊匹配（`Contains`）                                    |
+| `ItemCode` | string | 否  | 料号模糊匹配（`Contains`）                                    |
 | `SupplierCode` | string | 否  | 供应商编码模糊匹配                                               |
 | `Status`       | string | 否  | 单据状态精确匹配：`Pending` / `InProgress` / `Draft` / `Review` / `Completed` / `Voided`。传 `Draft` 即列出全部「做到一半」的续录草稿 |
 | `Disposition`  | string | 否  | 处置结论精确匹配：`Accept` / `Reject` / `Concession` / `Pending` |
@@ -465,7 +548,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ```json
 { "total": 3, "pageIndex": 1, "pageSize": 20, "totalPages": 1,
-  "items": [ { "id": 5, "orderNo": "IQC-20260808-005", "materialCode": "M001",
+  "items": [ { "id": 5, "orderNo": "IQC-20260808-005", "itemCode": "M001",
     "supplierCode": "S001", "status": "Review", "disposition": "Reject",
     "isLocked": false, "creator": "QC1", "createTime": "2026-08-08T10:00:00",
     "submitTime": "2026-08-08T10:05:00" } ] }
@@ -479,6 +562,8 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 > 前端用途：`InspectionHistory.vue` 挂载即 `store.loadOrders()`；筛选表单合并进 `ordersQuery` 后翻页复用同一查询。
 > **续录入口**：历史页对 `status=Draft` 的行显示「继续录入」→ 跳 `/entry?draftId={id}`，由 `InspectionEntry.vue` 调 `GET /api/inspection-order/{id}` 回填三阶段网格（见 §4.5）；`DELETE` 按钮删草稿。页面亦支持 `/history?status=Draft` 直达。
+>
+> **继续检验入口**：`status=Pending` / `InProgress` 的行显示「继续检验」→ 跳 `/entry?orderId={id}`，详情回填时后端带回 `updateOrderID`，提交时走上文原单分支就地提交。这两类单由收货单/复检服务预建、已占用 RC 行，不能新建也不能删（DELETE 仅允许 Draft）。
 
 ---
 
@@ -488,7 +573,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ### 请求体
 
-与 `POST /api/inspection-order` 完全相同（`InspectionOrderSubmitDto`），**额外支持 `DraftID`**（可空）。结构校验：`Items` 为空 → 400。
+与 `POST /api/inspection-order` 完全相同（`InspectionOrderSubmitDto`），**额外支持 `DraftID`**（可空）。结构校验：`Items` 为空 → 400；`RCNumber` 为空/空白 → 400（与提交端点一致，必填）。
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -514,7 +599,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 | 码   | 场景 |
 | --- | --- |
 | 200 | 草稿保存/更新成功 |
-| 400 | 无检验项 |
+| 400 | 无检验项；收货单号 RC 为空/空白 |
 | 404 | 指定 `DraftID` 的草稿不存在 |
 | 409 | 指定 `DraftID` 的单已提交（非 Draft 状态），不能改回草稿 |
 
@@ -530,6 +615,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 - `InspectionOrder.FindByID(id)` 找不到 → 404。
 - `BuildSubmitDto(order)` 私有静态：按 `ID` 排序 `InspectOrderItem`，每项按 `PieceNo` 排序 `InspectRecord`，逐件映射为 `PieceValueDto`（数值型带 `MeasureValue`，视觉/性能带 `PassFail`）。`None` 哨兵保留（未录即 `None`/无 `MeasureValue`），确保续录后判定与原意一致。
+- 回填 ID：`Draft` 单带 `DraftID`（走 `POST /draft` 就地更新草稿）；非草稿单带 `UpdateOrderID`（走 `POST /` 就地提交原单，供「继续检验」）。
 
 ### 响应（200，`InspectionOrderSubmitDto`）
 
@@ -589,12 +675,12 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 ### 响应（200，`InspectionReportDto`）
 
 ```json
-{ "orderID": 5, "orderNo": "IQC-20260808-005", "materialCode": "M001",
+{ "orderID": 5, "orderNo": "IQC-20260808-005", "itemCode": "M001",
   "supplierCode": "S001", "status": "Completed", "disposition": "Reject",
   "dispositionApprover": "QC经理", "dispositionDate": "2026-08-08T11:00:00",
   "createTime": "2026-08-08T10:00:00", "submitTime": "2026-08-08T10:05:00",
   "itemCount": 1, "failItemCount": 1,
-  "items": [ { "itemCode": "V001", "itemName": "外观", "category": "Visual",
+  "items": [ { "inspectItemCode": "V001", "itemName": "外观", "category": "Visual",
     "itemResult": "Fail", "isKeyItem": false, "forbidConcession": false,
     "sampleCount": 1, "failCount": 1 } ],
   "generatedAt": "2026-08-08T11:30:00.0000000+08:00" }
@@ -717,7 +803,7 @@ ReceiptSubmitDto
 ├── ExternalReceiptId  ← 幂等键
 ├── Source（默认 "Api"）
 └── Lines: ReceiptLineDto[]
-        { RCLineNo, PONumber, POLineNo(string), SequenceNo, MaterialCode, OrderQty, ReceivedQty }
+        { RCLineNo, PONumber, POLineNo(string), SequenceNo, ItemCode, OrderQty, ReceivedQty }
 ```
 
 > **`POLineNo` 是字符串**（与 `Model.xml` 一致），传数字会被模型绑定拒绝并返回字段级错误。
@@ -750,6 +836,61 @@ ReceiptSubmitDto
 | D001 长度 | 1..3 | 数值        | `None`（未录入哨兵） |
 
 检验单 `Status="Pending"`、`Disposition="Pending"`，等待检验员录入。
+
+### 5.1 GET /api/receipt/lookup（RC 快速带入，2026-11-18）
+
+录入页阶段一顶部的快速带入入口：**只查已落库的收货单**，不调用 ERP。用户输入/扫码 RC 号 → 返回抬头 + 行列表 → 点选一行后前端自动带入料号、供应商、PO 并按料号加载已发布默认检验方案。
+
+```
+GET /api/receipt/lookup?rcNumber=RC-20260808-001
+权限：[IqcPermission(EnterResult)]（与录入权限一致）
+```
+
+响应形态（键名为 .NET8 CamelCase 实际输出）：
+
+```json
+{
+  "rcNumber": "RC-20260808-001",
+  "poNumber": "PO-001",
+  "supplierCode": "S001",
+  "supplierName": "测试供应商",
+  "receivedQty": 10,
+  "receiptDate": "2026-08-08T00:00:00",
+  "status": "Pending",
+  "lines": [
+    {
+      "rcLineNo": 1,
+      "poNumber": "PO-001",
+      "poLineNo": "10",
+      "sequenceNo": 1,
+      "itemCode": "M001",
+      "itemName": "测试物料",
+      "orderQty": 10,
+      "receivedQty": 10,
+      "inspectCount": 0,
+      "hasInspectionOrder": false,
+      "existingOrderNo": null,
+      "hasFrozenPlan": false
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `hasInspectionOrder` | 用与提交端点相同的口径 `FindByRCAndLine(rc, lineNo, inspectCount)` 判定；`true` 的行前端置灰禁用，避免撞 `IU_IQC_InspectionOrder_RCNumber_RCLineNo_InspectCount` |
+| `existingOrderNo` | 已建单时回传单号，前端提示「如需重检请走复检流程」 |
+| `hasFrozenPlan` | `ReceiptLine.PlanID > 0`，表示该行曾冻结方案版本；当前前端按料号载入**默认已发布方案**并提示用户核对，版本级精确还原留待后续 |
+
+状态码：
+
+| 码 | 场景 |
+| --- | --- |
+| 200 | 查询成功 |
+| 400 | `rcNumber` 为空/空白 |
+| 404 | 未找到收货单（前端 `suppress404Message` 静默全局红条，自行给黄色提示） |
+
+前端约定：带入成功后 RC、RC 行号、料号、供应商、PO 五个字段锁定为只读，用户需点「清除带入 / 手工填写」才能回到手工路径；作废单（`status=Voided`）与已有检验单的行不可带入。
 
 ---
 
@@ -801,7 +942,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 - **现象**：三份 `appsettings` 连接串都已是 MSSQL，`DAL.ConnStrs["Default"]` 与 `DAL.Create("Default").ConnStr` 都显示 MSSQL，但启动日志仍是 `初始化数据库：Default/SQLite`，业务请求抛 `SQLiteMetaData.CreateDatabase` 的 500。
 - **根因**：XCode 官方源码 `DbFactory.GetProviderType(connStr, provider)` 在连接串没有 `provider` 参数且实参为 null 时，**默认返回 SQLite 提供者**（末尾直接 `return _dbs[DatabaseType.SQLite].GetType()`）。连接串负责「连哪里」，驱动类型独立推断——两者不一致就走错数据库。
 - **修复**：`Program.cs` 在 `AddCube()` 之前调用 `DAL.AddConnStr("Default", conn, null, "SqlServer")`，第 4 参显式指定 provider；该 API 会覆盖同名连接并重置已建 DAL 实例。
-- **验证**：日志变为 `初始化数据库：Default/SqlServer`；MSSQL `IQC` 库由 XCode 自动建立 19 张业务表；登录后 `GET /api/materials` 返回 200。
+- **验证**：日志变为 `初始化数据库：Default/SqlServer`；MSSQL `IQC` 库由 XCode 自动建立 19 张业务表；登录后 `GET /api/item-masters` 返回 200。
 - **注意**：`NewLife:Data:Default` 双写只保证连接串来源，不能修正驱动类型；不要只看连接串就以为切换成功，必须看启动日志的 `/SqlServer` 标记。
 - **系统库同样适用**：2026-11-16 已将 `Membership` / `Log` / `Cube` 一并切到 MSSQL（`Cube` 保持 `MapTo=Membership` 继承驱动）。原有 263 行系统数据（admin、4 角色、46 菜单、113 参数等）从 SQLite 迁移至 MSSQL，源库备份在 `bin/Data/*.bak_20261116`。启动日志应见 `Default` / `Membership` / `Log` / `Cube` 四行均为 `/SqlServer`；验证 `admin` 登录（Cube 初始密码为 `admin`，**本项目开发库已改为非默认密码，向管理员索取**）与 `GET /Sso/UserInfo` 返回管理员角色（2026-11-17 切 MVC 版后端点已换，原 `/Auth/Info` 不再存在）。
 
@@ -850,7 +991,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 检验单查询：物料/供应商筛选 + 无匹配 + 分页（PageSize=2→Items=2/Total=3/TotalPages=2）                                                                                           | P2-1 四维筛选 + 手写分页          |
 | 存草稿：含 1 件不合格视觉件 → 200 + Status=Draft；库内 ItemResult=Pending、PassFail=Fail 保留、不判定                                                                              | P2-2 draft 端点             |
 | 报告：提交 Reject 单 → Post/Get 均返回 Disposition=Reject、ItemCount=1、FailItemCount=1、Items[0].FailCount=1；Get(99999)→404                                             | P2-3 报告端点                 |
-| 草稿续录详情：Draft 单（视觉 Fail + 尺寸 2 件超差）→ GetById 还原 MaterialCode/SampleMode/2 项，dim.Pieces=2 且 PieceNo=2 的 MeasureValue=51.00、视觉 PassFail=Fail；GetById(99999)→404 | P3-① 详情回填                 |
+| 草稿续录详情：Draft 单（视觉 Fail + 尺寸 2 件超差）→ GetById 还原 ItemCode/SampleMode/2 项，dim.Pieces=2 且 PieceNo=2 的 MeasureValue=51.00、视觉 PassFail=Fail；GetById(99999)→404 | P3-① 详情回填                 |
 | 草稿删除：Draft → Delete 200 → GetById 404；重提同 DTO 后 Delete 返回 409（已提交不可删）                                                                                        | P3-① 删除草稿                 |
 | 报告推送：提交 Reject 单 → Send 返回 SentAt 非空、Channel=Screen、Report.Disposition=Reject；Send(99999)→404                                                                | P3-② 报告推送（FR-08）          |
 | 外部接口认证 9 项：合法凭证 / 错误 Token / 未登记 appId / IP 不命中 / CIDR 命中 / 关闭 IP 校验 / 通配符 / 配置禁用 / 缺请求头                                               | A1 `ExternalApiAuthenticator` |
@@ -949,7 +1090,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 ## 9. 下一步
 
 1. ~~**查询类接口**：`GET /api/inspection-order`（列表 + 详情），供检验记录查询页与录入页回填。~~ ✅ **已实施（P2-1）**：列表查询 + 四维筛选 + 分页，前端 `InspectionHistory.vue` 已接入。
-2. ~~**Cube 后台基础数据**：`EntityController<T>` 驱动物料/供应商/检验项字典/方案维护 + `ConfigController<T>` 系统参数（未录默认判定、抽样上限），替代当前手工播种。~~ ✅ **已实施（P3-③，2026-11-17 修正）**：`Areas/Basics/Controllers/` 下 7 个 `EntityController<T>` 子类（`Material`/`Supplier`/`SupplierContact`/`InspectItemDict`/`InspectPlan`/`InspectPlanItem`/`SysParam`），打 `[BasicsArea]` 后由 Cube 自动建菜单（根 `Basics` + 7 子项），中文 `[DisplayName]` 标注，提供 CRUD 维护页；命名空间与特性约束见 §10.2。
+2. ~~**Cube 后台基础数据**：`EntityController<T>` 驱动物料/供应商/检验项字典/方案维护 + `ConfigController<T>` 系统参数（未录默认判定、抽样上限），替代当前手工播种。~~ ✅ **已实施（P3-③，2026-11-17 修正）**：`Areas/Basics/Controllers/` 下 7 个 `EntityController<T>` 子类（`ItemMaster`/`Supplier`/`SupplierContact`/`InspectItemDict`/`InspectPlan`/`InspectPlanItem`/`SysParam`），打 `[BasicsArea]` 后由 Cube 自动建菜单（根 `Basics` + 7 子项），中文 `[DisplayName]` 标注，提供 CRUD 维护页；命名空间与特性约束见 §10.2。
 3. ~~**报告接口**：`POST /api/report`、`POST /api/report/send`（FR-08）。~~ ✅ **已实施（P2-3 + P3-②）**：`POST /api/report` + `GET /api/report/{orderId}` 生成/获取结构化报告（不持久化），前端 `ReportView.vue` 已接入；`POST /api/report/send`（FR-08）已按 B3 重构为两段式（预检 → 二次确认）+ `SendLog` 留痕 + 渠道可插拔，`ReportView.vue` 已加「发送给供应商」按钮与确认弹窗。
 4. ~~**草稿续录/提交链路**：当前 `draft` 仅落库，`InspectionEntry.vue` 尚未提供「载入草稿继续录入」回填入口（待 P3 或录入页增强）。~~ ✅ **已实施（P3-①）**：新增 `GET /api/inspection-order/{id}`（反向重建 SubmitDto）+ `DELETE /api/inspection-order/{id}`（仅草稿可删，已提交/处置 409）；前端 `InspectionHistory.vue` 加「续录」按钮、`InspectionEntry.vue` 挂载时按 `route.query.draftId` 回填网格、`submit()` 先删旧草稿再落新单。
 5. ~~**认证与权限**：当前 API 未鉴权。~~ ✅ **已实施（2026-11-16）**：Cube 内置 Membership + 自定义角色策略，详见 §11。
@@ -960,17 +1101,19 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 
 ## 10. Cube 后台基础数据维护（P3-③）
 
-`Program.cs` 已 `builder.Services.AddCube()` + `app.UseCube(env)`，NewLife.Cube 会为**每个 `[BindTable]` 实体自动生成约定路由的 CRUD 页**。本步在此基础上新增 7 个显式 `EntityController<T>` 子类（`NewLife.IQC.Web/Areas/Basics/Controllers/`），以获得**可中文标注、可覆写、可加权限**的维护页，而非依赖纯约定。
+`Program.cs` 已 `builder.Services.AddCube()` + `app.UseCube(env)`，NewLife.Cube 会为**每个 `[BindTable]` 实体自动生成约定路由的 CRUD 页**。本步在此基础上新增 9 个显式 `EntityController<T>` 子类（`NewLife.IQC.Web/Areas/Basics/Controllers/`），以获得**可中文标注、可覆写、可加权限**的维护页，而非依赖纯约定。
 
 | 控制器                         | 实体                | 后台菜单名（[DisplayName]） |
 | --------------------------- | ----------------- | -------------------- |
-| `MaterialController`        | `Material`        | 物料主数据                |
+| `ItemMasterController`        | `ItemMaster`        | 物料主数据                |
 | `SupplierController`        | `Supplier`        | 供应商主数据               |
 | `InspectItemDictController` | `InspectItemDict` | 检验项目字典               |
 | `InspectPlanController`     | `InspectPlan`     | 检验方案                 |
 | `InspectPlanItemController` | `InspectPlanItem` | 检验方案明细               |
 | `SysParamController`        | `SysParam`        | 系统参数                 |
 | `SupplierContactController` | `SupplierContact` | 供应商联系人（B3 新增，报告发送收件人来源） |
+| `ReceiptController`         | `Receipt`         | 收货单（RC 快速带入联调；远期由 ERP 推送）        |
+| `ReceiptLineController`     | `ReceiptLine`     | 收货单行（与收货单配对，`RCNumber` 必须一致）      |
 
 - 基类 `NewLife.Cube.EntityController<TEntity>`（包 `NewLife.Cube.Core` 6.16.2026.1030；两个工程须引同一个包，与 `NewLife.Cube` 二选一，详见 §10.1），`[DisplayName]` 驱动菜单 label。
 - 未写种子/Init 代码：基础数据由上述维护页人工录入，替代原「手工播种」设想。
@@ -1037,13 +1180,13 @@ Design error! Menu [....SupplierContactController/Index] was not found during pe
 Registering administration area [Basics], controller namespace [NewLife.IQC.Web.Areas.Basics.Controllers]
 start------Initializing menu system of [Basics]------start
 Insert Into Menu(...) Values('Basics',...,0,'NewLife.IQC.Web.Areas.Basics.Controllers',0,'/Basics',...)
-Insert Into Menu(...) Values('Material','物料主数据',...,47,'/Basics/Material',...)
+Insert Into Menu(...) Values('ItemMaster','物料主数据',...,47,'/Basics/ItemMaster',...)
 ...（7 个子菜单，ParentID=47）
 ```
 
 菜单落库形态（`Menu` 表）：根节点 `Basics` / `/Basics` / `ParentID=0` / `Sort=55`（取 `[Menu(55, true, Icon="fa-database")]`），7 个控制器菜单 `ParentID=47`、`Url=/Basics/{Controller}`（`WebHelper.TrimApiPrefix` 去掉 `/api` 前缀）。首次扫描会提示「没有任何角色拥有菜单[Basics]的权限」，超级管理员不受影响；普通角色需在后台「系统管理 → 角色」里勾选该菜单。
 
-**验证**（MVC 版，`admin` 登录拿到会话 Cookie 后；开发库密码非默认，见 §7.2 注）：`/api/Basics/SupplierContact`、`/api/Basics/Material`、`/api/Basics/SysParam` 均 200；后台维护页 `/Basics/Material`、`/Basics/SupplierContact`、`/Basics/SysParam`、`/Basics/InspectPlan`、`/Admin/User` 均 200 `text/html` 且渲染真实数据（如「冒烟物料」）；`Menu` 表根节点 `/Basics` 存在，`/Admin/Menu` 列表首项即 `/Basics`。
+**验证**（MVC 版，`admin` 登录拿到会话 Cookie 后；开发库密码非默认，见 §7.2 注）：`/api/Basics/SupplierContact`、`/api/Basics/ItemMaster`、`/api/Basics/SysParam` 均 200；后台维护页 `/Basics/ItemMaster`、`/Basics/SupplierContact`、`/Basics/SysParam`、`/Basics/InspectPlan`、`/Admin/User` 均 200 `text/html` 且渲染真实数据（如「冒烟物料」）；`Menu` 表根节点 `/Basics` 存在，`/Admin/Menu` 列表首项即 `/Basics`。
 
 
 ---
@@ -1153,7 +1296,7 @@ VITE_PROXY_TARGET=http://localhost:5131
   1. `POST /Sso/Token`（`iqc-spa` / `IQC-SPA-DEV-SECRET` / `admin` / `admin`）→ **200** + `access_token`（JWT，`expires_in=7200`）
   2. `GET /Sso/Verify?access_token=..` → **302**（`location: /`）+ `Set-Cookie: .Cube.Session=..`
   3. `GET /Sso/UserInfo?access_token=..` → **200**
-  4. `GET /api/materials` 带 Cookie → **200**，返回真实数据（`MSMOKE1` / `SMOKE-M-01`，「冒烟物料」）
+  4. `GET /api/item-masters` 带 Cookie → **200**，返回真实数据（`MSMOKE1` / `SMOKE-M-01`，「冒烟物料」）
 - 未登录分流验证：带 `Accept: application/json`（axios 默认）→ **401 JSON** `{"code":401,"message":"没有登录或登录超时！"}`；带 `X-Requested-With: XMLHttpRequest` → **401**。故前端 401 拦截逻辑无需改动。
 
 ---
@@ -1191,7 +1334,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 | `NewLife.Cube.Core`（MVC 版） | 0 警告 0 错误 |
 | `NewLife.Cube`（WebAPI 版） | 0 警告 0 错误 |
 
-两次构建之间**业务代码一行未改**，单测均 **138/138**。运行期也已验证（MVC 版）：登录换会话 Cookie 后 `/api/materials`、`/api/report/supplier`、`/api/integration-log` 均 200，未登录 401。
+两次构建之间**业务代码一行未改**，单测均 **138/138**。运行期也已验证（MVC 版）：登录换会话 Cookie 后 `/api/item-masters`、`/api/report/supplier`、`/api/integration-log` 均 200，未登录 401。
 
 ### 12.3 差异矩阵（哪些随形态变、哪些不变）
 
@@ -1250,16 +1393,16 @@ VITE_PROXY_TARGET=http://localhost:5131
 | `POST /Sso/Token` | ⚠ **存在但语义相反**：用于 **refresh_token** 换令牌，传账号密码报 `refresh_token field is required` | ✅ **密码模式**换令牌（本项目登录入口） |
 | `GET /Sso/Verify?access_token=` | ✅ 存在（SSO 基座两版共用） | ✅ 换 `.Cube.Session` 会话 Cookie |
 | `GET /Sso/UserInfo` | ✅ 存在 | ✅ 存在 |
-| 业务 API 认证载体 | `Authorization: Bearer` → `/api/materials` **200** | `.Cube.Session` Cookie → **200** |
+| 业务 API 认证载体 | `Authorization: Bearer` → `/api/item-masters` **200** | `.Cube.Session` Cookie → **200** |
 | 未授权响应 | **恒 401 JSON**（带不带 `Accept: application/json` 都一样） | AJAX→401 JSON；普通浏览器→302 登录页 |
 
 **结论一：不能「统一用 /Sso 一套」。** 两个包里都有 `SsoController`（看起来能统一），但 `POST /Sso/Token` 的语义恰好相反 —— WebAPI 版是刷新令牌、MVC 版是密码授权。密码登录入口必须按形态区分，这就是前端需要两套策略的原因。
 
 **结论二：WebAPI 版的 `/Auth/Info` 不给 `departmentName`**，只给 `departmentID`。所以前端无法按部门名判定供应商身份；但供应商隔离在后端做（`CubeCurrentUserProvider` 直接用 `User` 实体的 `DepartmentName`），**不受影响**。
 
-**结论三：解耦层在两种形态下都正确。** WebAPI 版下 `GET /api/materials` 与 `GET /api/integration-log`（后者要求 `SystemAdmin`，会走 `[IqcPermission]` → `CurrentUserAccessor` → `CubeCurrentUserProvider`）带 Bearer 均返回 **200**，说明业务层确实对宿主形态无感。
+**结论三：解耦层在两种形态下都正确。** WebAPI 版下 `GET /api/item-masters` 与 `GET /api/integration-log`（后者要求 `SystemAdmin`，会走 `[IqcPermission]` → `CurrentUserAccessor` → `CubeCurrentUserProvider`）带 Bearer 均返回 **200**，说明业务层确实对宿主形态无感。
 
-*文档 08 v2.4 结束（2026-11-17 切魔方 MVC 版 + OAuth2 会话认证 + 业务层与宿主解耦）。API 层已落地，**138** 项单测 + 端到端冒烟全绿；判定仍以 `InspectionJudger` 为单一事实源，Controller 保持薄层。P0-1/P0-2 已修复，P1-1（GET /api/materials）、P1-2（缺陷照片上传/取图）、P1-3（处置/审核端点 FR-06/FR-07）、P2-1（检验单查询）、P2-2（存草稿）、P2-3（检验报告）、P3-①（草稿续录详情/删除）、P3-②（报告推送 send，FR-08）、P3-③（Cube 基础数据 7 个 EntityController）、认证与权限/供应商报告隔离、**A1～A5（外部接口认证 / 主数据同步 / 对外结果查询 / 收货单取消 / 复检单）**、**B1（接口日志写入 + 查询 + 手工重放）**、**B2（报告 Excel/PDF 导出 + 批量 ZIP + 双语模板）**、**B3（报告发送 SendLog + 二次确认 + 渠道可插拔）**均已新增并前端接入，详见《09》《12》。*
+*文档 08 v2.4 结束（2026-11-17 切魔方 MVC 版 + OAuth2 会话认证 + 业务层与宿主解耦）。API 层已落地，**138** 项单测 + 端到端冒烟全绿；判定仍以 `InspectionJudger` 为单一事实源，Controller 保持薄层。P0-1/P0-2 已修复，P1-1（GET /api/item-masters）、P1-2（缺陷照片上传/取图）、P1-3（处置/审核端点 FR-06/FR-07）、P2-1（检验单查询）、P2-2（存草稿）、P2-3（检验报告）、P3-①（草稿续录详情/删除）、P3-②（报告推送 send，FR-08）、P3-③（Cube 基础数据 7 个 EntityController）、认证与权限/供应商报告隔离、**A1～A5（外部接口认证 / 主数据同步 / 对外结果查询 / 收货单取消 / 复检单）**、**B1（接口日志写入 + 查询 + 手工重放）**、**B2（报告 Excel/PDF 导出 + 批量 ZIP + 双语模板）**、**B3（报告发送 SendLog + 二次确认 + 渠道可插拔）**均已新增并前端接入，详见《09》《12》。*
 
 ---
 
@@ -1307,4 +1450,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 | `CreateIP` / `UpdateIP` | `N''`（空串） | `DF_{表名}_CreateIP` / `_UpdateIP` |
 
 对调用方可见的影响：**取不到 IP 时落空串而不是 `null`**（出参同理，前端不必判 `null`）；
-若显式向这些列写 `NULL`，SQL Server 会直接报错而不是静默留空。执行脚本 `Doc/sql/14-audit-notnull.sql`。
+若显式向这些列写 `NULL`，SQL Server 会直接报错而不是静默留空。
+
+> 开发阶段不保留存量升级脚本：上述约束已写进 `Model.xml`（`Nullable="False"` + `DefaultValue`），删库重建时由 XCode 自动建出；
+> 时间列 `CreateTime`/`UpdateTime` 例外（XCode 无法表达 `DEFAULT GETDATE()`，由实体层 `AuditStamp` 写入），详见《14》§7。

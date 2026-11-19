@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { getSupplierReport, type SupplierReportDto } from '../api/supplierReport';
@@ -42,7 +42,7 @@ onMounted(load);
     <el-table :data="report?.poLines ?? []" border style="width: 100%; margin-top: 12px" v-loading="loading">
       <el-table-column prop="poNumber" label="PO 号" min-width="140" />
       <el-table-column prop="poLineNo" label="行号" width="90" />
-      <el-table-column prop="materialCode" label="物料编码" min-width="140" />
+      <el-table-column prop="itemCode" label="物料编码" min-width="140" />
       <el-table-column prop="reportCount" label="报告份数" width="100" align="center" />
       <el-table-column prop="latestDisposition" label="最近结论" width="120" />
       <el-table-column label="最近报告时间" min-width="170">

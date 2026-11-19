@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
@@ -20,7 +20,7 @@ public class IntegrationAndRecheckTests
             POLineNo = "10",
             SequenceNo = 1,
             InspectCount = count,
-            MaterialCode = "M001",
+            ItemCode = "M001",
             SupplierCode = "SUP1",
             Status = locked ? "Completed" : "InProgress",
             Disposition = locked ? "Reject" : "Pending",
@@ -114,7 +114,7 @@ public class IntegrationAndRecheckTests
         new InspectOrderItem
         {
             OrderID = original.ID,
-            ItemCode = "D001",
+            InspectItemCode = "D001",
             ItemName = "长度",
             Category = "Dimension",
             StdValue = 50m,

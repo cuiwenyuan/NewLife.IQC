@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
@@ -360,8 +360,8 @@ public class ReportSendTests
         PONumber = "PO-001",
         POLineNo = "10",
         InspectCount = 1,
-        MaterialCode = "M001",
-        MaterialName = "测试物料",
+        ItemCode = "M001",
+        ItemName = "测试物料",
         SupplierCode = "SUP1",
         SupplierName = "测试供应商",
         CreateUserName = "tester",
@@ -371,8 +371,8 @@ public class ReportSendTests
         FailItemCount = 1,
         Items =
         [
-            new ReportItemDto { ItemCode = "D001", ItemName = "长度", Category = "Dimension", ItemResult = "Fail", FailCount = 1, SampleCount = 1 },
-            new ReportItemDto { ItemCode = "V001", ItemName = "外观检查", Category = "Visual", ItemResult = "Pass" }
+            new ReportItemDto { InspectItemCode = "D001", ItemName = "长度", Category = "Dimension", ItemResult = "Fail", FailCount = 1, SampleCount = 1 },
+            new ReportItemDto { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", ItemResult = "Pass" }
         ]
     };
     #endregion
@@ -472,7 +472,7 @@ public class ReportSendTests
             POLineNo = "10",
             SequenceNo = 1,
             InspectCount = 1,
-            MaterialCode = "M001",
+            ItemCode = "M001",
             SupplierCode = "SUP1",
             Status = "Review",
             Disposition = "Reject",

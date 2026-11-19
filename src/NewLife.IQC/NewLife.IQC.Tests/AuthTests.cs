@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using NewLife.IQC.Entities;
@@ -40,14 +40,14 @@ public class AuthTests
             {
                 OrderNo = "IQC-001", RCNumber = "RC-A1", RCLineNo = 1, InspectCount = 0,
                 PONumber = "PO-1", POLineNo = "10", SequenceNo = 1,
-                MaterialCode = "M001", SupplierCode = "SUP01",
+                ItemCode = "M001", SupplierCode = "SUP01",
                 Status = "Completed", Disposition = "Accept", CreateTime = now, SubmitTime = now
             }.Insert();
             new InspectionOrder
             {
                 OrderNo = "IQC-002", RCNumber = "RC-A2", RCLineNo = 1, InspectCount = 0,
                 PONumber = "PO-1", POLineNo = "20", SequenceNo = 2,
-                MaterialCode = "M002", SupplierCode = "SUP01",
+                ItemCode = "M002", SupplierCode = "SUP01",
                 Status = "Completed", Disposition = "Reject", CreateTime = now.AddMinutes(1), SubmitTime = now.AddMinutes(1)
             }.Insert();
             // 前缀相似的供应商不得被包含（精确匹配，而非 Contains）
@@ -55,7 +55,7 @@ public class AuthTests
             {
                 OrderNo = "IQC-003", RCNumber = "RC-B1", RCLineNo = 1, InspectCount = 0,
                 PONumber = "PO-9", POLineNo = "90", SequenceNo = 1,
-                MaterialCode = "M003", SupplierCode = "SUP011",
+                ItemCode = "M003", SupplierCode = "SUP011",
                 Status = "Completed", Disposition = "Accept", CreateTime = now.AddMinutes(2)
             }.Insert();
 

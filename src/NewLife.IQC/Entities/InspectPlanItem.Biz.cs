@@ -72,7 +72,7 @@ public partial class InspectPlanItem : Entity<InspectPlanItem>
 
     //    var entity = new InspectPlanItem();
     //    entity.PlanID = 0;
-    //    entity.ItemCode = "abc";
+    //    entity.InspectItemCode = "abc";
     //    entity.Category = "abc";
     //    entity.StdValue = 0.0;
     //    entity.UpperDeviation = 0.0;

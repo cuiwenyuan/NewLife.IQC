@@ -1,4 +1,4 @@
-// 与后端 DTO（NewLife.IQC.Web/Dtos/*）严格对齐的 TypeScript 契约。
+﻿// 与后端 DTO（NewLife.IQC.Web/Dtos/*）严格对齐的 TypeScript 契约。
 // 字段命名采用 camelCase（axios + 默认 JSON 序列化与 .NET 契约一致）。
 
 export type Category = 'Visual' | 'Dimension' | 'Function';
@@ -14,7 +14,7 @@ export interface ApiError {
 /* ===================== GET /api/inspect-plan ===================== */
 
 export interface InspectPlanItemDto {
-  itemCode: string | null;
+  inspectItemCode: string | null;
   itemName: string;
   category: Category;
   equipment: string | null;
@@ -33,7 +33,7 @@ export interface InspectPlanItemDto {
 }
 
 export interface InspectPlanDto {
-  materialCode: string;
+  itemCode: string;
   planCode: string | null;
   version: number;
   items: InspectPlanItemDto[];
@@ -54,7 +54,7 @@ export interface PieceValueDto {
 }
 
 export interface OrderItemSubmitDto {
-  itemCode: string | null;
+  inspectItemCode: string | null;
   itemName: string;
   category: Category;
   source: ItemSource;
@@ -83,9 +83,16 @@ export interface InspectionOrderSubmitDto {
    * `GET /{id}` 回填草稿时会带回该值。
    */
   draftID?: number | null;
-  materialCode: string;
+  /**
+   * 继续检验的原单 ID（仅 `POST /` 使用）。
+   * 大于 0 → 就地提交该 Pending/InProgress 单；不传 → 新建检验单。
+   * `GET /{id}` 回填非草稿单时会带回该值。
+   */
+  updateOrderID?: number | null;
+  itemCode: string;
   supplierCode: string | null;
-  rcNumber: string | null;
+  /** 收货单号，必填（空值会撞数据库唯一索引 RCNumber+RCLineNo+InspectCount）。 */
+  rcNumber: string;
   rcLineNo: number;
   sampleMode: SampleMode;
   sampleCountVisual: number;
@@ -95,7 +102,7 @@ export interface InspectionOrderSubmitDto {
 }
 
 export interface ItemResultDto {
-  itemCode: string | null;
+  inspectItemCode: string | null;
   itemName: string;
   /** Pass / Fail / NA / Pending。 */
   itemResult: string;
@@ -130,7 +137,7 @@ export interface ReceiptLineDto {
   poNumber: string | null;
   poLineNo: string | null;
   sequenceNo: number;
-  materialCode: string;
+  itemCode: string;
   orderQty: number;
   receivedQty: number;
 }
@@ -152,12 +159,12 @@ export interface ReceiptGenResultDto {
   orderNos: string[];
 }
 
-/* ===================== GET /api/materials ===================== */
+/* ===================== GET /api/item-masters ===================== */
 
-/** 物料主数据摘要，与后端 MaterialDto 对齐（GET /api/materials，Doc/09 P1-1）。 */
-export interface MaterialSummaryDto {
-  materialCode: string;
-  materialName: string;
+/** 物料主数据摘要，与后端 ItemMasterDto 对齐（GET /api/item-masters，Doc/09 P1-1）。 */
+export interface ItemMasterSummaryDto {
+  itemCode: string;
+  itemName: string;
   specification: string | null;
   unit: string | null;
   defaultSupplierCode: string | null;
@@ -207,7 +214,7 @@ export interface DispositionResultDto {
 /** 录入阶段一个检验项草稿（含来自方案的标准快照 + 选择/自定义标记）。 */
 export interface DraftItem {
   uid: string;
-  itemCode: string | null;
+  inspectItemCode: string | null;
   itemName: string;
   category: Category;
   source: ItemSource;
@@ -256,7 +263,7 @@ export interface NgEntry {
 /** 查询条件：四维筛选（物料/供应商/处置）+ 日期范围 + 分页；与后端 InspectionOrderQueryDto 对齐。 */
 export interface InspectionOrderQueryDto {
   /** 物料编码模糊匹配。 */
-  materialCode?: string | null;
+  itemCode?: string | null;
   /** 供应商编码模糊匹配。 */
   supplierCode?: string | null;
   /** 创建时间起（含），ISO 日期字符串 2026-08-08。 */
@@ -289,7 +296,7 @@ export interface PagedResult<T> {
 export interface InspectionOrderListItemDto {
   id: number;
   orderNo: string;
-  materialCode: string;
+  itemCode: string;
   supplierCode: string | null;
   status: string;
   disposition: string;
@@ -320,7 +327,7 @@ export interface ReportRequestDto {
 
 /** 报告单项汇总（与后端 ReportItemDto 对齐）。 */
 export interface ReportItemDto {
-  itemCode: string | null;
+  inspectItemCode: string | null;
   itemName: string;
   category: string;
   itemResult: string;
@@ -354,8 +361,8 @@ export interface InspectionReportDto {
   inspectCount: number;
   originalOrderNo: string | null;
   planVersion: number;
-  materialCode: string;
-  materialName: string | null;
+  itemCode: string;
+  itemName: string | null;
   supplierCode: string | null;
   supplierName: string | null;
   sampleMode: string | null;

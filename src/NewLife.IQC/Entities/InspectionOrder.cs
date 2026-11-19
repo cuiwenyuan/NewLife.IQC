@@ -17,11 +17,10 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("检验单(一 RC Line = 一检验单；复检 InspectCount+1)")]
-[BindIndex("IU_InspectionOrder_RCNumber_RCLineNo_InspectCount", true, "RCNumber,RCLineNo,InspectCount")]
-[BindIndex("IX_InspectionOrder_MaterialCode", false, "MaterialCode")]
-[BindIndex("IX_InspectionOrder_SupplierCode", false, "SupplierCode")]
-[BindIndex("IX_InspectionOrder_Status", false, "Status")]
-[BindTable("InspectionOrder", Description = "检验单(一 RC Line = 一检验单；复检 InspectCount+1)", ConnName = "Default", DbType = DatabaseType.None)]
+[BindIndex("IU_IQC_InspectionOrder_RCNumber_RCLineNo_InspectCount", true, "RCNumber,RCLineNo,InspectCount")]
+[BindIndex("IX_IQC_InspectionOrder_SupplierCode", false, "SupplierCode")]
+[BindIndex("IX_IQC_InspectionOrder_Status", false, "Status")]
+[BindTable("IQC_InspectionOrder", Description = "检验单(一 RC Line = 一检验单；复检 InspectCount+1)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectionOrder
 {
     #region 属性
@@ -89,13 +88,13 @@ public partial class InspectionOrder
     [BindColumn("InspectCount", "检验次数(同RC Line复检递增)", "")]
     public Int32 InspectCount { get => _InspectCount; set { if (OnPropertyChanging("InspectCount", value)) { _InspectCount = value; OnPropertyChanged("InspectCount"); } } }
 
-    private String _MaterialCode;
-    /// <summary>物料编码</summary>
-    [DisplayName("物料编码")]
-    [Description("物料编码")]
+    private String _ItemCode;
+    /// <summary>料号</summary>
+    [DisplayName("料号")]
+    [Description("料号")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("MaterialCode", "物料编码", "")]
-    public String MaterialCode { get => _MaterialCode; set { if (OnPropertyChanging("MaterialCode", value)) { _MaterialCode = value; OnPropertyChanged("MaterialCode"); } } }
+    [BindColumn("ItemCode", "料号", "")]
+    public String ItemCode { get => _ItemCode; set { if (OnPropertyChanging("ItemCode", value)) { _ItemCode = value; OnPropertyChanged("ItemCode"); } } }
 
     private String _SupplierCode;
     /// <summary>供应商编码</summary>
@@ -201,14 +200,6 @@ public partial class InspectionOrder
     [BindColumn("SubmitTime", "提交时间", "")]
     public DateTime SubmitTime { get => _SubmitTime; set { if (OnPropertyChanging("SubmitTime", value)) { _SubmitTime = value; OnPropertyChanged("SubmitTime"); } } }
 
-    private DateTime _CreateTime;
-    /// <summary>创建时间</summary>
-    [DisplayName("创建时间")]
-    [Description("创建时间")]
-    [DataObjectField(false, false, true, 0)]
-    [BindColumn("CreateTime", "创建时间", "")]
-    public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
-
     private String _OriginalOrderNo;
     /// <summary>原检验单号(复检单指向原单)</summary>
     [DisplayName("原检验单号(复检单指向原单)")]
@@ -225,6 +216,30 @@ public partial class InspectionOrder
     [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
 
+    private Int64 _SortCode;
+    /// <summary>排序编号</summary>
+    [DisplayName("排序编号")]
+    [Description("排序编号")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("SortCode", "排序编号", "", DefaultValue = "0")]
+    public Int64 SortCode { get => _SortCode; set { if (OnPropertyChanging("SortCode", value)) { _SortCode = value; OnPropertyChanged("SortCode"); } } }
+
+    private Byte _Deleted;
+    /// <summary>是否删除</summary>
+    [DisplayName("是否删除")]
+    [Description("是否删除")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Deleted", "是否删除", "", DefaultValue = "0")]
+    public Byte Deleted { get => _Deleted; set { if (OnPropertyChanging("Deleted", value)) { _Deleted = value; OnPropertyChanged("Deleted"); } } }
+
+    private Byte _Enabled;
+    /// <summary>是否启用（独立于Enable）</summary>
+    [DisplayName("是否启用（独立于Enable）")]
+    [Description("是否启用（独立于Enable）")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enabled", "是否启用（独立于Enable）", "", DefaultValue = "1")]
+    public Byte Enabled { get => _Enabled; set { if (OnPropertyChanging("Enabled", value)) { _Enabled = value; OnPropertyChanged("Enabled"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -237,15 +252,23 @@ public partial class InspectionOrder
     /// <summary>创建人名称</summary>
     [DisplayName("创建人名称")]
     [Description("创建人名称")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("CreateUserName", "创建人名称", "")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("CreateUserName", "创建人名称", "", DefaultValue = "'system'")]
     public String CreateUserName { get => _CreateUserName; set { if (OnPropertyChanging("CreateUserName", value)) { _CreateUserName = value; OnPropertyChanged("CreateUserName"); } } }
+
+    private DateTime _CreateTime;
+    /// <summary>创建时间</summary>
+    [DisplayName("创建时间")]
+    [Description("创建时间")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("CreateTime", "创建时间", "")]
+    public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
 
     private String _CreateIP;
     /// <summary>创建IP</summary>
     [DisplayName("创建IP")]
     [Description("创建IP")]
-    [DataObjectField(false, false, true, 50)]
+    [DataObjectField(false, false, false, 50)]
     [BindColumn("CreateIP", "创建IP", "")]
     public String CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
 
@@ -261,15 +284,15 @@ public partial class InspectionOrder
     /// <summary>最后更新人名称</summary>
     [DisplayName("最后更新人名称")]
     [Description("最后更新人名称")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("UpdateUserName", "最后更新人名称", "")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("UpdateUserName", "最后更新人名称", "", DefaultValue = "'system'")]
     public String UpdateUserName { get => _UpdateUserName; set { if (OnPropertyChanging("UpdateUserName", value)) { _UpdateUserName = value; OnPropertyChanged("UpdateUserName"); } } }
 
     private DateTime _UpdateTime;
     /// <summary>最后更新时间</summary>
     [DisplayName("最后更新时间")]
     [Description("最后更新时间")]
-    [DataObjectField(false, false, true, 0)]
+    [DataObjectField(false, false, false, 0)]
     [BindColumn("UpdateTime", "最后更新时间", "")]
     public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
 
@@ -277,7 +300,7 @@ public partial class InspectionOrder
     /// <summary>最后更新IP</summary>
     [DisplayName("最后更新IP")]
     [Description("最后更新IP")]
-    [DataObjectField(false, false, true, 50)]
+    [DataObjectField(false, false, false, 50)]
     [BindColumn("UpdateIP", "最后更新IP", "")]
     public String UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
     #endregion
@@ -298,7 +321,7 @@ public partial class InspectionOrder
             "POLineNo" => _POLineNo,
             "SequenceNo" => _SequenceNo,
             "InspectCount" => _InspectCount,
-            "MaterialCode" => _MaterialCode,
+            "ItemCode" => _ItemCode,
             "SupplierCode" => _SupplierCode,
             "PlanID" => _PlanID,
             "PlanVersion" => _PlanVersion,
@@ -312,17 +335,19 @@ public partial class InspectionOrder
             "DispositionDate" => _DispositionDate,
             "IsLocked" => _IsLocked,
             "SubmitTime" => _SubmitTime,
-            "CreateTime" => _CreateTime,
             "OriginalOrderNo" => _OriginalOrderNo,
             "Enable" => _Enable,
+            "SortCode" => _SortCode,
+            "Deleted" => _Deleted,
+            "Enabled" => _Enabled,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
+            "CreateTime" => _CreateTime,
             "CreateIP" => _CreateIP,
             "UpdateUserId" => _UpdateUserId,
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
-            _ => base[name]
         };
         set
         {
@@ -336,7 +361,7 @@ public partial class InspectionOrder
                 case "POLineNo": _POLineNo = Convert.ToString(value); break;
                 case "SequenceNo": _SequenceNo = value.ToInt(); break;
                 case "InspectCount": _InspectCount = value.ToInt(); break;
-                case "MaterialCode": _MaterialCode = Convert.ToString(value); break;
+                case "ItemCode": _ItemCode = Convert.ToString(value); break;
                 case "SupplierCode": _SupplierCode = Convert.ToString(value); break;
                 case "PlanID": _PlanID = value.ToInt(); break;
                 case "PlanVersion": _PlanVersion = value.ToInt(); break;
@@ -350,17 +375,19 @@ public partial class InspectionOrder
                 case "DispositionDate": _DispositionDate = value.ToDateTime(); break;
                 case "IsLocked": _IsLocked = value.ToBoolean(); break;
                 case "SubmitTime": _SubmitTime = value.ToDateTime(); break;
-                case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "OriginalOrderNo": _OriginalOrderNo = Convert.ToString(value); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
+                case "SortCode": _SortCode = value.ToLong(); break;
+                case "Deleted": _Deleted = Convert.ToByte(value); break;
+                case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
+                case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                default: base[name] = value; break;
             }
         }
     }
@@ -431,19 +458,6 @@ public partial class InspectionOrder
         return FindAll(_.RCNumber == rCNumber & _.RCLineNo == rCLineNo);
     }
 
-    /// <summary>根据物料编码查找</summary>
-    /// <param name="materialCode">物料编码</param>
-    /// <returns>实体列表</returns>
-    public static IList<InspectionOrder> FindAllByMaterialCode(String materialCode)
-    {
-        if (materialCode.IsNullOrEmpty()) return [];
-
-        // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.MaterialCode.EqualIgnoreCase(materialCode));
-
-        return FindAll(_.MaterialCode == materialCode);
-    }
-
     /// <summary>根据供应商编码查找</summary>
     /// <param name="supplierCode">供应商编码</param>
     /// <returns>实体列表</returns>
@@ -476,7 +490,6 @@ public partial class InspectionOrder
     /// <param name="rCNumber">收货单号</param>
     /// <param name="rCLineNo">收货单行号</param>
     /// <param name="inspectCount">检验次数(同RC Line复检递增)</param>
-    /// <param name="materialCode">物料编码</param>
     /// <param name="supplierCode">供应商编码</param>
     /// <param name="status">状态：Pending/InProgress/Review/Completed/Voided</param>
     /// <param name="isLocked">是否锁定(完成后true)</param>
@@ -486,14 +499,13 @@ public partial class InspectionOrder
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectionOrder> Search(String rCNumber, Int32 rCLineNo, Int32 inspectCount, String materialCode, String supplierCode, String status, Boolean? isLocked, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<InspectionOrder> Search(String rCNumber, Int32 rCLineNo, Int32 inspectCount, String supplierCode, String status, Boolean? isLocked, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (!rCNumber.IsNullOrEmpty()) exp &= _.RCNumber == rCNumber;
         if (rCLineNo >= 0) exp &= _.RCLineNo == rCLineNo;
         if (inspectCount >= 0) exp &= _.InspectCount == inspectCount;
-        if (!materialCode.IsNullOrEmpty()) exp &= _.MaterialCode == materialCode;
         if (!supplierCode.IsNullOrEmpty()) exp &= _.SupplierCode == supplierCode;
         if (!status.IsNullOrEmpty()) exp &= _.Status == status;
         if (isLocked != null) exp &= _.IsLocked == isLocked;
@@ -511,99 +523,108 @@ public partial class InspectionOrder
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
-
         /// <summary>检验单号(业务)</summary>
         public static readonly Field OrderNo = FindByName("OrderNo");
-
         /// <summary>收货单号</summary>
         public static readonly Field RCNumber = FindByName("RCNumber");
-
         /// <summary>收货单行号</summary>
         public static readonly Field RCLineNo = FindByName("RCLineNo");
-
         /// <summary>采购订单号</summary>
         public static readonly Field PONumber = FindByName("PONumber");
-
         /// <summary>采购订单行号</summary>
         public static readonly Field POLineNo = FindByName("POLineNo");
-
         /// <summary>到货序次</summary>
         public static readonly Field SequenceNo = FindByName("SequenceNo");
-
         /// <summary>检验次数(同RC Line复检递增)</summary>
         public static readonly Field InspectCount = FindByName("InspectCount");
-
-        /// <summary>物料编码</summary>
-        public static readonly Field MaterialCode = FindByName("MaterialCode");
-
+        /// <summary>料号</summary>
+        public static readonly Field ItemCode = FindByName("ItemCode");
         /// <summary>供应商编码</summary>
         public static readonly Field SupplierCode = FindByName("SupplierCode");
-
         /// <summary>方案版本ID(快照引用)</summary>
         public static readonly Field PlanID = FindByName("PlanID");
-
         /// <summary>方案版本号</summary>
         public static readonly Field PlanVersion = FindByName("PlanVersion");
-
         /// <summary>抽样模式：Category/Unified</summary>
         public static readonly Field SampleMode = FindByName("SampleMode");
-
         /// <summary>外观抽检数</summary>
         public static readonly Field SampleCountVisual = FindByName("SampleCountVisual");
-
         /// <summary>尺寸抽检数</summary>
         public static readonly Field SampleCountDimension = FindByName("SampleCountDimension");
-
         /// <summary>性能抽检数</summary>
         public static readonly Field SampleCountFunction = FindByName("SampleCountFunction");
-
         /// <summary>状态：Pending/InProgress/Review/Completed/Voided</summary>
         public static readonly Field Status = FindByName("Status");
-
         /// <summary>结论：Accept/Reject/Concession/Pending</summary>
         public static readonly Field Disposition = FindByName("Disposition");
-
         /// <summary>处置批准人(拒收/特采必填)</summary>
         public static readonly Field DispositionApprover = FindByName("DispositionApprover");
-
         /// <summary>处置日期</summary>
         public static readonly Field DispositionDate = FindByName("DispositionDate");
-
         /// <summary>是否锁定(完成后true)</summary>
         public static readonly Field IsLocked = FindByName("IsLocked");
-
         /// <summary>提交时间</summary>
         public static readonly Field SubmitTime = FindByName("SubmitTime");
-
-        /// <summary>创建时间</summary>
-        public static readonly Field CreateTime = FindByName("CreateTime");
-
         /// <summary>原检验单号(复检单指向原单)</summary>
         public static readonly Field OriginalOrderNo = FindByName("OriginalOrderNo");
-
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
+        /// <summary>排序编号</summary>
+        public static readonly Field SortCode = FindByName("SortCode");
+        /// <summary>是否删除</summary>
+        public static readonly Field Deleted = FindByName("Deleted");
+        /// <summary>是否启用（独立于Enable）</summary>
+        public static readonly Field Enabled = FindByName("Enabled");
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
-
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
-
+        /// <summary>创建时间</summary>
+        public static readonly Field CreateTime = FindByName("CreateTime");
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
-
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
-
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
-
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
-
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -613,99 +634,108 @@ public partial class InspectionOrder
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
-
         /// <summary>检验单号(业务)</summary>
         public const String OrderNo = "OrderNo";
-
         /// <summary>收货单号</summary>
         public const String RCNumber = "RCNumber";
-
         /// <summary>收货单行号</summary>
         public const String RCLineNo = "RCLineNo";
-
         /// <summary>采购订单号</summary>
         public const String PONumber = "PONumber";
-
         /// <summary>采购订单行号</summary>
         public const String POLineNo = "POLineNo";
-
         /// <summary>到货序次</summary>
         public const String SequenceNo = "SequenceNo";
-
         /// <summary>检验次数(同RC Line复检递增)</summary>
         public const String InspectCount = "InspectCount";
-
-        /// <summary>物料编码</summary>
-        public const String MaterialCode = "MaterialCode";
-
+        /// <summary>料号</summary>
+        public const String ItemCode = "ItemCode";
         /// <summary>供应商编码</summary>
         public const String SupplierCode = "SupplierCode";
-
         /// <summary>方案版本ID(快照引用)</summary>
         public const String PlanID = "PlanID";
-
         /// <summary>方案版本号</summary>
         public const String PlanVersion = "PlanVersion";
-
         /// <summary>抽样模式：Category/Unified</summary>
         public const String SampleMode = "SampleMode";
-
         /// <summary>外观抽检数</summary>
         public const String SampleCountVisual = "SampleCountVisual";
-
         /// <summary>尺寸抽检数</summary>
         public const String SampleCountDimension = "SampleCountDimension";
-
         /// <summary>性能抽检数</summary>
         public const String SampleCountFunction = "SampleCountFunction";
-
         /// <summary>状态：Pending/InProgress/Review/Completed/Voided</summary>
         public const String Status = "Status";
-
         /// <summary>结论：Accept/Reject/Concession/Pending</summary>
         public const String Disposition = "Disposition";
-
         /// <summary>处置批准人(拒收/特采必填)</summary>
         public const String DispositionApprover = "DispositionApprover";
-
         /// <summary>处置日期</summary>
         public const String DispositionDate = "DispositionDate";
-
         /// <summary>是否锁定(完成后true)</summary>
         public const String IsLocked = "IsLocked";
-
         /// <summary>提交时间</summary>
         public const String SubmitTime = "SubmitTime";
-
-        /// <summary>创建时间</summary>
-        public const String CreateTime = "CreateTime";
-
         /// <summary>原检验单号(复检单指向原单)</summary>
         public const String OriginalOrderNo = "OriginalOrderNo";
-
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
-
+        /// <summary>排序编号</summary>
+        public const String SortCode = "SortCode";
+        /// <summary>是否删除</summary>
+        public const String Deleted = "Deleted";
+        /// <summary>是否启用（独立于Enable）</summary>
+        public const String Enabled = "Enabled";
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
-
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
-
+        /// <summary>创建时间</summary>
+        public const String CreateTime = "CreateTime";
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
-
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
-
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
-
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
-
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     }
     #endregion
 }

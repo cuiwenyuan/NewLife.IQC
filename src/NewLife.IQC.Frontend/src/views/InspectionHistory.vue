@@ -1,10 +1,11 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useInspectionStore } from '../stores/inspection';
 import { deleteDraft } from '../api/inspectionOrder';
+import { pushResults } from '../api/sync';
 import type { InspectionOrderQueryDto } from '../types/api';
 
 const store = useInspectionStore();
@@ -20,7 +21,7 @@ const {
 
 // 本地筛选表单（空值归 null，由 loadOrders 合并进 store.ordersQuery）
 const form = ref<InspectionOrderQueryDto>({
-  materialCode: '',
+  itemCode: '',
   supplierCode: '',
   status: '',
   disposition: '',
@@ -32,7 +33,7 @@ const form = ref<InspectionOrderQueryDto>({
 
 function search() {
   store.loadOrders({
-    materialCode: form.value.materialCode || null,
+    itemCode: form.value.itemCode || null,
     supplierCode: form.value.supplierCode || null,
     status: form.value.status || null,
     disposition: form.value.disposition || null,
@@ -74,6 +75,22 @@ function continueDraft(row: { id: number }) {
   router.push({ path: '/entry', query: { draftId: String(row.id) } });
 }
 
+/** 继续检验：待检验/检验中单已预建并占用 RC 行，带 orderId 回填后就地提交原单。 */
+function continueInspection(row: { id: number }) {
+  router.push({ path: '/entry', query: { orderId: String(row.id) } });
+}
+
+/** 手动回推单张检验结果给 ERP/OA（补推用；定时任务会自动推增量的判定/审核结果）。 */
+async function pushOne(row: { orderNo: string }) {
+  try {
+    const r = await pushResults(row.orderNo);
+    if (r.success) ElMessage.success(`${row.orderNo}：${r.message}`);
+    else ElMessage.error(r.message || '回推失败');
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || '回推失败');
+  }
+}
+
 /** 删除草稿（后端仅允许 Status=Draft，非草稿返回 409）。 */
 async function removeDraft(row: { id: number; orderNo: string }) {
   try {
@@ -112,6 +129,7 @@ function statusTagType(s: string): '' | 'success' | 'info' | 'warning' | 'danger
     case 'Completed': return 'success';
     case 'Review': return 'warning';
     case 'Draft': return 'info';
+    case 'Pending': return 'warning';
     case 'Voided': return 'danger';
     default: return '';
   }
@@ -147,6 +165,8 @@ onMounted(() => {
       <el-form :inline="true" @submit.prevent="search">
         <el-form-item label="状态">
           <el-select v-model="form.status" placeholder="全部" clearable style="width:170px">
+            <el-option label="待检验（可继续检验）" value="Pending" />
+            <el-option label="检验中" value="InProgress" />
             <el-option label="草稿（未完成，可续录）" value="Draft" />
             <el-option label="待审核" value="Review" />
             <el-option label="已完成" value="Completed" />
@@ -154,7 +174,7 @@ onMounted(() => {
           </el-select>
         </el-form-item>
         <el-form-item label="物料">
-          <el-input v-model="form.materialCode" placeholder="物料编码（模糊）" clearable style="width:160px" />
+          <el-input v-model="form.itemCode" placeholder="物料编码（模糊）" clearable style="width:160px" />
         </el-form-item>
         <el-form-item label="供应商">
           <el-input v-model="form.supplierCode" placeholder="供应商编码（模糊）" clearable style="width:160px" />
@@ -183,7 +203,7 @@ onMounted(() => {
     <el-card class="card">
       <el-table :data="orders" v-loading="ordersLoading" border stripe style="width:100%">
         <el-table-column prop="orderNo" label="检验单号" width="170" />
-        <el-table-column prop="materialCode" label="物料" width="130" />
+        <el-table-column prop="itemCode" label="物料" width="130" />
         <el-table-column prop="supplierCode" label="供应商" width="120" />
         <el-table-column label="状态" width="130">
           <template #default="{ row }">
@@ -209,14 +229,27 @@ onMounted(() => {
         <el-table-column label="提交时间" width="170">
           <template #default="{ row }">{{ formatTime(row.submitTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" fixed="right" width="200">
+        <el-table-column label="操作" fixed="right" width="240">
           <template #default="{ row }">
-            <!-- 草稿：续录 + 删除；其余：查看报告（草稿尚无判定结论，报告无意义） -->
+            <!-- 草稿：续录 + 删除；待检验/检验中：继续检验（就地提交原单）；
+                 其余：查看报告（草稿/待检验尚无判定结论，报告无意义） -->
             <template v-if="row.status === 'Draft'">
               <el-button text type="primary" @click="continueDraft(row)">继续录入</el-button>
               <el-button text type="danger" @click="removeDraft(row)">删除</el-button>
             </template>
-            <el-button v-else text type="primary" @click="viewReport(row)">查看报告</el-button>
+            <template v-else-if="row.status === 'Pending' || row.status === 'InProgress'">
+              <el-button text type="primary" @click="continueInspection(row)">继续检验</el-button>
+              <el-button v-if="row.status === 'InProgress'" text type="primary" @click="viewReport(row)">查看报告</el-button>
+            </template>
+            <template v-else>
+              <el-button text type="primary" @click="viewReport(row)">查看报告</el-button>
+              <el-button
+                v-if="row.status === 'Review' || row.status === 'Completed'"
+                text
+                type="primary"
+                @click="pushOne(row)"
+              >回推结果</el-button>
+            </template>
           </template>
         </el-table-column>
       </el-table>

@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
 using Xunit;
@@ -52,7 +52,7 @@ public class SamplingServiceTests
     {
         var plan = new InspectPlanItem
         {
-            ItemCode = "D001",
+            InspectItemCode = "D001",
             Category = InspectionJudger.CategoryDimension,
             Equipment = "卡尺",
             StdValue = 50m,
@@ -71,7 +71,7 @@ public class SamplingServiceTests
 
         var oi = SamplingService.CreateOrderItemFromPlan(plan, "长度", 3, SamplingService.SourceFromPlan);
         Assert.Equal(0, oi.OrderID); // 未落库
-        Assert.Equal("D001", oi.ItemCode);
+        Assert.Equal("D001", oi.InspectItemCode);
         Assert.Equal("长度", oi.ItemName);
         Assert.Equal("Dimension", oi.Category);
         Assert.Equal(SamplingService.SourceFromPlan, oi.Source);

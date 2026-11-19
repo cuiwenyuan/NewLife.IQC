@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using NewLife.IQC.Entities;
 using XCode;
@@ -28,7 +28,7 @@ public static class TestDb
         // 新增实体（Model.xml 变更后重新生成）必须同步在此补一行。
         Supplier.Meta.Table.ConnName = connName; Supplier.Meta.ConnName = connName;
         SupplierContact.Meta.Table.ConnName = connName; SupplierContact.Meta.ConnName = connName;
-        Material.Meta.Table.ConnName = connName; Material.Meta.ConnName = connName;
+        ItemMaster.Meta.Table.ConnName = connName; ItemMaster.Meta.ConnName = connName;
         InspectItemDict.Meta.Table.ConnName = connName; InspectItemDict.Meta.ConnName = connName;
         InspectPlan.Meta.Table.ConnName = connName; InspectPlan.Meta.ConnName = connName;
         InspectPlanItem.Meta.Table.ConnName = connName; InspectPlanItem.Meta.ConnName = connName;
@@ -53,19 +53,19 @@ public static class TestDb
     /// </summary>
     public static void SeedPlanWithItems()
     {
-        new Material { MaterialCode = "M001", MaterialName = "测试物料", Enable = true }.Insert();
+        new ItemMaster { ItemCode = "M001", ItemName = "测试物料", Enable = true }.Insert();
 
-        new InspectItemDict { ItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
-        new InspectItemDict { ItemCode = "D001", ItemName = "长度", Category = "Dimension", Enable = true }.Insert();
+        new InspectItemDict { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
+        new InspectItemDict { InspectItemCode = "D001", ItemName = "长度", Category = "Dimension", Enable = true }.Insert();
 
-        var plan = new InspectPlan { MaterialCode = "M001", PlanCode = "P-M001", Version = 1, Status = "Published", IsDefault = true };
+        var plan = new InspectPlan { ItemCode = "M001", PlanCode = "P-M001", Version = 1, Status = "Published", IsDefault = true };
         plan.Insert();
 
-        new InspectPlanItem { PlanID = plan.ID, ItemCode = "V001", Category = "Visual", IsApplicable = true, Ac = 0 }.Insert();
+        new InspectPlanItem { PlanID = plan.ID, InspectItemCode = "V001", Category = "Visual", IsApplicable = true, Ac = 0 }.Insert();
         new InspectPlanItem
         {
             PlanID = plan.ID,
-            ItemCode = "D001",
+            InspectItemCode = "D001",
             Category = "Dimension",
             StdValue = 50m,
             UpperLimit = 50.10m,

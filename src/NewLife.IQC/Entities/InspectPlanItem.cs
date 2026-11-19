@@ -17,8 +17,8 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("检验方案明细(含物料级适用标志与公差)")]
-[BindIndex("IX_InspectPlanItem_PlanID", false, "PlanID")]
-[BindTable("InspectPlanItem", Description = "检验方案明细(含物料级适用标志与公差)", ConnName = "Default", DbType = DatabaseType.None)]
+[BindIndex("IX_IQC_InspectPlanItem_PlanID", false, "PlanID")]
+[BindTable("IQC_InspectPlanItem", Description = "检验方案明细(含物料级适用标志与公差)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectPlanItem
 {
     #region 属性
@@ -38,13 +38,13 @@ public partial class InspectPlanItem
     [BindColumn("PlanID", "方案ID", "")]
     public Int32 PlanID { get => _PlanID; set { if (OnPropertyChanging("PlanID", value)) { _PlanID = value; OnPropertyChanged("PlanID"); } } }
 
-    private String _ItemCode;
-    /// <summary>项目编码</summary>
-    [DisplayName("项目编码")]
-    [Description("项目编码")]
+    private String _InspectItemCode;
+    /// <summary>检验项目编码</summary>
+    [DisplayName("检验项目编码")]
+    [Description("检验项目编码")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("ItemCode", "项目编码", "")]
-    public String ItemCode { get => _ItemCode; set { if (OnPropertyChanging("ItemCode", value)) { _ItemCode = value; OnPropertyChanged("ItemCode"); } } }
+    [BindColumn("InspectItemCode", "检验项目编码", "")]
+    public String InspectItemCode { get => _InspectItemCode; set { if (OnPropertyChanging("InspectItemCode", value)) { _InspectItemCode = value; OnPropertyChanged("InspectItemCode"); } } }
 
     private String _Category;
     /// <summary>检验类别</summary>
@@ -198,6 +198,30 @@ public partial class InspectPlanItem
     [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
 
+    private Int64 _SortCode;
+    /// <summary>排序编号</summary>
+    [DisplayName("排序编号")]
+    [Description("排序编号")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("SortCode", "排序编号", "", DefaultValue = "0")]
+    public Int64 SortCode { get => _SortCode; set { if (OnPropertyChanging("SortCode", value)) { _SortCode = value; OnPropertyChanged("SortCode"); } } }
+
+    private Byte _Deleted;
+    /// <summary>是否删除</summary>
+    [DisplayName("是否删除")]
+    [Description("是否删除")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Deleted", "是否删除", "", DefaultValue = "0")]
+    public Byte Deleted { get => _Deleted; set { if (OnPropertyChanging("Deleted", value)) { _Deleted = value; OnPropertyChanged("Deleted"); } } }
+
+    private Byte _Enabled;
+    /// <summary>是否启用（独立于Enable）</summary>
+    [DisplayName("是否启用（独立于Enable）")]
+    [Description("是否启用（独立于Enable）")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enabled", "是否启用（独立于Enable）", "", DefaultValue = "1")]
+    public Byte Enabled { get => _Enabled; set { if (OnPropertyChanging("Enabled", value)) { _Enabled = value; OnPropertyChanged("Enabled"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -210,15 +234,15 @@ public partial class InspectPlanItem
     /// <summary>创建人名称</summary>
     [DisplayName("创建人名称")]
     [Description("创建人名称")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("CreateUserName", "创建人名称", "")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("CreateUserName", "创建人名称", "", DefaultValue = "'system'")]
     public String CreateUserName { get => _CreateUserName; set { if (OnPropertyChanging("CreateUserName", value)) { _CreateUserName = value; OnPropertyChanged("CreateUserName"); } } }
 
     private DateTime _CreateTime;
     /// <summary>创建时间</summary>
     [DisplayName("创建时间")]
     [Description("创建时间")]
-    [DataObjectField(false, false, true, 0)]
+    [DataObjectField(false, false, false, 0)]
     [BindColumn("CreateTime", "创建时间", "")]
     public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
 
@@ -226,7 +250,7 @@ public partial class InspectPlanItem
     /// <summary>创建IP</summary>
     [DisplayName("创建IP")]
     [Description("创建IP")]
-    [DataObjectField(false, false, true, 50)]
+    [DataObjectField(false, false, false, 50)]
     [BindColumn("CreateIP", "创建IP", "")]
     public String CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
 
@@ -242,15 +266,15 @@ public partial class InspectPlanItem
     /// <summary>最后更新人名称</summary>
     [DisplayName("最后更新人名称")]
     [Description("最后更新人名称")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("UpdateUserName", "最后更新人名称", "")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("UpdateUserName", "最后更新人名称", "", DefaultValue = "'system'")]
     public String UpdateUserName { get => _UpdateUserName; set { if (OnPropertyChanging("UpdateUserName", value)) { _UpdateUserName = value; OnPropertyChanged("UpdateUserName"); } } }
 
     private DateTime _UpdateTime;
     /// <summary>最后更新时间</summary>
     [DisplayName("最后更新时间")]
     [Description("最后更新时间")]
-    [DataObjectField(false, false, true, 0)]
+    [DataObjectField(false, false, false, 0)]
     [BindColumn("UpdateTime", "最后更新时间", "")]
     public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
 
@@ -258,7 +282,7 @@ public partial class InspectPlanItem
     /// <summary>最后更新IP</summary>
     [DisplayName("最后更新IP")]
     [Description("最后更新IP")]
-    [DataObjectField(false, false, true, 50)]
+    [DataObjectField(false, false, false, 50)]
     [BindColumn("UpdateIP", "最后更新IP", "")]
     public String UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
     #endregion
@@ -273,7 +297,7 @@ public partial class InspectPlanItem
         {
             "ID" => _ID,
             "PlanID" => _PlanID,
-            "ItemCode" => _ItemCode,
+            "InspectItemCode" => _InspectItemCode,
             "Category" => _Category,
             "StdValue" => _StdValue,
             "UpperDeviation" => _UpperDeviation,
@@ -293,6 +317,9 @@ public partial class InspectPlanItem
             "ReferenceValue" => _ReferenceValue,
             "OrderNo" => _OrderNo,
             "Enable" => _Enable,
+            "SortCode" => _SortCode,
+            "Deleted" => _Deleted,
+            "Enabled" => _Enabled,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateTime" => _CreateTime,
@@ -301,7 +328,6 @@ public partial class InspectPlanItem
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
-            _ => base[name]
         };
         set
         {
@@ -309,7 +335,7 @@ public partial class InspectPlanItem
             {
                 case "ID": _ID = value.ToInt(); break;
                 case "PlanID": _PlanID = value.ToInt(); break;
-                case "ItemCode": _ItemCode = Convert.ToString(value); break;
+                case "InspectItemCode": _InspectItemCode = Convert.ToString(value); break;
                 case "Category": _Category = Convert.ToString(value); break;
                 case "StdValue": _StdValue = Convert.ToDecimal(value); break;
                 case "UpperDeviation": _UpperDeviation = Convert.ToDecimal(value); break;
@@ -329,6 +355,9 @@ public partial class InspectPlanItem
                 case "ReferenceValue": _ReferenceValue = Convert.ToString(value); break;
                 case "OrderNo": _OrderNo = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
+                case "SortCode": _SortCode = value.ToLong(); break;
+                case "Deleted": _Deleted = Convert.ToByte(value); break;
+                case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -337,7 +366,6 @@ public partial class InspectPlanItem
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                default: base[name] = value; break;
             }
         }
     }
@@ -415,93 +443,102 @@ public partial class InspectPlanItem
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
-
         /// <summary>方案ID</summary>
         public static readonly Field PlanID = FindByName("PlanID");
-
-        /// <summary>项目编码</summary>
-        public static readonly Field ItemCode = FindByName("ItemCode");
-
+        /// <summary>检验项目编码</summary>
+        public static readonly Field InspectItemCode = FindByName("InspectItemCode");
         /// <summary>检验类别</summary>
         public static readonly Field Category = FindByName("Category");
-
         /// <summary>标准值</summary>
         public static readonly Field StdValue = FindByName("StdValue");
-
         /// <summary>上偏差</summary>
         public static readonly Field UpperDeviation = FindByName("UpperDeviation");
-
         /// <summary>下偏差</summary>
         public static readonly Field LowerDeviation = FindByName("LowerDeviation");
-
         /// <summary>上限(换算后)</summary>
         public static readonly Field UpperLimit = FindByName("UpperLimit");
-
         /// <summary>下限(换算后)</summary>
         public static readonly Field LowerLimit = FindByName("LowerLimit");
-
         /// <summary>单位</summary>
         public static readonly Field Unit = FindByName("Unit");
-
         /// <summary>小数位数(判定前四舍五入)</summary>
         public static readonly Field DecimalPlaces = FindByName("DecimalPlaces");
-
         /// <summary>上限含边界</summary>
         public static readonly Field IncludeUpper = FindByName("IncludeUpper");
-
         /// <summary>下限含边界</summary>
         public static readonly Field IncludeLower = FindByName("IncludeLower");
-
         /// <summary>允收不良数(默认0)</summary>
         public static readonly Field Ac = FindByName("Ac");
-
         /// <summary>是否关键项</summary>
         public static readonly Field IsKeyItem = FindByName("IsKeyItem");
-
         /// <summary>禁止让步接收</summary>
         public static readonly Field ForbidConcession = FindByName("ForbidConcession");
-
         /// <summary>本物料是否适用(物料级N/A)</summary>
         public static readonly Field IsApplicable = FindByName("IsApplicable");
-
         /// <summary>默认抽检数</summary>
         public static readonly Field DefaultSampleCount = FindByName("DefaultSampleCount");
-
         /// <summary>检具</summary>
         public static readonly Field Equipment = FindByName("Equipment");
-
         /// <summary>参考值</summary>
         public static readonly Field ReferenceValue = FindByName("ReferenceValue");
-
         /// <summary>排序</summary>
         public static readonly Field OrderNo = FindByName("OrderNo");
-
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
+        /// <summary>排序编号</summary>
+        public static readonly Field SortCode = FindByName("SortCode");
+        /// <summary>是否删除</summary>
+        public static readonly Field Deleted = FindByName("Deleted");
+        /// <summary>是否启用（独立于Enable）</summary>
+        public static readonly Field Enabled = FindByName("Enabled");
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
-
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
-
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
-
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
-
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
-
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
-
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
-
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -511,93 +548,102 @@ public partial class InspectPlanItem
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
-
         /// <summary>方案ID</summary>
         public const String PlanID = "PlanID";
-
-        /// <summary>项目编码</summary>
-        public const String ItemCode = "ItemCode";
-
+        /// <summary>检验项目编码</summary>
+        public const String InspectItemCode = "InspectItemCode";
         /// <summary>检验类别</summary>
         public const String Category = "Category";
-
         /// <summary>标准值</summary>
         public const String StdValue = "StdValue";
-
         /// <summary>上偏差</summary>
         public const String UpperDeviation = "UpperDeviation";
-
         /// <summary>下偏差</summary>
         public const String LowerDeviation = "LowerDeviation";
-
         /// <summary>上限(换算后)</summary>
         public const String UpperLimit = "UpperLimit";
-
         /// <summary>下限(换算后)</summary>
         public const String LowerLimit = "LowerLimit";
-
         /// <summary>单位</summary>
         public const String Unit = "Unit";
-
         /// <summary>小数位数(判定前四舍五入)</summary>
         public const String DecimalPlaces = "DecimalPlaces";
-
         /// <summary>上限含边界</summary>
         public const String IncludeUpper = "IncludeUpper";
-
         /// <summary>下限含边界</summary>
         public const String IncludeLower = "IncludeLower";
-
         /// <summary>允收不良数(默认0)</summary>
         public const String Ac = "Ac";
-
         /// <summary>是否关键项</summary>
         public const String IsKeyItem = "IsKeyItem";
-
         /// <summary>禁止让步接收</summary>
         public const String ForbidConcession = "ForbidConcession";
-
         /// <summary>本物料是否适用(物料级N/A)</summary>
         public const String IsApplicable = "IsApplicable";
-
         /// <summary>默认抽检数</summary>
         public const String DefaultSampleCount = "DefaultSampleCount";
-
         /// <summary>检具</summary>
         public const String Equipment = "Equipment";
-
         /// <summary>参考值</summary>
         public const String ReferenceValue = "ReferenceValue";
-
         /// <summary>排序</summary>
         public const String OrderNo = "OrderNo";
-
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
-
+        /// <summary>排序编号</summary>
+        public const String SortCode = "SortCode";
+        /// <summary>是否删除</summary>
+        public const String Deleted = "Deleted";
+        /// <summary>是否启用（独立于Enable）</summary>
+        public const String Enabled = "Enabled";
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
-
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
-
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
-
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
-
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
-
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
-
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
-
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     }
     #endregion
 }

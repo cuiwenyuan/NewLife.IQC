@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Net;
 using System.Reflection;
@@ -24,7 +24,7 @@ public class AuditFieldTests
         POLineNo = "10",
         SequenceNo = 1,
         InspectCount = 1,
-        MaterialCode = "M001",
+        ItemCode = "M001",
         SupplierCode = "SUP1",
         Status = "InProgress",
         Disposition = "Pending",

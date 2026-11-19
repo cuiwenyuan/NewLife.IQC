@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using NewLife.IQC.Entities;
 
@@ -88,7 +88,7 @@ public static class SamplingService
     {
         return new InspectOrderItem
         {
-            ItemCode = planItem.ItemCode,
+            InspectItemCode = planItem.InspectItemCode,
             ItemName = itemName,
             Category = planItem.Category,
             Source = source,

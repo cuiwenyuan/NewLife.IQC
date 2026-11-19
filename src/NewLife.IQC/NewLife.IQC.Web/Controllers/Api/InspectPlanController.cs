@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
@@ -44,16 +44,16 @@ public class InspectPlanController : ControllerBase
 
         var dto = new InspectPlanDto
         {
-            MaterialCode = material,
+            ItemCode = material,
             PlanCode = plan.PlanCode,
             Version = plan.Version,
             Items = items.Select(i =>
             {
-                var dict = InspectItemDict.FindByKey(i.ItemCode);
+                var dict = InspectItemDict.FindByKey(i.InspectItemCode);
                 return new InspectPlanItemDto
                 {
-                    ItemCode = i.ItemCode,
-                    ItemName = dict?.ItemName ?? i.ItemCode,
+                    InspectItemCode = i.InspectItemCode,
+                    ItemName = dict?.ItemName ?? i.InspectItemCode,
                     Category = i.Category,
                     Equipment = i.Equipment,
                     StdValue = i.StdValue,

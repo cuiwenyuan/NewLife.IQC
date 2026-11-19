@@ -1,11 +1,14 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Entities.Contracts;
 using NewLife.IQC.Services;
+using NewLife.IQC.Services.Integration;
 using NewLife.IQC.Web.Dtos;
 using NewLife.IQC.Web.Filters;
 
@@ -27,9 +30,18 @@ namespace NewLife.IQC.Web.Controllers.Api;
 public class IntegrationController : ControllerBase
 {
     private readonly MasterDataSyncService _service;
+    private readonly ReceiptSyncService _receiptSync;
+    private readonly ResultPushService _resultPush;
 
     /// <summary>实例化外部集成控制器。</summary>
-    public IntegrationController() => _service = new MasterDataSyncService();
+    /// <param name="receiptSync">收货单拉取服务（API-06）。</param>
+    /// <param name="resultPush">检验结果回推服务（API-07）。</param>
+    public IntegrationController(ReceiptSyncService receiptSync, ResultPushService resultPush)
+    {
+        _service = new MasterDataSyncService();
+        _receiptSync = receiptSync;
+        _resultPush = resultPush;
+    }
 
     /// <summary>批量同步供应商主数据（API-02）。</summary>
     /// <param name="items">供应商同步行集合。</param>
@@ -85,6 +97,36 @@ public class IntegrationController : ControllerBase
         });
     }
 
+    /// <summary>主动拉取收货单（API-06，入向）：本系统按水位向 ERP/OA 取收货单并生成检验单。</summary>
+    /// <param name="since">可选：显式起点（补拉历史/排障用）；为空按水位增量。</param>
+    /// <param name="cancellationToken">请求取消令牌。</param>
+    /// <returns>同步统计（拉取/新建/跳过/失败 + 失败明细）。</returns>
+    /// <remarks>
+    /// 与 API-00（<c>POST /api/integrations/receipts</c> 推送建单）互补：
+    /// 上游推不动（如 ERP 无法主动调用本系统）时，改由本系统拉。两条链路共用 <see cref="ReceiptService.Import"/>，口径一致。
+    /// </remarks>
+    [HttpPost("receipts/pull")]
+    public async Task<ActionResult<ReceiptSyncService.SyncResult>> PullReceipts([FromQuery] DateTime? since, CancellationToken cancellationToken)
+    {
+        var result = await _receiptSync.SyncAsync(since, cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>回推检验结果（API-07，出向）：把已判定/已审核的检验单批量推给 ERP/OA。</summary>
+    /// <param name="orderNo">可选：只推指定检验单（补推/排障）；为空按水位增量。</param>
+    /// <param name="since">可选：显式增量起点。</param>
+    /// <param name="cancellationToken">请求取消令牌。</param>
+    /// <returns>回推统计（命中/成功 + 检验单号）。</returns>
+    /// <remarks>
+    /// 与 API-04（<c>GET /api/integrations/results</c> 被动查询）互补：ERP 不便轮询时，由本系统推送。
+    /// </remarks>
+    [HttpPost("results/push")]
+    public async Task<ActionResult<ResultPushService.PushResult>> PushResults([FromQuery] String orderNo, [FromQuery] DateTime? since, CancellationToken cancellationToken)
+    {
+        var result = await _resultPush.PushAsync(orderNo, since, cancellationToken);
+        return Ok(result);
+    }
+
     /// <summary>取消收货单（API-05）：关联检验单批量置为已作废。</summary>
     /// <param name="req">取消请求，含收货单号。</param>
     /// <returns>受影响检验单数量；收货单号为空返回 400，收货单不存在返回 404。</returns>
@@ -116,7 +158,7 @@ public class IntegrationController : ControllerBase
         POLineNo = o.POLineNo,
         SequenceNo = o.SequenceNo,
         InspectCount = o.InspectCount,
-        MaterialCode = o.MaterialCode,
+        ItemCode = o.ItemCode,
         SupplierCode = o.SupplierCode,
         Status = o.Status,
         Disposition = o.Disposition,

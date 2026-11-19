@@ -29,6 +29,13 @@ const http = axios.create({
 //   · WebAPI 版魔方（NewLife.Cube）  → 返回 Authorization: Bearer。
 // 业务页面与业务接口对两种宿主完全透明，切换只改 VITE_AUTH_MODE。
 http.interceptors.request.use((config) => {
+  // 文件上传（FormData）必须让浏览器自己生成 multipart 的 boundary。
+  // 上面实例默认头写死了 Content-Type: application/json，而 axios 不会覆盖已存在的头，
+  // 结果 FormData 被当作 JSON 发送，服务端解析不出 File 字段 → 400「请选择要上传的照片文件」。
+  // 这里只对 FormData 移除该头，其余 JSON 请求行为不变。
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    config.headers.delete('Content-Type');
+  }
   const extra = getAuthHeaders();
   Object.keys(extra).forEach((name) => config.headers.set(name, extra[name]));
   return config;

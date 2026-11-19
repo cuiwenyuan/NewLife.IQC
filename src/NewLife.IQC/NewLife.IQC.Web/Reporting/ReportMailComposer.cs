@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text;
 using NewLife.IQC.Web.Dtos;
@@ -45,7 +45,7 @@ public static class ReportMailComposer
     {
         var parts = new List<String> { "[IQC]", ReportText.Get(language, "Title") };
         if (!String.IsNullOrWhiteSpace(report.OrderNo)) parts.Add(report.OrderNo);
-        if (!String.IsNullOrWhiteSpace(report.MaterialCode)) parts.Add(report.MaterialCode);
+        if (!String.IsNullOrWhiteSpace(report.ItemCode)) parts.Add(report.ItemCode);
 
         return String.Join(" ", parts);
     }
@@ -67,7 +67,7 @@ public static class ReportMailComposer
 
         Line("OrderNo", report.OrderNo);
         Line("Supplier", Join(report.SupplierCode, report.SupplierName));
-        Line("Material", Join(report.MaterialCode, report.MaterialName));
+        Line("Material", Join(report.ItemCode, report.ItemName));
         Line("RCNumber", report.RCNumber == null ? null : $"{report.RCNumber} / {ReportText.Get(language, "RCLineNo")} {report.RCLineNo}");
         Line("PONumber", Join(report.PONumber, report.POLineNo));
         Line("InspectCount", report.InspectCount.ToString());
@@ -90,7 +90,7 @@ public static class ReportMailComposer
             for (var i = 0; i < max; i++)
             {
                 var item = fails[i];
-                sb.Append("  - ").Append(item.ItemCode.IsNullOrWhiteSpace() ? item.ItemName : item.ItemCode);
+                sb.Append("  - ").Append(item.InspectItemCode.IsNullOrWhiteSpace() ? item.ItemName : item.InspectItemCode);
                 if (!item.ItemName.IsNullOrWhiteSpace()) sb.Append(' ').Append(item.ItemName);
                 if (item.FailCount > 0) sb.Append($" ({ReportText.Get(language, "FailCount")} {item.FailCount})");
                 sb.AppendLine();

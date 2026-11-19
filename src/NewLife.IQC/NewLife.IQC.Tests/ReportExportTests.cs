@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -29,8 +29,8 @@ public class ReportExportTests
         SequenceNo = 1,
         InspectCount = 1,
         PlanVersion = 3,
-        MaterialCode = "M001",
-        MaterialName = "测试物料",
+        ItemCode = "M001",
+        ItemName = "测试物料",
         SupplierCode = "SUP1",
         SupplierName = "测试供应商",
         SampleMode = "Category",
@@ -51,7 +51,7 @@ public class ReportExportTests
         [
             new ReportItemDto
             {
-                ItemCode = "D001",
+                InspectItemCode = "D001",
                 ItemName = "长度",
                 Category = "Dimension",
                 StdValue = 10m,
@@ -69,7 +69,7 @@ public class ReportExportTests
             },
             new ReportItemDto
             {
-                ItemCode = "V001",
+                InspectItemCode = "V001",
                 ItemName = "外观检查",
                 Category = "Visual",
                 ReferenceValue = "无划伤、无变形",
@@ -93,7 +93,7 @@ public class ReportExportTests
             POLineNo = "10",
             SequenceNo = 1,
             InspectCount = 1,
-            MaterialCode = "M001",
+            ItemCode = "M001",
             SupplierCode = "SUP1",
             Status = "Completed",
             Disposition = fail ? "Reject" : "Accept",
@@ -107,7 +107,7 @@ public class ReportExportTests
         var item = new InspectOrderItem
         {
             OrderID = order.ID,
-            ItemCode = "D001",
+            InspectItemCode = "D001",
             ItemName = "长度",
             Category = "Dimension",
             StdValue = 10m,
@@ -189,7 +189,7 @@ public class ReportExportTests
         var report = BuildReport();
         report.Items = Enumerable.Range(1, 60).Select(i => new ReportItemDto
         {
-            ItemCode = $"D{i:000}",
+            InspectItemCode = $"D{i:000}",
             ItemName = "长度尺寸测量项目名称较长用于触发折行与分页",
             Category = "Dimension",
             LowerLimit = 1m,

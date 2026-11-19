@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using NewLife.IQC.Entities;
+using NewLife.IQC.Entities.Contracts;
 
 namespace NewLife.IQC.Services;
 
@@ -91,9 +92,9 @@ public class ReceiptService
                 line.RCNumber = receipt.RCNumber;
 
                 // 查默认“已发布”检验方案（冻结版本）
-                var plan = InspectPlan.FindDefaultPublished(line.MaterialCode);
+                var plan = InspectPlan.FindDefaultPublished(line.ItemCode);
                 if (plan == null)
-                    throw new IqcBusinessException($"物料 {line.MaterialCode} 未找到已发布的默认检验方案，无法生成检验单（请先在基础数据配置方案）");
+                    throw new IqcBusinessException($"物料 {line.ItemCode} 未找到已发布的默认检验方案，无法生成检验单（请先在基础数据配置方案）");
 
                 line.PlanID = plan.ID;
 
@@ -108,8 +109,8 @@ public class ReceiptService
                 {
                     if (pi.IsApplicable == false) continue;
 
-                    var dict = InspectItemDict.FindByKey(pi.ItemCode);
-                    var itemName = dict?.ItemName ?? pi.ItemCode;
+                    var dict = InspectItemDict.FindByKey(pi.InspectItemCode);
+                    var itemName = dict?.ItemName ?? pi.InspectItemCode;
                     var sampleCount = ResolveItemSampleCount(pi, order);
 
                     var oi = SamplingService.CreateOrderItemFromPlan(pi, itemName, sampleCount, SamplingService.SourceFromPlan);
@@ -136,6 +137,60 @@ public class ReceiptService
     }
     #endregion
 
+    /// <summary>
+    /// 由「接口契约」收货单生成检验单（API-00 推送与 API-06 拉取共用入口）。
+    /// </summary>
+    /// <param name="item">收货单同步行（含抬头与行）。</param>
+    /// <returns>建单结果（含生成或已存在的检验单）。</returns>
+    /// <remarks>
+    /// 与 <see cref="GenerateFromReceipt"/> 的分工：本方法只做「契约 → 实体」映射与入参校验，
+    /// 幂等、方案冻结、抽样、事务全部复用后者。两条链路（上游推、本系统拉）因此只有一套建单口径。
+    /// <para>
+    /// <see cref="ReceiptSyncItem.Source"/> 为空时置为 <c>Sync</c>，与 API-00 默认的 <c>Api</c> 区分，
+    /// 便于事后统计「这张单是推过来的还是拉过来的」。
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentException">收货单号或行集合为空。</exception>
+    /// <exception cref="IqcBusinessException">某行物料缺少已发布检验方案。</exception>
+    public ReceiptGenResult Import(ReceiptSyncItem item)
+    {
+        if (item == null) throw new ArgumentNullException(nameof(item));
+        if (String.IsNullOrWhiteSpace(item.RCNumber))
+            throw new ArgumentException("收货单号(RCNumber)不能为空", nameof(item));
+        if (item.Lines == null || item.Lines.Count == 0)
+            throw new ArgumentException("收货单行不能为空", nameof(item));
+
+        var receipt = new Receipt
+        {
+            RCNumber = item.RCNumber.Trim(),
+            PONumber = item.PONumber,
+            SupplierCode = item.SupplierCode,
+            ReceivedQty = item.ReceivedQty,
+            ReceiptDate = item.ReceiptDate,
+            ExternalReceiptId = item.ExternalReceiptId,
+            Source = String.IsNullOrEmpty(item.Source) ? "Sync" : item.Source
+        };
+
+        var lines = new List<ReceiptLine>(item.Lines.Count);
+        foreach (var line in item.Lines)
+        {
+            lines.Add(new ReceiptLine
+            {
+                RCNumber = receipt.RCNumber,
+                RCLineNo = line.RCLineNo,
+                PONumber = String.IsNullOrEmpty(line.PONumber) ? item.PONumber : line.PONumber,
+                POLineNo = line.POLineNo,
+                SequenceNo = line.SequenceNo,
+                ItemCode = line.ItemCode,
+                OrderQty = line.OrderQty,
+                ReceivedQty = line.ReceivedQty,
+                InspectCount = 0
+            });
+        }
+
+        return GenerateFromReceipt(receipt, lines);
+    }
+
     #region 内部：检验单构造
     /// <summary>
     /// 构造一张检验单抬头（状态 Pending，抽样双模式默认 5/3/1，钳制上限）。
@@ -160,7 +215,7 @@ public class ReceiptService
             POLineNo = line.POLineNo,
             SequenceNo = line.SequenceNo,
             InspectCount = inspectCount,
-            MaterialCode = line.MaterialCode,
+            ItemCode = line.ItemCode,
             SupplierCode = receipt.SupplierCode,
             PlanID = plan.ID,
             PlanVersion = plan.Version,

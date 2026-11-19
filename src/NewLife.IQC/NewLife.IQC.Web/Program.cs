@@ -1,9 +1,13 @@
 using System;
 using System.IO;
+using System.Net.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using NewLife.Cube;
+using NewLife.IQC.Services.Integration;
+using NewLife.IQC.Web.Background;
 using NewLife.IQC.Web.Filters;
 using NewLife.IQC.Web.Security;
 using NewLife.Log;
@@ -50,6 +54,44 @@ builder.Services.AddControllersWithViews(options =>
 // 外部系统接口认证配置（Iqc:ExternalApi）：appId + Token + IP 白名单，独立于 Cube 会话认证。
 builder.Services.Configure<NewLife.IQC.Web.Security.ExternalApiOptions>(
     builder.Configuration.GetSection(NewLife.IQC.Web.Security.ExternalApiOptions.SectionName));
+
+// 双向对接配置（入向拉取收货单 / 出向回推检验结果）。
+// 默认 Enabled=false：只保留手动触发（SPA 按钮、/api/sync/*、/api/integrations/*），定时任务不跑。
+// 未配置 BaseUrl 时手动触发会明确提示「未配置」，不会静默返回 0 条。
+builder.Services.Configure<ReceiptSyncOptions>(builder.Configuration.GetSection(ReceiptSyncOptions.SectionName));
+builder.Services.Configure<ResultPushOptions>(builder.Configuration.GetSection(ResultPushOptions.SectionName));
+
+// 调用上游用的是 HttpClient（方向与外部接口相反：本系统出示 X-IQC-AppId/Token）。
+// 分两个命名客户端，让两条链路各自有独立超时，互不牵连。
+builder.Services.AddHttpClient("iqc-receipt-pull", (sp, client) =>
+{
+    var o = sp.GetRequiredService<IOptionsMonitor<ReceiptSyncOptions>>().CurrentValue;
+    client.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds > 0 ? o.TimeoutSeconds : 30);
+});
+builder.Services.AddHttpClient("iqc-result-push", (sp, client) =>
+{
+    var o = sp.GetRequiredService<IOptionsMonitor<ResultPushOptions>>().CurrentValue;
+    client.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds > 0 ? o.TimeoutSeconds : 30);
+});
+
+// 同步服务：适配层（IReceiptSource / IResultSink）在此选择实现，业务编排只依赖接口。
+// 换中间库直读或 MQ 时，只改这两处注册，ReceiptSyncService / ResultPushService 不动。
+builder.Services.AddScoped<IReceiptSource>(sp => new RestReceiptSource(
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient("iqc-receipt-pull"),
+    sp.GetRequiredService<IOptionsMonitor<ReceiptSyncOptions>>().CurrentValue));
+builder.Services.AddScoped<ReceiptSyncService>(sp => new ReceiptSyncService(
+    sp.GetRequiredService<IReceiptSource>(),
+    sp.GetRequiredService<IOptionsMonitor<ReceiptSyncOptions>>().CurrentValue));
+builder.Services.AddScoped<IResultSink>(sp => new RestResultSink(
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient("iqc-result-push"),
+    sp.GetRequiredService<IOptionsMonitor<ResultPushOptions>>().CurrentValue));
+builder.Services.AddScoped<ResultPushService>(sp => new ResultPushService(
+    sp.GetRequiredService<IResultSink>(),
+    sp.GetRequiredService<IOptionsMonitor<ResultPushOptions>>().CurrentValue));
+
+// 定时任务：两条链路各自一个循环，配置未启用时每分钟只看一眼配置（不碰数据库）。
+builder.Services.AddHostedService<ErpReceiptPullWorker>();
+builder.Services.AddHostedService<ErpResultPushWorker>();
 
 // 注册 Cube 魔方后台与 XCode 数据层（自动为所有 Entity<T> 实体生成管理界面）
 builder.Services.AddCube();

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -18,7 +18,7 @@ public static class ReportExcelExporter
 {
     private static readonly String[] _headers =
     [
-        "ItemNo", "ItemCode", "ItemName", "Category", "Spec", "Equipment",
+        "ItemNo", "InspectItemCode", "ItemName", "Category", "Spec", "Equipment",
         "SampleCount", "FailCount", "Ac", "Result", "KeyItem"
     ];
 
@@ -78,7 +78,7 @@ public static class ReportExcelExporter
             ("SequenceNo", report.SequenceNo.ToString()),
             ("InspectCount", report.InspectCount.ToString()),
             ("OriginalOrderNo", report.OriginalOrderNo),
-            ("Material", $"{report.MaterialCode} {report.MaterialName}".Trim()),
+            ("Material", $"{report.ItemCode} {report.ItemName}".Trim()),
             ("Supplier", $"{report.SupplierCode} {report.SupplierName}".Trim()),
             ("SampleMode", ReportFormat.SampleMode(language, report.SampleMode)),
             ("SampleCounts", $"{ReportText.Get(language, "CategoryVisual")} {report.SampleCountVisual} / " +
@@ -148,7 +148,7 @@ public static class ReportExcelExporter
             {
                 var line = row;
                 sheet.Cell(line, 1).Value = no++;
-                sheet.Cell(line, 2).Value = item.ItemCode;
+                sheet.Cell(line, 2).Value = item.InspectItemCode;
                 sheet.Cell(line, 3).Value = item.ItemName;
                 sheet.Cell(line, 4).Value = ReportFormat.Category(language, item.Category);
                 sheet.Cell(line, 5).Value = ReportFormat.Spec(language, item);

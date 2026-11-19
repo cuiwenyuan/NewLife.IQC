@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using NewLife.IQC.Entities;
@@ -33,31 +33,31 @@ public class ReceiptServiceTests
         InspectionOrder.Meta.Table.ConnName = connName; InspectionOrder.Meta.ConnName = connName;
         InspectOrderItem.Meta.Table.ConnName = connName; InspectOrderItem.Meta.ConnName = connName;
         InspectRecord.Meta.Table.ConnName = connName; InspectRecord.Meta.ConnName = connName;
-        Material.Meta.Table.ConnName = connName; Material.Meta.ConnName = connName;
+        ItemMaster.Meta.Table.ConnName = connName; ItemMaster.Meta.ConnName = connName;
         Supplier.Meta.Table.ConnName = connName; Supplier.Meta.ConnName = connName;
         return dbPath;
     }
 
     private static void SeedPlanWithItems()
     {
-        new Material { MaterialCode = "M001", MaterialName = "测试物料", Enable = true }.Insert();
+        new ItemMaster { ItemCode = "M001", ItemName = "测试物料", Enable = true }.Insert();
 
-        new InspectItemDict { ItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
+        new InspectItemDict { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
         new InspectItemDict
         {
-            ItemCode = "D001",
+            InspectItemCode = "D001",
             ItemName = "长度",
             Category = "Dimension",
             Enable = true
         }.Insert();
 
-        var plan = new InspectPlan { MaterialCode = "M001", PlanCode = "P-M001", Version = 1, Status = "Published", IsDefault = true };
+        var plan = new InspectPlan { ItemCode = "M001", PlanCode = "P-M001", Version = 1, Status = "Published", IsDefault = true };
         plan.Insert();
 
         new InspectPlanItem
         {
             PlanID = plan.ID,
-            ItemCode = "V001",
+            InspectItemCode = "V001",
             Category = "Visual",
             IsApplicable = true,
             Ac = 0
@@ -66,7 +66,7 @@ public class ReceiptServiceTests
         new InspectPlanItem
         {
             PlanID = plan.ID,
-            ItemCode = "D001",
+            InspectItemCode = "D001",
             Category = "Dimension",
             StdValue = 50m,
             UpperLimit = 50.10m,
@@ -105,7 +105,7 @@ public class ReceiptServiceTests
                 PONumber = "PO1",
                 POLineNo = "10",
                 SequenceNo = 1,
-                MaterialCode = "M001",
+                ItemCode = "M001",
                 OrderQty = 100,
                 ReceivedQty = 100,
                 InspectCount = 0
@@ -127,7 +127,7 @@ public class ReceiptServiceTests
             Assert.Equal("Pending", order.Status);
             Assert.Equal(1, order.PlanVersion);
             Assert.False(order.IsLocked);
-            Assert.Equal("M001", order.MaterialCode);
+            Assert.Equal("M001", order.ItemCode);
 
             // 检验项：2 项（外观+尺寸），来源 FromPlan
             var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderID == order.ID);
@@ -176,7 +176,7 @@ public class ReceiptServiceTests
                 PONumber = "PO1",
                 POLineNo = "10",
                 SequenceNo = 1,
-                MaterialCode = "M001",
+                ItemCode = "M001",
                 OrderQty = 100,
                 ReceivedQty = 100
             };
@@ -201,7 +201,7 @@ public class ReceiptServiceTests
         var dbPath = NewDb();
         try
         {
-            new Material { MaterialCode = "M002", MaterialName = "无方案物料", Enable = true }.Insert();
+            new ItemMaster { ItemCode = "M002", ItemName = "无方案物料", Enable = true }.Insert();
 
             var receipt = new Receipt
             {
@@ -218,7 +218,7 @@ public class ReceiptServiceTests
                 PONumber = "PO2",
                 POLineNo = "20",
                 SequenceNo = 1,
-                MaterialCode = "M002",
+                ItemCode = "M002",
                 OrderQty = 50,
                 ReceivedQty = 50
             };

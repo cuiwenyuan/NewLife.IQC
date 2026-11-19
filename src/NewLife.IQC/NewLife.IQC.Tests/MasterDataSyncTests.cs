@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using NewLife.IQC.Entities;
@@ -58,16 +58,16 @@ public class MasterDataSyncTests
 
         service.SyncMaterials(new List<MaterialSyncItem>
         {
-            new() { MaterialCode = "M100", MaterialName = "测试物料", Unit = "pcs" }
+            new() { ItemCode = "M100", MaterialName = "测试物料", Unit = "pcs" }
         });
         var second = service.SyncMaterials(new List<MaterialSyncItem>
         {
-            new() { MaterialCode = "M100", MaterialName = "测试物料改名" }
+            new() { ItemCode = "M100", MaterialName = "测试物料改名" }
         });
 
         Assert.Equal(1, second.Updated);
-        var material = Material.FindByMaterialCode("M100");
-        Assert.Equal("测试物料改名", material.MaterialName);
+        var material = ItemMaster.FindByItemCode("M100");
+        Assert.Equal("测试物料改名", material.ItemName);
         Assert.Equal("pcs", material.Unit);
     }
 
@@ -75,10 +75,10 @@ public class MasterDataSyncTests
     public void Material_LocalQualityFields_Protected()
     {
         TestDb.NewDb();
-        new Material
+        new ItemMaster
         {
-            MaterialCode = "M200",
-            MaterialName = "本地物料",
+            ItemCode = "M200",
+            ItemName = "本地物料",
             Specification = "本地规格",
             DefaultSupplierCode = "SUP-LOCAL",
             Enable = true
@@ -86,11 +86,11 @@ public class MasterDataSyncTests
 
         new MasterDataSyncService().SyncMaterials(new List<MaterialSyncItem>
         {
-            new() { MaterialCode = "M200", MaterialName = "ERP物料", Specification = "ERP规格" }
+            new() { ItemCode = "M200", MaterialName = "ERP物料", Specification = "ERP规格" }
         });
 
-        var material = Material.FindByMaterialCode("M200");
-        Assert.Equal("ERP物料", material.MaterialName);
+        var material = ItemMaster.FindByItemCode("M200");
+        Assert.Equal("ERP物料", material.ItemName);
         Assert.Equal("SUP-LOCAL", material.DefaultSupplierCode);
     }
 

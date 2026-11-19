@@ -41,27 +41,30 @@
     <CubeOutput />
   </Option>
   <Tables>
-    <Table Name="Supplier" Description="供应商主数据">
+    <Table Name="Supplier" TableName="IQC_Supplier" Description="供应商主数据">
       <Columns>
         <Column Name="SupplierCode" DataType="String" PrimaryKey="True" Description="供应商编码（自然键）" />
         <Column Name="Name" DataType="String" Master="True" Length="100" Nullable="False" Description="供应商名称(中文)" />
         <Column Name="EnglishName" DataType="String" Length="100" Description="英文名" />
         <Column Name="ShortName" DataType="String" Description="简称" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="Name" />
       </Indexes>
     </Table>
-    <Table Name="SupplierContact" Description="供应商联系人(本地维护，同步不覆盖)">
+    <Table Name="SupplierContact" TableName="IQC_SupplierContact" Description="供应商联系人(本地维护，同步不覆盖)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="SupplierCode" DataType="String" Nullable="False" Description="供应商编码" />
@@ -70,43 +73,51 @@
         <Column Name="Phone" DataType="String" Description="电话" />
         <Column Name="IsPrimary" DataType="Boolean" Description="是否主联系人" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="SupplierCode" />
       </Indexes>
     </Table>
-    <Table Name="Material" Description="物料主数据">
+    <Table Name="ItemMaster" TableName="IQC_ItemMaster" Description="物料主数据">
       <Columns>
-        <Column Name="MaterialCode" DataType="String" PrimaryKey="True" Description="物料编码（自然键）" />
-        <Column Name="MaterialName" DataType="String" Length="100" Nullable="False" Description="物料名称" />
+        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="ItemCode" DataType="String" Nullable="False" Description="料号（唯一键）" />
+        <Column Name="ItemName" DataType="String" Length="100" Nullable="False" Description="物料名称" />
         <Column Name="Specification" DataType="String" Length="100" Description="规格" />
         <Column Name="Unit" DataType="String" Length="10" Description="单位" />
         <Column Name="DefaultSupplierCode" DataType="String" Description="默认供应商编码" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="更新时间" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="MaterialName" />
+        <Index Columns="ItemCode" Unique="True" />
+        <Index Columns="ItemName" />
       </Indexes>
     </Table>
-    <Table Name="InspectItemDict" Description="检验项目字典(预设库)">
+    <Table Name="InspectItemDict" TableName="IQC_InspectItemDict" Description="检验项目字典(预设库)">
       <Columns>
-        <Column Name="ItemCode" DataType="String" PrimaryKey="True" Description="项目编码（自然键）" />
+        <Column Name="InspectItemCode" DataType="String" PrimaryKey="True" Description="检验项目编码（自然键）" />
         <Column Name="ItemName" DataType="String" Length="100" Nullable="False" Description="项目名称" />
         <Column Name="Category" DataType="String" Length="20" Description="检验类别：Visual/Dimension/Function" />
         <Column Name="Equipment" DataType="String" Description="检具/检验工具" />
@@ -114,49 +125,51 @@
         <Column Name="DefaultSampleCount" DataType="Int32" Description="默认抽检数" />
         <Column Name="ReferenceValue" DataType="String" Length="100" Description="参考值(性能测试用，如≥XX N·m)" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="Category" />
       </Indexes>
     </Table>
-    <Table Name="InspectPlan" Description="物料检验方案(带版本，发布后冻结只读)">
+    <Table Name="InspectPlan" TableName="IQC_InspectPlan" Description="物料检验方案(带版本，发布后冻结只读)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="PlanCode" DataType="String" Description="方案编码" />
-        <Column Name="MaterialCode" DataType="String" Nullable="False" Description="物料编码" />
+        <Column Name="ItemCode" DataType="String" Nullable="False" Description="料号" />
         <Column Name="Version" DataType="Int32" Description="版本号" />
         <Column Name="Status" DataType="String" Length="20" Description="状态：Draft/Published/Freezed" />
         <Column Name="IsDefault" DataType="Boolean" Description="是否默认方案" />
         <Column Name="Remark" DataType="String" Length="200" Description="备注" />
         <Column Name="Publisher" DataType="String" Description="发布人" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
-      <Indexes>
-        <Index Columns="MaterialCode,Version" Unique="True" />
-        <Index Columns="MaterialCode" />
-      </Indexes>
     </Table>
-    <Table Name="InspectPlanItem" Description="检验方案明细(含物料级适用标志与公差)">
+    <Table Name="InspectPlanItem" TableName="IQC_InspectPlanItem" Description="检验方案明细(含物料级适用标志与公差)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="PlanID" DataType="Int32" Description="方案ID" />
-        <Column Name="ItemCode" DataType="String" Description="项目编码" />
+        <Column Name="InspectItemCode" DataType="String" Description="检验项目编码" />
         <Column Name="Category" DataType="String" Length="20" Description="检验类别" />
         <Column Name="StdValue" DataType="Decimal" Description="标准值" />
         <Column Name="UpperDeviation" DataType="Decimal" Description="上偏差" />
@@ -176,20 +189,23 @@
         <Column Name="ReferenceValue" DataType="String" Length="100" Description="参考值" />
         <Column Name="OrderNo" DataType="Int32" Description="排序" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="PlanID" />
       </Indexes>
     </Table>
-    <Table Name="Receipt" Description="仓库收货单(检验单触发源，API-00 幂等键=ExternalReceiptId)">
+    <Table Name="Receipt" TableName="IQC_Receipt" Description="仓库收货单(检验单触发源，API-00 幂等键=ExternalReceiptId)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="RCNumber" DataType="String" Description="收货单号" />
@@ -200,15 +216,18 @@
         <Column Name="Status" DataType="String" Length="20" Description="状态：Pending/Voided" />
         <Column Name="ExternalReceiptId" DataType="String" Length="100" Description="外部单据标识(幂等键)" />
         <Column Name="Source" DataType="String" Length="20" Description="来源：Api/Manual" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="RCNumber" Unique="True" />
@@ -216,7 +235,7 @@
         <Index Columns="SupplierCode" />
       </Indexes>
     </Table>
-    <Table Name="ReceiptLine" Description="收货单行(一一对应 PO Line 下的一个 Sequence)">
+    <Table Name="ReceiptLine" TableName="IQC_ReceiptLine" Description="收货单行(一一对应 PO Line 下的一个 Sequence)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="ReceiptID" DataType="Int32" Description="收货单ID" />
@@ -225,28 +244,30 @@
         <Column Name="PONumber" DataType="String" Description="采购订单号" />
         <Column Name="POLineNo" DataType="String" Length="20" Description="采购订单行号" />
         <Column Name="SequenceNo" DataType="Int32" Description="到货序次" />
-        <Column Name="MaterialCode" DataType="String" Description="物料编码" />
+        <Column Name="ItemCode" DataType="String" Description="料号" />
         <Column Name="PlanID" DataType="Int32" Description="冻结的方案版本ID" />
         <Column Name="OrderQty" DataType="Int32" Description="订单行数量" />
         <Column Name="ReceivedQty" DataType="Int32" Description="本行实收数量" />
         <Column Name="InspectCount" DataType="Int32" Description="当前检验次数" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="RCNumber,RCLineNo" Unique="True" />
         <Index Columns="ReceiptID" />
-        <Index Columns="MaterialCode" />
       </Indexes>
     </Table>
-    <Table Name="InspectionOrder" Description="检验单(一 RC Line = 一检验单；复检 InspectCount+1)">
+    <Table Name="InspectionOrder" TableName="IQC_InspectionOrder" Description="检验单(一 RC Line = 一检验单；复检 InspectCount+1)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="OrderNo" DataType="String" Description="检验单号(业务)" />
@@ -256,7 +277,7 @@
         <Column Name="POLineNo" DataType="String" Length="20" Description="采购订单行号" />
         <Column Name="SequenceNo" DataType="Int32" Description="到货序次" />
         <Column Name="InspectCount" DataType="Int32" Description="检验次数(同RC Line复检递增)" />
-        <Column Name="MaterialCode" DataType="String" Description="物料编码" />
+        <Column Name="ItemCode" DataType="String" Description="料号" />
         <Column Name="SupplierCode" DataType="String" Description="供应商编码" />
         <Column Name="PlanID" DataType="Int32" Description="方案版本ID(快照引用)" />
         <Column Name="PlanVersion" DataType="Int32" Description="方案版本号" />
@@ -270,29 +291,31 @@
         <Column Name="DispositionDate" DataType="DateTime" Description="处置日期" />
         <Column Name="IsLocked" DataType="Boolean" Description="是否锁定(完成后true)" />
         <Column Name="SubmitTime" DataType="DateTime" Description="提交时间" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
         <Column Name="OriginalOrderNo" DataType="String" Description="原检验单号(复检单指向原单)" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="RCNumber,RCLineNo,InspectCount" Unique="True" />
-        <Index Columns="MaterialCode" />
         <Index Columns="SupplierCode" />
         <Index Columns="Status" />
       </Indexes>
     </Table>
-    <Table Name="InspectOrderItem" Description="检验单项(含标准快照与来源标记)">
+    <Table Name="InspectOrderItem" TableName="IQC_InspectOrderItem" Description="检验单项(含标准快照与来源标记)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
-        <Column Name="ItemCode" DataType="String" Description="项目编码(自由项可为空)" />
+        <Column Name="InspectItemCode" DataType="String" Description="检验项目编码(自由项可为空)" />
         <Column Name="ItemName" DataType="String" Length="100" Description="项目名称" />
         <Column Name="Category" DataType="String" Length="20" Description="检验类别" />
         <Column Name="Source" DataType="String" Length="20" Description="来源：FromPlan/Custom" />
@@ -313,20 +336,23 @@
         <Column Name="ItemResult" DataType="String" Length="20" Description="单项结论：Pass/Fail/NA/Pending" />
         <Column Name="OrderNo" DataType="Int32" Description="排序" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="OrderID" />
       </Indexes>
     </Table>
-    <Table Name="InspectRecord" Description="逐件实测值(检验单×项目×件号)">
+    <Table Name="InspectRecord" TableName="IQC_InspectRecord" Description="逐件实测值(检验单×项目×件号)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
@@ -336,43 +362,49 @@
         <Column Name="MeasureValue" DataType="Decimal" Description="实测值(数值/性能型；未录入时留 0 且 PassFail=None，按未录默认判定处理)" />
         <Column Name="PassFail" DataType="String" Length="20" Description="判定：Pass/Fail/NA/None" />
         <Column Name="IsNa" DataType="Boolean" Description="逐件级不适用" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="OrderID,ItemID,PieceNo" Unique="True" />
         <Index Columns="OrderID" />
       </Indexes>
     </Table>
-    <Table Name="DefectRecord" Description="不合格描述(按 检验项+第几件 维度)">
+    <Table Name="DefectRecord" TableName="IQC_DefectRecord" Description="不合格描述(按 检验项+第几件 维度)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
         <Column Name="ItemID" DataType="Int32" Description="检验项ID" />
         <Column Name="PieceNo" DataType="Int32" Description="第几件" />
         <Column Name="Description" DataType="String" Length="500" Description="不合格描述" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="OrderID,ItemID,PieceNo" Unique="True" />
       </Indexes>
     </Table>
-    <Table Name="DefectPhoto" Description="缺陷照片(逐件级，可多张)">
+    <Table Name="DefectPhoto" TableName="IQC_DefectPhoto" Description="缺陷照片(逐件级，可多张)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
@@ -382,21 +414,24 @@
         <Column Name="FileName" DataType="String" Length="200" Description="文件名" />
         <Column Name="FilePath" DataType="String" Length="500" Description="相对路径(落本地磁盘)" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="OrderID,ItemID,PieceNo,SeqInPiece" Unique="True" />
         <Index Columns="OrderID" />
       </Indexes>
     </Table>
-    <Table Name="InspectReport" Description="质检报告(按 RC Line/Sequence 逐份)">
+    <Table Name="InspectReport" TableName="IQC_InspectReport" Description="质检报告(按 RC Line/Sequence 逐份)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
@@ -409,21 +444,24 @@
         <Column Name="FilePathPdf" DataType="String" Length="500" Description="PDF路径" />
         <Column Name="FilePathExcel" DataType="String" Length="500" Description="Excel路径" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="OrderID" Unique="True" />
         <Index Columns="RCNumber,RCLineNo" />
       </Indexes>
     </Table>
-    <Table Name="SendLog" Description="报告发送日志(发给供应商)">
+    <Table Name="SendLog" TableName="IQC_SendLog" Description="报告发送日志(发给供应商)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="OrderID" DataType="Int32" Description="检验单编号" />
@@ -437,21 +475,24 @@
         <Column Name="Status" DataType="String" Length="20" Description="状态：Success/Fail" />
         <Column Name="Message" DataType="String" Length="500" Description="结果说明(失败原因)" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="OrderID" />
         <Index Columns="SendTime" />
       </Indexes>
     </Table>
-    <Table Name="SysParam" Description="系统参数(抽样上限等)">
+    <Table Name="SysParam" TableName="IQC_SysParam" Description="系统参数(抽样上限等)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="ParamKey" DataType="String" Description="参数键" />
@@ -459,20 +500,23 @@
         <Column Name="ParamName" DataType="String" Length="100" Description="参数名" />
         <Column Name="Remark" DataType="String" Length="200" Description="备注" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="ParamKey" Unique="True" />
       </Indexes>
     </Table>
-    <Table Name="ChangeLog" Description="变更日志(字段级留痕，只增不删)">
+    <Table Name="ChangeLog" TableName="IQC_ChangeLog" Description="变更日志(字段级留痕，只增不删)">
       <Columns>
         <Column Name="ID" DataType="Int64" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="ObjectType" DataType="String" Description="对象类型" />
@@ -484,20 +528,23 @@
         <Column Name="OperateTime" DataType="DateTime" Description="操作时间" />
         <Column Name="Ip" DataType="String" Description="IP" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="ObjectType,ObjectID" />
       </Indexes>
     </Table>
-    <Table Name="ApiLog" Description="接口调用日志(幂等与重放)">
+    <Table Name="ApiLog" TableName="IQC_ApiLog" Description="接口调用日志(幂等与重放)">
       <Columns>
         <Column Name="ID" DataType="Int64" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="ApiName" DataType="String" Description="接口名" />
@@ -517,14 +564,17 @@
         <Column Name="Operator" DataType="String" Description="重放操作人" />
         <Column Name="ReplayPayload" DataType="String" Length="-1" Description="完整入参原文(仅用于重放)" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="ApiName,ExternalId" />
@@ -532,7 +582,7 @@
         <Index Columns="SourceLogId" />
       </Indexes>
     </Table>
-    <Table Name="DisposalRecord" Description="不合格处置记录(二期，JSON 扩展)">
+    <Table Name="DisposalRecord" TableName="IQC_DisposalRecord" Description="不合格处置记录(二期，JSON 扩展)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
@@ -540,14 +590,17 @@
         <Column Name="Opinion" DataType="String" Length="500" Description="处置意见" />
         <Column Name="ExtJson" DataType="String" Length="1000" Description="扩展JSON(二期不同选项不同字段)" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
         <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
-        <Column Name="CreateUserName" DataType="String" Description="创建人名称" />
-        <Column Name="CreateTime" DataType="DateTime" Description="创建时间" />
-        <Column Name="CreateIP" DataType="String" Description="创建IP" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
         <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
-        <Column Name="UpdateUserName" DataType="String" Description="最后更新人名称" />
-        <Column Name="UpdateTime" DataType="DateTime" Description="最后更新时间" />
-        <Column Name="UpdateIP" DataType="String" Description="最后更新IP" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
         <Index Columns="OrderID" />

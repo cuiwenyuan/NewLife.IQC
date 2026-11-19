@@ -72,7 +72,7 @@ public partial class InspectOrderItem : Entity<InspectOrderItem>
 
     //    var entity = new InspectOrderItem();
     //    entity.OrderID = 0;
-    //    entity.ItemCode = "abc";
+    //    entity.InspectItemCode = "abc";
     //    entity.ItemName = "abc";
     //    entity.Category = "abc";
     //    entity.Source = "abc";

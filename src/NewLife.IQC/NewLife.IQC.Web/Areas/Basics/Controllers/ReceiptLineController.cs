@@ -1,0 +1,20 @@
+using System.ComponentModel;
+using NewLife.Cube;
+using NewLife.IQC.Entities;
+
+namespace NewLife.IQC.Web.Areas.Basics.Controllers;
+
+/// <summary>
+/// 收货单行 Cube 后台维护：与「收货单」配对使用，一行 = 一个 PO Line 下的一个 Sequence。
+/// 手工录入时请确保 RCNumber 与收货单表头一致，否则「RC 快速带入」查不到该行。
+/// </summary>
+[BasicsArea]
+[Menu(64, true, Icon = "fa-list-ol")]
+[DisplayName("收货单行")]
+public class ReceiptLineController : EntityController<ReceiptLine>
+{
+    static ReceiptLineController()
+    {
+        ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
+    }
+}

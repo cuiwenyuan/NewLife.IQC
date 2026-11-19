@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using NewLife.IQC.Entities;
@@ -10,7 +10,7 @@ namespace NewLife.IQC.Services;
 /// 主数据同步服务：外部系统推送的供应商 / 物料批量 Upsert（FR-09 API-02 / API-03）。
 /// </summary>
 /// <remarks>
-/// 幂等策略：以自然键（SupplierCode / MaterialCode）为准，存在则更新可同步字段，不存在则插入。
+/// 幂等策略：以自然键（SupplierCode / ItemCode）为准，存在则更新可同步字段，不存在则插入。
 /// 保护边界：本地质量字段（物料规格之外的检验方案、默认供应商等）与供应商联系人（SupplierContact）不被同步覆盖，
 /// 由 Cube 后台本地维护，避免外部 ERP 覆盖质量侧配置。
 /// 一致性：整批写入包在同一数据库事务内，任一行失败整批回滚，不留下半批次数据。
@@ -116,27 +116,27 @@ public class MasterDataSyncService
         var result = new SyncResult();
         if (items == null) return result;
 
-        var dal = Material.Meta.Session.Dal;
+        var dal = ItemMaster.Meta.Session.Dal;
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
             foreach (var item in items)
             {
-                if (item == null || String.IsNullOrWhiteSpace(item.MaterialCode))
+                if (item == null || String.IsNullOrWhiteSpace(item.ItemCode))
                 {
                     result.Skipped++;
-                    result.Items.Add(new SyncItemResult { Code = item?.MaterialCode, Action = "Skip", Message = "物料编码为空" });
+                    result.Items.Add(new SyncItemResult { Code = item?.ItemCode, Action = "Skip", Message = "物料编码为空" });
                     continue;
                 }
 
-                var code = item.MaterialCode.Trim();
-                var existing = Material.FindByMaterialCode(code);
+                var code = item.ItemCode.Trim();
+                var existing = ItemMaster.FindByItemCode(code);
                 if (existing == null)
                 {
-                    new Material
+                    new ItemMaster
                     {
-                        MaterialCode = code,
-                        MaterialName = item.MaterialName ?? code,
+                        ItemCode = code,
+                        ItemName = item.MaterialName ?? code,
                         Specification = item.Specification,
                         Unit = item.Unit,
                         Enable = item.IsActive ?? true
@@ -146,7 +146,7 @@ public class MasterDataSyncService
                 }
                 else
                 {
-                    existing.MaterialName = item.MaterialName ?? existing.MaterialName;
+                    existing.ItemName = item.MaterialName ?? existing.ItemName;
                     existing.Specification = item.Specification ?? existing.Specification;
                     existing.Unit = item.Unit ?? existing.Unit;
                     // ERP 的 isActive 是外部字段，映射到本地启停标志 Enable（Doc/03 §1.2）

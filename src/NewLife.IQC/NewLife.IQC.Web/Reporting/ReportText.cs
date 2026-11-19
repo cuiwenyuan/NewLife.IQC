@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace NewLife.IQC.Web.Reporting;
@@ -48,7 +48,7 @@ public static class ReportText
         ["CreateTime"] = "创建时间",
         ["SubmitTime"] = "提交时间",
         ["ItemNo"] = "序号",
-        ["ItemCode"] = "项目编码",
+        ["InspectItemCode"] = "项目编码",
         ["ItemName"] = "检验项目",
         ["Category"] = "类别",
         ["Spec"] = "标准值 / 公差",
@@ -114,7 +114,7 @@ public static class ReportText
         ["CreateTime"] = "Created",
         ["SubmitTime"] = "Submitted",
         ["ItemNo"] = "No.",
-        ["ItemCode"] = "Item Code",
+        ["InspectItemCode"] = "Item Code",
         ["ItemName"] = "Description",
         ["Category"] = "Category",
         ["Spec"] = "Specification",

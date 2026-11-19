@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -38,7 +38,7 @@ public static class ReportPdfExporter
 
     private static readonly String[] _colKeys =
     [
-        "ItemNo", "ItemCode", "ItemName", "Category", "Spec", "Equipment",
+        "ItemNo", "InspectItemCode", "ItemName", "Category", "Spec", "Equipment",
         "SampleCount", "FailCount", "Ac", "Result", "KeyItem"
     ];
 
@@ -157,7 +157,7 @@ public static class ReportPdfExporter
                 (T("SequenceNo"), r.SequenceNo.ToString()),
                 (T("InspectCount"), r.InspectCount.ToString()),
                 (T("OriginalOrderNo"), r.OriginalOrderNo),
-                (T("Material"), $"{r.MaterialCode} {r.MaterialName}".Trim()),
+                (T("Material"), $"{r.ItemCode} {r.ItemName}".Trim()),
                 (T("Supplier"), $"{r.SupplierCode} {r.SupplierName}".Trim()),
                 (T("SampleMode"), ReportFormat.SampleMode(_language, r.SampleMode)),
                 (T("SampleCounts"), $"{r.SampleCountVisual} / {r.SampleCountDimension} / {r.SampleCountFunction}"),
@@ -203,7 +203,7 @@ public static class ReportPdfExporter
                 var cells = new[]
                 {
                     (no++).ToString(),
-                    item.ItemCode,
+                    item.InspectItemCode,
                     item.ItemName,
                     ReportFormat.Category(_language, item.Category),
                     ReportFormat.Spec(_language, item),

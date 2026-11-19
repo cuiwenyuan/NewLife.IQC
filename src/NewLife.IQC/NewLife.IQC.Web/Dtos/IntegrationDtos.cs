@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace NewLife.IQC.Web.Dtos;
 
@@ -58,7 +58,7 @@ public class ExternalInspectionResultDto
     public Int32 InspectCount { get; set; }
 
     /// <summary>物料编码。</summary>
-    public String MaterialCode { get; set; }
+    public String ItemCode { get; set; }
 
     /// <summary>供应商编码。</summary>
     public String SupplierCode { get; set; }

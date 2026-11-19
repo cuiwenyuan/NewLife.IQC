@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -9,6 +9,7 @@ using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
 using NewLife.IQC.Web.Controllers.Api;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Web.Filters;
 using Xunit;
 
 namespace NewLife.IQC.Tests;
@@ -20,6 +21,78 @@ namespace NewLife.IQC.Tests;
 /// </summary>
 public class ApiControllerTests
 {
+    #region RC 号必填契约（空 RC 撞唯一索引回归防护）
+
+    /// <summary>构造一个最小可提交 DTO：仅 Items 非空以通过结构校验，RC 号由用例指定。</summary>
+    private static InspectionOrderSubmitDto BuildMinimalDto(String rc) => new()
+    {
+        ItemCode = "M001",
+        RCNumber = rc,
+        RCLineNo = 1,
+        SampleMode = SamplingService.ModeUnified,
+        Items = new List<OrderItemSubmitDto>
+        {
+            new OrderItemSubmitDto
+            {
+                ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
+                Pieces = new List<PieceValueDto>
+                {
+                    new PieceValueDto { PieceNo = 1, ValueType = InspectionJudger.ValueTypeVisual, PassFail = InspectionJudger.Pass }
+                }
+            }
+        }
+    };
+
+    [Theory(DisplayName = "API·检验单提交：RC 号为空/空白返回 400，不落库")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void InspectionOrder_Post_RejectsBlankRCNumber(String rc)
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var ctrl = new InspectionOrderController();
+            var bad = Assert.IsType<BadRequestObjectResult>(ctrl.Post(BuildMinimalDto(rc)).Result);
+            var err = Assert.IsType<ApiError>(bad.Value);
+            Assert.Equal(400, err.Code);
+            Assert.Contains("RC", err.Message);
+
+            // 前置拦截：不应产生任何检验单
+            Assert.Empty(InspectionOrder.FindAll());
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Theory(DisplayName = "API·存草稿：RC 号为空/空白返回 400，不落库")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void InspectionOrder_Draft_RejectsBlankRCNumber(String rc)
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var ctrl = new InspectionOrderController();
+            var bad = Assert.IsType<BadRequestObjectResult>(ctrl.Draft(BuildMinimalDto(rc)).Result);
+            var err = Assert.IsType<ApiError>(bad.Value);
+            Assert.Equal(400, err.Code);
+            Assert.Contains("RC", err.Message);
+
+            Assert.Empty(InspectionOrder.FindAll());
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    #endregion
+
     #region POST /api/inspection-order
     [Fact(DisplayName = "API·检验单提交：落库 + 三级判定 + 整批结论 + 录入标记")]
     public void InspectionOrder_Post_SavesAndJudges()
@@ -30,7 +103,7 @@ public class ApiControllerTests
             // 外观 2 件全合格 + 尺寸 3 件（1 件超差，关键项）→ 整批 Reject + 关键项否决 + 禁止让步
             var dto = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001",
+                ItemCode = "M001",
                 SupplierCode = "S001",
                 RCNumber = "RC-X",
                 RCLineNo = 1,
@@ -42,7 +115,7 @@ public class ApiControllerTests
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 2, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -52,7 +125,7 @@ public class ApiControllerTests
                     },
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "D001", ItemName = "长度", Category = InspectionJudger.CategoryDimension,
+                        InspectItemCode = "D001", ItemName = "长度", Category = InspectionJudger.CategoryDimension,
                         Source = SamplingService.SourceCustom, UpperLimit = 50.10m, LowerLimit = 49.90m,
                         DecimalPlaces = 2, IncludeUpper = true, IncludeLower = true, Ac = 0,
                         IsKeyItem = true, ForbidConcession = true, SampleCount = 3,
@@ -104,6 +177,78 @@ public class ApiControllerTests
         }
     }
 
+    [Fact(DisplayName = "API·继续检验：待检验单带 UpdateOrderID 就地提交，保留单号与检验次序")]
+    public void InspectionOrder_Post_UpdatePendingOrder_InPlace()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            // 模拟收货单服务预建的待检验单：已占用 RC 行，InspectCount=1
+            var pending = new InspectionOrder
+            {
+                OrderNo = SamplingService.GenerateOrderNo(),
+                RCNumber = "RC-CONT",
+                RCLineNo = 1,
+                InspectCount = 1,
+                ItemCode = "M001",
+                SupplierCode = "S001",
+                Status = "Pending",
+                Disposition = "Pending",
+                IsLocked = false
+            };
+            pending.Insert();
+
+            var dto = BuildMinimalDto("RC-CONT");
+            dto.SupplierCode = "S001";
+            dto.UpdateOrderID = pending.ID;
+
+            var ok = Assert.IsType<OkObjectResult>(new InspectionOrderController().Post(dto).Result);
+            var result = Assert.IsType<OrderSubmitResultDto>(ok.Value);
+
+            // 单号不变、状态推进到待审核、检验次序不变、库里只有一张该 RC 行的单
+            Assert.Equal(pending.OrderNo, result.OrderNo);
+            var updated = InspectionOrder.FindByID(pending.ID);
+            Assert.NotNull(updated);
+            Assert.Equal("Review", updated.Status);
+            Assert.Equal(1, updated.InspectCount);
+            Assert.Equal(pending.OrderNo, updated.OrderNo);
+            Assert.Single(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-CONT" & InspectionOrder._.RCLineNo == 1));
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "API·继续检验：非 Pending/InProgress 单就地提交返回 409")]
+    public void InspectionOrder_Post_Update_RejectsCompletedOrder()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var completed = new InspectionOrder
+            {
+                OrderNo = SamplingService.GenerateOrderNo(),
+                RCNumber = "RC-DONE",
+                RCLineNo = 1,
+                InspectCount = 1,
+                ItemCode = "M001",
+                Status = "Completed",
+                Disposition = "Accept",
+                IsLocked = true
+            };
+            completed.Insert();
+
+            var dto = BuildMinimalDto("RC-DONE");
+            dto.UpdateOrderID = completed.ID;
+            Assert.IsType<ConflictObjectResult>(new InspectionOrderController().Post(dto).Result);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
     [Fact(DisplayName = "API·检验单提交：同一 RC 行重复提交返回 409")]
     public void InspectionOrder_Post_Conflict_WhenDuplicateRcLine()
     {
@@ -112,7 +257,7 @@ public class ApiControllerTests
         {
             var dto = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001",
+                ItemCode = "M001",
                 RCNumber = "RC-DUP",
                 RCLineNo = 1,
                 SampleMode = SamplingService.ModeUnified,
@@ -120,7 +265,7 @@ public class ApiControllerTests
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -161,7 +306,7 @@ public class ApiControllerTests
             var ok = Assert.IsType<OkObjectResult>(action.Result);
             var dto = Assert.IsType<InspectPlanDto>(ok.Value);
 
-            Assert.Equal("M001", dto.MaterialCode);
+            Assert.Equal("M001", dto.ItemCode);
             Assert.Equal(1, dto.Version);
             Assert.Equal(2, dto.Items.Count);
             Assert.Contains(dto.Items, i => i.Category == "Dimension" && i.ItemName == "长度");
@@ -208,7 +353,7 @@ public class ApiControllerTests
                 Source = "Api",
                 Lines = new List<ReceiptLineDto>
                 {
-                    new ReceiptLineDto { RCLineNo = 1, MaterialCode = "M001", ReceivedQty = 10 }
+                    new ReceiptLineDto { RCLineNo = 1, ItemCode = "M001", ReceivedQty = 10 }
                 }
             };
 
@@ -231,6 +376,129 @@ public class ApiControllerTests
         }
     }
 
+    #endregion
+
+    #region GET /api/receipt/lookup（录入页 RC 快速带入）
+
+    [Theory(DisplayName = "API·RC 查询：RC 为空返回 400，查无收货单返回 404")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Receipt_Lookup_RejectsBlankRC(String rc)
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var ctrl = new ReceiptController();
+            var bad = Assert.IsType<BadRequestObjectResult>(ctrl.Lookup(rc).Result);
+            var err = Assert.IsType<ApiError>(bad.Value);
+            Assert.Equal(400, err.Code);
+            Assert.Contains("RC", err.Message);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "API·RC 查询：查无收货单返回 404")]
+    public void Receipt_Lookup_MissingRCReturns404()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var ctrl = new ReceiptController();
+            var notFound = Assert.IsType<NotFoundObjectResult>(ctrl.Lookup("RC-NOT-EXIST").Result);
+            var err = Assert.IsType<ApiError>(notFound.Value);
+            Assert.Equal(404, err.Code);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "API·RC 查询：带出抬头与料号，已有检验单行回传单号")]
+    public void Receipt_Lookup_ReturnsHeaderLinesAndExistingOrder()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            TestDb.SeedPlanWithItems();
+            new Supplier { SupplierCode = "S001", Name = "测试供应商", Enable = true }.Insert();
+
+            var ctrl = new ReceiptController();
+            var gen = Assert.IsType<OkObjectResult>(ctrl.Post(new ReceiptSubmitDto
+            {
+                RCNumber = "RC-LK-001",
+                SupplierCode = "S001",
+                PONumber = "PO-LK-001",
+                ExternalReceiptId = "EXT-LK-001",
+                Source = "Api",
+                Lines = new List<ReceiptLineDto>
+                {
+                    new ReceiptLineDto
+                    {
+                        RCLineNo = 1, ItemCode = "M001", PONumber = "PO-LK-001",
+                        POLineNo = "10", SequenceNo = 1, OrderQty = 10, ReceivedQty = 10
+                    }
+                }
+            }).Result);
+            var genDto = Assert.IsType<ReceiptGenResultDto>(gen.Value);
+
+            var ok = Assert.IsType<OkObjectResult>(ctrl.Lookup("RC-LK-001").Result);
+            var dto = Assert.IsType<ReceiptLookupDto>(ok.Value);
+            Assert.Equal("RC-LK-001", dto.RCNumber);
+            Assert.Equal("PO-LK-001", dto.PONumber);
+            Assert.Equal("测试供应商", dto.SupplierName);
+            var line = Assert.Single(dto.Lines);
+            Assert.Equal("M001", line.ItemCode);
+            Assert.Equal("测试物料", line.ItemName);
+            Assert.True(line.HasInspectionOrder);
+            Assert.Equal(genDto.OrderNos[0], line.ExistingOrderNo);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "API·RC 查询：未建单的行 HasInspectionOrder=false，可带入")]
+    public void Receipt_Lookup_NewLineIsAvailable()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            TestDb.SeedPlanWithItems();
+            new Receipt
+            {
+                RCNumber = "RC-LK-002", PONumber = "PO-LK-002", SupplierCode = "S002",
+                ReceivedQty = 5, ReceiptDate = DateTime.Today, Status = "Pending",
+                ExternalReceiptId = "EXT-LK-002", Source = "Manual"
+            }.Insert();
+            new ReceiptLine
+            {
+                RCNumber = "RC-LK-002", RCLineNo = 2, PONumber = "PO-LK-002",
+                POLineNo = "20", SequenceNo = 1, ItemCode = "M001",
+                OrderQty = 5, ReceivedQty = 5, InspectCount = 0
+            }.Insert();
+
+            var ok = Assert.IsType<OkObjectResult>(new ReceiptController().Lookup("RC-LK-002").Result);
+            var dto = Assert.IsType<ReceiptLookupDto>(ok.Value);
+            var line = Assert.Single(dto.Lines);
+            Assert.Equal(2, line.RCLineNo);
+            Assert.False(line.HasInspectionOrder);
+            Assert.Null(line.ExistingOrderNo);
+            Assert.False(line.HasFrozenPlan);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    #endregion
+
     [Fact(DisplayName = "API·检验单提交：性能型(Function)标记不合格应判 Fail（P0-1 修复）+ 英文 ValueType 归一化（P0-2）")]
     public void InspectionOrder_Post_FunctionItem_FailIsHonored()
     {
@@ -240,7 +508,7 @@ public class ApiControllerTests
             // 性能项 2 件，第 2 件标记 Fail；ValueType 用英文 "Function"（契约英文化 P0-2）
             var dto = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001",
+                ItemCode = "M001",
                 RCNumber = "RC-FN",
                 RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory,
@@ -248,7 +516,7 @@ public class ApiControllerTests
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "F001", ItemName = "性能测试", Category = InspectionJudger.CategoryFunction,
+                        InspectItemCode = "F001", ItemName = "性能测试", Category = InspectionJudger.CategoryFunction,
                         Source = SamplingService.SourceCustom, SampleCount = 2, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -282,9 +550,8 @@ public class ApiControllerTests
             if (File.Exists(dbPath)) File.Delete(dbPath);
         }
     }
-    #endregion
 
-    #region GET /api/materials
+    #region GET /api/item-masters
     [Fact(DisplayName = "API·物料查询：返回启用物料，关键字模糊匹配，禁用项不出现")]
     public void Materials_Get_ReturnsActive()
     {
@@ -292,33 +559,33 @@ public class ApiControllerTests
         try
         {
             new Supplier { SupplierCode = "S001", Name = "鸿运精密", Enable = true }.Insert();
-            new Material { MaterialCode = "M001", MaterialName = "不锈钢螺栓", Specification = "M6×20", Unit = "PCS", DefaultSupplierCode = "S001", Enable = true }.Insert();
-            new Material { MaterialCode = "M002", MaterialName = "工程塑料壳", Specification = "ABS", Unit = "PCS", Enable = true }.Insert();
-            new Material { MaterialCode = "M003", MaterialName = "已停用物料", Enable = false }.Insert();
+            new ItemMaster { ItemCode = "M001", ItemName = "不锈钢螺栓", Specification = "M6×20", Unit = "PCS", DefaultSupplierCode = "S001", Enable = true }.Insert();
+            new ItemMaster { ItemCode = "M002", ItemName = "工程塑料壳", Specification = "ABS", Unit = "PCS", Enable = true }.Insert();
+            new ItemMaster { ItemCode = "M003", ItemName = "已停用物料", Enable = false }.Insert();
 
-            var ctrl = new MaterialsController();
+            var ctrl = new ItemMasterController();
 
             // 无关键字：返回 2 条启用物料（M003 禁用不出现），按编码升序
             var all = Assert.IsType<OkObjectResult>(ctrl.Get(null).Result);
-            var allList = Assert.IsType<List<MaterialDto>>(all.Value);
+            var allList = Assert.IsType<List<ItemMasterDto>>(all.Value);
             Assert.Equal(2, allList.Count);
-            Assert.Equal("M001", allList[0].MaterialCode);
+            Assert.Equal("M001", allList[0].ItemCode);
 
             // 供应商名称联表带出
-            var m1 = allList.Find(m => m.MaterialCode == "M001");
+            var m1 = allList.Find(m => m.ItemCode == "M001");
             Assert.Equal("鸿运精密", m1.DefaultSupplierName);
 
             // 关键字过滤（不区分大小写，按名称匹配中文）
             var filtered = Assert.IsType<OkObjectResult>(ctrl.Get("塑料").Result);
-            var fList = Assert.IsType<List<MaterialDto>>(filtered.Value);
+            var fList = Assert.IsType<List<ItemMasterDto>>(filtered.Value);
             Assert.Single(fList);
-            Assert.Equal("M002", fList[0].MaterialCode);
+            Assert.Equal("M002", fList[0].ItemCode);
 
             // 按编码关键字过滤
             var byCode = Assert.IsType<OkObjectResult>(ctrl.Get("M001").Result);
-            var cList = Assert.IsType<List<MaterialDto>>(byCode.Value);
+            var cList = Assert.IsType<List<ItemMasterDto>>(byCode.Value);
             Assert.Single(cList);
-            Assert.Equal("M001", cList[0].MaterialCode);
+            Assert.Equal("M001", cList[0].ItemCode);
         }
         finally
         {
@@ -341,7 +608,7 @@ public class ApiControllerTests
             var orderCtrl = new InspectionOrderController();
             var submit = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001",
+                ItemCode = "M001",
                 RCNumber = "RC-PH",
                 RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory,
@@ -349,7 +616,7 @@ public class ApiControllerTests
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "V001", ItemName = "外观检查", Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = "V001", ItemName = "外观检查", Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -411,13 +678,13 @@ public class ApiControllerTests
         {
             var submit = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-REV", RCLineNo = 1,
+                ItemCode = "M001", SupplierCode = "S001", RCNumber = "RC-REV", RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory, SampleCountVisual = 2, SampleCountDimension = 0, SampleCountFunction = 0,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 2, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -462,13 +729,13 @@ public class ApiControllerTests
         {
             var submit = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-REV2", RCLineNo = 1,
+                ItemCode = "M001", SupplierCode = "S001", RCNumber = "RC-REV2", RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory, SampleCountVisual = 1, SampleCountDimension = 0, SampleCountFunction = 0,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -524,13 +791,13 @@ public class ApiControllerTests
             SubmitPassing(ctrl, "M001", "RC-Q3", "S002");
 
             // 物料筛选：M001 → 2 条
-            var byMat = Assert.IsType<OkObjectResult>(ctrl.Get(new InspectionOrderQueryDto { MaterialCode = "M001" }).Result);
+            var byMat = Assert.IsType<OkObjectResult>(ctrl.Get(new InspectionOrderQueryDto { ItemCode = "M001" }).Result);
             var matRes = Assert.IsType<PagedResult<InspectionOrderListItemDto>>(byMat.Value);
             Assert.Equal(2, matRes.Total);
-            Assert.All(matRes.Items, i => Assert.Equal("M001", i.MaterialCode));
+            Assert.All(matRes.Items, i => Assert.Equal("M001", i.ItemCode));
 
             // 无匹配
-            var none = Assert.IsType<OkObjectResult>(ctrl.Get(new InspectionOrderQueryDto { MaterialCode = "ZZZ" }).Result);
+            var none = Assert.IsType<OkObjectResult>(ctrl.Get(new InspectionOrderQueryDto { ItemCode = "ZZZ" }).Result);
             Assert.Equal(0, Assert.IsType<PagedResult<InspectionOrderListItemDto>>(none.Value).Total);
 
             // 供应商筛选：S001 → 2 条
@@ -559,13 +826,13 @@ public class ApiControllerTests
         {
             var dto = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-DR", RCLineNo = 1,
+                ItemCode = "M001", SupplierCode = "S001", RCNumber = "RC-DR", RCLineNo = 1,
                 SampleMode = SamplingService.ModeUnified,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -609,15 +876,15 @@ public class ApiControllerTests
         {
             var ctrl = new InspectionOrderController();
 
-            InspectionOrderSubmitDto BuildDto(String rcNumber, String itemCode, String itemName, String passFail) => new()
+            InspectionOrderSubmitDto BuildDto(String rcNumber, String inspectItemCode, String itemName, String passFail) => new()
             {
-                MaterialCode = "M001", SupplierCode = "S001", RCNumber = rcNumber, RCLineNo = 1,
+                ItemCode = "M001", SupplierCode = "S001", RCNumber = rcNumber, RCLineNo = 1,
                 SampleMode = SamplingService.ModeUnified,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = itemCode, ItemName = itemName, Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = inspectItemCode, ItemName = itemName, Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -682,13 +949,13 @@ public class ApiControllerTests
             // 提交一张含不合格项的检验单（Reject）
             var submit = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-RP", RCLineNo = 1,
+                ItemCode = "M001", SupplierCode = "S001", RCNumber = "RC-RP", RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory, SampleCountVisual = 1, SampleCountDimension = 0, SampleCountFunction = 0,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -737,13 +1004,13 @@ public class ApiControllerTests
         {
             var dto = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-DTL", RCLineNo = 1,
+                ItemCode = "M001", SupplierCode = "S001", RCNumber = "RC-DTL", RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory, SampleCountVisual = 1, SampleCountDimension = 2, SampleCountFunction = 0,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -752,7 +1019,7 @@ public class ApiControllerTests
                     },
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "D001", ItemName = "长度", Category = InspectionJudger.CategoryDimension,
+                        InspectItemCode = "D001", ItemName = "长度", Category = InspectionJudger.CategoryDimension,
                         Source = SamplingService.SourceCustom, UpperLimit = 50.10m, LowerLimit = 49.90m,
                         DecimalPlaces = 2, IncludeUpper = true, IncludeLower = true, Ac = 0, SampleCount = 2,
                         Pieces = new List<PieceValueDto>
@@ -773,7 +1040,7 @@ public class ApiControllerTests
             var ok = Assert.IsType<OkObjectResult>(act.Result);
             var restored = Assert.IsType<InspectionOrderSubmitDto>(ok.Value);
 
-            Assert.Equal("M001", restored.MaterialCode);
+            Assert.Equal("M001", restored.ItemCode);
             Assert.Equal(SamplingService.ModeCategory, restored.SampleMode);
             Assert.Equal(2, restored.SampleCountDimension);
             Assert.Equal(2, restored.Items.Count);
@@ -804,13 +1071,13 @@ public class ApiControllerTests
             var ctrl = new InspectionOrderController();
             var draftDto = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001", RCNumber = "RC-DEL", RCLineNo = 1,
+                ItemCode = "M001", RCNumber = "RC-DEL", RCLineNo = 1,
                 SampleMode = SamplingService.ModeUnified,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -845,13 +1112,13 @@ public class ApiControllerTests
         {
             var submit = new InspectionOrderSubmitDto
             {
-                MaterialCode = "M001", SupplierCode = "S001", RCNumber = "RC-SND", RCLineNo = 1,
+                ItemCode = "M001", SupplierCode = "S001", RCNumber = "RC-SND", RCLineNo = 1,
                 SampleMode = SamplingService.ModeCategory, SampleCountVisual = 1, SampleCountDimension = 0, SampleCountFunction = 0,
                 Items = new List<OrderItemSubmitDto>
                 {
                     new OrderItemSubmitDto
                     {
-                        ItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
                         Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
                         Pieces = new List<PieceValueDto>
                         {
@@ -887,13 +1154,13 @@ public class ApiControllerTests
     {
         var dto = new InspectionOrderSubmitDto
         {
-            MaterialCode = material, SupplierCode = supplier, RCNumber = rc, RCLineNo = 1,
+            ItemCode = material, SupplierCode = supplier, RCNumber = rc, RCLineNo = 1,
             SampleMode = SamplingService.ModeUnified,
             Items = new List<OrderItemSubmitDto>
             {
                 new OrderItemSubmitDto
                 {
-                    ItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                    InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
                     Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
                     Pieces = new List<PieceValueDto>
                     {

@@ -83,7 +83,7 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     //    entity.POLineNo = "abc";
     //    entity.SequenceNo = 0;
     //    entity.InspectCount = 0;
-    //    entity.MaterialCode = "abc";
+    //    entity.ItemCode = "abc";
     //    entity.SupplierCode = "abc";
     //    entity.PlanID = 0;
     //    entity.PlanVersion = 0;
@@ -133,15 +133,15 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     /// <returns></returns>
     public static IDictionary<String, String> GetRCNumberList() => _RCNumberCache.FindAllName();
 
-    // Select Count(ID) as ID,MaterialCode From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By MaterialCode Order By ID Desc limit 20
-    static readonly FieldCache<InspectionOrder> _MaterialCodeCache = new(nameof(MaterialCode))
+    // Select Count(ID) as ID,ItemCode From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By ItemCode Order By ID Desc limit 20
+    static readonly FieldCache<InspectionOrder> _ItemCodeCache = new(nameof(ItemCode))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
     };
 
     /// <summary>获取物料编码列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
     /// <returns></returns>
-    public static IDictionary<String, String> GetMaterialCodeList() => _MaterialCodeCache.FindAllName();
+    public static IDictionary<String, String> GetItemCodeList() => _ItemCodeCache.FindAllName();
 
     // Select Count(ID) as ID,SupplierCode From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By SupplierCode Order By ID Desc limit 20
     static readonly FieldCache<InspectionOrder> _SupplierCodeCache = new(nameof(SupplierCode))
@@ -186,7 +186,7 @@ public partial class InspectionOrder : Entity<InspectionOrder>
         => FindAll(_.OrderNo.StartsWith(prefix));
 
     /// <summary>四维筛选 + 状态筛选 + 分页查询检验单，按创建时间倒序</summary>
-    /// <param name="materialCode">物料编码，为空不过滤</param>
+    /// <param name="itemCode">物料编码，为空不过滤</param>
     /// <param name="supplierCode">供应商编码，为空不过滤</param>
     /// <param name="disposition">处置结论，为空不过滤</param>
     /// <param name="dateFrom">创建时间起（含），为空不过滤</param>
@@ -200,11 +200,11 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     /// <remarks>DateTo 含当日，内部换算为次日零点前一 tick。分页采用内存 Skip/Take：
     /// XCode 12.3 的 FindAll(exp, PageParameter, null) 重载在本项目 SQLite 隔离测试环境下 TotalCount 恒为 0，
     /// 分页契约无法保持，故保留手写分页（见架构设计「设计决策」表，2026-11-16）。</remarks>
-    public static IList<InspectionOrder> Search(String materialCode, String supplierCode, String disposition,
+    public static IList<InspectionOrder> Search(String itemCode, String supplierCode, String disposition,
         DateTime? dateFrom, DateTime? dateTo, Int32 pageIndex, Int32 pageSize, out Int32 total, String status = null)
     {
         var exp = new WhereExpression();
-        if (!String.IsNullOrWhiteSpace(materialCode)) exp &= _.MaterialCode.Contains(materialCode);
+        if (!String.IsNullOrWhiteSpace(itemCode)) exp &= _.ItemCode.Contains(itemCode);
         if (!String.IsNullOrWhiteSpace(supplierCode)) exp &= _.SupplierCode.Contains(supplierCode);
         if (!String.IsNullOrWhiteSpace(disposition)) exp &= _.Disposition == disposition;
         if (dateFrom.HasValue) exp &= _.CreateTime >= dateFrom.Value;

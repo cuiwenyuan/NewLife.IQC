@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace NewLife.IQC.Entities.Contracts;
 
@@ -34,7 +34,7 @@ public class SupplierSyncItem
 public class MaterialSyncItem
 {
     /// <summary>物料编码（自然键，必填）。</summary>
-    public String MaterialCode { get; set; }
+    public String ItemCode { get; set; }
 
     /// <summary>物料名称。</summary>
     public String MaterialName { get; set; }

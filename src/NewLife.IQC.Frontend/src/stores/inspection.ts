@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia';
+﻿import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import type {
@@ -10,7 +10,7 @@ import type {
   InspectionOrderListItemDto,
   InspectionOrderQueryDto,
   InspectionOrderSubmitDto,
-  MaterialSummaryDto,
+  ItemMasterSummaryDto,
   OrderItemSubmitDto,
   OrderSubmitResultDto,
   PagedResult,
@@ -20,7 +20,7 @@ import type {
 } from '../types/api';
 import { getInspectPlan } from '../api/inspectPlan';
 import { getInspectionOrders, getInspectionOrder, saveDraft, deleteDraft, submitInspectionOrder } from '../api/inspectionOrder';
-import { getMaterials } from '../api/materials';
+import { getItemMasters } from '../api/itemMasters';
 import { reviewDisposition } from '../api/disposition';
 
 let uidSeq = 0;
@@ -70,10 +70,10 @@ export const useInspectionStore = defineStore('inspection', () => {
   const loading = ref(false);
   const planLoaded = ref(false);
 
-  // ---- 物料主数据（GET /api/materials，替换骨架期 Mock） ----
-  const materials = ref<MaterialSummaryDto[]>([]);
-  const materialsLoading = ref(false);
-  const materialsLoaded = ref(false);
+  // ---- 物料主数据（GET /api/item-masters，替换骨架期 Mock） ----
+  const itemMasters = ref<ItemMasterSummaryDto[]>([]);
+  const itemMastersLoading = ref(false);
+  const itemMastersLoaded = ref(false);
 
   // ---- 提交结果 ----
   const submitting = ref(false);
@@ -94,6 +94,9 @@ export const useInspectionStore = defineStore('inspection', () => {
   const drafted = ref(false);
   // 续录中的草稿 ID（提交时先删除旧草稿再落新单，避免重复单）
   const continuingDraftId = ref<number | null>(null);
+  // 继续检验中的已有单 ID（Pending/InProgress）：提交时走 updateOrderID 就地提交，
+  // 不能删旧单（DELETE 仅允许 Draft），也不能新建（RC 行唯一索引冲突）。
+  const continuingOrderId = ref<number | null>(null);
 
   // ---- 检验单查询/列表（P2-1：GET /api/inspection-order） ----
   const ordersQuery = ref<InspectionOrderQueryDto>({ pageIndex: 1, pageSize: 20 });
@@ -147,16 +150,16 @@ export const useInspectionStore = defineStore('inspection', () => {
   // ---------- 动作 ----------
 
   /** 载入物料主数据列表（阶段一初始化时调用，替换 Mock）。 */
-  async function loadMaterials() {
-    if (materialsLoaded.value) return;
-    materialsLoading.value = true;
+  async function loadItemMasters() {
+    if (itemMastersLoaded.value) return;
+    itemMastersLoading.value = true;
     try {
-      materials.value = await getMaterials();
-      materialsLoaded.value = true;
+      itemMasters.value = await getItemMasters();
+      itemMastersLoaded.value = true;
     } catch {
-      materials.value = [];
+      itemMasters.value = [];
     } finally {
-      materialsLoading.value = false;
+      itemMastersLoading.value = false;
     }
   }
 
@@ -188,7 +191,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     if (!code) return;
     material.value = code;
     // 自动带出默认供应商编码（来自主数据；为空则留空由用户手填）
-    const m = materials.value.find((x) => x.materialCode === code);
+    // 选择物料后带出默认供应商（用户可再修改）
+    const m = itemMasters.value.find((x) => x.itemCode === code);
     if (m?.defaultSupplierCode) supplierCode.value = m.defaultSupplierCode;
     loading.value = true;
     try {
@@ -205,7 +209,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       planLoaded.value = true;
       items.value = dto.items.map((p) => ({
         uid: nextUid(),
-        itemCode: p.itemCode,
+        inspectItemCode: p.inspectItemCode,
         itemName: p.itemName,
         category: p.category,
         source: 'FromPlan',
@@ -247,7 +251,7 @@ export const useInspectionStore = defineStore('inspection', () => {
   function addCustomItem(category: Category, name: string, equipment: string | null) {
     items.value.push({
       uid: nextUid(),
-      itemCode: null,
+      inspectItemCode: null,
       itemName: name,
       category,
       source: 'Custom',
@@ -279,7 +283,7 @@ export const useInspectionStore = defineStore('inspection', () => {
   }) {
     items.value.push({
       uid: nextUid(),
-      itemCode: null,
+      inspectItemCode: null,
       itemName: p.name,
       category: 'Dimension',
       source: 'Custom',
@@ -401,7 +405,7 @@ export const useInspectionStore = defineStore('inspection', () => {
         isNa: c.isNa,
       }));
       return {
-        itemCode: item.itemCode,
+        inspectItemCode: item.inspectItemCode,
         itemName: item.itemName,
         category: item.category,
         source: item.source,
@@ -424,9 +428,11 @@ export const useInspectionStore = defineStore('inspection', () => {
     });
 
     return {
-      materialCode: material.value,
+      itemCode: material.value,
       supplierCode: supplierCode.value || null,
-      rcNumber: rcNumber.value || null,
+      // RC 号必填：去掉原来的 `|| null`，空串必须原样透出让后端给出明确 400，
+      // 否则静默转 null 会绕过校验、落库撞唯一索引 (RCNumber,RCLineNo,InspectCount)。
+      rcNumber: rcNumber.value.trim(),
       rcLineNo: rcLineNo.value,
       sampleMode: sampleMode.value,
       sampleCountVisual: counts.value.Visual,
@@ -438,21 +444,30 @@ export const useInspectionStore = defineStore('inspection', () => {
 
   async function submit() {
     if (submitted.value) return;
+    if (!rcNumber.value?.trim()) {
+      ElMessage.warning('请填写收货单号 RC');
+      return;
+    }
     if (selectedItems.value.length === 0) {
       ElMessage.warning('至少包含一个检验项');
       return;
     }
     submitting.value = true;
     try {
-      // 续录草稿：先删除旧草稿再提交（避免重复单）
-      if (continuingDraftId.value != null) {
+      // 续录草稿：先删除旧草稿再提交（避免重复单）。
+      // 继续检验（Pending/InProgress）不走这里：原单已占用 RC 行且 DELETE 只允许 Draft，
+      // 改为带 updateOrderID 让后端就地提交。
+      if (continuingOrderId.value == null && continuingDraftId.value != null) {
         try { await deleteDraft(continuingDraftId.value); } catch { /* 已删/不可删忽略 */ }
         continuingDraftId.value = null;
       }
       const dto = buildSubmitDto();
+      if (continuingOrderId.value != null) dto.updateOrderID = continuingOrderId.value;
       const res = await submitInspectionOrder(dto);
       result.value = res;
       submitted.value = true;
+      continuingOrderId.value = null;
+      continuingDraftId.value = null;
       // 系统判定结论回灌默认处置：Accept→确认接收，Reject→默认拒收（用户可改让步接收）
       disposition.value = res.disposition === 'Reject' ? 'reject' : 'accept';
       remark.value = '';
@@ -508,6 +523,16 @@ export const useInspectionStore = defineStore('inspection', () => {
   /** 中途存草稿：复用提交装配逻辑，但走 draft 端点（服务端不判定）。 */
   async function saveDraftOrder() {
     if (drafted.value) return;
+    // 待检验/检验中的单已由后端预建并占用 RC 行，草稿端点只允许 Status=Draft，
+    // 强行调用会 409；引导用户直接录入并提交。
+    if (continuingOrderId.value != null) {
+      ElMessage.warning('该检验单已预建，请直接录入并提交，不能存回草稿');
+      return;
+    }
+    if (!rcNumber.value?.trim()) {
+      ElMessage.warning('请填写收货单号 RC');
+      return;
+    }
     if (selectedItems.value.length === 0) {
       ElMessage.warning('至少包含一个检验项');
       return;
@@ -536,14 +561,28 @@ export const useInspectionStore = defineStore('inspection', () => {
     loadDraft(dto);
     // 后端对草稿会回填 draftID；取不到时退化为入参 id
     continuingDraftId.value = dto.draftID ?? id;
+    continuingOrderId.value = null;
+  }
+
+  /** 载入已存在的待检验/检验中单，供查询页「继续检验」入口回填并提交原单。 */
+  async function loadOrderById(id: number) {
+    const dto = await getInspectionOrder(id);
+    loadDraft(dto);
+    // 后端对非草稿单回填 updateOrderID；取不到时退化为入参 id
+    continuingOrderId.value = dto.updateOrderID ?? id;
+    continuingDraftId.value = null;
   }
 
   /** 将提交 DTO 反向映射回录入状态（阶段三网格），供续录/回填。 */
   function loadDraft(dto: InspectionOrderSubmitDto) {
-    material.value = dto.materialCode ?? '';
+    material.value = dto.itemCode ?? '';
     supplierCode.value = dto.supplierCode ?? '';
     rcNumber.value = dto.rcNumber ?? '';
     rcLineNo.value = dto.rcLineNo;
+    // 历史空 RC 单（必填规则上线前建立）回填时提示补填，否则提交会被后端 400 拒绝
+    if (!rcNumber.value.trim()) {
+      ElMessage.warning('该检验单未填收货单号 RC，提交前请先补填');
+    }
     sampleMode.value = (dto.sampleMode as SampleMode) || 'Category';
     counts.value = {
       Visual: dto.sampleCountVisual || DEFAULT_COUNTS.Visual,
@@ -554,7 +593,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     planLoaded.value = true;
     items.value = dto.items.map((it) => ({
       uid: nextUid(),
-      itemCode: it.itemCode,
+      inspectItemCode: it.inspectItemCode,
       itemName: it.itemName,
       category: it.category as Category,
       source: (it.source as ItemSource) || 'FromPlan',
@@ -619,11 +658,15 @@ export const useInspectionStore = defineStore('inspection', () => {
     values.value = {};
     plan.value = null;
     planLoaded.value = false;
+    // 清空 RC 相关字段，避免「重新选择」后旧 RC 残留导致误提交/撞键
+    rcNumber.value = '';
+    rcLineNo.value = 1;
     result.value = null;
     submitted.value = false;
     draftResult.value = null;
     drafted.value = false;
     continuingDraftId.value = null;
+    continuingOrderId.value = null;
     sampleMode.value = 'Category';
     counts.value = { ...DEFAULT_COUNTS };
   }
@@ -642,9 +685,9 @@ export const useInspectionStore = defineStore('inspection', () => {
     values,
     loading,
     planLoaded,
-    materials,
-    materialsLoading,
-    materialsLoaded,
+    itemMasters,
+    itemMastersLoading,
+    itemMastersLoaded,
     submitting,
     result,
     submitted,
@@ -671,7 +714,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     itemIsFail,
     setMode,
     setCount,
-    loadMaterials,
+    loadItemMasters,
     loadPlan,
     toggleItem,
     addCustomItem,
@@ -689,7 +732,9 @@ export const useInspectionStore = defineStore('inspection', () => {
     review,
     saveDraftOrder,
     loadDraftById,
+    loadOrderById,
     continuingDraftId,
+    continuingOrderId,
     loadOrders,
     reset,
   };

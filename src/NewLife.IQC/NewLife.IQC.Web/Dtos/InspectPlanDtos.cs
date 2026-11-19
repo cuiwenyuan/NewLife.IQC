@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace NewLife.IQC.Web.Dtos;
@@ -10,7 +10,7 @@ namespace NewLife.IQC.Web.Dtos;
 public class InspectPlanDto
 {
     /// <summary>物料编码。</summary>
-    public String MaterialCode { get; set; }
+    public String ItemCode { get; set; }
 
     /// <summary>方案编码。</summary>
     public String PlanCode { get; set; }
@@ -28,7 +28,7 @@ public class InspectPlanDto
 public class InspectPlanItemDto
 {
     /// <summary>项目编码。</summary>
-    public String ItemCode { get; set; }
+    public String InspectItemCode { get; set; }
 
     /// <summary>项目名称。</summary>
     public String ItemName { get; set; }

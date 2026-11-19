@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, ref, watch, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { ElMessage } from 'element-plus';
@@ -6,7 +6,9 @@ import { useInspectionStore } from '../stores/inspection';
 import { useAuthStore } from '../stores/auth';
 import { useRoute, useRouter } from 'vue-router';
 import { uploadDefectPhoto } from '../api/defectPhoto';
+import { getSyncStatus, pullReceipts } from '../api/sync';
 import type { Category, DefectPhotoDto } from '../types/api';
+import type { SyncStatus } from '../api/sync';
 
 const store = useInspectionStore();
 const auth = useAuthStore();
@@ -31,15 +33,16 @@ const {
   counts,
   items,
   loading,
-  materials,
-  materialsLoading,
   planLoaded,
+  itemMasters,
   submitting,
   result,
   submitted,
   drafting,
   draftResult,
   drafted,
+  continuingDraftId,
+  continuingOrderId,
   disposition,
   approver,
   reviewing,
@@ -50,7 +53,13 @@ const {
   ngEntries,
 } = storeToRefs(store);
 
-const materialOptions = materials;
+// 物料可搜索下拉：本地模糊过滤 itemMasters（GET /api/item-masters 全量缓存）
+const itemMasterOptions = itemMasters;
+
+// 阶段一表单校验规则：RC 号为必填（空值会撞数据库唯一索引 RCNumber+RCLineNo+InspectCount）
+const formRules = {
+  rcNumber: [{ required: true, whitespace: true, message: '请填写收货单号 RC', trigger: 'blur' }],
+};
 
 // 缺陷照片：按 `${itemName}#${pieceNo}` 维度缓存已上传照片（POST 提交后可见）
 const photos = ref<Record<string, DefectPhotoDto[]>>({});
@@ -89,28 +98,40 @@ const visualItems = computed(() => items.value.filter((i) => i.category === 'Vis
 const dimensionItems = computed(() => items.value.filter((i) => i.category === 'Dimension'));
 const functionItems = computed(() => items.value.filter((i) => i.category === 'Function'));
 
-// 进入页面即加载物料主数据（GET /api/materials，替换骨架期 Mock）
-// 若带 ?draftId= 查询参数，则载入对应草稿续录（回填阶段三网格）
-async function applyDraftQuery() {
+// 进入页面即加载物料主数据（GET /api/item-masters，替换骨架期 Mock）
+// ?draftId= → 草稿续录；?orderId= → 已预建的待检验/检验中单继续检验（回填阶段三网格）
+async function applyEntryQuery() {
   const draftId = route.query.draftId;
-  if (draftId == null || draftId === '') return;
-  try {
-    await store.loadDraftById(Number(draftId));
-    ElMessage.success('已载入草稿，可继续录入或提交');
-  } catch {
-    ElMessage.warning('草稿载入失败，可能已被删除');
+  const orderId = route.query.orderId;
+  if (draftId != null && draftId !== '') {
+    try {
+      await store.loadDraftById(Number(draftId));
+      ElMessage.success('已载入草稿，可继续录入或提交');
+    } catch {
+      ElMessage.warning('草稿载入失败，可能已被删除');
+    }
+    return;
+  }
+  if (orderId != null && orderId !== '') {
+    try {
+      await store.loadOrderById(Number(orderId));
+      ElMessage.success('已载入待检验单，录入完成后直接提交');
+    } catch {
+      ElMessage.warning('检验单载入失败，可能已被删除或状态已变更');
+    }
   }
 }
 
 onMounted(async () => {
-  await store.loadMaterials();
-  await applyDraftQuery();
+  await store.loadItemMasters();
+  await applyEntryQuery();
+  loadSyncStatus();
 });
 
-// 已在录入页时再次带 draftId 跳转（组件不重新挂载），需监听 query 变化重载
+// 已在录入页时再次带 query 跳转（组件不重新挂载），需监听变化重载
 watch(
-  () => route.query.draftId,
-  () => { applyDraftQuery(); },
+  () => [route.query.draftId, route.query.orderId],
+  () => { applyEntryQuery(); },
 );
 
 // 自定义项输入
@@ -122,10 +143,6 @@ const addFunctionEquip = ref('');
 const dimForm = ref({ name: '', std: 0, up: 0.01, lo: 0.01, unit: 'mm', equip: '' });
 
 const MAX = 10;
-
-function onMaterialChange(code: string) {
-  store.loadPlan(code);
-}
 
 function onModeChange(mode: 'Category' | 'Unified') {
   store.setMode(mode);
@@ -171,9 +188,67 @@ function onAddDimension() {
   dimForm.value = { name: '', std: 0, up: 0.01, lo: 0.01, unit: 'mm', equip: '' };
 }
 
+/** 收货数据同步状态（配置是否就绪、上次同步时间）；查询失败不影响录入。 */
+const syncStatus = ref<SyncStatus | null>(null);
+const syncing = ref(false);
+
+async function loadSyncStatus() {
+  try {
+    syncStatus.value = await getSyncStatus();
+  } catch {
+    syncStatus.value = null;
+  }
+}
+
+/** 同步面板提示语：区分「未配置上游」「已配置但还没同步过」「上次同步时间」。 */
+const syncHint = computed(() => {
+  const s = syncStatus.value;
+  if (!s) return '同步状态未知';
+  if (!s.receiptSyncConfigured) return '上游地址未配置（Iqc:ReceiptSync:BaseUrl）';
+  if (s.receiptLastSyncTime) return `上次同步 ${String(s.receiptLastSyncTime).replace('T', ' ').slice(0, 16)}`;
+  return '尚未同步过';
+});
+
+/** 手动触发同步 ERP/OA 收货单到业务表（落库后自动生成待检验单）。 */
+async function onSyncReceipt() {
+  if (syncing.value) return;
+
+  syncing.value = true;
+  try {
+    const r = await pullReceipts();
+    if (!r.success) {
+      ElMessage.error(r.message || '同步失败');
+    } else if (r.created > 0) {
+      ElMessage.success(`${r.message}。请到「检验查询」打开待检验单继续检验`);
+    } else {
+      ElMessage.info(r.message || '没有新的收货单');
+    }
+
+    // 失败明细只提示首条，完整清单在同步摘要（Cube 系统参数）里可查
+    const first = r.failures?.[0];
+    if (r.failed > 0 && first) {
+      ElMessage.warning(`首个失败：${first.key || '—'} ${first.message || ''}`);
+    }
+
+    loadSyncStatus();
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || '同步失败');
+  } finally {
+    syncing.value = false;
+  }
+}
+
+function onMaterialChange(code: string) {
+  store.loadPlan(code);
+}
+
 function onGenerate() {
   if (!material.value) {
-    ElMessage.warning('请先选择物料');
+    ElMessage.warning('请选择或输入物料编码');
+    return;
+  }
+  if (!rcNumber.value?.trim()) {
+    ElMessage.warning('请填写收货单号 RC');
     return;
   }
   store.generateOrder();
@@ -225,7 +300,7 @@ watch(stage, () => {
 <template>
   <div class="entry-page">
     <el-steps :active="stage" align-center finish-status="success" class="steps">
-      <el-step title="建立检验单" description="选物料 + 抽检件数" />
+      <el-step title="建立检验单" description="选收货单行 + 抽检件数" />
       <el-step title="检验项配置" description="动态勾选 / 自由添加" />
       <el-step title="逐件录入" description="一件一列，实时判定" />
     </el-steps>
@@ -233,7 +308,14 @@ watch(stage, () => {
     <!-- ========== 阶段一 ========== -->
     <el-card v-if="stage === 1" class="card">
       <template #header><span class="card-title">① 建立检验单（选物料 + 设置抽检件数）</span></template>
-      <el-form label-width="120px" label-position="right">
+
+      <!-- 收货数据同步入口：手动触发从 ERP/OA 拉取收货单，落库后自动生成待检验单 -->
+      <div class="sync-panel">
+        <span>收货数据由 ERP / OA 同步写入（{{ syncHint }}）；未对接前可在 Cube 后台维护收货单与行。</span>
+        <el-button :loading="syncing" @click="onSyncReceipt">同步收货单</el-button>
+      </div>
+
+      <el-form :model="store" :rules="formRules" label-width="120px" label-position="right">
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="物料">
@@ -242,23 +324,22 @@ watch(stage, () => {
                 filterable
                 allow-create
                 default-first-option
-                placeholder="选择或输入物料编码"
+                placeholder="输入料号 / 名称模糊搜索，或直接输入新料号"
                 style="width: 100%"
-                :loading="materialsLoading"
                 @change="onMaterialChange"
               >
                 <el-option
-                  v-for="m in materialOptions"
-                  :key="m.materialCode"
-                  :label="`${m.materialCode} ${m.materialName}`"
-                  :value="m.materialCode"
+                  v-for="m in itemMasterOptions"
+                  :key="m.itemCode"
+                  :label="`${m.itemCode} ${m.itemName}`"
+                  :value="m.itemCode"
                 />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item label="供应商">
-              <el-input v-model="supplierCode" placeholder="自动带出" />
+              <el-input v-model="supplierCode" placeholder="选择物料后自动带出，可修改" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
@@ -269,8 +350,8 @@ watch(stage, () => {
         </el-row>
         <el-row :gutter="16">
           <el-col :span="8">
-            <el-form-item label="收货单号 RC">
-              <el-input v-model="rcNumber" placeholder="如 RC-20260808-001" />
+            <el-form-item label="收货单号 RC" prop="rcNumber">
+              <el-input v-model="rcNumber" placeholder="必填，如 RC-20260808-001" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
@@ -320,14 +401,17 @@ watch(stage, () => {
       <div class="sec-label">外观检查 Visual <span class="tag">已选 {{ visualItems.filter((i) => i.selected).length }} 项</span></div>
       <div class="cfg">
         <div class="cfg-tip">从预设库勾选适用项（本物料默认勾选已预载，可增减）；或自由新增。</div>
-        <div class="chips">
-          <span
-            v-for="it in visualItems"
-            :key="it.uid"
-            class="chip"
-            :class="{ on: it.selected }"
-            @click="onToggle(it.uid)"
-          >{{ it.itemName }}<i v-if="it.equipment" class="chip-eq">｜{{ it.equipment }}</i></span>
+        <div class="chip-list">
+          <div v-for="it in visualItems" :key="it.uid" class="chip-row" :class="{ off: !it.selected }">
+            <span class="chip" :class="{ on: it.selected }" @click="onToggle(it.uid)">{{ it.itemName }}</span>
+            <el-input
+              v-model="it.equipment"
+              placeholder="检具（可选，如：放大镜）"
+              size="small"
+              style="width: 190px"
+              :disabled="!it.selected"
+            />
+          </div>
         </div>
         <div class="add-row">
           <el-input v-model="addVisual" placeholder="＋ 自定义外观项，如：Logo 清晰度" style="width: 220px" />
@@ -364,14 +448,17 @@ watch(stage, () => {
       <div class="sec-label">性能测试 Function Test <span class="tag">已选 {{ functionItems.filter((i) => i.selected).length }} 项</span></div>
       <div class="cfg">
         <div class="cfg-tip">性能为多选项，按实际测几项勾几项；可自由新增（如记录扭力实测值）。</div>
-        <div class="chips">
-          <span
-            v-for="it in functionItems"
-            :key="it.uid"
-            class="chip"
-            :class="{ on: it.selected }"
-            @click="onToggle(it.uid)"
-          >{{ it.itemName }}</span>
+        <div class="chip-list">
+          <div v-for="it in functionItems" :key="it.uid" class="chip-row" :class="{ off: !it.selected }">
+            <span class="chip" :class="{ on: it.selected }" @click="onToggle(it.uid)">{{ it.itemName }}</span>
+            <el-input
+              v-model="it.equipment"
+              placeholder="检具（可选，如：扭力扳手）"
+              size="small"
+              style="width: 190px"
+              :disabled="!it.selected"
+            />
+          </div>
         </div>
         <div class="add-row">
           <el-input v-model="addFunction" placeholder="＋ 自定义性能项，如：扭力测试" style="width: 220px" />
@@ -510,7 +597,7 @@ watch(stage, () => {
         <el-button v-if="!submitted && !drafted" type="primary" :loading="submitting" @click="onSubmit">
           提交检验单（生成判定，待审核）
         </el-button>
-        <el-button v-if="!submitted && !drafted" :loading="drafting" @click="onSaveDraft">存草稿（不判定）</el-button>
+        <el-button v-if="!submitted && !drafted && continuingOrderId == null" :loading="drafting" @click="onSaveDraft">存草稿（不判定）</el-button>
         <el-button v-else-if="submitted && !reviewed" type="success" :loading="reviewing" @click="store.review()">
           提交审核（锁定处置）
         </el-button>
@@ -573,6 +660,21 @@ watch(stage, () => {
   color: #ba7517;
   font-size: 12px;
   margin-left: 8px;
+}
+/* 收货数据同步入口：ERP/OA 拉取接口待对接 */
+.sync-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid #dbe7f6;
+  background: #f7faff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: #374151;
 }
 /* 检验员只读展示：不再是输入框，视觉上弱化为文本，避免被误认为是可填项 */
 .operator-name {
@@ -652,6 +754,24 @@ watch(stage, () => {
   font-style: normal;
   opacity: 0.7;
   margin-left: 4px;
+}
+/* 预设项：点选标签 + 检具输入框（每项一行，未选中时淡显） */
+.chip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chip-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chip-row .chip {
+  min-width: 96px;
+  text-align: center;
+}
+.chip-row.off {
+  opacity: 0.55;
 }
 .add-row {
   display: flex;

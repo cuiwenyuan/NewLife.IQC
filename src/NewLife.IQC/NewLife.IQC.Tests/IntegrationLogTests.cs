@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -264,7 +264,7 @@ public class IntegrationLogTests
         TestDb.NewDb();
 
         var source = SeedSourceLog("/api/integrations/materials", "POST",
-            "[{\"materialCode\":\"M-RP1\",\"materialName\":\"重放物料\"}]", "Integration.Materials");
+            "[{\"itemCode\":\"M-RP1\",\"materialName\":\"重放物料\"}]", "Integration.Materials");
         var service = new IntegrationReplayService();
 
         var first = service.Replay(source, "admin");
@@ -274,7 +274,7 @@ public class IntegrationLogTests
         Assert.True(second.Success);
         Assert.Equal(2, ApiLog.FindReplays(source.ID).Count);
         // 幂等：物料编码唯一，重放两次仍只有一条
-        Assert.NotNull(Material.FindByMaterialCode("M-RP1"));
+        Assert.NotNull(ItemMaster.FindByItemCode("M-RP1"));
     }
 
     [Fact(DisplayName = "重放：无完整入参的 POST 日志返回 409 不可重放")]
@@ -339,7 +339,7 @@ public class IntegrationLogTests
             POLineNo = "10",
             SequenceNo = 1,
             InspectCount = 1,
-            MaterialCode = "M001",
+            ItemCode = "M001",
             SupplierCode = "SUP1",
             Status = "Completed",
             Disposition = "Accept",

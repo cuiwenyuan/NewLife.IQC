@@ -74,7 +74,7 @@ public partial class InspectItemDict : Entity<InspectItemDict>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化InspectItemDict[检验项目字典(预设库)]数据……");
 
     //    var entity = new InspectItemDict();
-    //    entity.ItemCode = "abc";
+    //    entity.InspectItemCode = "abc";
     //    entity.ItemName = "abc";
     //    entity.Category = "abc";
     //    entity.Equipment = "abc";

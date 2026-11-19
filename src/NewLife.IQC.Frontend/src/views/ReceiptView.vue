@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { createReceipt } from '../api/receipt';
@@ -13,7 +13,7 @@ const externalReceiptId = ref('');
 
 // 收货单行（骨架期支持多行，至少一行）
 const lines = ref<ReceiptLineDto[]>([
-  { rcLineNo: 1, poNumber: '', poLineNo: '', sequenceNo: 1, materialCode: '', orderQty: 0, receivedQty: 0 },
+  { rcLineNo: 1, poNumber: '', poLineNo: '', sequenceNo: 1, itemCode: '', orderQty: 0, receivedQty: 0 },
 ]);
 
 const submitting = ref(false);
@@ -25,7 +25,7 @@ function addLine() {
     poNumber: '',
     poLineNo: '',
     sequenceNo: 1,
-    materialCode: '',
+    itemCode: '',
     orderQty: 0,
     receivedQty: 0,
   });
@@ -41,7 +41,7 @@ async function onSubmit() {
     ElMessage.warning('收货单号不能为空');
     return;
   }
-  if (lines.value.some((l) => !l.materialCode)) {
+  if (lines.value.some((l) => !l.itemCode)) {
     ElMessage.warning('每行物料编码不能为空');
     return;
   }
@@ -106,7 +106,7 @@ async function onSubmit() {
             <template #default="{ row }"><el-input-number v-model="row.rcLineNo" :min="1" size="small" /></template>
           </el-table-column>
           <el-table-column label="物料编码" min-width="140">
-            <template #default="{ row }"><el-input v-model="row.materialCode" size="small" /></template>
+            <template #default="{ row }"><el-input v-model="row.itemCode" size="small" /></template>
           </el-table-column>
           <el-table-column label="PO 行号" width="120">
             <template #default="{ row }"><el-input v-model="row.poLineNo" size="small" /></template>

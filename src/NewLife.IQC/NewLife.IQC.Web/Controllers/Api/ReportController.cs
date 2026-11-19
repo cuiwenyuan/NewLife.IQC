@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -294,7 +294,7 @@ public class ReportController : ControllerBase
             var fail = recs.Count(r => r.PassFail == InspectionJudger.Fail);
             reportItems.Add(new ReportItemDto
             {
-                ItemCode = it.ItemCode,
+                InspectItemCode = it.InspectItemCode,
                 ItemName = it.ItemName,
                 Category = it.Category,
                 StdValue = it.StdValue,
@@ -327,9 +327,9 @@ public class ReportController : ControllerBase
             InspectCount = order.InspectCount,
             OriginalOrderNo = order.OriginalOrderNo,
             PlanVersion = order.PlanVersion,
-            MaterialCode = order.MaterialCode,
+            ItemCode = order.ItemCode,
             // 物料/供应商标名走生成实体的精确查询（带缓存），缺失时留空而不是抛错——报告不该因主数据缺失而不可出。
-            MaterialName = Entities.Material.FindByMaterialCode(order.MaterialCode)?.MaterialName,
+            ItemName = Entities.ItemMaster.FindByItemCode(order.ItemCode)?.ItemName,
             SupplierCode = order.SupplierCode,
             // 全限定：本类有同名动作方法 Supplier()，直接用 Supplier 会被解析成方法组
             SupplierName = NewLife.IQC.Entities.Supplier.FindBySupplierCode(order.SupplierCode)?.Name,
@@ -362,7 +362,7 @@ public class ReportController : ControllerBase
         var orders = InspectionOrder.FindAllBySupplierCode(supplierCode);
         var lines = new List<SupplierPoLineReportDto>();
 
-        foreach (var group in orders.GroupBy(o => new { o.PONumber, o.POLineNo, o.MaterialCode }))
+        foreach (var group in orders.GroupBy(o => new { o.PONumber, o.POLineNo, o.ItemCode }))
         {
             var list = group.OrderByDescending(o => o.CreateTime).ToList();
             var latest = list[0];
@@ -370,7 +370,7 @@ public class ReportController : ControllerBase
             {
                 PONumber = group.Key.PONumber,
                 POLineNo = group.Key.POLineNo,
-                MaterialCode = group.Key.MaterialCode,
+                ItemCode = group.Key.ItemCode,
                 ReportCount = list.Count,
                 LatestDisposition = latest.Disposition,
                 LatestReportDate = latest.SubmitTime == default ? latest.CreateTime : latest.SubmitTime,

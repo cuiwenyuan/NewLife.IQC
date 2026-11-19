@@ -17,10 +17,10 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("仓库收货单(检验单触发源，API-00 幂等键=ExternalReceiptId)")]
-[BindIndex("IU_Receipt_RCNumber", true, "RCNumber")]
-[BindIndex("IX_Receipt_ExternalReceiptId", false, "ExternalReceiptId")]
-[BindIndex("IX_Receipt_SupplierCode", false, "SupplierCode")]
-[BindTable("Receipt", Description = "仓库收货单(检验单触发源，API-00 幂等键=ExternalReceiptId)", ConnName = "Default", DbType = DatabaseType.None)]
+[BindIndex("IU_IQC_Receipt_RCNumber", true, "RCNumber")]
+[BindIndex("IX_IQC_Receipt_ExternalReceiptId", false, "ExternalReceiptId")]
+[BindIndex("IX_IQC_Receipt_SupplierCode", false, "SupplierCode")]
+[BindTable("IQC_Receipt", Description = "仓库收货单(检验单触发源，API-00 幂等键=ExternalReceiptId)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class Receipt
 {
     #region 属性
@@ -96,14 +96,6 @@ public partial class Receipt
     [BindColumn("Source", "来源：Api/Manual", "")]
     public String Source { get => _Source; set { if (OnPropertyChanging("Source", value)) { _Source = value; OnPropertyChanged("Source"); } } }
 
-    private DateTime _CreateTime;
-    /// <summary>创建时间</summary>
-    [DisplayName("创建时间")]
-    [Description("创建时间")]
-    [DataObjectField(false, false, true, 0)]
-    [BindColumn("CreateTime", "创建时间", "")]
-    public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
-
     private Boolean _Enable;
     /// <summary>是否启用</summary>
     [DisplayName("是否启用")]
@@ -111,6 +103,30 @@ public partial class Receipt
     [DataObjectField(false, false, false, 0)]
     [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
+
+    private Int64 _SortCode;
+    /// <summary>排序编号</summary>
+    [DisplayName("排序编号")]
+    [Description("排序编号")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("SortCode", "排序编号", "", DefaultValue = "0")]
+    public Int64 SortCode { get => _SortCode; set { if (OnPropertyChanging("SortCode", value)) { _SortCode = value; OnPropertyChanged("SortCode"); } } }
+
+    private Byte _Deleted;
+    /// <summary>是否删除</summary>
+    [DisplayName("是否删除")]
+    [Description("是否删除")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Deleted", "是否删除", "", DefaultValue = "0")]
+    public Byte Deleted { get => _Deleted; set { if (OnPropertyChanging("Deleted", value)) { _Deleted = value; OnPropertyChanged("Deleted"); } } }
+
+    private Byte _Enabled;
+    /// <summary>是否启用（独立于Enable）</summary>
+    [DisplayName("是否启用（独立于Enable）")]
+    [Description("是否启用（独立于Enable）")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enabled", "是否启用（独立于Enable）", "", DefaultValue = "1")]
+    public Byte Enabled { get => _Enabled; set { if (OnPropertyChanging("Enabled", value)) { _Enabled = value; OnPropertyChanged("Enabled"); } } }
 
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
@@ -124,15 +140,23 @@ public partial class Receipt
     /// <summary>创建人名称</summary>
     [DisplayName("创建人名称")]
     [Description("创建人名称")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("CreateUserName", "创建人名称", "")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("CreateUserName", "创建人名称", "", DefaultValue = "'system'")]
     public String CreateUserName { get => _CreateUserName; set { if (OnPropertyChanging("CreateUserName", value)) { _CreateUserName = value; OnPropertyChanged("CreateUserName"); } } }
+
+    private DateTime _CreateTime;
+    /// <summary>创建时间</summary>
+    [DisplayName("创建时间")]
+    [Description("创建时间")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("CreateTime", "创建时间", "")]
+    public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
 
     private String _CreateIP;
     /// <summary>创建IP</summary>
     [DisplayName("创建IP")]
     [Description("创建IP")]
-    [DataObjectField(false, false, true, 50)]
+    [DataObjectField(false, false, false, 50)]
     [BindColumn("CreateIP", "创建IP", "")]
     public String CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
 
@@ -148,15 +172,15 @@ public partial class Receipt
     /// <summary>最后更新人名称</summary>
     [DisplayName("最后更新人名称")]
     [Description("最后更新人名称")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("UpdateUserName", "最后更新人名称", "")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("UpdateUserName", "最后更新人名称", "", DefaultValue = "'system'")]
     public String UpdateUserName { get => _UpdateUserName; set { if (OnPropertyChanging("UpdateUserName", value)) { _UpdateUserName = value; OnPropertyChanged("UpdateUserName"); } } }
 
     private DateTime _UpdateTime;
     /// <summary>最后更新时间</summary>
     [DisplayName("最后更新时间")]
     [Description("最后更新时间")]
-    [DataObjectField(false, false, true, 0)]
+    [DataObjectField(false, false, false, 0)]
     [BindColumn("UpdateTime", "最后更新时间", "")]
     public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
 
@@ -164,7 +188,7 @@ public partial class Receipt
     /// <summary>最后更新IP</summary>
     [DisplayName("最后更新IP")]
     [Description("最后更新IP")]
-    [DataObjectField(false, false, true, 50)]
+    [DataObjectField(false, false, false, 50)]
     [BindColumn("UpdateIP", "最后更新IP", "")]
     public String UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
     #endregion
@@ -186,16 +210,18 @@ public partial class Receipt
             "Status" => _Status,
             "ExternalReceiptId" => _ExternalReceiptId,
             "Source" => _Source,
-            "CreateTime" => _CreateTime,
             "Enable" => _Enable,
+            "SortCode" => _SortCode,
+            "Deleted" => _Deleted,
+            "Enabled" => _Enabled,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
+            "CreateTime" => _CreateTime,
             "CreateIP" => _CreateIP,
             "UpdateUserId" => _UpdateUserId,
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
-            _ => base[name]
         };
         set
         {
@@ -210,16 +236,18 @@ public partial class Receipt
                 case "Status": _Status = Convert.ToString(value); break;
                 case "ExternalReceiptId": _ExternalReceiptId = Convert.ToString(value); break;
                 case "Source": _Source = Convert.ToString(value); break;
-                case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
+                case "SortCode": _SortCode = value.ToLong(); break;
+                case "Deleted": _Deleted = Convert.ToByte(value); break;
+                case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
+                case "CreateTime": _CreateTime = value.ToDateTime(); break;
                 case "CreateIP": _CreateIP = Convert.ToString(value); break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                default: base[name] = value; break;
             }
         }
     }
@@ -317,57 +345,66 @@ public partial class Receipt
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
-
         /// <summary>收货单号</summary>
         public static readonly Field RCNumber = FindByName("RCNumber");
-
         /// <summary>采购订单号</summary>
         public static readonly Field PONumber = FindByName("PONumber");
-
         /// <summary>供应商编码</summary>
         public static readonly Field SupplierCode = FindByName("SupplierCode");
-
         /// <summary>实收总数量</summary>
         public static readonly Field ReceivedQty = FindByName("ReceivedQty");
-
         /// <summary>收货日期</summary>
         public static readonly Field ReceiptDate = FindByName("ReceiptDate");
-
         /// <summary>状态：Pending/Voided</summary>
         public static readonly Field Status = FindByName("Status");
-
         /// <summary>外部单据标识(幂等键)</summary>
         public static readonly Field ExternalReceiptId = FindByName("ExternalReceiptId");
-
         /// <summary>来源：Api/Manual</summary>
         public static readonly Field Source = FindByName("Source");
-
-        /// <summary>创建时间</summary>
-        public static readonly Field CreateTime = FindByName("CreateTime");
-
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
+        /// <summary>排序编号</summary>
+        public static readonly Field SortCode = FindByName("SortCode");
+        /// <summary>是否删除</summary>
+        public static readonly Field Deleted = FindByName("Deleted");
+        /// <summary>是否启用（独立于Enable）</summary>
+        public static readonly Field Enabled = FindByName("Enabled");
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
-
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
-
+        /// <summary>创建时间</summary>
+        public static readonly Field CreateTime = FindByName("CreateTime");
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
-
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
-
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
-
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
-
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -377,57 +414,66 @@ public partial class Receipt
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
-
         /// <summary>收货单号</summary>
         public const String RCNumber = "RCNumber";
-
         /// <summary>采购订单号</summary>
         public const String PONumber = "PONumber";
-
         /// <summary>供应商编码</summary>
         public const String SupplierCode = "SupplierCode";
-
         /// <summary>实收总数量</summary>
         public const String ReceivedQty = "ReceivedQty";
-
         /// <summary>收货日期</summary>
         public const String ReceiptDate = "ReceiptDate";
-
         /// <summary>状态：Pending/Voided</summary>
         public const String Status = "Status";
-
         /// <summary>外部单据标识(幂等键)</summary>
         public const String ExternalReceiptId = "ExternalReceiptId";
-
         /// <summary>来源：Api/Manual</summary>
         public const String Source = "Source";
-
-        /// <summary>创建时间</summary>
-        public const String CreateTime = "CreateTime";
-
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
-
+        /// <summary>排序编号</summary>
+        public const String SortCode = "SortCode";
+        /// <summary>是否删除</summary>
+        public const String Deleted = "Deleted";
+        /// <summary>是否启用（独立于Enable）</summary>
+        public const String Enabled = "Enabled";
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
-
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
-
+        /// <summary>创建时间</summary>
+        public const String CreateTime = "CreateTime";
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
-
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
-
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
-
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
-
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     }
     #endregion
 }

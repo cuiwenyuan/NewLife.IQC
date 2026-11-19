@@ -17,10 +17,10 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("接口调用日志(幂等与重放)")]
-[BindIndex("IX_ApiLog_ApiName_ExternalId", false, "ApiName,ExternalId")]
-[BindIndex("IX_ApiLog_CallTime", false, "CallTime")]
-[BindIndex("IX_ApiLog_SourceLogId", false, "SourceLogId")]
-[BindTable("ApiLog", Description = "接口调用日志(幂等与重放)", ConnName = "Default", DbType = DatabaseType.None)]
+[BindIndex("IX_IQC_ApiLog_ApiName_ExternalId", false, "ApiName,ExternalId")]
+[BindIndex("IX_IQC_ApiLog_CallTime", false, "CallTime")]
+[BindIndex("IX_IQC_ApiLog_SourceLogId", false, "SourceLogId")]
+[BindTable("IQC_ApiLog", Description = "接口调用日志(幂等与重放)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class ApiLog
 {
     #region 属性
@@ -168,6 +168,30 @@ public partial class ApiLog
     [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
 
+    private Int64 _SortCode;
+    /// <summary>排序编号</summary>
+    [DisplayName("排序编号")]
+    [Description("排序编号")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("SortCode", "排序编号", "", DefaultValue = "0")]
+    public Int64 SortCode { get => _SortCode; set { if (OnPropertyChanging("SortCode", value)) { _SortCode = value; OnPropertyChanged("SortCode"); } } }
+
+    private Byte _Deleted;
+    /// <summary>是否删除</summary>
+    [DisplayName("是否删除")]
+    [Description("是否删除")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Deleted", "是否删除", "", DefaultValue = "0")]
+    public Byte Deleted { get => _Deleted; set { if (OnPropertyChanging("Deleted", value)) { _Deleted = value; OnPropertyChanged("Deleted"); } } }
+
+    private Byte _Enabled;
+    /// <summary>是否启用（独立于Enable）</summary>
+    [DisplayName("是否启用（独立于Enable）")]
+    [Description("是否启用（独立于Enable）")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enabled", "是否启用（独立于Enable）", "", DefaultValue = "1")]
+    public Byte Enabled { get => _Enabled; set { if (OnPropertyChanging("Enabled", value)) { _Enabled = value; OnPropertyChanged("Enabled"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -180,15 +204,15 @@ public partial class ApiLog
     /// <summary>创建人名称</summary>
     [DisplayName("创建人名称")]
     [Description("创建人名称")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("CreateUserName", "创建人名称", "")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("CreateUserName", "创建人名称", "", DefaultValue = "'system'")]
     public String CreateUserName { get => _CreateUserName; set { if (OnPropertyChanging("CreateUserName", value)) { _CreateUserName = value; OnPropertyChanged("CreateUserName"); } } }
 
     private DateTime _CreateTime;
     /// <summary>创建时间</summary>
     [DisplayName("创建时间")]
     [Description("创建时间")]
-    [DataObjectField(false, false, true, 0)]
+    [DataObjectField(false, false, false, 0)]
     [BindColumn("CreateTime", "创建时间", "")]
     public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
 
@@ -196,7 +220,7 @@ public partial class ApiLog
     /// <summary>创建IP</summary>
     [DisplayName("创建IP")]
     [Description("创建IP")]
-    [DataObjectField(false, false, true, 50)]
+    [DataObjectField(false, false, false, 50)]
     [BindColumn("CreateIP", "创建IP", "")]
     public String CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
 
@@ -212,15 +236,15 @@ public partial class ApiLog
     /// <summary>最后更新人名称</summary>
     [DisplayName("最后更新人名称")]
     [Description("最后更新人名称")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("UpdateUserName", "最后更新人名称", "")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("UpdateUserName", "最后更新人名称", "", DefaultValue = "'system'")]
     public String UpdateUserName { get => _UpdateUserName; set { if (OnPropertyChanging("UpdateUserName", value)) { _UpdateUserName = value; OnPropertyChanged("UpdateUserName"); } } }
 
     private DateTime _UpdateTime;
     /// <summary>最后更新时间</summary>
     [DisplayName("最后更新时间")]
     [Description("最后更新时间")]
-    [DataObjectField(false, false, true, 0)]
+    [DataObjectField(false, false, false, 0)]
     [BindColumn("UpdateTime", "最后更新时间", "")]
     public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
 
@@ -228,7 +252,7 @@ public partial class ApiLog
     /// <summary>最后更新IP</summary>
     [DisplayName("最后更新IP")]
     [Description("最后更新IP")]
-    [DataObjectField(false, false, true, 50)]
+    [DataObjectField(false, false, false, 50)]
     [BindColumn("UpdateIP", "最后更新IP", "")]
     public String UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
     #endregion
@@ -259,6 +283,9 @@ public partial class ApiLog
             "Operator" => _Operator,
             "ReplayPayload" => _ReplayPayload,
             "Enable" => _Enable,
+            "SortCode" => _SortCode,
+            "Deleted" => _Deleted,
+            "Enabled" => _Enabled,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateTime" => _CreateTime,
@@ -267,7 +294,6 @@ public partial class ApiLog
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
-            _ => base[name]
         };
         set
         {
@@ -291,6 +317,9 @@ public partial class ApiLog
                 case "Operator": _Operator = Convert.ToString(value); break;
                 case "ReplayPayload": _ReplayPayload = Convert.ToString(value); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
+                case "SortCode": _SortCode = value.ToLong(); break;
+                case "Deleted": _Deleted = Convert.ToByte(value); break;
+                case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -299,7 +328,6 @@ public partial class ApiLog
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                default: base[name] = value; break;
             }
         }
     }
@@ -388,81 +416,90 @@ public partial class ApiLog
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
-
         /// <summary>接口名</summary>
         public static readonly Field ApiName = FindByName("ApiName");
-
         /// <summary>外部单据标识</summary>
         public static readonly Field ExternalId = FindByName("ExternalId");
-
         /// <summary>入参</summary>
         public static readonly Field RequestBody = FindByName("RequestBody");
-
         /// <summary>出参</summary>
         public static readonly Field ResponseBody = FindByName("ResponseBody");
-
         /// <summary>耗时(ms)</summary>
         public static readonly Field ElapsedMs = FindByName("ElapsedMs");
-
         /// <summary>结果：Success/Fail/Dup</summary>
         public static readonly Field Result = FindByName("Result");
-
         /// <summary>调用方IP</summary>
         public static readonly Field CallerIp = FindByName("CallerIp");
-
         /// <summary>调用时间</summary>
         public static readonly Field CallTime = FindByName("CallTime");
-
         /// <summary>请求路径(含查询串)</summary>
         public static readonly Field RequestPath = FindByName("RequestPath");
-
         /// <summary>HTTP方法</summary>
         public static readonly Field HttpMethod = FindByName("HttpMethod");
-
         /// <summary>调用方账号</summary>
         public static readonly Field AppId = FindByName("AppId");
-
         /// <summary>响应状态码</summary>
         public static readonly Field StatusCode = FindByName("StatusCode");
-
         /// <summary>是否重放调用</summary>
         public static readonly Field IsReplay = FindByName("IsReplay");
-
         /// <summary>重放源日志编号，0表示原始调用</summary>
         public static readonly Field SourceLogId = FindByName("SourceLogId");
-
         /// <summary>重放操作人</summary>
         public static readonly Field Operator = FindByName("Operator");
-
         /// <summary>完整入参原文(仅用于重放)</summary>
         public static readonly Field ReplayPayload = FindByName("ReplayPayload");
-
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
+        /// <summary>排序编号</summary>
+        public static readonly Field SortCode = FindByName("SortCode");
+        /// <summary>是否删除</summary>
+        public static readonly Field Deleted = FindByName("Deleted");
+        /// <summary>是否启用（独立于Enable）</summary>
+        public static readonly Field Enabled = FindByName("Enabled");
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
-
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
-
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
-
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
-
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
-
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
-
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
-
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -472,81 +509,90 @@ public partial class ApiLog
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
-
         /// <summary>接口名</summary>
         public const String ApiName = "ApiName";
-
         /// <summary>外部单据标识</summary>
         public const String ExternalId = "ExternalId";
-
         /// <summary>入参</summary>
         public const String RequestBody = "RequestBody";
-
         /// <summary>出参</summary>
         public const String ResponseBody = "ResponseBody";
-
         /// <summary>耗时(ms)</summary>
         public const String ElapsedMs = "ElapsedMs";
-
         /// <summary>结果：Success/Fail/Dup</summary>
         public const String Result = "Result";
-
         /// <summary>调用方IP</summary>
         public const String CallerIp = "CallerIp";
-
         /// <summary>调用时间</summary>
         public const String CallTime = "CallTime";
-
         /// <summary>请求路径(含查询串)</summary>
         public const String RequestPath = "RequestPath";
-
         /// <summary>HTTP方法</summary>
         public const String HttpMethod = "HttpMethod";
-
         /// <summary>调用方账号</summary>
         public const String AppId = "AppId";
-
         /// <summary>响应状态码</summary>
         public const String StatusCode = "StatusCode";
-
         /// <summary>是否重放调用</summary>
         public const String IsReplay = "IsReplay";
-
         /// <summary>重放源日志编号，0表示原始调用</summary>
         public const String SourceLogId = "SourceLogId";
-
         /// <summary>重放操作人</summary>
         public const String Operator = "Operator";
-
         /// <summary>完整入参原文(仅用于重放)</summary>
         public const String ReplayPayload = "ReplayPayload";
-
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
-
+        /// <summary>排序编号</summary>
+        public const String SortCode = "SortCode";
+        /// <summary>是否删除</summary>
+        public const String Deleted = "Deleted";
+        /// <summary>是否启用（独立于Enable）</summary>
+        public const String Enabled = "Enabled";
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
-
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
-
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
-
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
-
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
-
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
-
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
-
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     }
     #endregion
 }

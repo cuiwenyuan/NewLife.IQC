@@ -6,7 +6,8 @@ using NewLife.Cube;
 namespace NewLife.IQC.Web.Areas.Basics;
 
 /// <summary>
-/// 基础数据管理区域：物料/供应商/供应商联系人/检验项目字典/检验方案/方案明细/系统参数。
+/// 基础数据管理区域：物料主数据/供应商/供应商联系人/检验项目字典/检验方案/方案明细/系统参数，
+/// 另含收货单与收货单行的本地维护入口（开发联调用，远期由 ERP 推送落库）。
 /// </summary>
 /// <remarks>
 /// Cube 6.16 的 EntityController&lt;T&gt; 基础动作带 api/[area]/[controller] 特性路由，

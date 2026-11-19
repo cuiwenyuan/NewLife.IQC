@@ -80,7 +80,7 @@ public partial class ReceiptLine : Entity<ReceiptLine>
     //    entity.PONumber = "abc";
     //    entity.POLineNo = "abc";
     //    entity.SequenceNo = 0;
-    //    entity.MaterialCode = "abc";
+    //    entity.ItemCode = "abc";
     //    entity.PlanID = 0;
     //    entity.OrderQty = 0;
     //    entity.ReceivedQty = 0;
@@ -123,15 +123,15 @@ public partial class ReceiptLine : Entity<ReceiptLine>
     /// <returns></returns>
     public static IDictionary<String, String> GetRCNumberList() => _RCNumberCache.FindAllName();
 
-    // Select Count(ID) as ID,MaterialCode From ReceiptLine Where CreateTime>'2020-01-24 00:00:00' Group By MaterialCode Order By ID Desc limit 20
-    static readonly FieldCache<ReceiptLine> _MaterialCodeCache = new(nameof(MaterialCode))
+    // Select Count(ID) as ID,ItemCode From ReceiptLine Where CreateTime>'2020-01-24 00:00:00' Group By ItemCode Order By ID Desc limit 20
+    static readonly FieldCache<ReceiptLine> _ItemCodeCache = new(nameof(ItemCode))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
     };
 
     /// <summary>获取物料编码列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
     /// <returns></returns>
-    public static IDictionary<String, String> GetMaterialCodeList() => _MaterialCodeCache.FindAllName();
+    public static IDictionary<String, String> GetItemCodeList() => _ItemCodeCache.FindAllName();
     #endregion
 
     #region 业务操作

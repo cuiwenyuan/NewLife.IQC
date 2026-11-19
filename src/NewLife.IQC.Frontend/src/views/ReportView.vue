@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { h, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -138,7 +138,7 @@ onMounted(load);
         <el-descriptions-item label="检验单号">{{ report.orderNo }}</el-descriptions-item>
         <el-descriptions-item label="收货单 / 行">{{ report.rcNumber ?? '—' }} / {{ report.rcLineNo }}</el-descriptions-item>
         <el-descriptions-item label="PO / 行">{{ report.poNumber ?? '—' }} / {{ report.poLineNo ?? '—' }}</el-descriptions-item>
-        <el-descriptions-item label="物料">{{ report.materialCode }} {{ report.materialName ?? '' }}</el-descriptions-item>
+        <el-descriptions-item label="物料">{{ report.itemCode }} {{ report.itemName ?? '' }}</el-descriptions-item>
         <el-descriptions-item label="供应商">
           {{ report.supplierCode ?? '—' }} {{ report.supplierName ?? '' }}
         </el-descriptions-item>

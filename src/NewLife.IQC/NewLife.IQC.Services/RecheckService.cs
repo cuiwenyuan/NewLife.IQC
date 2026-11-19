@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -68,7 +68,7 @@ public class RecheckService
                 POLineNo = original.POLineNo,
                 SequenceNo = original.SequenceNo,
                 InspectCount = nextCount,
-                MaterialCode = original.MaterialCode,
+                ItemCode = original.ItemCode,
                 SupplierCode = original.SupplierCode,
                 PlanID = original.PlanID,
                 PlanVersion = original.PlanVersion,
@@ -90,7 +90,7 @@ public class RecheckService
                 var item = new InspectOrderItem
                 {
                     OrderID = order.ID,
-                    ItemCode = src.ItemCode,
+                    InspectItemCode = src.InspectItemCode,
                     ItemName = src.ItemName,
                     Category = src.Category,
                     Source = src.Source,

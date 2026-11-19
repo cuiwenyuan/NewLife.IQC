@@ -1,4 +1,4 @@
-# 09 · Web API 契约评审与调整建议（前端接入视角）
+﻿# 09 · Web API 契约评审与调整建议（前端接入视角）
 
 | 文档版本 | v0.9（P0-1/P0-2 已修复；P1-1 物料 / P1-2 缺陷照片 / P1-3 处置审核端点 / P2 查询·草稿·报告 / P3 草稿续录详情·删除·报告推送·Cube 基础数据 / A1～A5 外部接口 / B1 接口日志与重放 / B2 报告导出 均已实施并前端接入，2026-11-17） |
 | 编制日期 | 2026-08-08 |
@@ -14,11 +14,12 @@
 | 端点 | 方法 | 用途 | 状态 |
 |---|---|---|---|
 | `/api/inspect-plan?material=` | GET | 物料默认方案适用项（预载勾选） | ✅ 可用 |
-| `/api/materials` | GET | 物料主数据列表（启用项 + 关键字过滤，替换前端 Mock） | ✅ 可用（P1-1） |
+| `/api/item-masters` | GET | 物料主数据列表（启用项 + 关键字过滤，替换前端 Mock） | ✅ 可用（P1-1） |
 | `/api/defect-photo` | POST/GET | 缺陷照片上传 / 列表（逐件级，可多张） | ✅ 可用（P1-2） |
 | `/api/defect-photo/{id}/file` | GET | 取照片字节 | ✅ 可用（P1-2） |
 | `/api/inspection-order` | POST | 提交检验单（含逐件值）+ 三级判定落库 | ✅ 可用 |
 | `/api/receipt` | POST | 收货单幂等生成检验单 | ✅ 可用 |
+| `/api/receipt/lookup?rcNumber=` | GET | 按 RC 查落库收货单抬头/行，供录入页快速带入（行含已有检验单标记） | ✅ 可用 |
 | `/api/inspection-order/{id}/disposition` | POST | 审核/处置（含批准人，锁定 FR-06/FR-07） | ✅ 可用（P1-3） |
 | `/api/inspection-order` | GET | 检验单列表查询（四维筛选 + 分页，倒序） | ✅ 可用（P2-1） |
 | `/api/inspection-order/draft` | POST | 中途存草稿（落库不判定，Status=Draft） | ✅ 可用（P2-2） |
@@ -29,6 +30,7 @@
 | `/api/report/send` | POST | 推送检验报告（FR-08，渠道/接收人回执，不持久化） | ✅ 可用（P3-②） |
 
 统一错误体：`{ code:int, message:string }`；业务异常 400，其他 500，重复 RC 行 409。
+- **提交/草稿必填契约**：`POST /api/inspection-order` 与 `POST /api/inspection-order/draft` 的 `RCNumber` 必填（空/空白 → 400「收货单号 RC 不能为空」）。原因：`RCNumber + RCLineNo + InspectCount` 为唯一索引，空 RC 曾穿透到数据库撞键报 500（2026-11-18 实测踩坑）。前端录入页同步在「生成检验单」及提交/存草稿前拦截。只读查询/作废/主数据同步等端点的 RC 为可选条件，不受此约束。
 
 ---
 
@@ -86,10 +88,10 @@ else
 
 ## 2. P1 — 建议增强（影响前端完整性）
 
-### 2.1 缺 `GET /api/materials` 主数据列表 ✅ 已实施 2026-08-08
+### 2.1 缺 `GET /api/item-masters` 主数据列表 ✅ 已实施 2026-08-08
 
-**状态**：P1-1 已实施。新增 `MaterialsController`（`GET /api/materials`）+ `MaterialDto`，返回启用物料列表（编码/名称/规格/单位/默认供应商编码+名称）；支持 `keyword` 按编码或名称模糊匹配（不区分大小写）。
-- 前端：删除 `src/mock/materials.ts` 占位，改用 `GET /api/materials`（`useInspectionStore.loadMaterials()` 在挂载时拉取，`InspectionEntry.vue` 物料下拉绑定 `materialCode/materialName`）；选物料自动带出 `DefaultSupplierCode`。
+**状态**：P1-1 已实施。新增 `ItemMasterController`（`GET /api/item-masters`）+ `ItemMasterDto`，返回启用物料列表（编码/名称/规格/单位/默认供应商编码+名称）；支持 `keyword` 按编码或名称模糊匹配（不区分大小写）。
+- 前端：删除 `src/mock/itemMasters.ts` 占位，改用 `GET /api/item-masters`（`useInspectionStore.loadItemMasters()` 在挂载时拉取，`InspectionEntry.vue` 物料下拉绑定 `materialCode/itemName`）；选物料自动带出 `DefaultSupplierCode`。
 - 测试：`ApiControllerTests.Materials_Get_ReturnsActive`（启用过滤 + 关键字 + 供应商联表 + 禁用项不出现）。
 - 说明：主数据未含默认 PO 行（PO 行来自收货单，不在物料主数据内）；如确需「物料→默认 PO 行」联动，属业务配置，不在本端点范围。
 
@@ -133,7 +135,7 @@ else
 ## 4. 前端骨架当前处理（对齐说明）
 
 - `ValueType`：✅ 已切回英文（`Visual`/`Numeric`/`Function`），后端 `NormalizeValueType` 双语兼容并归一化（见 1.2）。
-- 物料下拉：✅ 已接入 `GET /api/materials`，删除 Mock 占位（见 2.1）。
+- 物料下拉：✅ 已接入 `GET /api/item-masters`，删除 Mock 占位（见 2.1）。
 - 处置选择器：✅ 已接入独立审核端点 `POST /api/inspection-order/{id}/disposition`；提交后按系统判定（Reject→拒收 / Accept→接收）动态呈现选项，选处置 + 填批准人后「提交审核」锁定（见 2.2）。
 - 缺陷照片区：✅ 已接入（提交后逐件上传，见 2.3）。
 - 实时判定：前端本地预览（件→项→批），**权威以后端返回为准**；1.1 已修复，性能项本地预览与后端结果现一致。
@@ -149,7 +151,7 @@ else
 
 1. ✅ **1.1**（Function 判定忽略）—— 已修复（引擎 + Controller 两层）。
 2. ✅ **1.2/1.3 词表**（ValueType 英文化 + 双语兼容归一化）—— 已修复，枚举规范在《08》§4 D-1 已固化。
-3. ✅ **2.1 `GET /api/materials`** —— 已实施（后端 + 单测 + 前端接入，替换 Mock）。
+3. ✅ **2.1 `GET /api/item-masters`** —— 已实施（后端 + 单测 + 前端接入，替换 Mock）。
 4. ✅ **2.3 缺陷照片上传/取图** —— 已实施（后端 + 单测 + 前端提交后上传）。
 5. ✅ **2.2 处置/审核端点（P1-3）** —— 已实施（独立 `POST /api/inspection-order/{id}/disposition`，后端 + 单测 + 前端接入，40/40 单测全绿）。
 6. ✅ **P2 端点（查询 / 草稿 / 报告）** —— 已实施（后端 `GET /api/inspection-order` + `POST /api/inspection-order/draft` + `ReportController`，+3 单测；前端 `InspectionHistory.vue` / `ReportView.vue` / 录入页「存草稿」按钮，typecheck + build 全绿）。

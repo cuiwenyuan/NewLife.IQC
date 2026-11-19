@@ -17,18 +17,18 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("检验项目字典(预设库)")]
-[BindIndex("IX_InspectItemDict_Category", false, "Category")]
-[BindTable("InspectItemDict", Description = "检验项目字典(预设库)", ConnName = "Default", DbType = DatabaseType.None)]
+[BindIndex("IX_IQC_InspectItemDict_Category", false, "Category")]
+[BindTable("IQC_InspectItemDict", Description = "检验项目字典(预设库)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectItemDict
 {
     #region 属性
-    private String _ItemCode;
-    /// <summary>项目编码（自然键）</summary>
-    [DisplayName("项目编码（自然键）")]
-    [Description("项目编码（自然键）")]
+    private String _InspectItemCode;
+    /// <summary>检验项目编码（自然键）</summary>
+    [DisplayName("检验项目编码（自然键）")]
+    [Description("检验项目编码（自然键）")]
     [DataObjectField(true, false, true, 50)]
-    [BindColumn("ItemCode", "项目编码（自然键）", "")]
-    public String ItemCode { get => _ItemCode; set { if (OnPropertyChanging("ItemCode", value)) { _ItemCode = value; OnPropertyChanged("ItemCode"); } } }
+    [BindColumn("InspectItemCode", "检验项目编码（自然键）", "")]
+    public String InspectItemCode { get => _InspectItemCode; set { if (OnPropertyChanging("InspectItemCode", value)) { _InspectItemCode = value; OnPropertyChanged("InspectItemCode"); } } }
 
     private String _ItemName;
     /// <summary>项目名称</summary>
@@ -86,6 +86,30 @@ public partial class InspectItemDict
     [BindColumn("Enable", "是否启用", "", DefaultValue = "1")]
     public Boolean Enable { get => _Enable; set { if (OnPropertyChanging("Enable", value)) { _Enable = value; OnPropertyChanged("Enable"); } } }
 
+    private Int64 _SortCode;
+    /// <summary>排序编号</summary>
+    [DisplayName("排序编号")]
+    [Description("排序编号")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("SortCode", "排序编号", "", DefaultValue = "0")]
+    public Int64 SortCode { get => _SortCode; set { if (OnPropertyChanging("SortCode", value)) { _SortCode = value; OnPropertyChanged("SortCode"); } } }
+
+    private Byte _Deleted;
+    /// <summary>是否删除</summary>
+    [DisplayName("是否删除")]
+    [Description("是否删除")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Deleted", "是否删除", "", DefaultValue = "0")]
+    public Byte Deleted { get => _Deleted; set { if (OnPropertyChanging("Deleted", value)) { _Deleted = value; OnPropertyChanged("Deleted"); } } }
+
+    private Byte _Enabled;
+    /// <summary>是否启用（独立于Enable）</summary>
+    [DisplayName("是否启用（独立于Enable）")]
+    [Description("是否启用（独立于Enable）")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("Enabled", "是否启用（独立于Enable）", "", DefaultValue = "1")]
+    public Byte Enabled { get => _Enabled; set { if (OnPropertyChanging("Enabled", value)) { _Enabled = value; OnPropertyChanged("Enabled"); } } }
+
     private Int32 _CreateUserId;
     /// <summary>创建人编码(0=系统/接口)</summary>
     [DisplayName("创建人编码(0=系统_接口)")]
@@ -98,15 +122,15 @@ public partial class InspectItemDict
     /// <summary>创建人名称</summary>
     [DisplayName("创建人名称")]
     [Description("创建人名称")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("CreateUserName", "创建人名称", "")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("CreateUserName", "创建人名称", "", DefaultValue = "'system'")]
     public String CreateUserName { get => _CreateUserName; set { if (OnPropertyChanging("CreateUserName", value)) { _CreateUserName = value; OnPropertyChanged("CreateUserName"); } } }
 
     private DateTime _CreateTime;
     /// <summary>创建时间</summary>
     [DisplayName("创建时间")]
     [Description("创建时间")]
-    [DataObjectField(false, false, true, 0)]
+    [DataObjectField(false, false, false, 0)]
     [BindColumn("CreateTime", "创建时间", "")]
     public DateTime CreateTime { get => _CreateTime; set { if (OnPropertyChanging("CreateTime", value)) { _CreateTime = value; OnPropertyChanged("CreateTime"); } } }
 
@@ -114,7 +138,7 @@ public partial class InspectItemDict
     /// <summary>创建IP</summary>
     [DisplayName("创建IP")]
     [Description("创建IP")]
-    [DataObjectField(false, false, true, 50)]
+    [DataObjectField(false, false, false, 50)]
     [BindColumn("CreateIP", "创建IP", "")]
     public String CreateIP { get => _CreateIP; set { if (OnPropertyChanging("CreateIP", value)) { _CreateIP = value; OnPropertyChanged("CreateIP"); } } }
 
@@ -130,15 +154,15 @@ public partial class InspectItemDict
     /// <summary>最后更新人名称</summary>
     [DisplayName("最后更新人名称")]
     [Description("最后更新人名称")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("UpdateUserName", "最后更新人名称", "")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("UpdateUserName", "最后更新人名称", "", DefaultValue = "'system'")]
     public String UpdateUserName { get => _UpdateUserName; set { if (OnPropertyChanging("UpdateUserName", value)) { _UpdateUserName = value; OnPropertyChanged("UpdateUserName"); } } }
 
     private DateTime _UpdateTime;
     /// <summary>最后更新时间</summary>
     [DisplayName("最后更新时间")]
     [Description("最后更新时间")]
-    [DataObjectField(false, false, true, 0)]
+    [DataObjectField(false, false, false, 0)]
     [BindColumn("UpdateTime", "最后更新时间", "")]
     public DateTime UpdateTime { get => _UpdateTime; set { if (OnPropertyChanging("UpdateTime", value)) { _UpdateTime = value; OnPropertyChanged("UpdateTime"); } } }
 
@@ -146,7 +170,7 @@ public partial class InspectItemDict
     /// <summary>最后更新IP</summary>
     [DisplayName("最后更新IP")]
     [Description("最后更新IP")]
-    [DataObjectField(false, false, true, 50)]
+    [DataObjectField(false, false, false, 50)]
     [BindColumn("UpdateIP", "最后更新IP", "")]
     public String UpdateIP { get => _UpdateIP; set { if (OnPropertyChanging("UpdateIP", value)) { _UpdateIP = value; OnPropertyChanged("UpdateIP"); } } }
     #endregion
@@ -159,7 +183,7 @@ public partial class InspectItemDict
     {
         get => name switch
         {
-            "ItemCode" => _ItemCode,
+            "InspectItemCode" => _InspectItemCode,
             "ItemName" => _ItemName,
             "Category" => _Category,
             "Equipment" => _Equipment,
@@ -167,6 +191,9 @@ public partial class InspectItemDict
             "DefaultSampleCount" => _DefaultSampleCount,
             "ReferenceValue" => _ReferenceValue,
             "Enable" => _Enable,
+            "SortCode" => _SortCode,
+            "Deleted" => _Deleted,
+            "Enabled" => _Enabled,
             "CreateUserId" => _CreateUserId,
             "CreateUserName" => _CreateUserName,
             "CreateTime" => _CreateTime,
@@ -175,13 +202,12 @@ public partial class InspectItemDict
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
-            _ => base[name]
         };
         set
         {
             switch (name)
             {
-                case "ItemCode": _ItemCode = Convert.ToString(value); break;
+                case "InspectItemCode": _InspectItemCode = Convert.ToString(value); break;
                 case "ItemName": _ItemName = Convert.ToString(value); break;
                 case "Category": _Category = Convert.ToString(value); break;
                 case "Equipment": _Equipment = Convert.ToString(value); break;
@@ -189,6 +215,9 @@ public partial class InspectItemDict
                 case "DefaultSampleCount": _DefaultSampleCount = value.ToInt(); break;
                 case "ReferenceValue": _ReferenceValue = Convert.ToString(value); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
+                case "SortCode": _SortCode = value.ToLong(); break;
+                case "Deleted": _Deleted = Convert.ToByte(value); break;
+                case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
                 case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
@@ -197,7 +226,6 @@ public partial class InspectItemDict
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
-                default: base[name] = value; break;
             }
         }
     }
@@ -207,20 +235,20 @@ public partial class InspectItemDict
     #endregion
 
     #region 扩展查询
-    /// <summary>根据项目编码（自然键）查找</summary>
-    /// <param name="itemCode">项目编码（自然键）</param>
+    /// <summary>根据检验项目编码（自然键）查找</summary>
+    /// <param name="inspectItemCode">检验项目编码（自然键）</param>
     /// <returns>实体对象</returns>
-    public static InspectItemDict FindByItemCode(String itemCode)
+    public static InspectItemDict FindByInspectItemCode(String inspectItemCode)
     {
-        if (itemCode.IsNullOrEmpty()) return null;
+        if (inspectItemCode.IsNullOrEmpty()) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ItemCode.EqualIgnoreCase(itemCode));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.InspectItemCode.EqualIgnoreCase(inspectItemCode));
 
         // 单对象缓存
-        return Meta.SingleCache[itemCode];
+        return Meta.SingleCache[inspectItemCode];
 
-        //return Find(_.ItemCode == itemCode);
+        //return Find(_.InspectItemCode == inspectItemCode);
     }
 
     /// <summary>根据检验类别查找</summary>
@@ -263,53 +291,62 @@ public partial class InspectItemDict
     /// <summary>取得检验项目字典(预设库)字段信息的快捷方式</summary>
     public partial class _
     {
-        /// <summary>项目编码（自然键）</summary>
-        public static readonly Field ItemCode = FindByName("ItemCode");
-
+        /// <summary>检验项目编码（自然键）</summary>
+        public static readonly Field InspectItemCode = FindByName("InspectItemCode");
         /// <summary>项目名称</summary>
         public static readonly Field ItemName = FindByName("ItemName");
-
         /// <summary>检验类别：Visual/Dimension/Function</summary>
         public static readonly Field Category = FindByName("Category");
-
         /// <summary>检具/检验工具</summary>
         public static readonly Field Equipment = FindByName("Equipment");
-
         /// <summary>公差模式：Deviation/Range/Percent/None</summary>
         public static readonly Field ToleranceMode = FindByName("ToleranceMode");
-
         /// <summary>默认抽检数</summary>
         public static readonly Field DefaultSampleCount = FindByName("DefaultSampleCount");
-
         /// <summary>参考值(性能测试用，如≥XX N·m)</summary>
         public static readonly Field ReferenceValue = FindByName("ReferenceValue");
-
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
-
+        /// <summary>排序编号</summary>
+        public static readonly Field SortCode = FindByName("SortCode");
+        /// <summary>是否删除</summary>
+        public static readonly Field Deleted = FindByName("Deleted");
+        /// <summary>是否启用（独立于Enable）</summary>
+        public static readonly Field Enabled = FindByName("Enabled");
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
-
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
-
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
-
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
-
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
-
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
-
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
-
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -317,53 +354,62 @@ public partial class InspectItemDict
     /// <summary>取得检验项目字典(预设库)字段名称的快捷方式</summary>
     public partial class __
     {
-        /// <summary>项目编码（自然键）</summary>
-        public const String ItemCode = "ItemCode";
-
+        /// <summary>检验项目编码（自然键）</summary>
+        public const String InspectItemCode = "InspectItemCode";
         /// <summary>项目名称</summary>
         public const String ItemName = "ItemName";
-
         /// <summary>检验类别：Visual/Dimension/Function</summary>
         public const String Category = "Category";
-
         /// <summary>检具/检验工具</summary>
         public const String Equipment = "Equipment";
-
         /// <summary>公差模式：Deviation/Range/Percent/None</summary>
         public const String ToleranceMode = "ToleranceMode";
-
         /// <summary>默认抽检数</summary>
         public const String DefaultSampleCount = "DefaultSampleCount";
-
         /// <summary>参考值(性能测试用，如≥XX N·m)</summary>
         public const String ReferenceValue = "ReferenceValue";
-
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
-
+        /// <summary>排序编号</summary>
+        public const String SortCode = "SortCode";
+        /// <summary>是否删除</summary>
+        public const String Deleted = "Deleted";
+        /// <summary>是否启用（独立于Enable）</summary>
+        public const String Enabled = "Enabled";
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
-
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
-
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
-
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
-
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
-
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
-
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
-
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     }
     #endregion
 }

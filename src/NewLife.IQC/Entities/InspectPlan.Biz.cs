@@ -55,7 +55,7 @@ public partial class InspectPlan : Entity<InspectPlan>
         if (!HasDirty) return true;
 
         // 这里验证参数范围，建议抛出参数异常，指定参数名，前端用户界面可以捕获参数异常并聚焦到对应的参数输入框
-        if (MaterialCode.IsNullOrEmpty()) throw new ArgumentNullException(nameof(MaterialCode), "物料编码不能为空！");
+        if (ItemCode.IsNullOrEmpty()) throw new ArgumentNullException(nameof(ItemCode), "物料编码不能为空！");
 
         // 建议先调用基类方法，基类方法会做一些统一处理
         if (!base.Valid(method)) return false;
@@ -64,7 +64,7 @@ public partial class InspectPlan : Entity<InspectPlan>
         //if (method == DataMethod.Insert && !Dirtys[nameof(CreateTime)]) CreateTime = DateTime.Now;
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(MaterialCode), nameof(Version));
+        // CheckExist(method == DataMethod.Insert, nameof(ItemCode), nameof(Version));
 
         return true;
     }
@@ -80,7 +80,7 @@ public partial class InspectPlan : Entity<InspectPlan>
 
     //    var entity = new InspectPlan();
     //    entity.PlanCode = "abc";
-    //    entity.MaterialCode = "abc";
+    //    entity.ItemCode = "abc";
     //    entity.Version = 0;
     //    entity.Status = "abc";
     //    entity.IsDefault = true;
@@ -110,24 +110,24 @@ public partial class InspectPlan : Entity<InspectPlan>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,MaterialCode From InspectPlan Where CreateTime>'2020-01-24 00:00:00' Group By MaterialCode Order By ID Desc limit 20
-    static readonly FieldCache<InspectPlan> _MaterialCodeCache = new(nameof(MaterialCode))
+    // Select Count(ID) as ID,ItemCode From InspectPlan Where CreateTime>'2020-01-24 00:00:00' Group By ItemCode Order By ID Desc limit 20
+    static readonly FieldCache<InspectPlan> _ItemCodeCache = new(nameof(ItemCode))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
     };
 
     /// <summary>获取物料编码列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
     /// <returns></returns>
-    public static IDictionary<String, String> GetMaterialCodeList() => _MaterialCodeCache.FindAllName();
+    public static IDictionary<String, String> GetItemCodeList() => _ItemCodeCache.FindAllName();
     #endregion
 
     #region 业务操作
 
     /// <summary>查找物料默认已发布的检验方案</summary>
-    /// <param name="materialCode">物料编码</param>
+    /// <param name="itemCode">物料编码</param>
     /// <returns>检验方案，不存在时返回 null</returns>
     /// <remarks>Controller（方案查询）与 ReceiptService（收货建单）共用此查询，避免同源逻辑散落两处。</remarks>
-    public static InspectPlan FindDefaultPublished(String materialCode)
-        => Find(_.MaterialCode == materialCode & _.IsDefault == true & _.Status == "Published");
+    public static InspectPlan FindDefaultPublished(String itemCode)
+        => Find(_.ItemCode == itemCode & _.IsDefault == true & _.Status == "Published");
     #endregion
 }

@@ -26,13 +26,13 @@ using XCode.Shards;
 
 namespace NewLife.IQC.Entities;
 
-public partial class Material : Entity<Material>
+public partial class ItemMaster : Entity<ItemMaster>
 {
     #region 对象操作
     // 控制最大缓存数量，Find/FindAll查询方法在表行数小于该值时走实体缓存
     private static Int32 MaxCacheCount = 1000;
 
-    static Material()
+    static ItemMaster()
     {
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
@@ -52,7 +52,7 @@ public partial class Material : Entity<Material>
         if (!HasDirty) return true;
 
         // 这里验证参数范围，建议抛出参数异常，指定参数名，前端用户界面可以捕获参数异常并聚焦到对应的参数输入框
-        if (MaterialName.IsNullOrEmpty()) throw new ArgumentNullException(nameof(MaterialName), "物料名称不能为空！");
+        if (ItemName.IsNullOrEmpty()) throw new ArgumentNullException(nameof(ItemName), "物料名称不能为空！");
 
         // 建议先调用基类方法，基类方法会做一些统一处理
         if (!base.Valid(method)) return false;
@@ -73,9 +73,9 @@ public partial class Material : Entity<Material>
 
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化Material[物料主数据]数据……");
 
-    //    var entity = new Material();
-    //    entity.MaterialCode = "abc";
-    //    entity.MaterialName = "abc";
+    //    var entity = new ItemMaster();
+    //    entity.ItemCode = "abc";
+    //    entity.ItemName = "abc";
     //    entity.Specification = "abc";
     //    entity.Unit = "abc";
     //    entity.DefaultSupplierCode = "abc";
@@ -105,41 +105,41 @@ public partial class Material : Entity<Material>
 
     #region 高级查询
 
-    // Select Count(Id) as Id,MaterialName From Material Where CreateTime>'2020-01-24 00:00:00' Group By MaterialName Order By Id Desc limit 20
-    static readonly FieldCache<Material> _MaterialNameCache = new(nameof(MaterialName))
+    // Select Count(Id) as Id,ItemName From ItemMaster Where CreateTime>'2020-01-24 00:00:00' Group By ItemName Order By Id Desc limit 20
+    static readonly FieldCache<ItemMaster> _ItemNameCache = new(nameof(ItemName))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
     };
 
     /// <summary>获取物料名称列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
     /// <returns></returns>
-    public static IDictionary<String, String> GetMaterialNameList() => _MaterialNameCache.FindAllName();
+    public static IDictionary<String, String> GetItemNameList() => _ItemNameCache.FindAllName();
     #endregion
 
     #region 业务操作
 
     /// <summary>查找全部启用物料，按编码升序</summary>
     /// <returns>启用物料列表，无匹配时返回空列表</returns>
-    public static IList<Material> FindAllActive()
-        => FindAll(_.Enable == true).OrderBy(m => m.MaterialCode).ToList();
+    public static IList<ItemMaster> FindAllActive()
+        => FindAll(_.Enable == true).OrderBy(m => m.ItemCode).ToList();
 
     /// <summary>查询启用物料，并按编码/名称关键字过滤（大小写不敏感）</summary>
     /// <param name="keyword">关键字，为空或空白时不过滤</param>
     /// <returns>按物料编码升序排列的启用物料列表，无匹配时返回空列表</returns>
     /// <remarks>过滤逻辑收敛于实体 Biz 层，Controller 不拼查询条件（NewLife.Skills 分层约定）。</remarks>
-    public static IList<Material> FindAllActiveByKeyword(String keyword)
+    public static IList<ItemMaster> FindAllActiveByKeyword(String keyword)
     {
         var list = FindAllActive().ToList();
         if (!String.IsNullOrWhiteSpace(keyword))
         {
             var key = keyword.Trim();
             list = list.Where(m =>
-                (m.MaterialCode ?? String.Empty).Contains(key, StringComparison.OrdinalIgnoreCase) ||
-                (m.MaterialName ?? String.Empty).Contains(key, StringComparison.OrdinalIgnoreCase))
+                (m.ItemCode ?? String.Empty).Contains(key, StringComparison.OrdinalIgnoreCase) ||
+                (m.ItemName ?? String.Empty).Contains(key, StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
 
-        list.Sort((a, b) => String.Compare(a.MaterialCode, b.MaterialCode, StringComparison.OrdinalIgnoreCase));
+        list.Sort((a, b) => String.Compare(a.ItemCode, b.ItemCode, StringComparison.OrdinalIgnoreCase));
         return list;
     }
     #endregion

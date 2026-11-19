@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using NewLife.IQC.Entities;
 using XCode;
@@ -15,9 +15,9 @@ public class EnableFlagTests
         TestDb.NewDb();
 
         // 刻意不赋值：DefaultValue="1" 应在 INSERT 时生效，否则新数据会「生下来就是停用」
-        new Material { MaterialCode = "M-DEF", MaterialName = "默认启用物料" }.Insert();
+        new ItemMaster { ItemCode = "M-DEF", ItemName = "默认启用物料" }.Insert();
 
-        var loaded = Material.FindByKey("M-DEF");
+        var loaded = ItemMaster.FindByItemCode("M-DEF");
         Assert.NotNull(loaded);
         Assert.True(loaded.Enable);
     }
@@ -27,9 +27,9 @@ public class EnableFlagTests
     {
         TestDb.NewDb();
 
-        new Material { MaterialCode = "M-OFF", MaterialName = "已停用物料", Enable = false }.Insert();
+        new ItemMaster { ItemCode = "M-OFF", ItemName = "已停用物料", Enable = false }.Insert();
 
-        var loaded = Material.FindByKey("M-OFF");
+        var loaded = ItemMaster.FindByItemCode("M-OFF");
         Assert.NotNull(loaded);
         Assert.False(loaded.Enable);
     }
@@ -39,19 +39,19 @@ public class EnableFlagTests
     {
         TestDb.NewDb();
 
-        new Material { MaterialCode = "M-A", MaterialName = "物料A", Enable = true }.Insert();
-        new Material { MaterialCode = "M-B", MaterialName = "物料B", Enable = false }.Insert();
+        new ItemMaster { ItemCode = "M-A", ItemName = "物料A", Enable = true }.Insert();
+        new ItemMaster { ItemCode = "M-B", ItemName = "物料B", Enable = false }.Insert();
 
-        var active = Material.FindAllActive();
+        var active = ItemMaster.FindAllActive();
         Assert.Single(active);
-        Assert.Equal("M-A", active[0].MaterialCode);
+        Assert.Equal("M-A", active[0].ItemCode);
 
         // 停用是可逆的：改回 true 立即恢复可选（历史单据不受影响，由其他测试覆盖）
-        var b = Material.FindByKey("M-B");
+        var b = ItemMaster.FindByItemCode("M-B");
         b.Enable = true;
         b.Update();
 
-        Assert.Equal(2, Material.FindAllActive().Count);
+        Assert.Equal(2, ItemMaster.FindAllActive().Count);
     }
 
     [Fact(DisplayName = "启停标志：全部 19 张表都带 Enable 列")]
