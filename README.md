@@ -42,6 +42,14 @@ src/NewLife.IQC/
    ├─ appsettings.Production.json # 生产环境（SQL Server，可用环境变量 ConnectionStrings__Default 覆盖）
    ├─ App_Data/                   # 缺陷照片落盘目录（含 .gitkeep）
    └─ SystemWebCompat.cs          # 兼容垫片（说明见文件内）
+
+src/NewLife.IQC.SyncAgent/       # ★ 取数代理（独立 Console 服务，部署在 ERP/OA 一侧）
+├─ Config/                       # SyncAgentSetting（业务配置）+ SyncState（水位）
+├─ Contracts/                    # 独立 DTO，与服务端契约手工对齐（测试守）
+├─ Erp/                          # IErpSource + SqlErpSource（SQL 驱动取数）
+├─ Iqc/                          # IqcClient + 失败分级异常
+├─ Sync/                         # ErpSyncRunner（一轮同步的编排）
+└─ README.md                     # ★ 部署手册：命令、配置、SQL 约定、排错
 ```
 
 ## 编译命令
@@ -92,7 +100,7 @@ dotnet build
   - 机器级完整集 `C:\Users\Troy\WorkBuddy\NewLife.Skills.WorkBuddy`（`xcode-conventions` / `cube-conventions` / `xcode-data-modeling` 等）。
 - 数据模型以 `Entities/Model.xml` 为唯一事实源，实体类一律由 `xcode -gen` 生成，禁止手工修改 `*.cs`。
 - 设计文档位于 `Doc/`（`01-需求规格说明书` ~ `04-页面结构与交互设计`，`05` 为合规审计，`06` 为工作区 Skills 检查与调整）。
-- **对外对接**：《[17-外部系统对接手册](Doc/17-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例与 Agent 取数服务设计建议。
+- **对外对接**：《[17-外部系统对接手册](Doc/17-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
 - **编译命令**：`cd src/NewLife.IQC && dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj`
 - **测试命令**：`cd src/NewLife.IQC && dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj`
-- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主）、`src/NewLife.IQC/Entities`（Model.xml 单一事实源）、`src/NewLife.IQC.Frontend`（Vue3 前端）。
+- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主）、`src/NewLife.IQC/Entities`（Model.xml 单一事实源）、`src/NewLife.IQC.Frontend`（Vue3 前端）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。

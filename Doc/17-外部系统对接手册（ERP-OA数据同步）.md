@@ -1,8 +1,9 @@
 # 17 · 外部系统对接手册（ERP/OA → IQC 数据同步）
 
-> 版本：v1.0 ｜ 日期：2026-11-19 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
+> 版本：v1.1 ｜ 日期：2026-11-19 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
 > 关联：《01》FR-09 ·《04》接口契约 ·《08》§2.5（两种对接形态）·《09》契约评审
 > 代码基线：`POST /api/integrations/receipts`、`/suppliers`、`/item-masters`、`/receipts/cancel`、`GET /results`
+> 取数代理实现：`src/NewLife.IQC.SyncAgent`（附录 A 的设计已落地，见该目录 README）
 
 ---
 
@@ -706,6 +707,10 @@ builder.Services.AddHttpClient<IqcClient>(c =>
 ---
 
 ## 13. 附录 A：NewLife.Agent 取数服务设计建议
+
+> **已落地**：本附录的设计已实现为 `src/NewLife.IQC.SyncAgent`（Console + `NewLife.Agent 10.18.2026.1024`），
+> 部署与配置见 `src/NewLife.IQC.SyncAgent/README.md`。落地时与本附录的差异只有一处：
+> 字段映射没有写在 C# 里，而是改成**三条可配置 SQL**（列名即契约字段名），换 ERP 只改配置。
 
 下一步要建的独立服务：定时从 ERP/OA 的 MSSQL 读表 → 映射成契约 → 调 IQC 接口。
 

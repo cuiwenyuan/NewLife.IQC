@@ -36,6 +36,8 @@
     <ProjectReference Include="..\NewLife.IQC.Services\NewLife.IQC.Services.csproj" />
     <!-- 控制器/接口契约在 Web 工程；测试需引用以驱动 API 行为（含 ASP.NET 共享框架） -->
     <ProjectReference Include="..\NewLife.IQC.Web\NewLife.IQC.Web.csproj" />
+    <!-- 取数代理（独立进程，不参与 Web 运行时）：验证它发出的请求与服务端契约一致 -->
+    <ProjectReference Include="..\..\NewLife.IQC.SyncAgent\NewLife.IQC.SyncAgent.csproj" />
   </ItemGroup>
 
   <ItemGroup>
