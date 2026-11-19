@@ -252,6 +252,17 @@ public class InspectionOrderController : ControllerBase
         order.SampleCountVisual = clamped.Visual;
         order.SampleCountDimension = clamped.Dimension;
         order.SampleCountFunction = clamped.Function;
+
+        // 方案版本由料号锁定：方案已是模板库（ItemMaster.DefaultPlanID 指向具体版本行），
+        // 手工录入没有收货单行做载体，方案快照在此补齐，否则报告与追溯拿不到版本号（PlanID/PlanVersion 为 0）。
+        // 查不到可用方案时保留 order 原值不清零——「未配置方案、手工添加检验项」是合法分支，
+        // 收货单预建单（已带 PlanID）继续检验时也不能被抹掉。
+        var plan = InspectPlan.FindDefaultPublished(dto.ItemCode);
+        if (plan != null)
+        {
+            order.PlanID = plan.ID;
+            order.PlanVersion = plan.Version;
+        }
     }
 
     /// <summary>

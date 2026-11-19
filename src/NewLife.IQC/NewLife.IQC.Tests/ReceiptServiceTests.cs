@@ -40,7 +40,8 @@ public class ReceiptServiceTests
 
     private static void SeedPlanWithItems()
     {
-        new ItemMaster { ItemCode = "M001", ItemName = "测试物料", Enable = true }.Insert();
+        var item = new ItemMaster { ItemCode = "M001", ItemName = "测试物料", Enable = true };
+        item.Insert();
 
         new InspectItemDict { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
         new InspectItemDict
@@ -53,6 +54,10 @@ public class ReceiptServiceTests
 
         var plan = new InspectPlan { ItemCode = "M001", PlanCode = "P-M001", Version = 1, Status = "Published", IsDefault = true };
         plan.Insert();
+
+        // 方案已模板化：绑定关系改为料号指向方案（锁 PlanID）
+        item.DefaultPlanID = plan.ID;
+        item.Update();
 
         new InspectPlanItem
         {
@@ -225,6 +230,153 @@ public class ReceiptServiceTests
 
             Assert.Throws<IqcBusinessException>(() =>
                 new ReceiptService(10).GenerateFromReceipt(receipt, new List<ReceiptLine> { line }));
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "默认方案：版本由料号锁定，不随同编码方案的最新版本漂移")]
+    public void FindDefaultPublished_LocksVersionByItem()
+    {
+        var dbPath = NewDb();
+        try
+        {
+            var item = new ItemMaster { ItemCode = "M-LOCK", ItemName = "锁版本物料", Enable = true };
+            item.Insert();
+
+            // 同编码两个版本：v1 已发布、v2 草稿
+            var v1 = new InspectPlan { ItemCode = "M-LOCK", PlanCode = "P-LOCK", Version = 1, Status = "Published", IsDefault = true };
+            v1.Insert();
+            var v2 = new InspectPlan { ItemCode = "M-LOCK", PlanCode = "P-LOCK", Version = 2, Status = "Draft" };
+            v2.Insert();
+
+            // 料号未配置默认方案 → null（不由 ItemCode 反查兜底）
+            Assert.Null(InspectPlan.FindDefaultPublished("M-LOCK"));
+
+            // 指向 v1 → 取 v1，而不是「同编码里版本号最大的 v2」
+            item.DefaultPlanID = v1.ID;
+            item.Update();
+            var plan = InspectPlan.FindDefaultPublished("M-LOCK");
+            Assert.NotNull(plan);
+            Assert.Equal(v1.ID, plan.ID);
+            Assert.Equal(1, plan.Version);
+
+            // 方案被退回草稿 → 按未配置处理，不静默降级到别的版本
+            v1.Status = "Draft";
+            v1.Update();
+            Assert.Null(InspectPlan.FindDefaultPublished("M-LOCK"));
+
+            // 升级为受控动作：v2 发布后把料号指针切过去，整体换版
+            v1.Status = "Published";
+            v1.Update();
+            v2.Status = "Published";
+            v2.Update();
+            item.DefaultPlanID = v2.ID;
+            item.Update();
+            plan = InspectPlan.FindDefaultPublished("M-LOCK");
+            Assert.NotNull(plan);
+            Assert.Equal(v2.ID, plan.ID);
+            Assert.Equal(2, plan.Version);
+
+            // 停用的方案同样视为不可用
+            v2.Enable = false;
+            v2.Update();
+            Assert.Null(InspectPlan.FindDefaultPublished("M-LOCK"));
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "共用模板：两个料号指向同一方案，各自建单成功且快照同一 PlanID")]
+    public void Generate_SharedPlan_ServesMultipleItems()
+    {
+        var dbPath = NewDb();
+        try
+        {
+            // 只维护一份方案模板
+            new InspectItemDict { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
+            new InspectItemDict { InspectItemCode = "D001", ItemName = "长度", Category = "Dimension", Enable = true }.Insert();
+
+            var plan = new InspectPlan { PlanCode = "P-SHARED", Version = 1, Status = "Published", IsDefault = true };
+            plan.Insert();
+            new InspectPlanItem { PlanID = plan.ID, InspectItemCode = "V001", Category = "Visual", IsApplicable = true, Ac = 0 }.Insert();
+            new InspectPlanItem
+            {
+                PlanID = plan.ID,
+                InspectItemCode = "D001",
+                Category = "Dimension",
+                StdValue = 50m,
+                UpperLimit = 50.10m,
+                LowerLimit = 49.90m,
+                Unit = "mm",
+                DecimalPlaces = 2,
+                IncludeUpper = true,
+                IncludeLower = true,
+                IsApplicable = true,
+                Ac = 0
+            }.Insert();
+
+            // 两个料号共用同一份模板
+            foreach (var code in new[] { "M-SHARED-1", "M-SHARED-2" })
+            {
+                var item = new ItemMaster { ItemCode = code, ItemName = $"共用模板物料{code}", Enable = true };
+                item.Insert();
+                item.DefaultPlanID = plan.ID;
+                item.Update();
+            }
+
+            var receipt = new Receipt
+            {
+                RCNumber = "RC-SHARED",
+                SupplierCode = "S001",
+                ReceivedQty = 200,
+                ReceiptDate = DateTime.Now,
+                ExternalReceiptId = "EXT-SHARED",
+                Source = "Api"
+            };
+            var lines = new List<ReceiptLine>();
+            for (var i = 1; i <= 2; i++)
+            {
+                lines.Add(new ReceiptLine
+                {
+                    RCNumber = "RC-SHARED",
+                    RCLineNo = i,
+                    PONumber = "PO-SHARED",
+                    POLineNo = $"{i}0",
+                    SequenceNo = i,
+                    ItemCode = $"M-SHARED-{i}",
+                    OrderQty = 100,
+                    ReceivedQty = 100
+                });
+            }
+
+            var result = new ReceiptService(10).GenerateFromReceipt(receipt, lines);
+
+            // 两行各成一单，且都锁定同一份方案（证明复用成立、互不干扰）
+            Assert.False(result.IsDuplicate);
+            Assert.Equal(2, result.Orders.Count);
+            Assert.All(result.Orders, o => Assert.Equal(plan.ID, o.PlanID));
+            Assert.All(result.Orders, o => Assert.Equal(1, o.PlanVersion));
+            Assert.NotEqual(result.Orders[0].OrderNo, result.Orders[1].OrderNo);
+
+            // 检验项与逐件网格各自独立生成，不串单
+            foreach (var order in result.Orders)
+            {
+                var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderID == order.ID);
+                Assert.Equal(2, items.Count);
+                var records = InspectRecord.FindAll(InspectRecord._.OrderID == order.ID);
+                Assert.Equal(8, records.Count);
+            }
+            Assert.All(InspectRecord.FindAll(InspectRecord._.OrderID == result.Orders[0].ID),
+                r => Assert.Equal(result.Orders[0].ID, r.OrderID));
+
+            // 模板仍然只有一份，料号只是指针
+            Assert.Single(InspectPlan.FindAll());
+            Assert.Equal(2, InspectPlanItem.FindAllByPlanID(plan.ID).Count);
         }
         finally
         {

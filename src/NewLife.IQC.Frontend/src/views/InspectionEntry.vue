@@ -34,6 +34,7 @@ const {
   items,
   loading,
   planLoaded,
+  plan,
   itemMasters,
   submitting,
   result,
@@ -386,7 +387,9 @@ watch(stage, () => {
       </el-form>
       <div class="actions">
         <el-button type="primary" :loading="loading" @click="onGenerate">生成检验单 →</el-button>
-        <span v-if="planLoaded && items.length" class="hint">已载入默认方案 {{ items.length }} 项（默认勾选，可在下一步增删）</span>
+        <span v-if="planLoaded && items.length" class="hint">
+          已载入默认方案 {{ plan?.planCode }} v{{ plan?.version }}（{{ items.length }} 项，版本按料号锁定，默认勾选，可在下一步增删）
+        </span>
       </div>
     </el-card>
 

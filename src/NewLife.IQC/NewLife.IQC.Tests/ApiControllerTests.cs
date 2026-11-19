@@ -1173,4 +1173,65 @@ public class ApiControllerTests
     }
 
     #endregion
+
+    #region 方案版本由料号锁定（DefaultPlanID 指针语义）
+
+    [Fact(DisplayName = "API·手工录入提交：方案快照按料号锁定的版本写入检验单")]
+    public void InspectionOrder_Post_StampsPlanVersionByItem()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            // 同编码两个版本都已发布，但料号指针仍停在 v1：提交应落 v1，不漂移到 v2
+            var item = new ItemMaster { ItemCode = "M-LOCK", ItemName = "锁版本物料", Enable = true };
+            item.Insert();
+            var v1 = new InspectPlan { PlanCode = "P-LOCK", Version = 1, Status = "Published", IsDefault = true };
+            v1.Insert();
+            var v2 = new InspectPlan { PlanCode = "P-LOCK", Version = 2, Status = "Published" };
+            v2.Insert();
+            item.DefaultPlanID = v1.ID;
+            item.Update();
+
+            var dto = BuildMinimalDto("RC-PLAN-1");
+            dto.ItemCode = "M-LOCK";
+
+            var ok = Assert.IsType<OkObjectResult>(new InspectionOrderController().Post(dto).Result);
+            Assert.IsType<OrderSubmitResultDto>(ok.Value);
+
+            var order = Assert.Single(InspectionOrder.FindAll());
+            Assert.Equal(v1.ID, order.PlanID);
+            Assert.Equal(1, order.PlanVersion);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "API·手工录入提交：料号未配方案时仍可提交，方案快照留 0")]
+    public void InspectionOrder_Post_NoPlan_StillSubmits()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            // 未配默认方案是合法分支（前端允许手工添加检验项），提交不能因此被拦
+            new ItemMaster { ItemCode = "M-NOPLAN", ItemName = "无方案物料", Enable = true }.Insert();
+
+            var dto = BuildMinimalDto("RC-PLAN-2");
+            dto.ItemCode = "M-NOPLAN";
+
+            var ok = Assert.IsType<OkObjectResult>(new InspectionOrderController().Post(dto).Result);
+            Assert.IsType<OrderSubmitResultDto>(ok.Value);
+
+            var order = Assert.Single(InspectionOrder.FindAll());
+            Assert.Equal(0, order.PlanID);
+            Assert.Equal(0, order.PlanVersion);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    #endregion
 }

@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.15 ｜ 状态：已落地（代码 + 单测 **189** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）  
+> 版本：v2.16 ｜ 状态：已落地（代码 + 单测 **193** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）  
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -353,7 +353,14 @@ X-IQC-Token: {Token}
 
 ### 处理
 
-按 `ItemCode + IsDefault=true + Status="Published"` 定位方案，再取 `IsApplicable=true` 的明细。  
+**v2.16 起（方案模板化）走唯一查询路径 `InspectPlan.FindDefaultPublished(itemCode)`：**
+
+1. `ItemMaster.FindByItemCode(itemCode)` → 取 `DefaultPlanID`；为空或 ≤0 直接返回 404（**不再按方案的 `ItemCode` 反查兜底**）；
+2. 按该 ID 取方案行，且须 `Status="Published"` + `Enable=true`；方案被停用或退回 `Draft` 一律按「无可用方案」处理，**不静默降级到同编码的其他版本**；
+3. 取 `IsApplicable=true` 的明细（物料级 N/A 排除）。
+
+> `DefaultPlanID` 指向**具体版本行**，因此方案版本由料号锁定：改模板不影响在用标准，升级须把相关料号指针批量切到新版本（语义见《01》§FR-03-02d）。同一查询被 `ReceiptService`（收货建单）与 `InspectionOrderController`（手工录入提交补方案快照）复用。
+
 `ItemName` 优先取检验项目字典 `InspectItemDict.FindByKey(InspectItemCode)`，**字典缺失时回落为 InspectItemCode**（不报错，保证前端可用）。
 
 ### 响应（200）
@@ -487,12 +494,13 @@ InspectionOrderSubmitDto
 2. **RC 必填校验**：`RCNumber` 为空/空白 → 400「收货单号 RC 不能为空」。`RCNumber` 与 `RCLineNo`、`InspectCount` 组成数据库唯一索引；空 RC 曾穿透到数据库撞唯一键报 500（且空 RC 单天生只能存在一张），故必须在入口拦截。草稿端点同样校验。
 3. **原单分支**：带 `UpdateOrderID` 时查该单，不存在 → 404，非 `Pending`/`InProgress` → 409；并按该单的 `InspectCount` 查重排除自身，防止把 RC 行改成其他单占用的行。**不带时才**按 `RCNumber + RCLineNo + InspectCount=0` 查重，已存在 → 409（提前拦住数据库唯一约束，给出可读提示）。
 4. **件数钳制**：`SamplingService.ResolveSampleCounts(...)` 按双模式规则裁剪，上限 10。
-5. **开启事务**：`var dal = InspectionOrder.Meta.Session.Dal; dal.BeginTransaction(ReadCommitted);`
-6. 新建分支插入 `InspectionOrder`（`Status="InProgress"`、`Disposition="Pending"`、单号由 `SamplingService.GenerateOrderNo()` 生成）；**继续检验分支就地更新原单字段、清空子表后重建**，保留原单号、创建时间与 `InspectCount`。
-7. 逐项插入 `InspectOrderItem`（含标准快照）+ 逐件插入 `InspectRecord`（应用下方 D-01 规则）。
-8. 每项调 `InspectionJudger.JudgeItem(...)` 回写 `ItemResult`，累积 L2 结果。
-9. 调 `InspectionJudger.JudgeBatch(l2)` 回写 `Disposition`，`Status` 置 `Review`（待人工审核/处置，审核端点才转 `Completed`）。
-10. `Commit()`；异常 `Rollback()`。
+5. **方案快照（v2.16 新增）**：`ApplyOrderFields` 内调 `InspectPlan.FindDefaultPublished(dto.ItemCode)`，命中则写 `PlanID`/`PlanVersion`。手工录入没有收货单行做载体，不补这一步会丢失版本号（报告/追溯拿不到来源版本）；无可用方案时**保留原值不清零** —— 「未配方案、手工加检验项」合法，收货预建单继续检验也不能被抹掉。
+6. **开启事务**：`var dal = InspectionOrder.Meta.Session.Dal; dal.BeginTransaction(ReadCommitted);`
+7. 新建分支插入 `InspectionOrder`（`Status="InProgress"`、`Disposition="Pending"`、单号由 `SamplingService.GenerateOrderNo()` 生成）；**继续检验分支就地更新原单字段、清空子表后重建**，保留原单号、创建时间与 `InspectCount`。
+8. 逐项插入 `InspectOrderItem`（含标准快照）+ 逐件插入 `InspectRecord`（应用下方 D-01 规则）。
+9. 每项调 `InspectionJudger.JudgeItem(...)` 回写 `ItemResult`，累积 L2 结果。
+10. 调 `InspectionJudger.JudgeBatch(l2)` 回写 `Disposition`，`Status` 置 `Review`（待人工审核/处置，审核端点才转 `Completed`）。
+11. `Commit()`；异常 `Rollback()`。
 
 ### D-01 录入标记规则（重要）
 

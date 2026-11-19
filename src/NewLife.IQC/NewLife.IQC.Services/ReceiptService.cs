@@ -91,10 +91,10 @@ public class ReceiptService
                 line.ReceiptID = receipt.ID;
                 line.RCNumber = receipt.RCNumber;
 
-                // 查默认“已发布”检验方案（冻结版本）
+                // 查料号在物料主数据上指定的默认检验方案（锁版本，须已发布）
                 var plan = InspectPlan.FindDefaultPublished(line.ItemCode);
                 if (plan == null)
-                    throw new IqcBusinessException($"物料 {line.ItemCode} 未找到已发布的默认检验方案，无法生成检验单（请先在基础数据配置方案）");
+                    throw new IqcBusinessException($"料号 {line.ItemCode} 未指定可用的默认检验方案，无法生成检验单（请在「物料主数据」为其指定默认方案，并确认该方案已发布）");
 
                 line.PlanID = plan.ID;
 

@@ -106,35 +106,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -321,35 +321,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -524,6 +524,17 @@
         </tr>
 
         <tr>
+            <td>DefaultPlanID</td>
+            <td>默认检验方案ID（指向IQC_InspectPlan</td>
+            <td>Int32</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>默认检验方案ID（指向 IQC_InspectPlan.ID，锁定方案版本；为空表示未配置）</td>
+        </tr>
+
+        <tr>
             <td>Enable</td>
             <td>是否启用</td>
             <td>Boolean</td>
@@ -536,35 +547,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -762,35 +773,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -883,7 +894,7 @@
     </tbody>
 </table>
 <br></br>
-<h3>物料检验方案(带版本（IQC_InspectPlan）</h3>
+<h3>检验方案模板(版本化（IQC_InspectPlan）</h3>
 <table>
     <thead>
         <tr>
@@ -922,13 +933,13 @@
 
         <tr>
             <td>ItemCode</td>
-            <td>料号</td>
+            <td>来源料号(可空</td>
             <td>String</td>
             <td>50</td>
             <td></td>
             <td></td>
-            <td>N</td>
             <td></td>
+            <td>；方案已成模板库，不再作为匹配键)</td>
         </tr>
 
         <tr>
@@ -999,35 +1010,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -1379,35 +1390,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -1627,35 +1638,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -1908,35 +1919,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -2310,35 +2321,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -2701,35 +2712,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -2938,35 +2949,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -3142,35 +3153,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -3368,35 +3379,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -3627,35 +3638,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -3897,35 +3908,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -4101,35 +4112,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -4349,35 +4360,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -4685,35 +4696,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>
@@ -4889,35 +4900,35 @@
 
         <tr>
             <td>SortCode</td>
-            <td>排序编号（兼容DotNet</td>
+            <td>排序编号</td>
             <td>Int64</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Deleted</td>
-            <td>是否删除（兼容DotNet</td>
+            <td>是否删除</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util）</td>
+            <td></td>
         </tr>
 
         <tr>
             <td>Enabled</td>
-            <td>是否启用（兼容DotNet</td>
+            <td>是否启用（独立于Enable）</td>
             <td>Byte</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>.Util，独立于Enable）</td>
+            <td></td>
         </tr>
 
         <tr>

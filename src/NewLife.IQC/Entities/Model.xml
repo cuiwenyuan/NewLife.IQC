@@ -97,6 +97,7 @@
         <Column Name="Specification" DataType="String" Length="100" Description="规格" />
         <Column Name="Unit" DataType="String" Length="10" Description="单位" />
         <Column Name="DefaultSupplierCode" DataType="String" Description="默认供应商编码" />
+        <Column Name="DefaultPlanID" DataType="Int32" Description="默认检验方案ID（指向 IQC_InspectPlan.ID，锁定方案版本；为空表示未配置）" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
         <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
@@ -113,6 +114,7 @@
       <Indexes>
         <Index Columns="ItemCode" Unique="True" />
         <Index Columns="ItemName" />
+        <Index Columns="DefaultPlanID" />
       </Indexes>
     </Table>
     <Table Name="InspectItemDict" TableName="IQC_InspectItemDict" Description="检验项目字典(预设库)">
@@ -141,11 +143,11 @@
         <Index Columns="Category" />
       </Indexes>
     </Table>
-    <Table Name="InspectPlan" TableName="IQC_InspectPlan" Description="物料检验方案(带版本，发布后冻结只读)">
+    <Table Name="InspectPlan" TableName="IQC_InspectPlan" Description="检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanID 引用，一个模板可服务多个料号)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="PlanCode" DataType="String" Description="方案编码" />
-        <Column Name="ItemCode" DataType="String" Nullable="False" Description="料号" />
+        <Column Name="ItemCode" DataType="String" Description="来源料号(可空；方案已成模板库，不再作为匹配键)" />
         <Column Name="Version" DataType="Int32" Description="版本号" />
         <Column Name="Status" DataType="String" Length="20" Description="状态：Draft/Published/Freezed" />
         <Column Name="IsDefault" DataType="Boolean" Description="是否默认方案" />
@@ -164,6 +166,9 @@
         <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
+      <Indexes>
+        <Index Columns="PlanCode" />
+      </Indexes>
     </Table>
     <Table Name="InspectPlanItem" TableName="IQC_InspectPlanItem" Description="检验方案明细(含物料级适用标志与公差)">
       <Columns>

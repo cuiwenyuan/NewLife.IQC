@@ -54,8 +54,7 @@ public partial class InspectPlan : Entity<InspectPlan>
         // 如果没有脏数据，则不需要进行任何处理
         if (!HasDirty) return true;
 
-        // 这里验证参数范围，建议抛出参数异常，指定参数名，前端用户界面可以捕获参数异常并聚焦到对应的参数输入框
-        if (ItemCode.IsNullOrEmpty()) throw new ArgumentNullException(nameof(ItemCode), "物料编码不能为空！");
+        // 方案已改为模板库（2026-11-19）：ItemCode 降级为「来源料号」，可空，不再参与匹配，故此处不再强制校验
 
         // 建议先调用基类方法，基类方法会做一些统一处理
         if (!base.Valid(method)) return false;
@@ -123,11 +122,24 @@ public partial class InspectPlan : Entity<InspectPlan>
 
     #region 业务操作
 
-    /// <summary>查找物料默认已发布的检验方案</summary>
-    /// <param name="itemCode">物料编码</param>
-    /// <returns>检验方案，不存在时返回 null</returns>
-    /// <remarks>Controller（方案查询）与 ReceiptService（收货建单）共用此查询，避免同源逻辑散落两处。</remarks>
+    /// <summary>按料号查找其默认检验方案（方案版本由料号锁定）</summary>
+    /// <param name="itemCode">料号（物料编码）</param>
+    /// <returns>已发布的检验方案；料号未配置默认方案、或该方案未发布/已停用时返回 null</returns>
+    /// <remarks>
+    /// 2026-11-19 起方案改为「模板库」：一个方案可服务多个料号，绑定关系由 <see cref="ItemMaster.DefaultPlanID"/> 表达，
+    /// 不再从方案的 <c>ItemCode</c> 反查。锁 <c>PlanID</c> 而非 <c>PlanCode</c> 是刻意选择——方案升级是受控动作，
+    /// 不会因为改一处模板就全厂静默换标准；升级时把相关料号的 <c>DefaultPlanID</c> 批量指向新版本即可。
+    /// <para>Controller（方案查询）与 ReceiptService（收货建单）共用此查询，避免同源逻辑散落两处。</para>
+    /// </remarks>
     public static InspectPlan FindDefaultPublished(String itemCode)
-        => Find(_.ItemCode == itemCode & _.IsDefault == true & _.Status == "Published");
+    {
+        if (String.IsNullOrEmpty(itemCode)) return null;
+
+        var planId = ItemMaster.FindByItemCode(itemCode)?.DefaultPlanID ?? 0;
+        if (planId <= 0) return null;
+
+        // 方案可能被停用或退回草稿，此时按「未配置」处理，由调用方给出明确提示
+        return Find(_.ID == planId & _.Status == "Published" & _.Enable == true);
+    }
     #endregion
 }

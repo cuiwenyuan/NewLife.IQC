@@ -51,15 +51,20 @@ public static class TestDb
     /// <summary>
     /// 写入物料 + 检验项目字典 + 已发布默认方案（含外观/尺寸两项），供方案查询与收货建单测试。
     /// </summary>
+    /// <remarks>方案已模板化（2026-11-19）：绑定关系落在料号的 <c>DefaultPlanID</c> 上，不再靠方案的 ItemCode 反查。</remarks>
     public static void SeedPlanWithItems()
     {
-        new ItemMaster { ItemCode = "M001", ItemName = "测试物料", Enable = true }.Insert();
+        var item = new ItemMaster { ItemCode = "M001", ItemName = "测试物料", Enable = true };
+        item.Insert();
 
         new InspectItemDict { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
         new InspectItemDict { InspectItemCode = "D001", ItemName = "长度", Category = "Dimension", Enable = true }.Insert();
 
         var plan = new InspectPlan { ItemCode = "M001", PlanCode = "P-M001", Version = 1, Status = "Published", IsDefault = true };
         plan.Insert();
+
+        item.DefaultPlanID = plan.ID;
+        item.Update();
 
         new InspectPlanItem { PlanID = plan.ID, InspectItemCode = "V001", Category = "Visual", IsApplicable = true, Ac = 0 }.Insert();
         new InspectPlanItem

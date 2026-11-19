@@ -202,7 +202,7 @@ export const useInspectionStore = defineStore('inspection', () => {
         plan.value = null;
         planLoaded.value = true;
         items.value = [];
-        ElMessage.warning(`物料 ${code} 未配置已发布检验方案，可手动添加检验项`);
+        ElMessage.warning(`物料 ${code} 未指定可用的默认检验方案，可手动添加检验项（请在后台「物料主数据」指定默认方案并发布）`);
         return;
       }
       plan.value = dto;
@@ -228,9 +228,9 @@ export const useInspectionStore = defineStore('inspection', () => {
         referenceValue: p.referenceValue,
         selected: true, // 默认勾选（与原型一致）
       }));
-      // 无方案时提示，但允许手动自定义
+      // 方案存在但没有适用项（明细被全部标记为不适用）时提示，仍允许手动自定义
       if (dto.items.length === 0) {
-        ElMessage.warning(`物料 ${code} 未找到已发布默认方案，可手动添加检验项`);
+        ElMessage.warning(`物料 ${code} 的默认方案 ${dto.planCode} v${dto.version} 没有适用的检验项，可手动添加`);
       }
     } catch (e: any) {
       plan.value = null;

@@ -13,11 +13,12 @@ using XCode.DataAccessLayer;
 
 namespace NewLife.IQC.Entities;
 
-/// <summary>物料检验方案(带版本，发布后冻结只读)</summary>
+/// <summary>检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanID 引用，一个模板可服务多个料号)</summary>
 [Serializable]
 [DataObject]
-[Description("物料检验方案(带版本，发布后冻结只读)")]
-[BindTable("IQC_InspectPlan", Description = "物料检验方案(带版本，发布后冻结只读)", ConnName = "Default", DbType = DatabaseType.None)]
+[Description("检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanID 引用，一个模板可服务多个料号)")]
+[BindIndex("IX_IQC_InspectPlan_PlanCode", false, "PlanCode")]
+[BindTable("IQC_InspectPlan", Description = "检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanID 引用，一个模板可服务多个料号)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectPlan
 {
     #region 属性
@@ -38,11 +39,11 @@ public partial class InspectPlan
     public String PlanCode { get => _PlanCode; set { if (OnPropertyChanging("PlanCode", value)) { _PlanCode = value; OnPropertyChanged("PlanCode"); } } }
 
     private String _ItemCode;
-    /// <summary>料号</summary>
-    [DisplayName("料号")]
-    [Description("料号")]
-    [DataObjectField(false, false, false, 50)]
-    [BindColumn("ItemCode", "料号", "")]
+    /// <summary>来源料号(可空；方案已成模板库，不再作为匹配键)</summary>
+    [DisplayName("来源料号(可空")]
+    [Description("来源料号(可空；方案已成模板库，不再作为匹配键)")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("ItemCode", "来源料号(可空；方案已成模板库，不再作为匹配键)", "")]
     public String ItemCode { get => _ItemCode; set { if (OnPropertyChanging("ItemCode", value)) { _ItemCode = value; OnPropertyChanged("ItemCode"); } } }
 
     private Int32 _Version;
@@ -210,6 +211,7 @@ public partial class InspectPlan
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
+            _ => base[name]
         };
         set
         {
@@ -235,6 +237,7 @@ public partial class InspectPlan
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                default: base[name] = value; break;
             }
         }
     }
@@ -259,10 +262,24 @@ public partial class InspectPlan
 
         //return Find(_.ID == id);
     }
+
+    /// <summary>根据方案编码查找</summary>
+    /// <param name="planCode">方案编码</param>
+    /// <returns>实体列表</returns>
+    public static IList<InspectPlan> FindAllByPlanCode(String planCode)
+    {
+        if (planCode.IsNullOrEmpty()) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.PlanCode.EqualIgnoreCase(planCode));
+
+        return FindAll(_.PlanCode == planCode);
+    }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
+    /// <param name="planCode">方案编码</param>
     /// <param name="isDefault">是否默认方案</param>
     /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
@@ -270,10 +287,11 @@ public partial class InspectPlan
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectPlan> Search(Boolean? isDefault, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<InspectPlan> Search(String planCode, Boolean? isDefault, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
+        if (!planCode.IsNullOrEmpty()) exp &= _.PlanCode == planCode;
         if (isDefault != null) exp &= _.IsDefault == isDefault;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
@@ -284,134 +302,134 @@ public partial class InspectPlan
     #endregion
 
     #region 字段名
-    /// <summary>取得物料检验方案(带版本字段信息的快捷方式</summary>
+    /// <summary>取得检验方案模板(版本化字段信息的快捷方式</summary>
     public partial class _
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
+
         /// <summary>方案编码</summary>
         public static readonly Field PlanCode = FindByName("PlanCode");
-        /// <summary>料号</summary>
+
+        /// <summary>来源料号(可空；方案已成模板库，不再作为匹配键)</summary>
         public static readonly Field ItemCode = FindByName("ItemCode");
+
         /// <summary>版本号</summary>
         public static readonly Field Version = FindByName("Version");
+
         /// <summary>状态：Draft/Published/Freezed</summary>
         public static readonly Field Status = FindByName("Status");
+
         /// <summary>是否默认方案</summary>
         public static readonly Field IsDefault = FindByName("IsDefault");
+
         /// <summary>备注</summary>
         public static readonly Field Remark = FindByName("Remark");
+
         /// <summary>发布人</summary>
         public static readonly Field Publisher = FindByName("Publisher");
+
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
+
         /// <summary>排序编号</summary>
         public static readonly Field SortCode = FindByName("SortCode");
+
         /// <summary>是否删除</summary>
         public static readonly Field Deleted = FindByName("Deleted");
+
         /// <summary>是否启用（独立于Enable）</summary>
         public static readonly Field Enabled = FindByName("Enabled");
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
+
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
+
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
+
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
+
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
+
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
+
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
 
-    /// <summary>取得物料检验方案(带版本字段名称的快捷方式</summary>
+    /// <summary>取得检验方案模板(版本化字段名称的快捷方式</summary>
     public partial class __
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
+
         /// <summary>方案编码</summary>
         public const String PlanCode = "PlanCode";
-        /// <summary>料号</summary>
+
+        /// <summary>来源料号(可空；方案已成模板库，不再作为匹配键)</summary>
         public const String ItemCode = "ItemCode";
+
         /// <summary>版本号</summary>
         public const String Version = "Version";
+
         /// <summary>状态：Draft/Published/Freezed</summary>
         public const String Status = "Status";
+
         /// <summary>是否默认方案</summary>
         public const String IsDefault = "IsDefault";
+
         /// <summary>备注</summary>
         public const String Remark = "Remark";
+
         /// <summary>发布人</summary>
         public const String Publisher = "Publisher";
+
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
+
         /// <summary>排序编号</summary>
         public const String SortCode = "SortCode";
+
         /// <summary>是否删除</summary>
         public const String Deleted = "Deleted";
+
         /// <summary>是否启用（独立于Enable）</summary>
         public const String Enabled = "Enabled";
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
+
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
+
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
+
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
+
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
+
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
+
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     }
     #endregion
 }

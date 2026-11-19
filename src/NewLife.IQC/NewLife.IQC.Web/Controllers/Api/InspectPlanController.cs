@@ -38,7 +38,7 @@ public class InspectPlanController : ControllerBase
 
         var plan = InspectPlan.FindDefaultPublished(itemCode);
         if (plan == null)
-            return NotFound(new ApiError { Code = 404, Message = $"料号 {itemCode} 未找到已发布的默认检验方案" });
+            return NotFound(new ApiError { Code = 404, Message = $"料号 {itemCode} 未指定可用的默认检验方案" });
 
         var items = InspectPlanItem.FindAllApplicable(plan.ID);
 
