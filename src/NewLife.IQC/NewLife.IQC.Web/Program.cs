@@ -55,11 +55,12 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.Configure<NewLife.IQC.Web.Security.ExternalApiOptions>(
     builder.Configuration.GetSection(NewLife.IQC.Web.Security.ExternalApiOptions.SectionName));
 
-// 对接配置（拉取模式：IQC 主动调 ERP/OA 的接口取收货单）。
+// 对接配置（拉取模式：IQC 主动调 ERP/OA 的接口取数据）。
 // 推送模式（ERP/OA 调本系统的 API-00/02/03/05）不受本配置影响。
-// 默认 Enabled=false：只保留手动触发（SPA 按钮、/api/sync/*、/api/integrations/*），定时任务不跑。
+// 默认 Enabled=false：只保留手动触发（/api/sync/*、/api/integrations/*），定时任务不跑。
 // 未配置 BaseUrl 时手动触发会明确提示「未配置」，不会静默返回 0 条。
 builder.Services.Configure<ReceiptSyncOptions>(builder.Configuration.GetSection(ReceiptSyncOptions.SectionName));
+builder.Services.Configure<MasterDataPullOptions>(builder.Configuration.GetSection(MasterDataPullOptions.SectionName));
 
 // 调用上游用的是 HttpClient（方向与外部接口相反：本系统出示 X-IQC-AppId/Token，由上游校验）。
 builder.Services.AddHttpClient("iqc-receipt-pull", (sp, client) =>
@@ -67,18 +68,34 @@ builder.Services.AddHttpClient("iqc-receipt-pull", (sp, client) =>
     var o = sp.GetRequiredService<IOptionsMonitor<ReceiptSyncOptions>>().CurrentValue;
     client.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds > 0 ? o.TimeoutSeconds : 30);
 });
+builder.Services.AddHttpClient("iqc-master-pull", (sp, client) =>
+{
+    var o = sp.GetRequiredService<IOptionsMonitor<MasterDataPullOptions>>().CurrentValue;
+    client.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds > 0 ? o.TimeoutSeconds : 30);
+});
 
-// 同步服务：适配层（IReceiptSource）在此选择实现，业务编排只依赖接口。
-// 换中间库直读或 MQ 时，只改这两处注册，ReceiptSyncService 不动。
+// 同步服务：适配层在此选择实现，业务编排只依赖接口。
+// 换中间库直读或 MQ 时，只改这几处注册，ReceiptSyncService / MasterDataPullService 不动。
 builder.Services.AddScoped<IReceiptSource>(sp => new RestReceiptSource(
     sp.GetRequiredService<IHttpClientFactory>().CreateClient("iqc-receipt-pull"),
     sp.GetRequiredService<IOptionsMonitor<ReceiptSyncOptions>>().CurrentValue));
 builder.Services.AddScoped<ReceiptSyncService>(sp => new ReceiptSyncService(
     sp.GetRequiredService<IReceiptSource>(),
     sp.GetRequiredService<IOptionsMonitor<ReceiptSyncOptions>>().CurrentValue));
+builder.Services.AddScoped<ISupplierPullSource>(sp => new RestSupplierSource(
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient("iqc-master-pull"),
+    sp.GetRequiredService<IOptionsMonitor<MasterDataPullOptions>>().CurrentValue));
+builder.Services.AddScoped<IMaterialPullSource>(sp => new RestMaterialSource(
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient("iqc-master-pull"),
+    sp.GetRequiredService<IOptionsMonitor<MasterDataPullOptions>>().CurrentValue));
+builder.Services.AddScoped<MasterDataPullService>(sp => new MasterDataPullService(
+    sp.GetRequiredService<ISupplierPullSource>(),
+    sp.GetRequiredService<IMaterialPullSource>(),
+    sp.GetRequiredService<IOptionsMonitor<MasterDataPullOptions>>().CurrentValue));
 
-// 定时任务：配置未启用时每分钟只看一眼配置（不碰数据库）。
+// 定时任务：两条链路各自一个循环与间隔，配置未启用时每分钟只看一眼配置（不碰数据库）。
 builder.Services.AddHostedService<ErpReceiptPullWorker>();
+builder.Services.AddHostedService<ErpMasterDataPullWorker>();
 
 // 注册 Cube 魔方后台与 XCode 数据层（自动为所有 Entity<T> 实体生成管理界面）
 builder.Services.AddCube();

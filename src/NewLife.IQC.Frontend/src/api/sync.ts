@@ -22,6 +22,13 @@ export interface SyncStatus {
   receiptSyncConfigured: boolean;
   receiptLastSyncTime?: string | null;
   receiptLastSummary?: string | null;
+  /** 主数据（供应商/物料）拉取：当前无对应界面入口，运维排障时可用 status 查看水位。 */
+  masterDataPullEnabled?: boolean;
+  masterDataPullConfigured?: boolean;
+  supplierLastSyncTime?: string | null;
+  supplierLastSummary?: string | null;
+  materialLastSyncTime?: string | null;
+  materialLastSummary?: string | null;
 }
 
 /**

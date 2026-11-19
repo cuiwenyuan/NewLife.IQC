@@ -31,13 +31,16 @@ public class IntegrationController : ControllerBase
 {
     private readonly MasterDataSyncService _service;
     private readonly ReceiptSyncService _receiptSync;
+    private readonly MasterDataPullService _masterPull;
 
     /// <summary>实例化外部集成控制器。</summary>
     /// <param name="receiptSync">收货单拉取服务（API-06）。</param>
-    public IntegrationController(ReceiptSyncService receiptSync)
+    /// <param name="masterPull">主数据拉取服务（API-07 / API-08）。</param>
+    public IntegrationController(ReceiptSyncService receiptSync, MasterDataPullService masterPull)
     {
         _service = new MasterDataSyncService();
         _receiptSync = receiptSync;
+        _masterPull = masterPull;
     }
 
     /// <summary>批量同步供应商主数据（API-02）。</summary>
@@ -109,8 +112,36 @@ public class IntegrationController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>取消收货单（API-05）：关联检验单批量置为已作废。</summary>
-    /// <param name="req">取消请求，含收货单号。</param>
+    /// <summary>主动拉取供应商主数据（API-07，拉取模式）：本系统按水位向 ERP/OA 取供应商后 Upsert。</summary>
+    /// <param name="since">可选：显式起点（补拉历史/排障用）；为空按水位增量。</param>
+    /// <param name="cancellationToken">请求取消令牌。</param>
+    /// <returns>拉取统计（新增/更新/跳过）。</returns>
+    /// <remarks>
+    /// 与 API-02（<c>POST /api/integrations/suppliers</c> 推送）互补，落库同为 <see cref="MasterDataSyncService.SyncSuppliers"/>：
+    /// 自然键幂等，供应商联系人（<c>SupplierContact</c>）不被覆盖。
+    /// </remarks>
+    [HttpPost("suppliers/pull")]
+    public async Task<ActionResult<MasterDataPullService.PullResult>> PullSuppliers([FromQuery] DateTime? since, CancellationToken cancellationToken)
+    {
+        var result = await _masterPull.PullSuppliersAsync(since, cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>主动拉取物料主数据（API-08，拉取模式）：本系统按水位向 ERP/OA 取物料后 Upsert。</summary>
+    /// <param name="since">可选：显式起点（补拉历史/排障用）；为空按水位增量。</param>
+    /// <param name="cancellationToken">请求取消令牌。</param>
+    /// <returns>拉取统计（新增/更新/跳过）。</returns>
+    /// <remarks>
+    /// 与 API-03（<c>POST /api/integrations/materials</c> 推送）互补；本地质量字段（默认供应商等）不被覆盖。
+    /// </remarks>
+    [HttpPost("materials/pull")]
+    public async Task<ActionResult<MasterDataPullService.PullResult>> PullMaterials([FromQuery] DateTime? since, CancellationToken cancellationToken)
+    {
+        var result = await _masterPull.PullMaterialsAsync(since, cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>取消收货单（API-05）：关联检验单批量置为已作废。</summary>    /// <param name="req">取消请求，含收货单号。</param>
     /// <returns>受影响检验单数量；收货单号为空返回 400，收货单不存在返回 404。</returns>
     [HttpPost("receipts/cancel")]
     public ActionResult<ReceiptCancelResult> CancelReceipt([FromBody] ReceiptCancelRequest req)

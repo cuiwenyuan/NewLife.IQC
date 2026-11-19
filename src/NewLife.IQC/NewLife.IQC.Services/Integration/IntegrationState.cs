@@ -8,7 +8,8 @@ namespace NewLife.IQC.Services.Integration;
 /// </summary>
 /// <remarks>
 /// 水位是「上次成功拉取的开始时刻」，写成 <c>yyyy-MM-dd HH:mm:ss.fff</c>。
-/// 不新增表的原因：水位只有一个键值，加一张同步状态表会让 19 表审计规范多一个维护面，
+/// 收货单 / 供应商 / 物料三条拉取链路各用一个键，互不干扰（其中一个坏了不至于让另一个也停）。
+/// 不新增表的原因：水位只有几个键值，加一张同步状态表会让 19 表审计规范多一个维护面，
 /// 而 Cube 后台本就有系统参数维护页，运维可人工改写（排障时想把水位往前拨就用它）。
 /// </remarks>
 public static class IntegrationState
@@ -18,6 +19,18 @@ public static class IntegrationState
 
     /// <summary>收货单拉取最近一次摘要键。</summary>
     public const String ReceiptLastSummaryKey = "ReceiptSync.LastSummary";
+
+    /// <summary>供应商主数据拉取水位键。</summary>
+    public const String SupplierLastSyncKey = "SupplierPull.LastSyncTime";
+
+    /// <summary>供应商主数据拉取最近一次摘要键。</summary>
+    public const String SupplierLastSummaryKey = "SupplierPull.LastSummary";
+
+    /// <summary>物料主数据拉取水位键。</summary>
+    public const String MaterialLastSyncKey = "MaterialPull.LastSyncTime";
+
+    /// <summary>物料主数据拉取最近一次摘要键。</summary>
+    public const String MaterialLastSummaryKey = "MaterialPull.LastSummary";
 
     /// <summary>读取参数值；不存在返回 <c>null</c>。</summary>
     /// <param name="key">参数键。</param>
