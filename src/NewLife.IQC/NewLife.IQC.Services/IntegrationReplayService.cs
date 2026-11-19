@@ -30,7 +30,7 @@ public class IntegrationReplayService
     public const String PathSuppliers = "/api/integrations/suppliers";
 
     /// <summary>物料主数据同步路径。</summary>
-    public const String PathMaterials = "/api/integrations/materials";
+    public const String PathItemMasters = "/api/integrations/item-masters";
 
     /// <summary>检验结果查询路径。</summary>
     public const String PathResults = "/api/integrations/results";
@@ -90,8 +90,8 @@ public class IntegrationReplayService
                     case PathSuppliers:
                         outcome = ReplaySuppliers(source);
                         break;
-                    case PathMaterials:
-                        outcome = ReplayMaterials(source);
+                    case PathItemMasters:
+                        outcome = ReplayItemMasters(source);
                         break;
                     case PathResults:
                         outcome = ReplayResults(source);
@@ -154,12 +154,12 @@ public class IntegrationReplayService
         return Ok($"供应商同步完成：新增 {result.Inserted}，更新 {result.Updated}，跳过 {result.Skipped}");
     }
 
-    private static ReplayOutcome ReplayMaterials(ApiLog source)
+    private static ReplayOutcome ReplayItemMasters(ApiLog source)
     {
-        var items = Deserialize<List<MaterialSyncItem>>(source);
+        var items = Deserialize<List<ItemMasterSyncItem>>(source);
         if (items == null) return NotReplayable("入参不是合法的物料同步集合");
 
-        var result = new MasterDataSyncService().SyncMaterials(items);
+        var result = new MasterDataSyncService().SyncItemMasters(items);
         return Ok($"物料同步完成：新增 {result.Inserted}，更新 {result.Updated}，跳过 {result.Skipped}");
     }
 

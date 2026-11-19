@@ -62,7 +62,7 @@ public class ReceiptController : ControllerBase
             Status = receipt.Status,
             Lines = lines.OrderBy(l => l.RCLineNo).Select(l =>
             {
-                var material = String.IsNullOrEmpty(l.ItemCode) ? null : ItemMaster.FindByItemCode(l.ItemCode);
+                var itemMaster = String.IsNullOrEmpty(l.ItemCode) ? null : ItemMaster.FindByItemCode(l.ItemCode);
                 // 查重口径与提交端点一致：同 RC 行 + 当前检验次序（首检 0）
                 var existing = InspectionOrder.FindByRCAndLine(l.RCNumber, l.RCLineNo, l.InspectCount);
                 return new ReceiptLookupLineDto
@@ -72,7 +72,7 @@ public class ReceiptController : ControllerBase
                     POLineNo = l.POLineNo,
                     SequenceNo = l.SequenceNo,
                     ItemCode = l.ItemCode,
-                    ItemName = material?.ItemName,
+                    ItemName = itemMaster?.ItemName,
                     OrderQty = l.OrderQty,
                     ReceivedQty = l.ReceivedQty,
                     InspectCount = l.InspectCount,
@@ -100,7 +100,7 @@ public class ReceiptController : ControllerBase
         if (dto.Lines == null || dto.Lines.Count == 0)
             return BadRequest(new ApiError { Code = 400, Message = "收货单行不能为空" });
 
-        // 映射与建单都下沉到服务层：API-06（本系统拉取）走同一个 Import，避免两条链路两套口径。
+        // 映射与建单都下沉到服务层：API-07（本系统拉取）走同一个 Import，避免两条链路两套口径。
         var result = new ReceiptService(MaxSampleCount).Import(dto.ToSyncItem());
 
         return Ok(new ReceiptGenResultDto

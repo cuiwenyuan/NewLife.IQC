@@ -80,11 +80,11 @@ public class SyncController : ControllerBase
     /// <param name="since">可选：显式起点；为空按水位增量。</param>
     /// <param name="cancellationToken">请求取消令牌。</param>
     /// <returns>拉取统计（新增/更新/跳过）。</returns>
-    [HttpPost("materials")]
+    [HttpPost("item-masters")]
     [IqcPermission(IqcPermission.ConfigurePlan)]
-    public async Task<ActionResult<MasterDataPullService.PullResult>> PullMaterials([FromQuery] DateTime? since, CancellationToken cancellationToken)
+    public async Task<ActionResult<MasterDataPullService.PullResult>> PullItemMasters([FromQuery] DateTime? since, CancellationToken cancellationToken)
     {
-        var result = await _masterPull.PullMaterialsAsync(since, cancellationToken);
+        var result = await _masterPull.PullItemMastersAsync(since, cancellationToken);
         return Ok(result);
     }
 
@@ -104,8 +104,8 @@ public class SyncController : ControllerBase
             MasterDataPullConfigured = _masterOptions.IsConfigured,
             SupplierLastSyncTime = IntegrationState.GetTime(IntegrationState.SupplierLastSyncKey),
             SupplierLastSummary = IntegrationState.Get(IntegrationState.SupplierLastSummaryKey),
-            MaterialLastSyncTime = IntegrationState.GetTime(IntegrationState.MaterialLastSyncKey),
-            MaterialLastSummary = IntegrationState.Get(IntegrationState.MaterialLastSummaryKey)
+            ItemMasterLastSyncTime = IntegrationState.GetTime(IntegrationState.ItemMasterLastSyncKey),
+            ItemMasterLastSummary = IntegrationState.Get(IntegrationState.ItemMasterLastSummaryKey)
         });
     }
 }

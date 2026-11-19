@@ -33,8 +33,8 @@ public class SyncStatusDto
     public String SupplierLastSummary { get; set; }
 
     /// <summary>物料上次成功拉取的水位。</summary>
-    public DateTime? MaterialLastSyncTime { get; set; }
+    public DateTime? ItemMasterLastSyncTime { get; set; }
 
     /// <summary>物料上次拉取结果摘要。</summary>
-    public String MaterialLastSummary { get; set; }
+    public String ItemMasterLastSummary { get; set; }
 }

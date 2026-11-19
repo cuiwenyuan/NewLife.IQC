@@ -51,28 +51,28 @@ public class MasterDataSyncTests
     }
 
     [Fact(DisplayName = "主数据同步：物料新增后重复推送转为更新")]
-    public void Material_Upsert_IsIdempotent()
+    public void ItemMaster_Upsert_IsIdempotent()
     {
         TestDb.NewDb();
         var service = new MasterDataSyncService();
 
-        service.SyncMaterials(new List<MaterialSyncItem>
+        service.SyncItemMasters(new List<ItemMasterSyncItem>
         {
-            new() { ItemCode = "M100", MaterialName = "测试物料", Unit = "pcs" }
+            new() { ItemCode = "M100", ItemName = "测试物料", Unit = "pcs" }
         });
-        var second = service.SyncMaterials(new List<MaterialSyncItem>
+        var second = service.SyncItemMasters(new List<ItemMasterSyncItem>
         {
-            new() { ItemCode = "M100", MaterialName = "测试物料改名" }
+            new() { ItemCode = "M100", ItemName = "测试物料改名" }
         });
 
         Assert.Equal(1, second.Updated);
-        var material = ItemMaster.FindByItemCode("M100");
-        Assert.Equal("测试物料改名", material.ItemName);
-        Assert.Equal("pcs", material.Unit);
+        var itemMaster = ItemMaster.FindByItemCode("M100");
+        Assert.Equal("测试物料改名", itemMaster.ItemName);
+        Assert.Equal("pcs", itemMaster.Unit);
     }
 
     [Fact(DisplayName = "主数据同步：物料本地质量字段不被覆盖")]
-    public void Material_LocalQualityFields_Protected()
+    public void ItemMaster_LocalQualityFields_Protected()
     {
         TestDb.NewDb();
         new ItemMaster
@@ -84,14 +84,14 @@ public class MasterDataSyncTests
             Enable = true
         }.Insert();
 
-        new MasterDataSyncService().SyncMaterials(new List<MaterialSyncItem>
+        new MasterDataSyncService().SyncItemMasters(new List<ItemMasterSyncItem>
         {
-            new() { ItemCode = "M200", MaterialName = "ERP物料", Specification = "ERP规格" }
+            new() { ItemCode = "M200", ItemName = "ERP物料", Specification = "ERP规格" }
         });
 
-        var material = ItemMaster.FindByItemCode("M200");
-        Assert.Equal("ERP物料", material.ItemName);
-        Assert.Equal("SUP-LOCAL", material.DefaultSupplierCode);
+        var itemMaster = ItemMaster.FindByItemCode("M200");
+        Assert.Equal("ERP物料", itemMaster.ItemName);
+        Assert.Equal("SUP-LOCAL", itemMaster.DefaultSupplierCode);
     }
 
     [Fact(DisplayName = "主数据同步：批量写入后事务已提交不残留")]

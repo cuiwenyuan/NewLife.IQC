@@ -157,7 +157,7 @@ public static class ReportPdfExporter
                 (T("SequenceNo"), r.SequenceNo.ToString()),
                 (T("InspectCount"), r.InspectCount.ToString()),
                 (T("OriginalOrderNo"), r.OriginalOrderNo),
-                (T("Material"), $"{r.ItemCode} {r.ItemName}".Trim()),
+                (T("Item"), $"{r.ItemCode} {r.ItemName}".Trim()),
                 (T("Supplier"), $"{r.SupplierCode} {r.SupplierName}".Trim()),
                 (T("SampleMode"), ReportFormat.SampleMode(_language, r.SampleMode)),
                 (T("SampleCounts"), $"{r.SampleCountVisual} / {r.SampleCountDimension} / {r.SampleCountFunction}"),

@@ -13,7 +13,7 @@
 
 | 端点 | 方法 | 用途 | 状态 |
 |---|---|---|---|
-| `/api/inspect-plan?material=` | GET | 物料默认方案适用项（预载勾选） | ✅ 可用 |
+| `/api/inspect-plan?itemCode=` | GET | 物料默认方案适用项（预载勾选） | ✅ 可用 |
 | `/api/item-masters` | GET | 物料主数据列表（启用项 + 关键字过滤，替换前端 Mock） | ✅ 可用（P1-1） |
 | `/api/defect-photo` | POST/GET | 缺陷照片上传 / 列表（逐件级，可多张） | ✅ 可用（P1-2） |
 | `/api/defect-photo/{id}/file` | GET | 取照片字节 | ✅ 可用（P1-2） |
@@ -91,8 +91,8 @@ else
 ### 2.1 缺 `GET /api/item-masters` 主数据列表 ✅ 已实施 2026-08-08
 
 **状态**：P1-1 已实施。新增 `ItemMasterController`（`GET /api/item-masters`）+ `ItemMasterDto`，返回启用物料列表（编码/名称/规格/单位/默认供应商编码+名称）；支持 `keyword` 按编码或名称模糊匹配（不区分大小写）。
-- 前端：删除 `src/mock/itemMasters.ts` 占位，改用 `GET /api/item-masters`（`useInspectionStore.loadItemMasters()` 在挂载时拉取，`InspectionEntry.vue` 物料下拉绑定 `materialCode/itemName`）；选物料自动带出 `DefaultSupplierCode`。
-- 测试：`ApiControllerTests.Materials_Get_ReturnsActive`（启用过滤 + 关键字 + 供应商联表 + 禁用项不出现）。
+- 前端：删除 `src/mock/itemMasters.ts` 占位，改用 `GET /api/item-masters`（`useInspectionStore.loadItemMasters()` 在挂载时拉取，`InspectionEntry.vue` 物料下拉绑定 `itemCode/itemName`）；选物料自动带出 `DefaultSupplierCode`。
+- 测试：`ApiControllerTests.ItemMasters_Get_ReturnsActive`（启用过滤 + 关键字 + 供应商联表 + 禁用项不出现）。
 - 说明：主数据未含默认 PO 行（PO 行来自收货单，不在物料主数据内）；如确需「物料→默认 PO 行」联动，属业务配置，不在本端点范围。
 
 ### 2.2 处置三态(accept/reject/deviation) + 批准人（✅ 已实施 2026-08-08，决策 A）
@@ -118,7 +118,7 @@ else
 
 | 端点 | 用途 | 状态 |
 |---|---|---|
-| `GET /api/inspection-order?material=&supplier=&dateFrom=&dateTo=&disposition=&pageIndex=&pageSize=` | 我的检验单 / 记录查询（四维筛选 + 分页） | ✅ 已实施 2026-08-08（P2-1） |
+| `GET /api/inspection-order?itemCode=&supplier=&dateFrom=&dateTo=&disposition=&pageIndex=&pageSize=` | 我的检验单 / 记录查询（四维筛选 + 分页） | ✅ 已实施 2026-08-08（P2-1） |
 | `POST /api/inspection-order/draft` | 中途存草稿（落库不判定，Status=Draft） | ✅ 已实施 2026-08-08（P2-2） |
 | `POST /api/report`、`GET /api/report/{orderId}`、`POST /api/report/send` | 报告生成、获取与推送（不持久化，《04》§4.5，FR-08） | ✅ 已实施 2026-08-08（P2-3 + P3-②）；`send` 推送已新增并前端接入 |
 

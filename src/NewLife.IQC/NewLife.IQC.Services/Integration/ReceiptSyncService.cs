@@ -10,7 +10,7 @@ using NewLife.IQC.Entities.Contracts;
 namespace NewLife.IQC.Services.Integration;
 
 /// <summary>
-/// 收货单拉取同步服务（拉取模式，API-06）：按水位向 ERP/OA 分页取收货单，逐单生成检验单。
+/// 收货单拉取同步服务（拉取模式，API-07）：按水位向 ERP/OA 分页取收货单，逐单生成检验单。
 /// </summary>
 /// <remarks>
 /// <para>流程：解析水位 → 逐页 <see cref="IReceiptSource.PullAsync"/> → 逐单 <see cref="ReceiptService.Import"/> → 推进水位。</para>

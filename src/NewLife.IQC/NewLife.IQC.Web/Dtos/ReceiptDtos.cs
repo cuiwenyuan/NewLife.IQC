@@ -38,7 +38,7 @@ public class ReceiptSubmitDto
     /// </summary>
     /// <returns>同步契约（含行）。</returns>
     /// <remarks>
-    /// 推送（API-00）与拉取（API-06）共用 <c>ReceiptService.Import</c>，
+    /// 推送（API-00）与拉取（API-07）共用 <c>ReceiptService.Import</c>，
     /// 契约 → 实体的映射只在服务层写一份；这里只做「Web DTO → 契约」的字段搬运。
     /// <see cref="Source"/> 为空时置为 <c>Api</c>，保持 API-00 原有语义（区分推来的与拉来的单据）。
     /// </remarks>

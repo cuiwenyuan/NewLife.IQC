@@ -78,7 +78,7 @@ public static class ReportExcelExporter
             ("SequenceNo", report.SequenceNo.ToString()),
             ("InspectCount", report.InspectCount.ToString()),
             ("OriginalOrderNo", report.OriginalOrderNo),
-            ("Material", $"{report.ItemCode} {report.ItemName}".Trim()),
+            ("Item", $"{report.ItemCode} {report.ItemName}".Trim()),
             ("Supplier", $"{report.SupplierCode} {report.SupplierName}".Trim()),
             ("SampleMode", ReportFormat.SampleMode(language, report.SampleMode)),
             ("SampleCounts", $"{ReportText.Get(language, "CategoryVisual")} {report.SampleCountVisual} / " +

@@ -117,7 +117,7 @@
     <div class="row">
       <div class="field">
         <label>物料（Part Number）</label>
-        <select id="materialSel"></select>
+        <select id="itemSel"></select>
       </div>
       <div class="field">
         <label>收货单号 RC Number</label>
@@ -247,7 +247,7 @@ const LIB = {
            "装配间隙","包装破损","数量核对","标识清晰","防护到位","批号一致","RoHS标识","焊点质量","引脚变形"],
   perf:  ["实装测试","高压测试","扭力测试","功能测试","老化测试"]
 };
-const MATERIALS = {
+const ITEMS = {
   "P-1001 铝合金外壳": { supplier:"鸿运精密", po:"PO-8801 / Line 2 / Seq 1",
      visualDefault:["表面划伤","毛刺/披锋","氧化/变色","脏污","变形","裂纹","缺料/缩水","色差","丝印/标签","装配间隙"],
      perfDefault:["实装测试","高压测试"] },
@@ -271,10 +271,10 @@ const state = {
 function mkItem(cat,name,extra){ return Object.assign({id:'it'+(seq++),name,type:cat==='dim'?'numeric':cat},extra||{}); }
 
 /* ============ 初始化 ============ */
-const matSel = document.getElementById('materialSel');
-Object.keys(MATERIALS).forEach(m=>{ const o=document.createElement('option');o.value=m;o.textContent=m;matSel.appendChild(o); });
-function loadMaterial(){
-  const m=MATERIALS[matSel.value];
+const itemSelEl = document.getElementById('itemSel');
+Object.keys(ITEMS).forEach(m=>{ const o=document.createElement('option');o.value=m;o.textContent=m;itemSelEl.appendChild(o); });
+function loadItem(){
+  const m=ITEMS[itemSelEl.value];
   document.getElementById('supplier').value=m.supplier;
   document.getElementById('poLine').value=m.po;
   // 加载默认勾选项
@@ -283,8 +283,8 @@ function loadMaterial(){
   state.items.dim    = [];   // 尺寸默认空，靠自由添加
   state.vals={visual:{},dim:{},perf:{}};
 }
-matSel.addEventListener('change',loadMaterial);
-loadMaterial();
+itemSelEl.addEventListener('change',loadItem);
+loadItem();
 
 /* ============ 件数双模式 ============ */
 document.querySelectorAll('#modeSeg button').forEach(b=>{

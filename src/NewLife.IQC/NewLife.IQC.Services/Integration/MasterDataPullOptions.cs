@@ -32,7 +32,7 @@ public class MasterDataPullOptions
     public String SupplierPath { get; set; } = "/api/iqc/suppliers";
 
     /// <summary>物料拉取路径（相对 <see cref="BaseUrl"/>）。</summary>
-    public String MaterialPath { get; set; } = "/api/iqc/materials";
+    public String ItemMasterPath { get; set; } = "/api/iqc/item-masters";
 
     /// <summary>调用上游时出示的 appId。</summary>
     public String AppId { get; set; }

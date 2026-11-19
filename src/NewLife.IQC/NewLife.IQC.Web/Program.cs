@@ -85,12 +85,12 @@ builder.Services.AddScoped<ReceiptSyncService>(sp => new ReceiptSyncService(
 builder.Services.AddScoped<ISupplierPullSource>(sp => new RestSupplierSource(
     sp.GetRequiredService<IHttpClientFactory>().CreateClient("iqc-master-pull"),
     sp.GetRequiredService<IOptionsMonitor<MasterDataPullOptions>>().CurrentValue));
-builder.Services.AddScoped<IMaterialPullSource>(sp => new RestMaterialSource(
+builder.Services.AddScoped<IItemMasterPullSource>(sp => new RestItemMasterSource(
     sp.GetRequiredService<IHttpClientFactory>().CreateClient("iqc-master-pull"),
     sp.GetRequiredService<IOptionsMonitor<MasterDataPullOptions>>().CurrentValue));
 builder.Services.AddScoped<MasterDataPullService>(sp => new MasterDataPullService(
     sp.GetRequiredService<ISupplierPullSource>(),
-    sp.GetRequiredService<IMaterialPullSource>(),
+    sp.GetRequiredService<IItemMasterPullSource>(),
     sp.GetRequiredService<IOptionsMonitor<MasterDataPullOptions>>().CurrentValue));
 
 // 定时任务：两条链路各自一个循环与间隔，配置未启用时每分钟只看一眼配置（不碰数据库）。

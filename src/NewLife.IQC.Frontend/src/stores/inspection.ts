@@ -52,7 +52,7 @@ function visualFail(cell: PieceCell): boolean {
 export const useInspectionStore = defineStore('inspection', () => {
   // ---- 阶段一：建立检验单 ----
   const stage = ref<1 | 2 | 3>(1);
-  const material = ref('');
+  const itemCode = ref('');
   const supplierCode = ref('');
   const poLine = ref('');
   const rcNumber = ref('');
@@ -189,7 +189,7 @@ export const useInspectionStore = defineStore('inspection', () => {
   /** 载入物料默认方案 → 预载默认勾选项（阶段一选物料时调用）。 */
   async function loadPlan(code: string) {
     if (!code) return;
-    material.value = code;
+    itemCode.value = code;
     // 自动带出默认供应商编码（来自主数据；为空则留空由用户手填）
     // 选择物料后带出默认供应商（用户可再修改）
     const m = itemMasters.value.find((x) => x.itemCode === code);
@@ -336,7 +336,7 @@ export const useInspectionStore = defineStore('inspection', () => {
 
   /** 阶段一 → 阶段二。 */
   function generateOrder() {
-    if (!material.value) {
+    if (!itemCode.value) {
       ElMessage.warning('请先选择物料');
       return;
     }
@@ -428,7 +428,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     });
 
     return {
-      itemCode: material.value,
+      itemCode: itemCode.value,
       supplierCode: supplierCode.value || null,
       // RC 号必填：去掉原来的 `|| null`，空串必须原样透出让后端给出明确 400，
       // 否则静默转 null 会绕过校验、落库撞唯一索引 (RCNumber,RCLineNo,InspectCount)。
@@ -575,7 +575,7 @@ export const useInspectionStore = defineStore('inspection', () => {
 
   /** 将提交 DTO 反向映射回录入状态（阶段三网格），供续录/回填。 */
   function loadDraft(dto: InspectionOrderSubmitDto) {
-    material.value = dto.itemCode ?? '';
+    itemCode.value = dto.itemCode ?? '';
     supplierCode.value = dto.supplierCode ?? '';
     rcNumber.value = dto.rcNumber ?? '';
     rcLineNo.value = dto.rcLineNo;
@@ -673,7 +673,7 @@ export const useInspectionStore = defineStore('inspection', () => {
 
   return {
     stage,
-    material,
+    itemCode,
     supplierCode,
     poLine,
     rcNumber,

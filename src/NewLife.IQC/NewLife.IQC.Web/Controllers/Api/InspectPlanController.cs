@@ -27,24 +27,24 @@ public class InspectPlanController : ControllerBase
     /// <summary>
     /// 获取物料默认检验方案的适用项。
     /// </summary>
-    /// <param name="material">物料编码。</param>
+    /// <param name="itemCode">料号（物料编码）。</param>
     /// <returns>方案 DTO；无方案返回 404。</returns>
     [HttpGet]
     [IqcPermission(IqcPermission.EnterResult)]
-    public ActionResult<InspectPlanDto> Get([FromQuery] String material)
+    public ActionResult<InspectPlanDto> Get([FromQuery] String itemCode)
     {
-        if (String.IsNullOrEmpty(material))
-            return BadRequest(new ApiError { Code = 400, Message = "物料编码(material)不能为空" });
+        if (String.IsNullOrEmpty(itemCode))
+            return BadRequest(new ApiError { Code = 400, Message = "料号(itemCode)不能为空" });
 
-        var plan = InspectPlan.FindDefaultPublished(material);
+        var plan = InspectPlan.FindDefaultPublished(itemCode);
         if (plan == null)
-            return NotFound(new ApiError { Code = 404, Message = $"物料 {material} 未找到已发布的默认检验方案" });
+            return NotFound(new ApiError { Code = 404, Message = $"料号 {itemCode} 未找到已发布的默认检验方案" });
 
         var items = InspectPlanItem.FindAllApplicable(plan.ID);
 
         var dto = new InspectPlanDto
         {
-            ItemCode = material,
+            ItemCode = itemCode,
             PlanCode = plan.PlanCode,
             Version = plan.Version,
             Items = items.Select(i =>

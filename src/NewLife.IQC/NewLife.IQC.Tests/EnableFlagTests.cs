@@ -35,7 +35,7 @@ public class EnableFlagTests
     }
 
     [Fact(DisplayName = "启停标志：停用物料不出现在启用列表，重新启用后回归")]
-    public void DisabledMaterial_HiddenFromActiveList()
+    public void DisabledItemMaster_HiddenFromActiveList()
     {
         TestDb.NewDb();
 

@@ -34,8 +34,8 @@ public class IntegrationController : ControllerBase
     private readonly MasterDataPullService _masterPull;
 
     /// <summary>实例化外部集成控制器。</summary>
-    /// <param name="receiptSync">收货单拉取服务（API-06）。</param>
-    /// <param name="masterPull">主数据拉取服务（API-07 / API-08）。</param>
+    /// <param name="receiptSync">收货单拉取服务（API-07）。</param>
+    /// <param name="masterPull">主数据拉取服务（API-08 / API-09）。</param>
     public IntegrationController(ReceiptSyncService receiptSync, MasterDataPullService masterPull)
     {
         _service = new MasterDataSyncService();
@@ -58,13 +58,13 @@ public class IntegrationController : ControllerBase
     /// <summary>批量同步物料主数据（API-03）。仅同步 ERP 字段，不覆盖本地质量字段。</summary>
     /// <param name="items">物料同步行集合。</param>
     /// <returns>同步统计（新增/更新/跳过）与逐条明细。</returns>
-    [HttpPost("materials")]
-    public ActionResult<MasterDataSyncService.SyncResult> Materials([FromBody] List<MaterialSyncItem> items)
+    [HttpPost("item-masters")]
+    public ActionResult<MasterDataSyncService.SyncResult> ItemMasters([FromBody] List<ItemMasterSyncItem> items)
     {
         if (items == null || items.Count == 0)
             return BadRequest(new { code = 400, message = "同步数据不能为空" });
 
-        return Ok(_service.SyncMaterials(items));
+        return Ok(_service.SyncItemMasters(items));
     }
 
     /// <summary>查询检验结果（API-04，只读）。按 PO 行 / 检验单号 / 收货单号精确过滤。</summary>
@@ -97,7 +97,7 @@ public class IntegrationController : ControllerBase
         });
     }
 
-    /// <summary>主动拉取收货单（API-06，拉取模式）：本系统按水位向 ERP/OA 取收货单并生成检验单。</summary>
+    /// <summary>主动拉取收货单（API-07，拉取模式）：本系统按水位向 ERP/OA 取收货单并生成检验单。</summary>
     /// <param name="since">可选：显式起点（补拉历史/排障用）；为空按水位增量。</param>
     /// <param name="cancellationToken">请求取消令牌。</param>
     /// <returns>同步统计（拉取/新建/跳过/失败 + 失败明细）。</returns>
@@ -112,7 +112,7 @@ public class IntegrationController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>主动拉取供应商主数据（API-07，拉取模式）：本系统按水位向 ERP/OA 取供应商后 Upsert。</summary>
+    /// <summary>主动拉取供应商主数据（API-08，拉取模式）：本系统按水位向 ERP/OA 取供应商后 Upsert。</summary>
     /// <param name="since">可选：显式起点（补拉历史/排障用）；为空按水位增量。</param>
     /// <param name="cancellationToken">请求取消令牌。</param>
     /// <returns>拉取统计（新增/更新/跳过）。</returns>
@@ -127,17 +127,17 @@ public class IntegrationController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>主动拉取物料主数据（API-08，拉取模式）：本系统按水位向 ERP/OA 取物料后 Upsert。</summary>
+    /// <summary>主动拉取物料主数据（API-09，拉取模式）：本系统按水位向 ERP/OA 取物料后 Upsert。</summary>
     /// <param name="since">可选：显式起点（补拉历史/排障用）；为空按水位增量。</param>
     /// <param name="cancellationToken">请求取消令牌。</param>
     /// <returns>拉取统计（新增/更新/跳过）。</returns>
     /// <remarks>
-    /// 与 API-03（<c>POST /api/integrations/materials</c> 推送）互补；本地质量字段（默认供应商等）不被覆盖。
+    /// 与 API-03（<c>POST /api/integrations/item-masters</c> 推送）互补；本地质量字段（默认供应商等）不被覆盖。
     /// </remarks>
-    [HttpPost("materials/pull")]
-    public async Task<ActionResult<MasterDataPullService.PullResult>> PullMaterials([FromQuery] DateTime? since, CancellationToken cancellationToken)
+    [HttpPost("item-masters/pull")]
+    public async Task<ActionResult<MasterDataPullService.PullResult>> PullItemMasters([FromQuery] DateTime? since, CancellationToken cancellationToken)
     {
-        var result = await _masterPull.PullMaterialsAsync(since, cancellationToken);
+        var result = await _masterPull.PullItemMastersAsync(since, cancellationToken);
         return Ok(result);
     }
 

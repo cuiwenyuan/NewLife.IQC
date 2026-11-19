@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace NewLife.IQC.Web.Dtos;
 
 /// <summary>
-/// 物料默认检验方案（已发布）及其适用项，对应 Doc/04 端点 <c>GET /api/inspect-plan?material=</c>。
+/// 物料默认检验方案（已发布）及其适用项，对应 Doc/04 端点 <c>GET /api/inspect-plan?itemCode=</c>。
 /// 供前端“检验项动态配置”阶段预载默认勾选项。
 /// </summary>
 public class InspectPlanDto

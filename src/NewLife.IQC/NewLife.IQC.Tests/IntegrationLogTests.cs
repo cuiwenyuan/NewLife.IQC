@@ -103,7 +103,7 @@ public class IntegrationLogTests
     {
         TestDb.NewDb();
 
-        var log = RunFilter("POST", "/api/integrations/materials", "[]", new BadRequestObjectResult(new { code = 400 }));
+        var log = RunFilter("POST", "/api/integrations/item-masters", "[]", new BadRequestObjectResult(new { code = 400 }));
 
         Assert.NotNull(log);
         Assert.Equal(400, log.StatusCode);
@@ -263,8 +263,8 @@ public class IntegrationLogTests
     {
         TestDb.NewDb();
 
-        var source = SeedSourceLog("/api/integrations/materials", "POST",
-            "[{\"itemCode\":\"M-RP1\",\"materialName\":\"重放物料\"}]", "Integration.Materials");
+        var source = SeedSourceLog("/api/integrations/item-masters", "POST",
+            "[{\"itemCode\":\"M-RP1\",\"itemName\":\"重放物料\"}]", "Integration.ItemMasters");
         var service = new IntegrationReplayService();
 
         var first = service.Replay(source, "admin");

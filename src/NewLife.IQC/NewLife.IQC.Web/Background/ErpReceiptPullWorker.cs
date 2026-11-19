@@ -10,7 +10,7 @@ using NewLife.Log;
 namespace NewLife.IQC.Web.Background;
 
 /// <summary>
-/// 收货单定时拉取（API-06 拉取模式）。默认关闭，由 <c>Iqc:ReceiptSync:Enabled</c> 打开。
+/// 收货单定时拉取（API-07 拉取模式）。默认关闭，由 <c>Iqc:ReceiptSync:Enabled</c> 打开。
 /// </summary>
 /// <remarks>
 /// 用 <see cref="BackgroundService"/> + <see cref="IServiceScopeFactory"/> 建作用域：

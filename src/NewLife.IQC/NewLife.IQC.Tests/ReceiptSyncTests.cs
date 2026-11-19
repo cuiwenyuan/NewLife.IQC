@@ -14,7 +14,7 @@ using Xunit;
 namespace NewLife.IQC.Tests;
 
 /// <summary>
-/// 收货单拉取同步测试（API-06 拉取模式）：水位、幂等、失败隔离与响应解析。
+/// 收货单拉取同步测试（API-07 拉取模式）：水位、幂等、失败隔离与响应解析。
 /// </summary>
 /// <remarks>
 /// 全部走假数据源 / 桩 HttpClient，不依赖外部 ERP。

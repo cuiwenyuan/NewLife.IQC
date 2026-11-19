@@ -138,7 +138,7 @@ public class ReceiptService
     #endregion
 
     /// <summary>
-    /// 由「接口契约」收货单生成检验单（API-00 推送与 API-06 拉取共用入口）。
+    /// 由「接口契约」收货单生成检验单（API-00 推送与 API-07 拉取共用入口）。
     /// </summary>
     /// <param name="item">收货单同步行（含抬头与行）。</param>
     /// <returns>建单结果（含生成或已存在的检验单）。</returns>

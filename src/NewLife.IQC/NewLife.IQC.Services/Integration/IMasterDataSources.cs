@@ -27,7 +27,7 @@ public interface ISupplierPullSource
 }
 
 /// <summary>物料主数据源（拉取模式适配层）。</summary>
-public interface IMaterialPullSource
+public interface IItemMasterPullSource
 {
     /// <summary>数据源名称（写入同步摘要）。</summary>
     String Name { get; }
@@ -38,5 +38,5 @@ public interface IMaterialPullSource
     /// <param name="pageSize">每页条数。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>一页物料。</returns>
-    Task<MaterialSyncPage> PullAsync(DateTime since, Int32 pageIndex, Int32 pageSize, CancellationToken cancellationToken = default);
+    Task<ItemMasterSyncPage> PullAsync(DateTime since, Int32 pageIndex, Int32 pageSize, CancellationToken cancellationToken = default);
 }

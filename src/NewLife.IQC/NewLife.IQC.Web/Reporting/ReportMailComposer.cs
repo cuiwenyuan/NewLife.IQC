@@ -67,7 +67,7 @@ public static class ReportMailComposer
 
         Line("OrderNo", report.OrderNo);
         Line("Supplier", Join(report.SupplierCode, report.SupplierName));
-        Line("Material", Join(report.ItemCode, report.ItemName));
+        Line("Item", Join(report.ItemCode, report.ItemName));
         Line("RCNumber", report.RCNumber == null ? null : $"{report.RCNumber} / {ReportText.Get(language, "RCLineNo")} {report.RCLineNo}");
         Line("PONumber", Join(report.PONumber, report.POLineNo));
         Line("InspectCount", report.InspectCount.ToString());

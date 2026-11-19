@@ -148,7 +148,7 @@ public class IntegrationLogController : ControllerBase
             case IntegrationReplayService.PathResults:
                 return true;
             case IntegrationReplayService.PathSuppliers:
-            case IntegrationReplayService.PathMaterials:
+            case IntegrationReplayService.PathItemMasters:
             case IntegrationReplayService.PathCancelReceipt:
                 return !String.IsNullOrEmpty(log.ReplayPayload);
             default:

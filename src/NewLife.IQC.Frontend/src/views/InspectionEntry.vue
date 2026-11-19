@@ -24,7 +24,7 @@ function goDraftList() {
 }
 const {
   stage,
-  material,
+  itemCode,
   supplierCode,
   poLine,
   rcNumber,
@@ -238,12 +238,12 @@ async function onSyncReceipt() {
   }
 }
 
-function onMaterialChange(code: string) {
+function onItemCodeChange(code: string) {
   store.loadPlan(code);
 }
 
 function onGenerate() {
-  if (!material.value) {
+  if (!itemCode.value) {
     ElMessage.warning('请选择或输入物料编码');
     return;
   }
@@ -320,13 +320,13 @@ watch(stage, () => {
           <el-col :span="8">
             <el-form-item label="物料">
               <el-select
-                v-model="material"
+                v-model="itemCode"
                 filterable
                 allow-create
                 default-first-option
                 placeholder="输入料号 / 名称模糊搜索，或直接输入新料号"
                 style="width: 100%"
-                @change="onMaterialChange"
+                @change="onItemCodeChange"
               >
                 <el-option
                   v-for="m in itemMasterOptions"

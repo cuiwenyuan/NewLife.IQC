@@ -10,7 +10,7 @@ using NewLife.Log;
 namespace NewLife.IQC.Web.Background;
 
 /// <summary>
-/// 主数据定时拉取（API-07 / API-08 拉取模式）。默认关闭，由 <c>Iqc:MasterDataPull:Enabled</c> 打开。
+/// 主数据定时拉取（API-08 / API-09 拉取模式）。默认关闭，由 <c>Iqc:MasterDataPull:Enabled</c> 打开。
 /// </summary>
 /// <remarks>
 /// 与收货单拉取分开成两个宿主服务的原因：主数据变更频率低（默认 60 分钟一轮），
@@ -55,7 +55,7 @@ public class ErpMasterDataPullWorker : BackgroundService
             {
                 var service = scope.ServiceProvider.GetRequiredService<MasterDataPullService>();
                 await RunAsync(() => service.PullSuppliersAsync(null, stoppingToken), "供应商", stoppingToken).ConfigureAwait(false);
-                await RunAsync(() => service.PullMaterialsAsync(null, stoppingToken), "物料", stoppingToken).ConfigureAwait(false);
+                await RunAsync(() => service.PullItemMastersAsync(null, stoppingToken), "物料", stoppingToken).ConfigureAwait(false);
             }
 
             var minutes = options.IntervalMinutes > 0 ? options.IntervalMinutes : 60;

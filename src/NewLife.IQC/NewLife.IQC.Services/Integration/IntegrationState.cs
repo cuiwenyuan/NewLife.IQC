@@ -27,10 +27,10 @@ public static class IntegrationState
     public const String SupplierLastSummaryKey = "SupplierPull.LastSummary";
 
     /// <summary>物料主数据拉取水位键。</summary>
-    public const String MaterialLastSyncKey = "MaterialPull.LastSyncTime";
+    public const String ItemMasterLastSyncKey = "ItemMasterPull.LastSyncTime";
 
     /// <summary>物料主数据拉取最近一次摘要键。</summary>
-    public const String MaterialLastSummaryKey = "MaterialPull.LastSummary";
+    public const String ItemMasterLastSummaryKey = "ItemMasterPull.LastSummary";
 
     /// <summary>读取参数值；不存在返回 <c>null</c>。</summary>
     /// <param name="key">参数键。</param>

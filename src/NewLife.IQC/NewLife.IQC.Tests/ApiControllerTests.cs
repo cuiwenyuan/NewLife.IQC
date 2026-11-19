@@ -553,7 +553,7 @@ public class ApiControllerTests
 
     #region GET /api/item-masters
     [Fact(DisplayName = "API·物料查询：返回启用物料，关键字模糊匹配，禁用项不出现")]
-    public void Materials_Get_ReturnsActive()
+    public void ItemMasters_Get_ReturnsActive()
     {
         var dbPath = TestDb.NewDb();
         try
@@ -1150,11 +1150,11 @@ public class ApiControllerTests
     }
 
     /// <summary>提交一张合格检验单（用于查询测试）。</summary>
-    private static void SubmitPassing(InspectionOrderController ctrl, String material, String rc, String supplier)
+    private static void SubmitPassing(InspectionOrderController ctrl, String itemCode, String rc, String supplier)
     {
         var dto = new InspectionOrderSubmitDto
         {
-            ItemCode = material, SupplierCode = supplier, RCNumber = rc, RCLineNo = 1,
+            ItemCode = itemCode, SupplierCode = supplier, RCNumber = rc, RCLineNo = 1,
             SampleMode = SamplingService.ModeUnified,
             Items = new List<OrderItemSubmitDto>
             {

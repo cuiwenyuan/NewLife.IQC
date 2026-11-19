@@ -31,13 +31,13 @@ public class SupplierSyncItem
 }
 
 /// <summary>物料同步行（外部接口 API-03 输入契约）。</summary>
-public class MaterialSyncItem
+public class ItemMasterSyncItem
 {
     /// <summary>物料编码（自然键，必填）。</summary>
     public String ItemCode { get; set; }
 
     /// <summary>物料名称。</summary>
-    public String MaterialName { get; set; }
+    public String ItemName { get; set; }
 
     /// <summary>规格。</summary>
     public String Specification { get; set; }

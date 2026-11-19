@@ -47,10 +47,10 @@ public class RestSupplierSource : ISupplierPullSource
 }
 
 /// <summary>
-/// REST/JSON 物料数据源：<c>GET {BaseUrl}{MaterialPath}?since=...&amp;pageIndex=...&amp;pageSize=...</c>。
+/// REST/JSON 物料数据源：<c>GET {BaseUrl}{ItemMasterPath}?since=...&amp;pageIndex=...&amp;pageSize=...</c>。
 /// </summary>
-/// <remarks>元素类型直接复用推送模式的 <see cref="MaterialSyncItem"/>。</remarks>
-public class RestMaterialSource : IMaterialPullSource
+/// <remarks>元素类型直接复用推送模式的 <see cref="ItemMasterSyncItem"/>。</remarks>
+public class RestItemMasterSource : IItemMasterPullSource
 {
     private readonly HttpClient _client;
     private readonly MasterDataPullOptions _options;
@@ -58,7 +58,7 @@ public class RestMaterialSource : IMaterialPullSource
     /// <summary>实例化 REST 物料数据源。</summary>
     /// <param name="client">HTTP 客户端。</param>
     /// <param name="options">主数据拉取配置。</param>
-    public RestMaterialSource(HttpClient client, MasterDataPullOptions options)
+    public RestItemMasterSource(HttpClient client, MasterDataPullOptions options)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -74,14 +74,14 @@ public class RestMaterialSource : IMaterialPullSource
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>一页物料。</returns>
     /// <exception cref="IqcBusinessException">上游返回非 2xx 或响应结构无法识别。</exception>
-    public async Task<MaterialSyncPage> PullAsync(DateTime since, Int32 pageIndex, Int32 pageSize, CancellationToken cancellationToken = default)
+    public async Task<ItemMasterSyncPage> PullAsync(DateTime since, Int32 pageIndex, Int32 pageSize, CancellationToken cancellationToken = default)
     {
         const String action = "拉取物料主数据";
 
-        var url = RestPullHelper.BuildUrl(_options.BaseUrl, _options.MaterialPath, since, pageIndex, pageSize);
+        var url = RestPullHelper.BuildUrl(_options.BaseUrl, _options.ItemMasterPath, since, pageIndex, pageSize);
         var body = await RestPullHelper.GetAsync(_client, url, _options.AppId, _options.Token, action, cancellationToken).ConfigureAwait(false);
-        var page = RestPullHelper.ReadPage<MaterialSyncItem>(body, url, action);
+        var page = RestPullHelper.ReadPage<ItemMasterSyncItem>(body, url, action);
 
-        return new MaterialSyncPage { Total = page.Total, Items = page.Items };
+        return new ItemMasterSyncPage { Total = page.Total, Items = page.Items };
     }
 }

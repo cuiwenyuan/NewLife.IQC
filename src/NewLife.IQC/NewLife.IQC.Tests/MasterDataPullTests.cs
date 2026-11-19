@@ -5,13 +5,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Entities.Contracts;
+using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Services.Integration;
+using NewLife.IQC.Web.Areas.Basics.Controllers;
 using Xunit;
 
 namespace NewLife.IQC.Tests;
 
 /// <summary>
-/// 主数据拉取测试（API-07 供应商 / API-08 物料，拉取模式）：自然键 Upsert、无效行跳过、水位与未配置提示。
+/// 主数据拉取测试（API-08 供应商 / API-09 物料，拉取模式）：自然键 Upsert、无效行跳过、水位与未配置提示。
 /// </summary>
 /// <remarks>
 /// 落库复用 <see cref="MasterDataSyncService"/>，因此这里只需验证「拉取 → Upsert → 水位」的编排，
@@ -38,15 +40,15 @@ public class MasterDataPullTests
     }
 
     /// <summary>假物料数据源：按页返回预置数据，忽略水位。</summary>
-    private class FakeMaterialSource : IMaterialPullSource
+    private class FakeItemMasterSource : IItemMasterPullSource
     {
         public String Name => "Fake";
 
-        public IList<MaterialSyncPage> Pages { get; } = new List<MaterialSyncPage>();
+        public IList<ItemMasterSyncPage> Pages { get; } = new List<ItemMasterSyncPage>();
 
-        public Task<MaterialSyncPage> PullAsync(DateTime since, Int32 pageIndex, Int32 pageSize, CancellationToken cancellationToken = default)
+        public Task<ItemMasterSyncPage> PullAsync(DateTime since, Int32 pageIndex, Int32 pageSize, CancellationToken cancellationToken = default)
         {
-            var page = pageIndex <= Pages.Count ? Pages[pageIndex - 1] : new MaterialSyncPage();
+            var page = pageIndex <= Pages.Count ? Pages[pageIndex - 1] : new ItemMasterSyncPage();
             return Task.FromResult(page);
         }
     }
@@ -72,7 +74,7 @@ public class MasterDataPullTests
                 }
             });
 
-            var service = new MasterDataPullService(source, new FakeMaterialSource(), PullOptions());
+            var service = new MasterDataPullService(source, new FakeItemMasterSource(), PullOptions());
 
             var first = await service.PullSuppliersAsync();
             Assert.True(first.Success);
@@ -110,36 +112,57 @@ public class MasterDataPullTests
 
     #region 物料
     [Fact(DisplayName = "物料拉取：新增有效行，编码为空计入跳过")]
-    public async Task PullMaterials_SkipsInvalidRow()
+    public async Task PullItemMasters_SkipsInvalidRow()
     {
         var dbPath = TestDb.NewDb();
         try
         {
-            var source = new FakeMaterialSource();
-            source.Pages.Add(new MaterialSyncPage
+            var source = new FakeItemMasterSource();
+            source.Pages.Add(new ItemMasterSyncPage
             {
                 Total = 2,
                 Items =
                 {
-                    new MaterialSyncItem { ItemCode = "M100", MaterialName = "拉取物料", Unit = "PCS" },
-                    new MaterialSyncItem { ItemCode = " ", MaterialName = "缺编码" }
+                    new ItemMasterSyncItem { ItemCode = "M100", ItemName = "拉取物料", Unit = "PCS" },
+                    new ItemMasterSyncItem { ItemCode = " ", ItemName = "缺编码" }
                 }
             });
 
-            var result = await new MasterDataPullService(new FakeSupplierSource(), source, PullOptions()).PullMaterialsAsync();
+            var result = await new MasterDataPullService(new FakeSupplierSource(), source, PullOptions()).PullItemMastersAsync();
 
             Assert.True(result.Success);
             Assert.Equal(2, result.Fetched);
             Assert.Equal(1, result.Inserted);
             Assert.Equal(1, result.Skipped);
-            Assert.Equal("Material", result.Target);
+            Assert.Equal("ItemMaster", result.Target);
             Assert.NotNull(ItemMaster.FindByItemCode("M100"));
-            Assert.NotNull(IntegrationState.GetTime(IntegrationState.MaterialLastSyncKey));
+            Assert.NotNull(IntegrationState.GetTime(IntegrationState.ItemMasterLastSyncKey));
         }
         finally
         {
             if (File.Exists(dbPath)) File.Delete(dbPath);
         }
+    }
+    #endregion
+
+    #region 后台页
+    [Fact(DisplayName = "后台页：主数据拉取页返回自包含 HTML，含三个拉取入口")]
+    public void DataPullPage_RendersSelfContainedHtml()
+    {
+        // 页面用 ContentResult 直出（不走视图引擎），因此可直接断言产物内容
+        var result = Assert.IsType<ContentResult>(new DataPullController().Index());
+
+        // Content(..., "text/html", Encoding.UTF8) 会带上 charset 后缀
+        Assert.StartsWith("text/html", result.ContentType);
+        Assert.Contains("拉取收货单", result.Content);
+        Assert.Contains("拉取供应商", result.Content);
+        Assert.Contains("拉取物料", result.Content);
+        // 三个入口以 data-target 标识，统一走 /api/sync/{key}
+        Assert.Contains("data-target=\"receipts\"", result.Content);
+        Assert.Contains("data-target=\"suppliers\"", result.Content);
+        Assert.Contains("data-target=\"item-masters\"", result.Content);
+        Assert.Contains("/api/sync/' + key", result.Content);
+        Assert.Contains("/api/sync/status", result.Content);
     }
     #endregion
 
@@ -151,7 +174,7 @@ public class MasterDataPullTests
         try
         {
             var supplier = new FakeSupplierSource();
-            var service = new MasterDataPullService(supplier, new FakeMaterialSource(), new MasterDataPullOptions());
+            var service = new MasterDataPullService(supplier, new FakeItemMasterSource(), new MasterDataPullOptions());
 
             var result = await service.PullSuppliersAsync();
 

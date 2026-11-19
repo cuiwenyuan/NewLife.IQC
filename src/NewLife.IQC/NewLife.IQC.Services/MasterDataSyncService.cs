@@ -111,7 +111,7 @@ public class MasterDataSyncService
     /// <param name="items">物料同步行集合。</param>
     /// <returns>同步统计与逐条明细。</returns>
     /// <remarks>DefaultSupplierCode 等本地质量字段不在同步范围（需求 FR-09 API-03 约定）；数据库写入异常整批回滚。</remarks>
-    public SyncResult SyncMaterials(IEnumerable<MaterialSyncItem> items)
+    public SyncResult SyncItemMasters(IEnumerable<ItemMasterSyncItem> items)
     {
         var result = new SyncResult();
         if (items == null) return result;
@@ -136,7 +136,7 @@ public class MasterDataSyncService
                     new ItemMaster
                     {
                         ItemCode = code,
-                        ItemName = item.MaterialName ?? code,
+                        ItemName = item.ItemName ?? code,
                         Specification = item.Specification,
                         Unit = item.Unit,
                         Enable = item.IsActive ?? true
@@ -146,7 +146,7 @@ public class MasterDataSyncService
                 }
                 else
                 {
-                    existing.ItemName = item.MaterialName ?? existing.ItemName;
+                    existing.ItemName = item.ItemName ?? existing.ItemName;
                     existing.Specification = item.Specification ?? existing.Specification;
                     existing.Unit = item.Unit ?? existing.Unit;
                     // ERP 的 isActive 是外部字段，映射到本地启停标志 Enable（Doc/03 §1.2）

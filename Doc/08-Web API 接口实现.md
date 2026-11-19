@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.12 ｜ 状态：已落地（代码 + 单测 **176** 项：171 通过 + 5 已知假阴性 + 端到端冒烟通过）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据更名 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-06（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-07 / 物料 API-08（`ISupplierPullSource`/`IMaterialPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**）  
+> 版本：v2.13 ｜ 状态：已落地（代码 + 单测 **177** 项：172 通过 + 5 已知假阴性 + 端到端冒烟通过）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）  
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -41,41 +41,41 @@ Controller 层是**最薄的一层**，只做四件事：
 
 三个端点均落在 `NewLife.IQC.Web/Controllers/Api/`，命名空间 `NewLife.IQC.Web.Controllers.Api`。
 
-| 端点                                       | 方法       | 控制器                         | 说明                                                            |
+| 端点                                       | 方法       | 控制器 | 说明                                                            |
 | ---------------------------------------- | -------- | --------------------------- | ------------------------------------------------------------- |
-| `/api/inspect-plan?material={code}`      | GET      | `InspectPlanController`     | 查询物料默认已发布方案的适用项                                               |
-| `/api/item-masters`                         | GET      | `ItemMasterController`       | 物料主数据列表（启用项 + 关键字过滤）                                          |
-| `/api/defect-photo`                      | POST/GET | `DefectPhotoController`     | 缺陷照片上传 / 列表（逐件级，可多张）                                          |
-| `/api/defect-photo/{id}/file`            | GET      | `DefectPhotoController`     | 取照片字节（供缩略图/原图）                                                |
+| `/api/inspect-plan?itemCode={code}`      | GET      | `InspectPlanController` | 查询物料默认已发布方案的适用项                                               |
+| `/api/item-masters`                      | GET      | `ItemMasterController` | 物料主数据列表（启用项 + 关键字过滤）                                          |
+| `/api/defect-photo`                      | POST/GET | `DefectPhotoController` | 缺陷照片上传 / 列表（逐件级，可多张）                                          |
+| `/api/defect-photo/{id}/file`            | GET      | `DefectPhotoController` | 取照片字节（供缩略图/原图）                                                |
 | `/api/inspection-order`                  | POST     | `InspectionOrderController` | 提交检验单（含逐件值），服务端判定并落库；带 `UpdateOrderID` 时对已有待检验/检验中单就地提交 |
 | `/api/inspection-order`                  | GET      | `InspectionOrderController` | 检验单列表查询（四维筛选 + 分页，按创建时间倒序）                                    |
 | `/api/inspection-order/draft`            | POST     | `InspectionOrderController` | 中途存草稿（落库但不判定，状态置 Draft）                                       |
 | `/api/inspection-order/{id}/disposition` | POST     | `InspectionOrderController` | 审核/处置（Accept/Reject/Concession + 批准人），锁定检验单（FR-06/FR-07，决策 A） |
 | `/api/inspection-order/{id}`             | GET      | `InspectionOrderController` | 草稿续录/详情回填：返回 `InspectionOrderSubmitDto`（含逐件值），供录入页还原网格        |
 | `/api/inspection-order/{id}`             | DELETE   | `InspectionOrderController` | 删除草稿（仅 `Status=Draft` 可删；已提交/已处置 409）                         |
-| `/api/report`                            | POST     | `ReportController`          | 生成检验报告（按 OrderID 汇总，不持久化）                                     |
-| `/api/report/{orderId}`                  | GET      | `ReportController`          | 获取检验报告                                                        |
-| `/api/report/send`                       | POST     | `ReportController`          | 发送检验报告（FR-08，B3：两段式预检→确认，落 `SendLog`，渠道可插拔）                     |
-| `/api/receipt`                           | POST     | `ReceiptController`         | 推送收货单，自动生成检验单与逐件网格                                            |
-| `/api/receipt/lookup`                    | GET      | `ReceiptController`         | 按 RC 号查询已落库收货单抬头与行（原录入页「RC 快速带入」用；前端已不再调用，保留供外部/排障）                    |
-| `/api/sync/receipts`                     | POST     | `SyncController`            | 内部接口：手动拉取 ERP/OA 收货单并生成待检验单（API-06 拉取模式；`CreateOrder` 权限）        |
-| `/api/sync/suppliers`                    | POST     | `SyncController`            | 内部接口：手动拉取供应商主数据（API-07；`ConfigurePlan` 权限）                            |
-| `/api/sync/materials`                    | POST     | `SyncController`            | 内部接口：手动拉取物料主数据（API-08；`ConfigurePlan` 权限）                              |
-| `/api/sync/status`                       | GET      | `SyncController`            | 内部接口：拉取配置是否就绪 + 三条链路上次水位与摘要                                    |
-| `/api/report/supplier`                   | GET      | `ReportController`          | 供应商只读报告（按 SupplierCode 精确隔离，PO Line 层级，不含 Sequence/逐件/内部判定）             |
-| `/api/integrations/suppliers`            | POST     | `IntegrationController`     | 外部接口：供应商主数据批量 Upsert（FR-09 API-02，A2）                              |
-| `/api/integrations/materials`            | POST     | `IntegrationController`     | 外部接口：物料主数据批量 Upsert（FR-09 API-03，A3）                               |
-| `/api/integrations/results`              | GET      | `IntegrationController`     | 外部接口：检验结果查询（FR-09 API-04，A4；至少一个过滤条件 + 分页上限 200）                |
-| `/api/integrations/receipts/cancel`      | POST     | `IntegrationController`     | 外部接口：收货单取消（FR-09 API-05，A5；整单作废 + 幂等）                             |
-| `/api/integrations/receipts/pull`        | POST     | `IntegrationController`     | 外部接口：主动拉取收货单（API-06，拉取模式；外部系统触发本系统去 ERP 取数）                     |
-| `/api/integrations/suppliers/pull`       | POST     | `IntegrationController`     | 外部接口：主动拉取供应商主数据（API-07，拉取模式；Upsert 与 API-02 同源）                     |
-| `/api/integrations/materials/pull`       | POST     | `IntegrationController`     | 外部接口：主动拉取物料主数据（API-08，拉取模式；Upsert 与 API-03 同源）                       |
+| `/api/report`                            | POST     | `ReportController` | 生成检验报告（按 OrderID 汇总，不持久化）                                     |
+| `/api/report/{orderId}`                  | GET      | `ReportController` | 获取检验报告                                                        |
+| `/api/report/send`                       | POST     | `ReportController` | 发送检验报告（FR-08，B3：两段式预检→确认，落 `SendLog`，渠道可插拔）                     |
+| `/api/receipt`                           | POST     | `ReceiptController` | 推送收货单，自动生成检验单与逐件网格                                            |
+| `/api/receipt/lookup`                    | GET      | `ReceiptController` | 按 RC 号查询已落库收货单抬头与行（原录入页「RC 快速带入」用；前端已不再调用，保留供外部/排障）                    |
+| `/api/sync/receipts`                     | POST     | `SyncController` | 内部接口：手动拉取 ERP/OA 收货单并生成待检验单（API-07 拉取模式；`CreateOrder` 权限）        |
+| `/api/sync/suppliers`                    | POST     | `SyncController` | 内部接口：手动拉取供应商主数据（API-08；`ConfigurePlan` 权限）                            |
+| `/api/sync/item-masters`                 | POST     | `SyncController` | 内部接口：手动拉取物料主数据（API-09；`ConfigurePlan` 权限）                              |
+| `/api/sync/status`                       | GET      | `SyncController` | 内部接口：拉取配置是否就绪 + 三条链路上次水位与摘要                                    |
+| `/api/report/supplier`                   | GET      | `ReportController` | 供应商只读报告（按 SupplierCode 精确隔离，PO Line 层级，不含 Sequence/逐件/内部判定）             |
+| `/api/integrations/suppliers`            | POST     | `IntegrationController` | 外部接口：供应商主数据批量 Upsert（FR-09 API-02，A2）                              |
+| `/api/integrations/item-masters`         | POST     | `IntegrationController` | 外部接口：物料主数据批量 Upsert（FR-09 API-03，A3）                               |
+| `/api/integrations/results`              | GET      | `IntegrationController` | 外部接口：检验结果查询（FR-09 API-04，A4；至少一个过滤条件 + 分页上限 200）                |
+| `/api/integrations/receipts/cancel`      | POST     | `IntegrationController` | 外部接口：收货单取消（FR-09 API-05，A5；整单作废 + 幂等）                             |
+| `/api/integrations/receipts/pull`        | POST     | `IntegrationController` | 外部接口：主动拉取收货单（API-07，拉取模式；外部系统触发本系统去 ERP 取数）                     |
+| `/api/integrations/suppliers/pull`       | POST     | `IntegrationController` | 外部接口：主动拉取供应商主数据（API-08，拉取模式；Upsert 与 API-02 同源）                     |
+| `/api/integrations/item-masters/pull`    | POST     | `IntegrationController` | 外部接口：主动拉取物料主数据（API-09，拉取模式；Upsert 与 API-03 同源）                       |
 | `/api/inspection-order/{id}/recheck`     | POST     | `InspectionOrderController` | 复检单生成（§4.3，A5；`InspectCount+1`、`OriginalOrderNo` 指回原单）             |
-| `/api/integration-log`                   | GET      | `IntegrationLogController`  | 接口日志分页查询（FR-09-02，B1；时间窗口默认 7 天、上限 90 天）                      |
-| `/api/integration-log/{id}`              | GET      | `IntegrationLogController`  | 日志详情 + 重放链（B1）                                              |
-| `/api/integration-log/{id}/replay`       | POST     | `IntegrationLogController`  | 手工重放（B1；允许重放已成功调用，写新日志并挂 `SourceLogId`）                     |
-| `/api/report/{orderId}/export`           | GET      | `ReportController`          | 导出单份报告文件（B2；`format=xlsx\|pdf`、`lang=zh-CN\|en-US`）              |
-| `/api/report/export`                     | POST     | `ReportController`          | 批量导出为 zip（B2；单次上限 50 份，脏单号跳过不整体失败）                          |
+| `/api/integration-log`                   | GET      | `IntegrationLogController` | 接口日志分页查询（FR-09-02，B1；时间窗口默认 7 天、上限 90 天）                      |
+| `/api/integration-log/{id}`              | GET      | `IntegrationLogController` | 日志详情 + 重放链（B1）                                              |
+| `/api/integration-log/{id}/replay`       | POST     | `IntegrationLogController` | 手工重放（B1；允许重放已成功调用，写新日志并挂 `SourceLogId`）                     |
+| `/api/report/{orderId}/export`           | GET      | `ReportController` | 导出单份报告文件（B2；`format=xlsx\|pdf`、`lang=zh-CN\|en-US`）              |
+| `/api/report/export`                     | POST     | `ReportController` | 批量导出为 zip（B2；单次上限 50 份，脏单号跳过不整体失败）                          |
 
 ### 2.1 外部系统接口认证（A1，2026-11-16）
 
@@ -236,10 +236,14 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 
 | 形态 | 谁主动 | 链路 | 端点 | 落地时间 |
 | --- | --- | --- | --- | --- |
-| **推送模式** | ERP/OA | 上游调 IQC 接口，把数据推过来 | `POST /api/receipt`（收货单）、`/api/integrations/suppliers`、`/api/integrations/materials`、`/api/integrations/receipts/cancel` | A1～A5（既有） |
-| **拉取模式** | IQC | 本系统按水位调上游接口取数 | 外部触发：`/api/integrations/receipts/pull`、`/suppliers/pull`、`/materials/pull`；内部触发：`/api/sync/receipts`、`/suppliers`、`/materials` | 本轮新增（API-06 / API-07 / API-08） |
+| **推送模式** | ERP/OA | 上游调 IQC 接口，把数据推过来 | `POST /api/receipt`（收货单）、`/api/integrations/suppliers`、`/api/integrations/item-masters`、`/api/integrations/receipts/cancel` | A1～A5（既有） |
+| **拉取模式** | IQC | 本系统按水位调上游接口取数 | 外部触发：`/api/integrations/receipts/pull`、`/suppliers/pull`、`/item-masters/pull`；内部触发：`/api/sync/receipts`、`/suppliers`、`/item-masters` | 本轮新增（API-07 / API-08 / API-09） |
 
 两条路都**只往 IQC 里写**，不存在「IQC 把检验结果推回 ERP」的链路 —— ERP 要看结果走 `GET /api/integrations/results`（API-04）主动查即可。
+
+> **编号说明**：《01》§405 已把 **API-06** 定义为「检验结果回传 ERP（二期，IQC → 外部）」，此号不可挪用。
+> 因此拉取模式顺延为 **API-07 收货单 / API-08 供应商 / API-09 物料**，与既有 API-00～API-05 不冲突，
+> 也保留 A6/A7/A8 的批次叫法（批次号 ≠ 端点号）。
 
 ### 为什么补拉取
 
@@ -257,9 +261,9 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 | --- | --- | --- | --- |
 | 收货单 | `Iqc:ReceiptSync:PullPath`（默认 `/api/iqc/receipts`） | `ReceiptSyncItem`（含 `lines`） | 收货单抬头 + 行 |
 | 供应商 | `Iqc:MasterDataPull:SupplierPath`（默认 `/api/iqc/suppliers`） | `SupplierSyncItem` | 供应商编码/名称/启停 |
-| 物料 | `Iqc:MasterDataPull:MaterialPath`（默认 `/api/iqc/materials`） | `MaterialSyncItem` | 物料编码/名称/规格/单位 |
+| 物料 | `Iqc:MasterDataPull:ItemMasterPath`（默认 `/api/iqc/item-masters`） | `ItemMasterSyncItem` | 物料编码/名称/规格/单位 |
 
-供应商与物料的元素类型**直接复用推送模式的契约**（`SupplierSyncItem` / `MaterialSyncItem`）——
+供应商与物料的元素类型**直接复用推送模式的契约**（`SupplierSyncItem` / `ItemMasterSyncItem`）——
 同一份数据不该因为方向不同定义两套字段；上游推过来的行与本系统拉回来的行结构一致。
 
 ```
@@ -289,14 +293,14 @@ X-IQC-Token: {Token}
 幂等键（`ExternalReceiptId`）、方案冻结、抽样 5/3/1、跨实体事务全部走 `GenerateFromReceipt`，
 两条路不会各写一套导致「推来的单和拉来的单行为不一样」。`Source` 字段区分来源（`Api` / `Sync` / `Manual`）。
 
-主数据同理：拉取回来后调 `MasterDataSyncService.SyncSuppliers/SyncMaterials`，
+主数据同理：拉取回来后调 `MasterDataSyncService.SyncSuppliers/SyncItemMasters`，
 与 API-02/03 推送走同一段 Upsert —— 自然键（`SupplierCode` / `ItemCode`）幂等、
 供应商联系人（`SupplierContact`）与物料本地质量字段（默认供应商等）不会被覆盖。
 
 ### 水位与幂等
 
 - 水位落 `SysParam`，不新增表，三条链路各有自己的键（一个坏了不至于让另一个也停）：
-  `ReceiptSync.LastSyncTime`、`SupplierPull.LastSyncTime`、`MaterialPull.LastSyncTime`
+  `ReceiptSync.LastSyncTime`、`SupplierPull.LastSyncTime`、`ItemMasterPull.LastSyncTime`
   （均 `yyyy-MM-dd HH:mm:ss.fff`）+ 各自 `LastSummary`。
 - 水位 = **本次拉取开始时刻**，每次回退 `OverlapMinutes`（默认 10）分钟，靠单号幂等去重 —— 宁可重拉，不可漏单。
 - 幂等顺序：先按 `RCNumber` 查重（上游未给 `ExternalReceiptId` 时也不会撞唯一索引），再走实体内置 `ExternalReceiptId` 幂等。
@@ -309,7 +313,7 @@ X-IQC-Token: {Token}
 | --- | --- | --- | --- |
 | `Iqc:ReceiptSync` | `Enabled` / `BaseUrl` / `PullPath` / `AppId` / `Token` | `false` / 空 | `Enabled=false` 只保留手动触发；`BaseUrl` 为空时手动触发返回「未配置」而非 0 条 |
 | 〃 | `PageSize` / `InitialSinceDays` / `OverlapMinutes` / `IntervalMinutes` / `TimeoutSeconds` / `MaxSampleCount` / `MaxPages` | 50 / 7 / 10 / 30 / 30 / 10 / 200 | `MaxSampleCount` 与 API-00 建单同口径 |
-| `Iqc:MasterDataPull` | `Enabled` / `BaseUrl` / `SupplierPath` / `MaterialPath` / `AppId` / `Token` | `false` / 空 / `/api/iqc/suppliers` / `/api/iqc/materials` | 主数据拉取；主数据变更不频繁，默认间隔 60 分钟 |
+| `Iqc:MasterDataPull` | `Enabled` / `BaseUrl` / `SupplierPath` / `ItemMasterPath` / `AppId` / `Token` | `false` / 空 / `/api/iqc/suppliers` / `/api/iqc/item-masters` | 主数据拉取；主数据变更不频繁，默认间隔 60 分钟 |
 | 〃 | `PageSize` / `InitialSinceDays` / `OverlapMinutes` / `IntervalMinutes` / `TimeoutSeconds` / `MaxPages` | 100 / 7 / 10 / 60 / 30 / 100 | 量级远小于收货单，页大小取 100 |
 
 定时任务两个独立 `BackgroundService`：`ErpReceiptPullWorker`（延迟 30s 首轮、默认 30 分钟）与
@@ -320,7 +324,21 @@ X-IQC-Token: {Token}
 
 - 内部端点 `/api/sync/*`：`[EntityAuthorize]` + `IqcPermission`（收货单 `CreateOrder`、主数据 `ConfigurePlan`、状态 `EnterResult`）。
   前端按钮走内部端点，是因为 SPA 只持登录 Cookie，不该再存一套外部接口凭证。
-- 外部端点 `/api/integrations/{receipts,suppliers,materials}/pull`：`[ExternalApiAuth]` + `[ApiLog]`，与其余外部接口同口径可追溯、可重放。
+- 外部端点 `/api/integrations/{receipts,suppliers,item-masters}/pull`：`[ExternalApiAuth]` + `[ApiLog]`，与其余外部接口同口径可追溯、可重放。
+
+### 后台运维页 `/Basics/DataPull`（「主数据拉取」）
+
+前端录入页只在「收货单同步」一处给了按钮；供应商/物料拉取没有业务界面入口，因此在 Cube 后台补一个纯运维页承接三条链路的手动触发。
+
+| 项 | 实现 |
+| --- | --- |
+| 控制器 | `NewLife.IQC.Web/Areas/Basics/Controllers/DataPullController.cs`，`[BasicsArea]` + `[Menu(65, true, Icon="fa-cloud-download")]` + `[DisplayName("主数据拉取")]` |
+| 渲染 | `Controller` + `ContentResult` **直出内联 HTML/CSS/JS**（工程内无 Razor 视图目录，不引入视图引擎）；`[EntityAuthorize]` 兜底鉴权 |
+| 交互 | 三张卡片（收货单 / 供应商 / 物料）+ 本次操作结果区；`GET /api/sync/status` 渲染水位，按钮 `POST /api/sync/{receipts|suppliers|item-masters}` |
+| 结果文案 | 收货单按 `fetched/created/duplicated/failed`、主数据按 `fetched/inserted/updated/skipped` 拼装；收货单触发前 `confirm()` 提示会生成待检验单 |
+
+页面不新增任何服务端逻辑，只是一个薄壳，因此权限、幂等、水位全部复用 `/api/sync/*` 既有实现。
+实测（未登录）：`/Basics/DataPull` 与 `/Basics/Supplier`、`/api/sync/status` 三个地址行为一致 —— 均 `302 → /Admin/User/Login?r=...`，说明区域发现与路由注册正常。
 
 ---
 
@@ -330,7 +348,7 @@ X-IQC-Token: {Token}
 
 | 参数         | 位置    | 类型     | 必填 | 说明   |
 | ---------- | ----- | ------ | -- | ---- |
-| `material` | Query | string | 是  | 料号 |
+| `itemCode` | Query | string | 是  | 料号（物料编码） |
 
 ### 处理
 
@@ -357,7 +375,7 @@ X-IQC-Token: {Token}
 | 码   | 场景                   |
 | --- | -------------------- |
 | 200 | 找到方案（`items` 可能为空数组） |
-| 400 | `material` 为空        |
+| 400 | `itemCode` 为空        |
 | 404 | 该物料无已发布默认方案          |
 
 > 前端用途：录入界面「检验项动态配置」阶段预载默认勾选项。返回 404 属正常业务分支，前端应引导用户手工添加检验项，而非报错。
@@ -1035,7 +1053,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | #  | 请求                                                            | 期望           | 实测                                             |
 | -- | ------------------------------------------------------------- | ------------ | ---------------------------------------------- |
 | 1  | `GET /api/inspect-plan`（缺参）                                   | 400          | ✅ `{"code":400,...}`                           |
-| 2  | `GET /api/inspect-plan?material=NOTEXIST`                     | 404          | ✅ `{"code":404,...}`                           |
+| 2  | `GET /api/inspect-plan?itemCode=NOTEXIST`                     | 404          | ✅ `{"code":404,...}`                           |
 | 3  | `POST /api/inspection-order`                                  | 200 + Reject | ✅ `disposition:"Reject"`、`hasKeyItemFail:true` |
 | 4  | `POST /api/receipt`（物料无方案）                                    | 400 业务提示     | ✅ 业务文案，无堆栈                                     |
 | 5  | `POST /api/inspection-order`（重复 RC 行）                         | 409          | ✅ 含已存在单号提示                                     |
@@ -1062,7 +1080,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | # | 请求 | 期望 | 实测 |
 |---|---|---|---|
 | 1 | `POST /api/integrations/suppliers`（带 body） | 200 | ✅ `{"inserted":1,...}`，落库 1 行日志、`ReplayPayload` 94 字节 |
-| 2 | `POST /api/integrations/materials` | 200 | ✅ `{"inserted":1,...}`，日志 `ReplayPayload` 106 字节 |
+| 2 | `POST /api/integrations/item-masters` | 200 | ✅ `{"inserted":1,...}`，日志 `ReplayPayload` 106 字节 |
 | 3 | `GET /api/integrations/results`（无条件） | 400 | ✅ 日志 `Result=Fail`、`StatusCode=400`、无入参 |
 | 4 | `POST /api/integrations/receipts/cancel`（不存在 RC） | 404 | ✅ 日志 `Result=Fail`、`StatusCode=404` |
 | 5 | `GET /api/integration-log`（未登录） | 401 | ✅ `HTTP 401` |

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace NewLife.IQC.Entities.Contracts;
 
-/// <summary>收货单同步行（拉取模式契约，API-06）。</summary>
+/// <summary>收货单同步行（拉取模式契约，API-07）。</summary>
 /// <remarks>
 /// 与 <c>ReceiptSubmitDto</c>（API-00 推送模式）字段一致，但定位不同：
 /// API-00 是 **上游推给本系统**，本契约供本系统 **主动向 ERP/OA 拉取**时承载返回数据。
@@ -37,7 +37,7 @@ public class ReceiptSyncItem
     public IList<ReceiptSyncLine> Lines { get; set; } = new List<ReceiptSyncLine>();
 }
 
-/// <summary>收货单行同步行（拉取模式契约，API-06）。</summary>
+/// <summary>收货单行同步行（拉取模式契约，API-07）。</summary>
 public class ReceiptSyncLine
 {
     /// <summary>收货单行号。</summary>
@@ -62,7 +62,7 @@ public class ReceiptSyncLine
     public Int32 ReceivedQty { get; set; }
 }
 
-/// <summary>收货单分页返回（拉取模式契约，API-06）。</summary>
+/// <summary>收货单分页返回（拉取模式契约，API-07）。</summary>
 /// <remarks>
 /// 同时容忍上游直接返回数组：<see cref="RestReceiptSource"/> 解析时若根节点是数组，
 /// 会把元素装入 <see cref="Items"/> 且 <see cref="Total"/> 取元素个数。

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace NewLife.IQC.Services.Integration;
 
 /// <summary>
-/// 主数据拉取服务（拉取模式，API-07 / API-08）：按水位向 ERP/OA 分页取供应商 / 物料，复用 Upsert 落库。
+/// 主数据拉取服务（拉取模式，API-08 / API-09）：按水位向 ERP/OA 分页取供应商 / 物料，复用 Upsert 落库。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -22,19 +22,19 @@ public class MasterDataPullService
 {
     #region 字段
     private readonly ISupplierPullSource _supplier;
-    private readonly IMaterialPullSource _material;
+    private readonly IItemMasterPullSource _itemMaster;
     private readonly MasterDataPullOptions _options;
     #endregion
 
     #region 构造
     /// <summary>实例化主数据拉取服务。</summary>
     /// <param name="supplier">供应商数据源。</param>
-    /// <param name="material">物料数据源。</param>
+    /// <param name="itemMaster">物料数据源。</param>
     /// <param name="options">主数据拉取配置。</param>
-    public MasterDataPullService(ISupplierPullSource supplier, IMaterialPullSource material, MasterDataPullOptions options)
+    public MasterDataPullService(ISupplierPullSource supplier, IItemMasterPullSource itemMaster, MasterDataPullOptions options)
     {
         _supplier = supplier ?? throw new ArgumentNullException(nameof(supplier));
-        _material = material ?? throw new ArgumentNullException(nameof(material));
+        _itemMaster = itemMaster ?? throw new ArgumentNullException(nameof(itemMaster));
         _options = options ?? throw new ArgumentNullException(nameof(options));
     }
     #endregion
@@ -46,7 +46,7 @@ public class MasterDataPullService
         /// <summary>本次拉取是否完成（false 表示未配置或网络/协议级失败，水位未推进）。</summary>
         public Boolean Success { get; set; }
 
-        /// <summary>拉取对象：Supplier / Material。</summary>
+        /// <summary>拉取对象：Supplier / ItemMaster。</summary>
         public String Target { get; set; }
 
         /// <summary>数据源名称。</summary>
@@ -97,14 +97,14 @@ public class MasterDataPullService
     /// <param name="since">显式指定起点（补拉历史/排障用）；为空时按水位推算。</param>
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>拉取结果。</returns>
-    public Task<PullResult> PullMaterialsAsync(DateTime? since = null, CancellationToken cancellationToken = default) =>
-        PullCoreAsync("Material", IntegrationState.MaterialLastSyncKey, IntegrationState.MaterialLastSummaryKey, "物料", since,
+    public Task<PullResult> PullItemMastersAsync(DateTime? since = null, CancellationToken cancellationToken = default) =>
+        PullCoreAsync("ItemMaster", IntegrationState.ItemMasterLastSyncKey, IntegrationState.ItemMasterLastSummaryKey, "物料", since,
             async (from, pageIndex, pageSize, ct) =>
             {
-                var page = await _material.PullAsync(from, pageIndex, pageSize, ct).ConfigureAwait(false);
+                var page = await _itemMaster.PullAsync(from, pageIndex, pageSize, ct).ConfigureAwait(false);
                 return (page.Total, page.Items);
             },
-            items => new MasterDataSyncService().SyncMaterials(items),
+            items => new MasterDataSyncService().SyncItemMasters(items),
             cancellationToken);
 
     /// <summary>翻页 + 逐页 Upsert + 推进水位的公共流程。</summary>
@@ -114,7 +114,7 @@ public class MasterDataPullService
         Func<IEnumerable<T>, MasterDataSyncService.SyncResult> upsert,
         CancellationToken cancellationToken)
     {
-        var result = new PullResult { Target = target, Source = target == "Supplier" ? _supplier.Name : _material.Name };
+        var result = new PullResult { Target = target, Source = target == "Supplier" ? _supplier.Name : _itemMaster.Name };
 
         if (!_options.IsConfigured)
         {

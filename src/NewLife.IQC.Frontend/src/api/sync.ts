@@ -27,8 +27,8 @@ export interface SyncStatus {
   masterDataPullConfigured?: boolean;
   supplierLastSyncTime?: string | null;
   supplierLastSummary?: string | null;
-  materialLastSyncTime?: string | null;
-  materialLastSummary?: string | null;
+  itemMasterLastSyncTime?: string | null;
+  itemMasterLastSummary?: string | null;
 }
 
 /**
