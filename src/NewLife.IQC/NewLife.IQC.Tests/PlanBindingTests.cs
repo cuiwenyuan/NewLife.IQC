@@ -1,0 +1,243 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NewLife.IQC.Entities;
+using NewLife.IQC.Services;
+using Xunit;
+
+namespace NewLife.IQC.Tests;
+
+/// <summary>
+/// 检验方案绑定服务（发布 / 绑定 / 换版）的集成测试（SQLite 文件库）。
+/// 覆盖 Doc/01 §FR-03-02d：一个编码同时只有一版可用、只有已发布版本能被料号引用、换版只动指针。
+/// </summary>
+public class PlanBindingTests
+{
+    #region 夹具
+    /// <summary>造一个方案版本行，并按需带一条适用明细（发布前要求至少有一项）。</summary>
+    private static InspectPlan SeedPlan(String planCode, Int32 version, String status, Boolean withItem = true)
+    {
+        var plan = new InspectPlan { PlanCode = planCode, Version = version, Status = status, Enable = true };
+        plan.Insert();
+
+        if (withItem)
+        {
+            // 字典是自然键（InspectItemCode），一个用例里多次造方案时不能重复插入
+            if (InspectItemDict.FindByKey("V001") == null)
+                new InspectItemDict { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
+
+            new InspectPlanItem
+            {
+                PlanID = plan.ID,
+                InspectItemCode = "V001",
+                Category = "Visual",
+                IsApplicable = true,
+                Ac = 0
+            }.Insert();
+        }
+
+        return plan;
+    }
+
+    /// <summary>造一个料号，并可选地把默认方案指向某版本。</summary>
+    private static ItemMaster SeedItem(String itemCode, Int32 planID = 0)
+    {
+        var item = new ItemMaster { ItemCode = itemCode, ItemName = $"物料{itemCode}", Enable = true };
+        item.Insert();
+        if (planID > 0)
+        {
+            item.DefaultPlanID = planID;
+            item.Update();
+        }
+
+        return item;
+    }
+    #endregion
+
+    [Fact(DisplayName = "发布：本行置 Published，同编码其它已发布版本自动冻结，别的编码不受影响")]
+    public void Publish_FreezesSiblingsOfSameCode()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var v1 = SeedPlan("P-A", 1, "Published");
+            var v2 = SeedPlan("P-A", 2, "Draft");
+            var other = SeedPlan("P-B", 1, "Published");
+
+            var frozen = new PlanBindingService().Publish(v2.ID, "QE-张三");
+
+            Assert.Equal(1, frozen);
+            Assert.Equal("Published", InspectPlan.FindByID(v2.ID).Status);
+            Assert.Equal("QE-张三", InspectPlan.FindByID(v2.ID).Publisher);
+            Assert.Equal("Freezed", InspectPlan.FindByID(v1.ID).Status);
+            // 其它编码的已发布版本不参与冻结
+            Assert.Equal("Published", InspectPlan.FindByID(other.ID).Status);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "发布：已冻结版本不能重新发布，没有适用检验项的方案也不能发布")]
+    public void Publish_RejectsFreezedAndEmpty()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var freezed = SeedPlan("P-F", 1, "Freezed");
+            var empty = SeedPlan("P-E", 1, "Draft", withItem: false);
+            var svc = new PlanBindingService();
+
+            Assert.Contains("已冻结", Assert.Throws<IqcBusinessException>(() => svc.Publish(freezed.ID)).Message);
+            Assert.Contains("没有适用的检验项", Assert.Throws<IqcBusinessException>(() => svc.Publish(empty.ID)).Message);
+
+            // 校验失败不应改状态
+            Assert.Equal("Draft", InspectPlan.FindByID(empty.ID).Status);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "绑定：只有已发布版本能被引用，非法绑定整批不落库")]
+    public void Bind_RejectsUnpublishedPlan()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var published = SeedPlan("P-A", 1, "Published");
+            var draft = SeedPlan("P-A", 2, "Draft");
+            SeedItem("M-1");
+            SeedItem("M-2");
+
+            var svc = new PlanBindingService();
+
+            // 同一批里一条合法一条非法：合法那条也不能落库（不允许半套绑定）
+            var ex = Assert.Throws<IqcBusinessException>(() => svc.Bind(new List<PlanBindingChange>
+            {
+                new() { ItemCode = "M-1", PlanID = published.ID },
+                new() { ItemCode = "M-2", PlanID = draft.ID }
+            }));
+            Assert.Contains("只有已发布版本", ex.Message);
+            Assert.Equal(0, ItemMaster.FindByItemCode("M-1").DefaultPlanID);
+            Assert.Equal(0, ItemMaster.FindByItemCode("M-2").DefaultPlanID);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "绑定：设置后默认方案查询立即生效，PlanID=0 表示解绑")]
+    public void Bind_SetsAndClearsPointer()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var plan = SeedPlan("P-A", 1, "Published");
+            SeedItem("M-1");
+
+            var svc = new PlanBindingService();
+            svc.Bind(new List<PlanBindingChange> { new() { ItemCode = "M-1", PlanID = plan.ID } });
+
+            // 绑定后「按料号查默认方案」必须立刻可用（服务内部清了实体缓存）
+            var found = InspectPlan.FindDefaultPublished("M-1");
+            Assert.NotNull(found);
+            Assert.Equal(plan.ID, found.ID);
+
+            svc.Bind(new List<PlanBindingChange> { new() { ItemCode = "M-1", PlanID = 0 } });
+            Assert.Null(InspectPlan.FindDefaultPublished("M-1"));
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "换版：引用旧版的料号整体切到新版，未引用旧版的不动")]
+    public void Rebind_MovesAllReferences()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var v1 = SeedPlan("P-A", 1, "Published");
+            var v2 = SeedPlan("P-A", 2, "Draft");
+            var other = SeedPlan("P-B", 1, "Published");
+
+            SeedItem("M-1", v1.ID);
+            SeedItem("M-2", v1.ID);
+            SeedItem("M-3", other.ID);
+
+            var svc = new PlanBindingService();
+            svc.Publish(v2.ID);
+
+            var moved = svc.Rebind(v1.ID, v2.ID);
+
+            Assert.Equal(2, moved);
+            Assert.Equal(v2.ID, ItemMaster.FindByItemCode("M-1").DefaultPlanID);
+            Assert.Equal(v2.ID, ItemMaster.FindByItemCode("M-2").DefaultPlanID);
+            Assert.Equal(other.ID, ItemMaster.FindByItemCode("M-3").DefaultPlanID);
+
+            // 换版后按料号取方案拿到的是 v2，说明「版本随料号指针整体切换」
+            var found = InspectPlan.FindDefaultPublished("M-1");
+            Assert.NotNull(found);
+            Assert.Equal(2, found.Version);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "换版：目标版本未发布时拒绝执行，指针保持不变")]
+    public void Rebind_RequiresPublishedTarget()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var v1 = SeedPlan("P-A", 1, "Published");
+            var v2 = SeedPlan("P-A", 2, "Draft");
+            SeedItem("M-1", v1.ID);
+
+            var svc = new PlanBindingService();
+
+            Assert.Contains("请先发布再换版", Assert.Throws<IqcBusinessException>(() => svc.Rebind(v1.ID, v2.ID)).Message);
+            Assert.Equal(v1.ID, ItemMaster.FindByItemCode("M-1").DefaultPlanID);
+            // 同一版本互换了无意义，直接拒绝
+            Assert.Throws<IqcBusinessException>(() => svc.Rebind(v1.ID, v1.ID));
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "看板数据：方案引用计数与料号可用性标记正确")]
+    public void Board_CountsBindingsAndFlagsUnavailable()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var v1 = SeedPlan("P-A", 1, "Published");
+            var v2 = SeedPlan("P-A", 2, "Draft");
+            SeedItem("M-1", v1.ID);
+            SeedItem("M-2", v1.ID);
+            SeedItem("M-3", v2.ID);   // 指向草稿：属于「不可用」绑定，建单会挂起
+
+            var svc = new PlanBindingService();
+            var counts = svc.CountBindings();
+
+            Assert.Equal(2, counts[v1.ID]);
+            Assert.Equal(1, counts[v2.ID]);
+            Assert.Equal(3, svc.GetItems().Count);
+            Assert.Equal(2, svc.GetPlans().Count(e => e.PlanCode == "P-A"));
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+}

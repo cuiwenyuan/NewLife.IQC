@@ -5,13 +5,22 @@ import InspectionHistory from '../views/InspectionHistory.vue';
 import ReportView from '../views/ReportView.vue';
 import LoginView from '../views/LoginView.vue';
 import SupplierReportView from '../views/SupplierReportView.vue';
+import WorkbenchView from '../views/WorkbenchView.vue';
+import StatisticsView from '../views/StatisticsView.vue';
 import { useAuthStore } from '../stores/auth';
 
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', redirect: '/entry' },
+    // 首页改为工作台（Doc/04 §4.1）：登录即看今日待办，而不是直接进录入页
+    { path: '/', redirect: '/workbench' },
     { path: '/login', name: 'login', component: LoginView, meta: { title: '登录' } },
+    {
+      path: '/workbench',
+      name: 'workbench',
+      component: WorkbenchView,
+      meta: { title: '工作台' },
+    },
     {
       path: '/entry',
       name: 'entry',
@@ -29,6 +38,12 @@ const router = createRouter({
       name: 'history',
       component: InspectionHistory,
       meta: { title: '检验查询' },
+    },
+    {
+      path: '/stats',
+      name: 'stats',
+      component: StatisticsView,
+      meta: { title: '统计看板' },
     },
     {
       path: '/report/:orderId',

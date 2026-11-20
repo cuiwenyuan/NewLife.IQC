@@ -428,3 +428,96 @@ export interface ReportSendResultDto {
   status: string | null;
   report: InspectionReportDto;
 }
+
+/* ===================== GET /api/workbench/summary（工作台，C1） ===================== */
+
+/**
+ * 工作台汇总（后端 WorkbenchSummaryDto）。
+ * 判定口径由后端 WorkbenchService 统一：待检/检验中/草稿/待审核按 Status 计数，
+ * 本周不合格按 Disposition=Reject 且创建时间在周一之后，待发送报告为已完成但无成功发送记录。
+ */
+export interface WorkbenchSummaryDto {
+  /** 待检（已建单、未开始录入）。 */
+  pending: number;
+  /** 检验中。 */
+  inProgress: number;
+  /** 草稿（可续录）。 */
+  draft: number;
+  /** 待审核（系统已判定、等人工处置结论）。 */
+  review: number;
+  /** 本周不合格批次（拒收口径，周一为起点）。 */
+  weekReject: number;
+  /** 待发送报告（已完成且从未发送成功）。 */
+  unsentReport: number;
+  /** 服务端时间 yyyy-MM-dd HH:mm:ss（页面显示「数据截至」，避免前端时钟偏差）。 */
+  serverTime: string;
+}
+
+/* ===================== GET /api/stats/overview（统计分析，B4） ===================== */
+
+/** 统计查询条件（后端 GET /api/stats/overview 的 query 参数）。 */
+export interface StatsQueryDto {
+  /** 起始日期 yyyy-MM-dd（含）；省略取截止日前 30 天。 */
+  dateFrom?: string | null;
+  /** 截止日期 yyyy-MM-dd（含）；省略取今天。 */
+  dateTo?: string | null;
+  /** 时间维度 day / week / month，默认 day。 */
+  dimension?: string | null;
+  /** 排行榜条数 1~50，默认 10。 */
+  top?: number;
+}
+
+/** 统计概览（后端 StatsOverviewDto）。 */
+export interface StatsOverviewDto {
+  dateFrom: string;
+  dateTo: string;
+  dimension: string;
+  summary: StatsSummaryDto;
+  /** 时间趋势（区间内空档已补 0，折线不断）。 */
+  trend: TrendPointDto[];
+  /** 供应商排行（按批次数倒序）。 */
+  bySupplier: RankItemDto[];
+  /** 物料排行（按批次数倒序）。 */
+  byItem: RankItemDto[];
+}
+
+/** 总体指标；合格率分母只含已出结论批次。 */
+export interface StatsSummaryDto {
+  /** 区间内检验单总数（含未出结论，仅看总量）。 */
+  total: number;
+  /** 已出结论批次数（合格率分母）。 */
+  judged: number;
+  accept: number;
+  reject: number;
+  /** 让步接收（计入不合格，单列）。 */
+  concession: number;
+  /** 批次合格率 0~1。 */
+  acceptRate: number;
+  /** 不合格率 0~1（拒收 + 特采）。 */
+  rejectRate: number;
+  /** 复检批次（InspectCount > 1）。 */
+  recheck: number;
+}
+
+/** 趋势点。 */
+export interface TrendPointDto {
+  /** 桶键：yyyy-MM-dd（日/周起点）或 yyyy-MM（月）。 */
+  period: string;
+  total: number;
+  accept: number;
+  reject: number;
+  concession: number;
+  /** 该期合格率 0~1。 */
+  acceptRate: number;
+}
+
+/** 排行项（供应商 / 物料共用）；主数据缺失时 name 为 null。 */
+export interface RankItemDto {
+  code: string;
+  name: string | null;
+  total: number;
+  accept: number;
+  reject: number;
+  concession: number;
+  acceptRate: number;
+}

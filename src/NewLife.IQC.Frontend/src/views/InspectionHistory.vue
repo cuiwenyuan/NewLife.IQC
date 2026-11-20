@@ -132,15 +132,22 @@ function dispTagType(d: string): '' | 'success' | 'danger' | 'warning' | 'info' 
   }
 }
 
-// 支持 /history?status=Draft 直达（录入页「去检验查询」按钮即用此入口）
+// 支持 /history?status=Draft 直达（录入页「去检验查询」按钮即用此入口），
+// 工作台卡片还会带 ?disposition=Reject 之类的预置（本周不合格、待发送报告）。
 onMounted(() => {
-  const preset = route.query.status;
-  if (typeof preset === 'string' && preset) {
-    form.value.status = preset;
-    search();
-  } else {
-    store.loadOrders();
+  const status = route.query.status;
+  const disposition = route.query.disposition;
+  let preset = false;
+  if (typeof status === 'string' && status) {
+    form.value.status = status;
+    preset = true;
   }
+  if (typeof disposition === 'string' && disposition) {
+    form.value.disposition = disposition;
+    preset = true;
+  }
+  if (preset) search();
+  else store.loadOrders();
 });
 </script>
 
