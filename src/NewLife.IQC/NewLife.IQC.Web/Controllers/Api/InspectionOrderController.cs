@@ -91,6 +91,9 @@ public class InspectionOrderController : ControllerBase
                 });
         }
 
+        // 继续检验路径的「改前快照」：新建单没有改前状态，保持空（创建事实由审计列表达）
+        IDictionary<String, String> beforeChange = null;
+
         var dal = InspectionOrder.Meta.Session.Dal;
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
@@ -100,6 +103,8 @@ public class InspectionOrderController : ControllerBase
             {
                 // 保留原单号/创建时间/检验次序，仅覆盖业务字段并重建子表
                 order = existingOrder;
+                // 继续检验会改业务字段（料号/供应商/RC/方案快照），改前留快照，提交后 diff
+                beforeChange = ChangeLogService.Snapshot(order, ChangeLogService.ObjectInspectionOrder);
                 ApplyOrderFields(order, dto);
                 order.Update();
                 RemoveChildren(order.ID);
@@ -141,6 +146,10 @@ public class InspectionOrderController : ControllerBase
             order.Status = "Review";  // 判定完成、待人工审核/处置（FR-06/FR-07）；审核端点锁定后转 Completed
             order.SubmitTime = DateTime.Now;
             order.Update();
+
+            // 与业务写入同事务：日志跟着回滚，不会出现「单没提交但日志说有变更」
+            if (beforeChange != null)
+                new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToString(), beforeChange, order);
 
             dal.Commit();
 
@@ -569,12 +578,17 @@ public class InspectionOrderController : ControllerBase
                 return Conflict(new ApiError { Code = 409, Message = "存在禁止让步的强制不合格项，不可让步接收" });
         }
 
+        // 审核是 FR-11 最需要追溯的动作：改前快照 → 改后 diff，字段级留痕
+        var before = ChangeLogService.Snapshot(order, ChangeLogService.ObjectInspectionOrder);
+
         order.Disposition = disp;
         order.DispositionApprover = dto.Approver;
         order.DispositionDate = DateTime.Now;
         order.IsLocked = true;
         order.Status = "Completed";
         order.Update();
+
+        new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToString(), before, order);
 
         return Ok(new DispositionResultDto
         {

@@ -86,6 +86,9 @@ public class PlanBindingService
         if (itemCount == 0)
             throw new IqcBusinessException($"方案 {plan.PlanCode} v{plan.Version} 没有适用的检验项，不能发布");
 
+        var changes = new ChangeLogService();
+        var planBefore = ChangeLogService.Snapshot(plan, ChangeLogService.ObjectInspectPlan);
+
         var dal = InspectPlan.Meta.Session.Dal;
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
@@ -105,6 +108,9 @@ public class PlanBindingService
             plan.Status = StatusPublished;
             if (!publisher.IsNullOrEmpty()) plan.Publisher = publisher;
             plan.Update();
+
+            // 发布/冻结是方案生命周期里最需要追溯的一步，与业务写同事务落日志
+            changes.Diff(ChangeLogService.ObjectInspectPlan, plan.ID.ToString(), planBefore, plan);
 
             dal.Commit();
 
@@ -149,10 +155,13 @@ public class PlanBindingService
         }
 
         var items = new List<ItemMaster>();
+        // 快照必须在改指针之前取：拿到实体就立刻记下来，否则 diff 永远比较不出变化
+        var beforeMap = new Dictionary<String, IDictionary<String, String>>(StringComparer.OrdinalIgnoreCase);
         foreach (var change in list)
         {
             var item = ItemMaster.FindByItemCode(change.ItemCode)
                 ?? throw new IqcBusinessException($"料号 {change.ItemCode} 不存在");
+            beforeMap[item.ItemCode] = ChangeLogService.Snapshot(item, ChangeLogService.ObjectItemMaster);
             item.DefaultPlanID = change.PlanID > 0 ? change.PlanID : 0;
             items.Add(item);
         }
@@ -162,10 +171,16 @@ public class PlanBindingService
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            var changeLog = new ChangeLogService();
             foreach (var item in items)
             {
-                // Update 只写脏字段；未真正变化时返回 0，据此统计「实际变更」
-                if (item.Update() > 0) changed++;
+                // 绑定变更是「谁把料号从哪一版换到哪一版」的唯一线索，按料号逐条留痕
+                if (item.Update() > 0)
+                {
+                    changed++;
+                    beforeMap.TryGetValue(item.ItemCode, out var before);
+                    changeLog.Diff(ChangeLogService.ObjectItemMaster, item.ItemCode, before, item);
+                }
             }
 
             dal.Commit();
@@ -204,10 +219,13 @@ public class PlanBindingService
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            var changes = new ChangeLogService();
             foreach (var item in items)
             {
+                var before = ChangeLogService.Snapshot(item, ChangeLogService.ObjectItemMaster);
                 item.DefaultPlanID = toPlanID;
                 item.Update();
+                changes.Diff(ChangeLogService.ObjectItemMaster, item.ItemCode, before, item);
             }
 
             dal.Commit();

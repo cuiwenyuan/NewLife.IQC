@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.20 ｜ 状态：已落地（代码 + 单测 **221** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**
+> 版本：v2.21 ｜ 状态：已落地（代码 + 单测 **229** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -49,6 +49,9 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/plan-binding/publish`              | POST     | `PlanBindingController` | 发布方案版本（本行 `Published`，同编码其它已发布版本自动 `Freezed`）                  |
 | `/api/plan-binding/bind`                 | POST     | `PlanBindingController` | 批量设置料号默认方案（`planID=0` 解绑；任一条非法则整批不落库）                         |
 | `/api/plan-binding/rebind`               | POST     | `PlanBindingController` | 按版本批量换绑（引用原版本的全部料号切到目标版本）                                     |
+| `/api/change-log`                          | GET      | `ChangeLogController` | 变更日志分页查询（FR-11，C3；时间窗口默认 7 天、上限 366 天） |
+| `/api/change-log/options`                  | GET      | `ChangeLogController` | 对象类型与各类型留痕字段清单（页面下拉用） |
+| `/api/change-log/history`                  | GET      | `ChangeLogController` | 单对象的变更历史（详情页追溯，默认 50 条） |
 | `/api/supplier-contact`                   | GET      | `SupplierContactApiController` | 供应商联系人看板：供应商列表（含联系人统计）+ 选中供应商的联系人（C2） |
 | `/api/supplier-contact`                   | POST     | `SupplierContactApiController` | 新增/更新联系人（`id=0` 新增；主联系人互斥、首个自动设主） |
 | `/api/supplier-contact/{id}`              | DELETE   | `SupplierContactApiController` | 删除联系人（删主联系人自动移交） |
@@ -560,6 +563,52 @@ X-IQC-Token: {Token}
 - 右：选中供应商的联系人表 —— 联系人（主联系人标黄 tag）/ 邮箱（未填时提示「不能作为收件人」）/ 电话 / 状态 / 最后更新 + 编辑·设为主联系人·删除；顶部对「缺主」供应商给红色警示条（报告发送解析不到收件人）。
 - 弹窗：姓名必填、邮箱选填（勾主联系人则必填）、启用、主联系人开关（停用时禁用）；保存后直接展示服务端带回的副作用说明（自动设主 / 原主已取消 / 主联系人已转给谁）。
 - 菜单与路由按 `canConfigure`（管理员 / 主管 / QE）收敛，后端仍是权威。
+
+## 3.1.4 /api/change-log（变更日志，2026-11-20）
+
+对应《12》缺口 **P2-3 / C3**（FR-11）。`ChangeLog` 实体从立项起一直闲置，这一轮补上写侧埋点与查询。
+
+| 端点 | 方法 | 参数 | 返回 |
+| --- | --- | --- | --- |
+| `/api/change-log` | GET | `objectType` / `objectID` / `fieldName`（精确）、`operator`（模糊）、`dateFrom` / `dateTo`、分页 | `PagedResult<ChangeLogItemDto>` |
+| `/api/change-log/options` | GET | — | `{ objectTypes[], fields: {类型: [字段]} }` |
+| `/api/change-log/history` | GET | `objectType`、`objectID`、`take`（默认 50、上限 200） | `PagedResult<ChangeLogItemDto>` |
+
+**为什么是显式埋点，而不是实体 Hook 自动记**（这是本轮最关键的取舍）：
+
+1. XCode 的 `OnUpdate` 只能拿到**新值**，旧值在更新时已经丢了，要拿旧值就得在 Hook 里再查一次库；
+2. 在 Hook 里做 diff 会把 `InspectRecord`（逐件检验值，一次提交几十上百行）也一并刷进日志，日志量会远超业务数据；
+3. 真正需要审计的是**几个关键动作**，不是每一次 `Update()`。
+
+因此 `ChangeLogService` 提供三件工具，调用方在动作前 `Snapshot`、动作后 `Diff`：
+
+```csharp
+var before = ChangeLogService.Snapshot(order, ChangeLogService.ObjectInspectionOrder);
+order.Status = "Completed"; ...
+new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToString(), before, order);
+```
+
+| 埋点位置 | 留痕内容 |
+| --- | --- |
+| `InspectionOrderController.Review`（审核处置） | `Status` / `Disposition` / `DispositionApprover` / `DispositionDate` / `IsLocked` |
+| `InspectionOrderController.Post`（继续检验就地提交） | `Status` / `Disposition` / `ItemCode` / `SupplierCode` / `RCNumber` / `PlanID` / `PlanVersion` 等业务字段（新建单不记，「创建」由审计列表达） |
+| `PlanBindingService.Publish` | `InspectPlan.Status`（`Draft → Published`）、`Publisher` |
+| `PlanBindingService.Bind` / `Rebind` | `ItemMaster.DefaultPlanID`（按料号逐条，含换版） |
+| `SupplierContactService.Save` / `Delete` | `ContactName` / `Email` / `Phone` / `IsPrimary` / `Enable`；删除额外记一条 `FieldName=*` 的整对象事件（旧值为摘要） |
+
+**留痕清单（只记业务字段）**：`InspectionOrder` 14 个、`InspectPlan` 5 个、`ItemMaster` 5 个、`SupplierContact` 5 个；
+8 个审计列与 `SortCode`/`Deleted`/`Enabled` **不在清单内** —— 它们的变化由审计列自身表达，重复记只会淹没正文。
+清单用 `FieldsOf(objectType)` 统一维护，页面下拉也用它（`/options`），不前端硬编码。
+
+**值格式**：`null → 空串`、`DateTime → yyyy-MM-dd HH:mm:ss`、布尔 → `true/false`、数值用不变文化格式，超 500 字符截断（列宽）。
+
+**落库与回滚**：日志 `Insert()` 在业务事务内执行，业务回滚日志一起回滚 —— 不会出现「单没提交但日志说有变更」。
+
+**分页**：`FindAll(exp, "ID Desc", null, skip, pageSize)` + `FindCount(exp)`，**数据库侧分页**（不用 `PageParameter`，它在临时 SQLite 下 `TotalCount` 恒 0）；这一条已在 `ChangeLogTests` 里用 25 条数据验过（第 3 页 5 条、越界页空但总数不变）。
+
+**权限**：`IqcPermission.ConfigurePlan`（管理员 / 主管 / QE）。审计数据是管理视角，检验员不看别人的字段改动。
+
+**前端页面（`/change-log`）**：时间范围（默认近 7 天、页面按「含截止日」顺延一天）、对象类型、字段（随类型联动，含「整对象事件 *」）、对象 ID、操作人；列表用红删除线表示旧值、绿表示新值；分页 20/50/100/200。
 
 ---
 

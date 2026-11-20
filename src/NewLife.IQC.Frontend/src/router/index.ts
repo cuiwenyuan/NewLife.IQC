@@ -9,6 +9,7 @@ import WorkbenchView from '../views/WorkbenchView.vue';
 import StatisticsView from '../views/StatisticsView.vue';
 import IntegrationLogView from '../views/IntegrationLogView.vue';
 import SupplierContactView from '../views/SupplierContactView.vue';
+import ChangeLogView from '../views/ChangeLogView.vue';
 import { useAuthStore } from '../stores/auth';
 
 const router = createRouter({
@@ -53,6 +54,13 @@ const router = createRouter({
       name: 'supplier-contact',
       component: SupplierContactView,
       meta: { title: '供应商联系人', configureOnly: true },
+    },
+    {
+      // 变更日志是审计视角，按 canConfigure（管理员/主管/QE）收敛；后端 ConfigurePlan 权威校验
+      path: '/change-log',
+      name: 'change-log',
+      component: ChangeLogView,
+      meta: { title: '变更日志', configureOnly: true },
     },
     {
       // 接口日志含调用方入参与 IP，仅系统管理员（后端 IqcPermission.SystemAdmin 权威校验）

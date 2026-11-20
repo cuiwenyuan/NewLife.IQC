@@ -645,3 +645,43 @@ export interface SupplierContactSaveResultDto {
 export interface SupplierContactDeleteResultDto {
   message: string;
 }
+
+/* ===================== /api/change-log（变更日志，C3 / FR-11） ===================== */
+
+/** 变更日志查询条件（后端 ChangeLogQueryDto；时间窗口默认近 7 天）。 */
+export interface ChangeLogQueryDto {
+  /** 对象类型（精确，如 InspectionOrder）。 */
+  objectType?: string | null;
+  /** 对象 ID（精确；检验单为数字 ID，料号用 ItemCode）。 */
+  objectID?: string | null;
+  /** 字段名（精确；`*` 表示整对象事件）。 */
+  fieldName?: string | null;
+  /** 操作人（模糊）。 */
+  operator?: string | null;
+  /** 操作时间起（含），yyyy-MM-dd。 */
+  dateFrom?: string | null;
+  /** 操作时间止（不含），yyyy-MM-dd。 */
+  dateTo?: string | null;
+  pageIndex?: number;
+  pageSize?: number;
+}
+
+/** 变更日志行。 */
+export interface ChangeLogItemDto {
+  id: number;
+  objectType: string;
+  objectID: string;
+  /** 字段名；`*` 表示整对象事件（如删除）。 */
+  fieldName: string;
+  oldValue: string | null;
+  newValue: string | null;
+  operator: string | null;
+  operateTime: string;
+  ip: string | null;
+}
+
+/** 筛选项：对象类型与各类型的留痕字段（后端给，避免前端硬编码）。 */
+export interface ChangeLogOptionsDto {
+  objectTypes: string[];
+  fields: Record<string, string[]>;
+}

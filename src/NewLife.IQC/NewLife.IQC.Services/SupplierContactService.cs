@@ -209,6 +209,9 @@ public class SupplierContactService
             }
 
             var created = entity == null;
+            // 改前快照（仅更新场景）：联系人邮箱/主联系人变更直接影响报告发给谁，必须可追溯
+            var beforeChange = created ? null : ChangeLogService.Snapshot(entity, ChangeLogService.ObjectSupplierContact);
+
             entity ??= new SupplierContact { SupplierCode = supplierCode };
             entity.ContactName = input.ContactName.Trim();
             entity.Email = email;
@@ -219,6 +222,9 @@ public class SupplierContactService
             entity.Enabled = 1;
             if (created) entity.Insert();
             else entity.Update();
+
+            if (beforeChange != null)
+                new ChangeLogService().Diff(ChangeLogService.ObjectSupplierContact, entity.ID.ToString(), beforeChange, entity);
 
             // 这一行原本是主联系人、现在被降级/停用/清空邮箱 → 把主联系人移交出去，别让供应商变成「无收件人」
             if (created == false && !isPrimary)
@@ -255,6 +261,9 @@ public class SupplierContactService
         var wasPrimary = entity.IsPrimary;
         var message = "已删除";
 
+        var summary = $"{entity.ContactName} / {entity.Email ?? "(无邮箱)"} / {(entity.IsPrimary ? "主联系人" : "普通")}";
+        var beforeChange = ChangeLogService.Snapshot(entity, ChangeLogService.ObjectSupplierContact);
+
         // 必须在 Delete 之前把兄弟行取出来：FindAllBySupplierCode 走缓存，
         // 删完再取很可能仍拿到已删的那一行（缓存要到提交后才清），移交会把主联系人设到不存在的行上。
         var siblings = SupplierContact.FindAllBySupplierCode(supplierCode)?
@@ -266,6 +275,12 @@ public class SupplierContactService
         try
         {
             entity.Delete();
+
+            // 删行后再 diff 已无对象可比，直接记一条整对象事件（旧值存摘要）
+            var changes = new ChangeLogService();
+            changes.WriteDelete(ChangeLogService.ObjectSupplierContact, entity.ID.ToString(), summary);
+            foreach (var field in beforeChange.Where(e => !e.Value.IsNullOrEmpty()))
+                changes.Write(ChangeLogService.ObjectSupplierContact, entity.ID.ToString(), field.Key, field.Value, "(已删除)");
 
             if (wasPrimary)
             {
