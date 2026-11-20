@@ -7,6 +7,7 @@ import LoginView from '../views/LoginView.vue';
 import SupplierReportView from '../views/SupplierReportView.vue';
 import WorkbenchView from '../views/WorkbenchView.vue';
 import StatisticsView from '../views/StatisticsView.vue';
+import IntegrationLogView from '../views/IntegrationLogView.vue';
 import { useAuthStore } from '../stores/auth';
 
 const router = createRouter({
@@ -46,6 +47,13 @@ const router = createRouter({
       meta: { title: '统计看板' },
     },
     {
+      // 接口日志含调用方入参与 IP，仅系统管理员（后端 IqcPermission.SystemAdmin 权威校验）
+      path: '/integration-log',
+      name: 'integration-log',
+      component: IntegrationLogView,
+      meta: { title: '接口日志', adminOnly: true },
+    },
+    {
       path: '/report/:orderId',
       name: 'report',
       component: ReportView,
@@ -60,8 +68,8 @@ const router = createRouter({
   ],
 });
 
-// 前端路由守卫：未登录跳登录页；供应商只允许访问供应商报告，内部角色禁止进入供应商视图。
-// 后端仍有 IqcPermissionAttribute 做权威校验，此守卫仅提升体验。
+// 前端路由守卫：未登录跳登录页；供应商只允许访问供应商报告，内部角色禁止进入供应商视图；
+// 接口日志只有管理员能进（后端仍以 IqcPermission.SystemAdmin 为权威）。
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
   if (to.path === '/login') return true;
@@ -77,7 +85,8 @@ router.beforeEach(async (to) => {
   }
 
   if (auth.isSupplier && to.path !== '/supplier-report') return { path: '/supplier-report' };
-  if (!auth.isSupplier && to.path === '/supplier-report') return { path: '/entry' };
+  if (!auth.isSupplier && to.path === '/supplier-report') return { path: '/workbench' };
+  if (to.meta?.adminOnly && !auth.isAdmin) return { path: '/workbench' };
   return true;
 });
 

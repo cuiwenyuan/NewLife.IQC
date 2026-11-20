@@ -521,3 +521,66 @@ export interface RankItemDto {
   concession: number;
   acceptRate: number;
 }
+
+/* ===================== /api/integration-log（接口日志 + 手工重放，B1 / P2-5） ===================== */
+
+/** 接口日志查询条件（后端 IntegrationLogQueryDto；时间窗口默认近 7 天、上限 90 天）。 */
+export interface IntegrationLogQueryDto {
+  /** 接口名（精确，如 Integration.Suppliers）。 */
+  apiName?: string | null;
+  /** 调用方账号（精确）。 */
+  appId?: string | null;
+  /** 请求路径（模糊）。 */
+  path?: string | null;
+  /** 结果：Success / Fail。 */
+  result?: string | null;
+  /** 调用时间起（含），yyyy-MM-dd。 */
+  dateFrom?: string | null;
+  /** 调用时间止（不含），yyyy-MM-dd。 */
+  dateTo?: string | null;
+  /** 是否只看重放调用；null 不限。 */
+  isReplay?: boolean | null;
+  pageIndex?: number;
+  pageSize?: number;
+}
+
+/** 接口日志列表项（后端 IntegrationLogItemDto）。 */
+export interface IntegrationLogItemDto {
+  id: number;
+  apiName: string;
+  /** 请求路径（含查询串）。 */
+  requestPath: string;
+  httpMethod: string;
+  appId: string | null;
+  callerIp: string | null;
+  callTime: string;
+  elapsedMs: number;
+  /** Success / Fail。 */
+  result: string;
+  statusCode: number;
+  isReplay: boolean;
+  /** 重放源日志编号（0＝原始调用）。 */
+  sourceLogId: number;
+  operator: string | null;
+  /** 入参（脱敏截断，仅展示）。 */
+  requestBody: string | null;
+  /** 出参摘要 / 异常信息。 */
+  responseBody: string | null;
+  /** 是否保存了完整入参、可重放。 */
+  canReplay: boolean;
+}
+
+/** 接口日志详情（后端 IntegrationLogDetailDto；含重放链）。 */
+export interface IntegrationLogDetailDto {
+  log: IntegrationLogItemDto;
+  replays: IntegrationLogItemDto[];
+}
+
+/** 重放结果（后端 IntegrationLogReplayResultDto）。 */
+export interface IntegrationLogReplayResultDto {
+  sourceLogId: number;
+  newLogId: number;
+  success: boolean;
+  statusCode: number;
+  message: string;
+}
