@@ -584,3 +584,64 @@ export interface IntegrationLogReplayResultDto {
   statusCode: number;
   message: string;
 }
+
+/* ===================== /api/supplier-contact（供应商联系人，C2） ===================== */
+
+/** 联系人看板（后端 SupplierContactBoardDto）。 */
+export interface SupplierContactBoardDto {
+  serverTime: string;
+  /** 供应商列表（含联系人统计）。 */
+  suppliers: SupplierContactSupplierDto[];
+  /** 当前选中供应商的联系人；未选中时为空。 */
+  contacts: SupplierContactItemDto[];
+}
+
+/** 供应商 + 联系人统计。 */
+export interface SupplierContactSupplierDto {
+  supplierCode: string;
+  name: string | null;
+  contactCount: number;
+  enabledCount: number;
+  primaryName: string;
+  primaryEmail: string;
+  /** 是否有可用主联系人（启用且有邮箱）；false 时报告发送解析不到收件人。 */
+  hasUsablePrimary: boolean;
+}
+
+/** 联系人行。 */
+export interface SupplierContactItemDto {
+  id: number;
+  supplierCode: string;
+  contactName: string;
+  email: string | null;
+  phone: string | null;
+  isPrimary: boolean;
+  enable: boolean;
+  createUserName: string | null;
+  createTime: string;
+  updateUserName: string | null;
+  updateTime: string;
+}
+
+/** 联系人保存请求（id=0 新增）。 */
+export interface SupplierContactSaveDto {
+  id: number;
+  supplierCode: string;
+  contactName: string;
+  email?: string | null;
+  phone?: string | null;
+  isPrimary?: boolean;
+  enable?: boolean;
+}
+
+/** 联系人保存结果。 */
+export interface SupplierContactSaveResultDto {
+  contact: SupplierContactItemDto;
+  /** 附带说明：自动设主联系人、原主已取消、主联系人已移交等。 */
+  message: string | null;
+}
+
+/** 联系人删除结果。 */
+export interface SupplierContactDeleteResultDto {
+  message: string;
+}

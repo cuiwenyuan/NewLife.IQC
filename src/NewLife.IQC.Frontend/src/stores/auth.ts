@@ -11,6 +11,9 @@ import {
 const USER_KEY = 'iqc_user';
 const ADMIN_ROLES = ['管理员', '系统管理员', 'admin', 'systemadmin'];
 const SUPPLIER_ROLES = ['供应商', 'supplier', 'vendor'];
+// 主数据配置类页面（方案、料号绑定、供应商联系人）只对管理员 / 主管 / QE 有意义，
+// 与后端 IqcPermission.ConfigurePlan 的角色映射保持一致（后端才是权威）。
+const CONFIGURE_ROLES = ['管理员', '主管', 'qe', 'admin', 'supervisor', 'manager', 'systemadmin'];
 
 /**
  * 读取缓存的用户信息。
@@ -32,6 +35,10 @@ export const useAuthStore = defineStore('auth', () => {
   const roles = computed<string[]>(() => user.value?.roles ?? []);
   const isAdmin = computed(() => roles.value.some((r) => ADMIN_ROLES.includes(r.toLowerCase())));
   const isSupplier = computed(() => roles.value.some((r) => SUPPLIER_ROLES.includes(r.toLowerCase())));
+  /** 是否可做基础数据配置（用于菜单与路由的前端提示；不替代后端权限校验）。 */
+  const canConfigure = computed(
+    () => isAdmin.value || roles.value.some((r) => CONFIGURE_ROLES.includes(r.trim().toLowerCase().replace(/\s+/g, ''))),
+  );
   const isAuthenticated = computed(() => !!token.value);
 
   function setToken(value: string): void {
@@ -78,6 +85,7 @@ export const useAuthStore = defineStore('auth', () => {
     roles,
     isAdmin,
     isSupplier,
+    canConfigure,
     isAuthenticated,
     login,
     loadInfo,

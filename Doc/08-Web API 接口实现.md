@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.19 ｜ 状态：已落地（代码 + 单测 **212** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**  
+> 版本：v2.20 ｜ 状态：已落地（代码 + 单测 **221** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -49,6 +49,9 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/plan-binding/publish`              | POST     | `PlanBindingController` | 发布方案版本（本行 `Published`，同编码其它已发布版本自动 `Freezed`）                  |
 | `/api/plan-binding/bind`                 | POST     | `PlanBindingController` | 批量设置料号默认方案（`planID=0` 解绑；任一条非法则整批不落库）                         |
 | `/api/plan-binding/rebind`               | POST     | `PlanBindingController` | 按版本批量换绑（引用原版本的全部料号切到目标版本）                                     |
+| `/api/supplier-contact`                   | GET      | `SupplierContactApiController` | 供应商联系人看板：供应商列表（含联系人统计）+ 选中供应商的联系人（C2） |
+| `/api/supplier-contact`                   | POST     | `SupplierContactApiController` | 新增/更新联系人（`id=0` 新增；主联系人互斥、首个自动设主） |
+| `/api/supplier-contact/{id}`              | DELETE   | `SupplierContactApiController` | 删除联系人（删主联系人自动移交） |
 | `/api/workbench/summary`                   | GET      | `WorkbenchController`   | 工作台汇总数字：待检 / 检验中 / 草稿 / 待审核 / 本周不合格 / 待发送报告（C1） |
 | `/api/stats/overview`                      | GET      | `StatisticsController`  | 统计分析概览：总体指标 + 时间趋势 + 供应商 / 物料排行（B4 / FR-10） |
 | `/api/defect-photo`                      | POST/GET | `DefectPhotoController` | 缺陷照片上传 / 列表（逐件级，可多张）                                          |
@@ -525,6 +528,38 @@ X-IQC-Token: {Token}
 | 统计看板 | `/stats` | 区间 / 维度 / 排行条数筛选 + 8 个指标块 + 趋势图 + 供应商与物料两张排行表。趋势图用**内联 SVG**（柱＝批次数、折线＝合格率双轴），不引图表库 —— 内网构建不必为一张图加依赖 |
 
 **未登录探活**：`/api/workbench/summary`、`/api/stats/overview` 均 `302 → /Admin/User/Login`，与既有业务端点行为一致（路由已注册、鉴权生效）。
+
+## 3.1.3 /api/supplier-contact（供应商联系人维护，2026-11-20）
+
+对应《12》缺口 **P2-2 / C2**。联系人属**本地质量数据**：主数据同步（API-02）不覆盖它（`MasterDataSyncService` 明确保护），
+而报告发送的默认收件人正是本表的主联系人邮箱 —— 所以必须有业务侧维护入口，不能只依赖 Cube 后台
+（检验员/主管没有后台账号）。
+
+| 端点 | 方法 | 请求 / 参数 | 返回 |
+| --- | --- | --- | --- |
+| `/api/supplier-contact` | GET | `supplierCode`（选中，可空）、`keyword`（编码/名称模糊） | `{ serverTime, suppliers[], contacts[] }` |
+| `/api/supplier-contact` | POST | `{ id, supplierCode, contactName, email, phone, isPrimary, enable }` | `{ contact, message }` |
+| `/api/supplier-contact/{id}` | DELETE | — | `{ message }`；不存在 404 |
+
+**服务层规则（`SupplierContactService`，控制器不重复判断）**
+
+1. **供应商必须存在**：`supplierCode` 须在 `Supplier` 主数据中，否则 400 —— 拼错编码的联系人是孤儿数据，报告永远匹配不上。
+2. **主联系人必须启用且有合法邮箱**：报告发送要靠它解析收件人；停用或无邮箱的主联系人等于没有，直接拒绝。
+3. **一个供应商最多一个主联系人**：设新的自动把旧的降级（同一事务内），不会出现两个主联系人抢收件人。
+4. **首个联系人自动当主**：该供应商还没有任何联系人时，新增的那条强制为主联系人（返回说明文案）。
+5. **失效自动移交**：主联系人被停用、清空邮箱或删除时，自动把主联系人移交给该供应商第一个「启用且有邮箱」的联系人；没有候选则留空并返回「暂无可用主联系人」提示。
+6. **不允许改所属供应商**：把联系人改到别的供应商下会被拒绝（应在新供应商下重建再删旧的），避免跨供应商挪数据把历史留痕搞乱。
+
+写操作提交后清 `SupplierContact` 实体缓存（`FindAllBySupplierCode` 走缓存），否则报告发送会继续用旧联系人 —— 与 `ReportSendService` 发送前清缓存同一取舍。
+
+**权限**：`IqcPermission.ConfigurePlan`（管理员 / 主管 / QE），与方案、料号绑定同为主数据配置口径。
+
+**前端页面（`/supplier-contact`，两栏）**
+
+- 左：供应商列表 + 搜索；每行右侧标「N 人」，**无联系人**（灰）/ **有联系人但缺可用主联系人**（红 `缺主`）/ 正常（绿）。
+- 右：选中供应商的联系人表 —— 联系人（主联系人标黄 tag）/ 邮箱（未填时提示「不能作为收件人」）/ 电话 / 状态 / 最后更新 + 编辑·设为主联系人·删除；顶部对「缺主」供应商给红色警示条（报告发送解析不到收件人）。
+- 弹窗：姓名必填、邮箱选填（勾主联系人则必填）、启用、主联系人开关（停用时禁用）；保存后直接展示服务端带回的副作用说明（自动设主 / 原主已取消 / 主联系人已转给谁）。
+- 菜单与路由按 `canConfigure`（管理员 / 主管 / QE）收敛，后端仍是权威。
 
 ---
 

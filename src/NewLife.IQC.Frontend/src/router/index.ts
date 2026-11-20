@@ -8,6 +8,7 @@ import SupplierReportView from '../views/SupplierReportView.vue';
 import WorkbenchView from '../views/WorkbenchView.vue';
 import StatisticsView from '../views/StatisticsView.vue';
 import IntegrationLogView from '../views/IntegrationLogView.vue';
+import SupplierContactView from '../views/SupplierContactView.vue';
 import { useAuthStore } from '../stores/auth';
 
 const router = createRouter({
@@ -45,6 +46,13 @@ const router = createRouter({
       name: 'stats',
       component: StatisticsView,
       meta: { title: '统计看板' },
+    },
+    {
+      // 供应商联系人属主数据配置，前端按 canConfigure（管理员/主管/QE）收敛，后端 ConfigurePlan 权威校验
+      path: '/supplier-contact',
+      name: 'supplier-contact',
+      component: SupplierContactView,
+      meta: { title: '供应商联系人', configureOnly: true },
     },
     {
       // 接口日志含调用方入参与 IP，仅系统管理员（后端 IqcPermission.SystemAdmin 权威校验）
@@ -87,6 +95,7 @@ router.beforeEach(async (to) => {
   if (auth.isSupplier && to.path !== '/supplier-report') return { path: '/supplier-report' };
   if (!auth.isSupplier && to.path === '/supplier-report') return { path: '/workbench' };
   if (to.meta?.adminOnly && !auth.isAdmin) return { path: '/workbench' };
+  if (to.meta?.configureOnly && !auth.canConfigure) return { path: '/workbench' };
   return true;
 });
 
