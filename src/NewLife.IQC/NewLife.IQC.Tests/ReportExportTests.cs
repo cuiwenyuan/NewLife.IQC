@@ -221,6 +221,96 @@ public class ReportExportTests
     }
     #endregion
 
+    #region 水印（P2-4）
+    /// <summary>固定水印/页脚时间，避免断言依赖 DateTime.Now。</summary>
+    private static readonly DateTime _stamp = new(2026, 11, 17, 9, 30, 0);
+
+    [Fact(DisplayName = "水印文案：主行为单号，副行为件号 + 生成时间")]
+    public void Watermark_Build_ContainsOrderNoItemCodeAndTime()
+    {
+        var (title, detail) = ReportWatermark.Build(BuildReport(), _stamp);
+
+        Assert.Equal("IQC-20261117-001", title);
+        Assert.Equal("M001  ·  2026-11-17 09:30", detail);
+
+        var line = ReportWatermark.BuildSingleLine(BuildReport(), _stamp);
+        Assert.Equal("IQC-20261117-001  ·  M001  ·  2026-11-17 09:30", line);
+    }
+
+    [Fact(DisplayName = "水印文案：缺单号/件号时不打空行")]
+    public void Watermark_Build_SkipsMissingParts()
+    {
+        var report = BuildReport();
+        report.OrderNo = null;
+        report.ItemCode = "  ";
+
+        var (title, detail) = ReportWatermark.Build(report, _stamp);
+        Assert.Equal(String.Empty, title);
+        Assert.Equal("2026-11-17 09:30", detail);
+
+        // 单号与件号都缺时只剩时间，且不能出现连续分隔符
+        var line = ReportWatermark.BuildSingleLine(report, _stamp);
+        Assert.Equal("2026-11-17 09:30", line);
+
+        Assert.Empty(ReportWatermark.Build(null, _stamp).Title);
+        Assert.Equal(String.Empty, ReportWatermark.BuildSingleLine(null, _stamp));
+    }
+
+    [Fact(DisplayName = "Excel 导出：水印落在页眉而不写进单元格")]
+    public void Excel_Build_WatermarkInPageHeader()
+    {
+        var bytes = ReportExcelExporter.Build(BuildReport(), ReportLanguage.ZhCN, _stamp);
+
+        // 页眉/页脚属于工作表打印属性，不在 CellsUsed 里；直接看 xlsx 内的 sheet xml
+        using var ms = new MemoryStream(bytes);
+        using var archive = new ZipArchive(ms, ZipArchiveMode.Read);
+        var entry = archive.Entries.First(e => e.FullName.EndsWith("worksheets/sheet1.xml", StringComparison.OrdinalIgnoreCase));
+        using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
+        var xml = reader.ReadToEnd();
+
+        Assert.Contains("headerFooter", xml, StringComparison.OrdinalIgnoreCase);
+
+        // 元素带命名空间前缀（<x:oddHeader>），所以先定位标签名再取标签之间的内容
+        var start = xml.IndexOf("oddHeader", StringComparison.OrdinalIgnoreCase);
+        Assert.True(start >= 0, "未找到页眉定义");
+
+        var open = xml.IndexOf('>', start);
+        var close = xml.IndexOf("</", open);
+        Assert.True(open > 0 && close > open, "页眉元素结构异常");
+
+        var header = xml[(open + 1)..close];
+        Assert.StartsWith("&amp;C", header);          // 居中指令
+        Assert.Contains("IQC-20261117-001", header);
+        Assert.Contains("M001", header);
+        Assert.Contains("2026-11-17 09:30", header);
+
+        // 数据区不被污染：单元格里不应出现水印的单行文本
+        using var workbook = new XLWorkbook(new MemoryStream(bytes));
+        var cells = String.Join("|", workbook.Worksheets.First().CellsUsed().Select(c => c.GetString()));
+        Assert.DoesNotContain("M001  ·  2026-11-17 09:30", cells);
+    }
+
+    [Fact(DisplayName = "PDF 导出：水印以透明图层写入内容流")]
+    public void Pdf_Build_EmbedsWatermarkWithTransparency()
+    {
+        var withWatermark = ReportPdfExporter.Build(BuildReport(), ReportLanguage.ZhCN, _stamp);
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(withWatermark, 0, 4));
+
+        // 全文唯一的半透明绘制就是水印：PDFsharp 用 ExtGState 的 /ca 表达填充透明度，
+        // 不透明绘制一律是 /ca 1。这条断言能挡住「水印忘记画」与「透明度丢失变成黑块」两类回归。
+        // 不写死 40/255 的完整小数，避免 PDFsharp 改精度格式就误报。
+        var raw = Encoding.Latin1.GetString(withWatermark);
+        Assert.Contains("/ca 0.1", raw);
+
+        // 无单号无件号时只剩时间行，仍不应抛异常
+        var bare = BuildReport();
+        bare.OrderNo = null;
+        bare.ItemCode = null;
+        var bytes = ReportPdfExporter.Build(bare, ReportLanguage.ZhCN, _stamp);
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
+    }
+    #endregion
+
     #region 打包与格式
     [Fact(DisplayName = "批量打包：两个文件两个条目，重名自动加序号")]
     public void Package_Zip_HandlesDuplicateNames()

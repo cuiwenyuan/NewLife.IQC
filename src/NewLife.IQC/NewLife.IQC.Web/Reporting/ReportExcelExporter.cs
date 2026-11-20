@@ -25,11 +25,14 @@ public static class ReportExcelExporter
     /// <summary>生成 xlsx 字节流。</summary>
     /// <param name="report">结构化报告。</param>
     /// <param name="language">输出语言。</param>
+    /// <param name="generatedAt">报告生成时间；不传取当前时间（单测需要固定水印与页脚时间）。</param>
     /// <returns>xlsx 文件字节。</returns>
     /// <exception cref="ArgumentNullException"><paramref name="report"/> 为 null。</exception>
-    public static Byte[] Build(InspectionReportDto report, ReportLanguage language)
+    public static Byte[] Build(InspectionReportDto report, ReportLanguage language, DateTime? generatedAt = null)
     {
         if (report == null) throw new ArgumentNullException(nameof(report));
+
+        var now = generatedAt ?? DateTime.Now;
 
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add(SafeSheetName(ReportText.Get(language, "Title")));
@@ -41,13 +44,18 @@ public static class ReportExcelExporter
         // 记录表头行号：冻结窗格要停在表头下方，否则滚动时抬头也跟着走
         var headerRow = row;
         DrawItems(sheet, ref row, report, language);
-        DrawFooter(sheet, ref row, report, language);
+        DrawFooter(sheet, ref row, report, language, now);
 
         sheet.Columns().AdjustToContents(8, 48);
         // 调整后再压回可打印宽度：项目名与规格列允许换行，其余列窄一些
         sheet.Column(3).Width = 26;
         sheet.Column(5).Width = 30;
         sheet.SheetView.FreezeRows(headerRow);
+
+        // 水印走页眉而**不写进单元格**：写单元格会污染数据区（被筛选、复制、Ctrl+A 选中），
+        // 而页眉在每一张打印页上自动重复，正好满足「每页都有水印」。
+        var watermark = ReportWatermark.BuildSingleLine(report, now);
+        if (!watermark.IsNullOrEmpty()) sheet.PageSetup.Header.Center.AddText(watermark);
 
         using var ms = new MemoryStream();
         workbook.SaveAs(ms);
@@ -179,7 +187,7 @@ public static class ReportExcelExporter
         row++;
     }
 
-    private static void DrawFooter(IXLWorksheet sheet, ref Int32 row, InspectionReportDto report, ReportLanguage language)
+    private static void DrawFooter(IXLWorksheet sheet, ref Int32 row, InspectionReportDto report, ReportLanguage language, DateTime generatedAt)
     {
         var summary = ReportText.Format(language, "Summary", report.ItemCount, report.FailItemCount,
             ReportFormat.Disposition(language, report.Disposition));
@@ -190,7 +198,7 @@ public static class ReportExcelExporter
         cell.Style.Alignment.SetWrapText(true);
         row += 2;
 
-        sheet.Cell(row, 1).Value = ReportText.Get(language, "GeneratedAt") + "：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        sheet.Cell(row, 1).Value = ReportText.Get(language, "GeneratedAt") + "：" + generatedAt.ToString("yyyy-MM-dd HH:mm");
         row += 2;
 
         // 签核区：编制 / 批准，留出手写空间

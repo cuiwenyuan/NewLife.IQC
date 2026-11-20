@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.21 ｜ 状态：已落地（代码 + 单测 **229** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**
+> 版本：v2.22 ｜ 状态：已落地（代码 + 单测 **233** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -236,6 +236,20 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 - 分页时自动重复表头；页码在所有内容画完后 `Finish()` 释放当前 `XGraphics`，再用 `Append` 模式追加——否则 PDFsharp 抛 `An XGraphics object already exists for this page`。
 - 不合格行整行标红（PDF `Firebrick` / Excel 字体红），打印后便于定位。
 
+#### 水印（P2-4，2026-11-20）
+
+口径：**检验单号 + 件号（物料编码）+ 生成时间**，两种格式内容完全一致（`ReportWatermark` 统一拼装，导出器不再各写一份，否则同一单号的 PDF 与 Excel 会出现两套溯源标识）。
+
+| 格式 | 落点 | 实现要点 |
+|---|---|---|
+| PDF | 每页整页斜向水印（-30°、灰度 `#666`、不透明度 40/255） | 在 `StartPage()` 里**先于正文**绘制：PDFsharp 按调用顺序写内容流，先画的在下层，正文自然压在水印上；旋转/平移是画布状态，必须 `Save()`/`Restore()` 还原，否则后续所有正文跟着转 -30° |
+| Excel | **页眉**（`PageSetup.Header.Center`） | 不能写单元格：会污染数据区（被筛选、复制、`Ctrl+A` 选中）。页眉在每张打印页自动重复，正好满足「每页都有水印」；**普通视图看不到，打印预览/打印才可见**（ClosedXML 会同时写入 odd/even/first 三套页眉） |
+
+- 水印只含代码与时间、无自然语言，因此**不进 `ReportText` 字典**；将来若要加「内部资料」这类可翻译文案再补键。
+- 单号或件号缺失时该段自动略去（不打空行、不产生连续分隔符）。
+- 生成时间与页脚「生成时间」共用同一个 `DateTime`：`Build(report, language, generatedAt = null)` 新增可空参数，分两次取 `DateTime.Now` 会出现水印 09:30、页脚 09:31 这种自相矛盾的报告；参数同时让单测能固定时间做断言。
+- 回归防线：PDF 断言内容流里存在 `/ca 0.1`（全文唯一使用半透明填充的绘制就是水印，能挡住「忘画」与「透明度丢失变黑块」两类回归）；Excel 直接解压 `xl/worksheets/sheet1.xml` 断言 `oddHeader` 含水印文本，并反向断言单元格里**没有**该文本。
+
 #### 多语言
 
 `ReportText` 用静态字典（`zh-CN` / `en-US`）而非 `.resx`：同一进程内要按请求切换语言，字典最直接；未知键返回键名本身，便于发现漏配。冒号也随语言切换（中文全角「：」/ 英文半角「: 」）。
@@ -244,6 +258,9 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 
 - Excel：`PK` 魔数 + 用 ClosedXML 反向打开断言单元格文本（含单号、项目名、结论）。
 - PDF：`%PDF` 魔数 + 尾部 `%%EOF`；另用 PyMuPDF 提取文本与渲染图片做人工比对（中英文各一版），确认无溢出/断词。
+- 水印：文案口径 2 例（三要素齐全 / 缺单号缺件号不产空行）+ Excel 页眉 1 例 + PDF 透明度 1 例。
+- 水印实测（2026-11-20，导出样张后解压内容流核对，非渲染出图）：每页**第一个绘制块**就是水印 —— `0.866 0.5 -0.5 0.866 297.64 420.945 cm`（平移到页心 `595.28/2, 841.89/2` 并旋转 30°）、`0.4 0.4 0.4 rg` + `/GS0 gs`（灰度 + 透明），`/F0 26` 画单号、`/F0 12` 画件号与时间，正文随后绘制；2 页样张**每页各 1 次**，页码仍走独立的 Append 流。
+- **未做渲染出图**：本机无 pdf 光栅化工具（`pdftoppm` / Ghostscript / `mutool` 均无），水印的浓淡观感与表格可读性需人工打开导出件确认；样张见 `.workbuddy/tmp/c4-watermark/`（临时目录，可删）。
 - 批量：zip 条目数正确、重名自动加 `(2)` 序号、不存在的单号跳过。
 
 ---
@@ -1241,10 +1258,10 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 接口日志写入 5 项：成功落库（路径/账号/状态码/完整入参）、400 记 Fail、异常记 500、非外部路径不写、GET 不存入参                                        | B1 `ApiLogFilter`             |
 | 接口日志查询 3 项：结果与路径过滤 + 分页、区间超 90 天拒绝、分页返回 `CanReplay`                                                                     | B1 `ApiLog.SearchPaged`       |
 | 重放 8 项：供应商同步重放写链、重复重放两条链、缺入参 409、未知路径 400、收货单不存在 404、结果查询复用查询串、日志不存在 404、路径/查询串解析                  | B1 `IntegrationReplayService` |
-| 报告导出 23 项：Excel 合法性/中英表头、PDF 合法性/60 项跨页、字体解析、ZIP 重名、格式与语言解析、公差文本 4 例、单份与批量端点 7 例                          | B2 `Reporting/*`              |
+| 报告导出 27 项：Excel 合法性/中英表头、PDF 合法性/60 项跨页、字体解析、ZIP 重名、格式与语言解析、公差文本 4 例、单份与批量端点 7 例、**水印 4 例（文案口径 2、Excel 页眉 1、PDF 透明度 1）**                          | B2 / C4 `Reporting/*`              |
 | 报告发送 29 项：收件人解析 7（主联系人优先/无主取最早/无联系人/显式邮箱/显式姓名命中与未命中/多收件人去重）、二次确认与日志 4、渠道 7（默认/大小写/未知/投递失败/抛异常/附件按需与跳过）、通知内容 3、端点 6 | B3 `ReportSendService`        |
 
-> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ 138（B3 报告发送 29 项）→ **139**（草稿续录就地更新 1 项）→ **147**（审计字段填充/更新/无上下文/全表接入 8 项）→ **148**（显式 null 兜底 1 项）。
+> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ 138（B3 报告发送 29 项）→ **139**（草稿续录就地更新 1 项）→ **147**（审计字段填充/更新/无上下文/全表接入 8 项）→ **148**（显式 null 兜底 1 项）→ **189**（拉取模式 API-07/08/09、方案模板化、RC 带入等批次累计）→ **203**（方案绑定、料号后台标题回显等再累计）→ **212**（B4 统计 6 + C1 工作台 3）→ **221**（C2 供应商联系人 9 项）→ **229**（C3 变更日志 8 项）→ **233**（C4 报告水印 4 项）。
 
 ### 端到端冒烟（真实宿主 + SQLite，7 项全通）
 

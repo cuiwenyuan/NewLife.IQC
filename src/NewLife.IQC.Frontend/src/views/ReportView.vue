@@ -126,6 +126,8 @@ onMounted(load);
           <el-button size="small" :loading="exporting === 'pdf'" @click="doExport('pdf')">导出 PDF</el-button>
           <el-button size="small" type="primary" :loading="sending" @click="doSend">发送给供应商</el-button>
           <el-button text type="primary" @click="printReport">打印</el-button>
+          <!-- 水印由服务端生成，页面不提供开关；提前说明，避免用户以为是导出件被污染 -->
+          <span class="hint">导出件含水印：单号 / 件号 / 生成时间</span>
         </span>
       </template>
 

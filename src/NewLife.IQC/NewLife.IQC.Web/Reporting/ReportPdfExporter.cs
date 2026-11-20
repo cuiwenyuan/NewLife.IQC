@@ -33,6 +33,12 @@ public static class ReportPdfExporter
     private const Double BodySize = 9;
     private const Double SmallSize = 8;
 
+    /// <summary>水印不透明度（0-255）。太深会压住表格文字，太浅打印后几乎不可见。</summary>
+    private const Int32 WatermarkAlpha = 40;
+
+    /// <summary>水印旋转角度（度，逆时针为正）。</summary>
+    private const Double WatermarkAngle = -30;
+
     /// <summary>表格列宽（合计 = 页宽 - 左右边距）。</summary>
     private static readonly Double[] _colWidths = [26, 58, 84, 48, 80, 44, 44, 38, 22, 40, 30];
 
@@ -48,20 +54,25 @@ public static class ReportPdfExporter
     /// <summary>生成 PDF 字节流。</summary>
     /// <param name="report">结构化报告。</param>
     /// <param name="language">输出语言。</param>
+    /// <param name="generatedAt">报告生成时间；不传取当前时间（单测需要固定水印与页脚时间）。</param>
     /// <returns>PDF 文件字节。</returns>
     /// <exception cref="ArgumentNullException"><paramref name="report"/> 为 null。</exception>
     /// <exception cref="IqcBusinessException">系统缺少可用中文字体。</exception>
-    public static Byte[] Build(InspectionReportDto report, ReportLanguage language)
+    public static Byte[] Build(InspectionReportDto report, ReportLanguage language, DateTime? generatedAt = null)
     {
         if (report == null) throw new ArgumentNullException(nameof(report));
 
         ReportFontResolver.Register();
 
+        // 水印与页脚「生成时间」必须用同一个时刻：分两次取 DateTime.Now 会出现
+        // 水印 09:30、页脚 09:31 这种自相矛盾的报告
+        var now = generatedAt ?? DateTime.Now;
+
         using var doc = new PdfDocument();
         doc.Info.Title = $"{ReportText.Get(language, "Title")} {report.OrderNo}";
         doc.Info.Creator = "NewLife.IQC";
 
-        var writer = new PdfPageWriter(doc, language);
+        var writer = new PdfPageWriter(doc, language, report, now);
         writer.StartPage();
         writer.DrawTitle(report.OrderNo);
         writer.DrawHeaderBlock(report);
@@ -86,13 +97,19 @@ public static class ReportPdfExporter
         private readonly XFont _small;
         private readonly XFont _bold;
         private readonly XFont _title;
+        private readonly XFont _watermarkTitleFont;
+        private readonly XFont _watermarkDetailFont;
         private readonly XPen _thin = new(XColors.Gray, 0.5);
+
+        private readonly DateTime _generatedAt;
+        private readonly String _watermarkTitle;
+        private readonly String _watermarkDetail;
 
         private XGraphics _gfx;
         private Double _y;
         private Boolean _needTableHeader;
 
-        public PdfPageWriter(PdfDocument doc, ReportLanguage language)
+        public PdfPageWriter(PdfDocument doc, ReportLanguage language, InspectionReportDto report, DateTime generatedAt)
         {
             _doc = doc;
             _language = language;
@@ -100,6 +117,11 @@ public static class ReportPdfExporter
             _small = new XFont(ReportFontResolver.FamilyName, SmallSize);
             _bold = new XFont(ReportFontResolver.FamilyName, BodySize, XFontStyleEx.Bold);
             _title = new XFont(ReportFontResolver.FamilyName, 15, XFontStyleEx.Bold);
+            _watermarkTitleFont = new XFont(ReportFontResolver.FamilyName, 26, XFontStyleEx.Bold);
+            _watermarkDetailFont = new XFont(ReportFontResolver.FamilyName, 12);
+
+            _generatedAt = generatedAt;
+            (_watermarkTitle, _watermarkDetail) = ReportWatermark.Build(report, generatedAt);
         }
 
         private Double ContentWidth => PageWidth - MarginX * 2;
@@ -115,8 +137,47 @@ public static class ReportPdfExporter
             page.Height = XUnit.FromPoint(PageHeight);
             _gfx = XGraphics.FromPdfPage(page);
 
+            // 水印在这里画：PDFsharp 按调用顺序写内容流，先画的在下层，
+            // 正文随后绘制即可压在水印之上（表头灰底会盖掉一部分，属预期效果）。
+            // 若改成「全部内容画完再 Append」加水印，水印反而会糊在文字上。
+            DrawWatermark();
+
             _y = MarginY;
             _needTableHeader = true;
+        }
+
+        /// <summary>绘制整页斜向水印（单号 + 件号 + 生成时间）。</summary>
+        private void DrawWatermark()
+        {
+            if (_watermarkTitle.IsNullOrEmpty() && _watermarkDetail.IsNullOrEmpty()) return;
+
+            // 旋转/平移是作用在画布上的，必须 Save/Restore 还原，
+            // 否则后续所有正文都会跟着转 -30°
+            var state = _gfx.Save();
+            try
+            {
+                _gfx.TranslateTransform(PageWidth / 2, PageHeight / 2);
+                _gfx.RotateTransform(WatermarkAngle);
+
+                var brush = new XSolidBrush(XColor.FromArgb(WatermarkAlpha, 0x66, 0x66, 0x66));
+
+                // 以页面中心为原点，横向由 -PageWidth/2 铺到 +PageWidth/2，居中排版
+                var y = _watermarkTitle.IsNullOrEmpty() ? -8.0 : -26.0;
+                if (!_watermarkTitle.IsNullOrEmpty())
+                {
+                    _gfx.DrawString(_watermarkTitle, _watermarkTitleFont, brush,
+                        new XRect(-PageWidth / 2, y, PageWidth, 34), XStringFormats.TopCenter);
+                    y += 32;
+                }
+
+                if (!_watermarkDetail.IsNullOrEmpty())
+                    _gfx.DrawString(_watermarkDetail, _watermarkDetailFont, brush,
+                        new XRect(-PageWidth / 2, y, PageWidth, 16), XStringFormats.TopCenter);
+            }
+            finally
+            {
+                _gfx.Restore(state);
+            }
         }
 
         public void DrawTitle(String orderNo)
@@ -300,7 +361,7 @@ public static class ReportPdfExporter
             }
 
             _y += 6;
-            _gfx.DrawString(ReportText.Get(_language, "GeneratedAt") + "：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+            _gfx.DrawString(ReportText.Get(_language, "GeneratedAt") + "：" + _generatedAt.ToString("yyyy-MM-dd HH:mm"),
                 _small, XBrushes.Gray, new XRect(MarginX, _y, ContentWidth, LineHeight), XStringFormats.TopLeft);
             _y += 26;
 
