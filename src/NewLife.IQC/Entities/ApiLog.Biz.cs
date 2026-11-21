@@ -123,11 +123,12 @@ public partial class ApiLog : Entity<ApiLog>
     /// <param name="pageIndex">页码，从 1 开始。</param>
     /// <param name="pageSize">页大小，调用方负责钳制上限。</param>
     /// <param name="total">符合条件的总行数。</param>
-    /// <returns>按调用时间倒序的当前页记录。</returns>
+    /// <returns>按编号倒序的当前页记录。</returns>
     /// <remarks>
-    /// 与 <see cref="InspectionOrder.SearchForIntegration"/> 同样采用手写 Skip/Take：
+    /// 用 <c>FindAll(exp, "ID Desc", null, skip, size)</c> + <c>FindCount(exp)</c> 做**数据库侧分页**：
     /// XCode 12.3 的 <c>FindAll(exp, PageParameter, null)</c> 在临时 SQLite 隔离库里 TotalCount 恒为 0，
-    /// 会破坏分页契约。日志表在 IQC 内网场景量级有限，全量取回再切片可接受。
+    /// 不能直接用；但显式 skip/size + FindCount 在 SQLite 与 SQL Server 下都正常（《12》C3 已验证）。
+    /// 此前是全量取回后在内存里 Skip/Take，日志表增长后每次查询都把整张表读进内存，属真实瓶颈。
     /// </remarks>
     public static IList<ApiLog> SearchPaged(String apiName, String appId, String path, String result,
         DateTime start, DateTime end, Boolean? isReplay, Int32 pageIndex, Int32 pageSize, out Int32 total)
@@ -143,10 +144,14 @@ public partial class ApiLog : Entity<ApiLog>
         // 时间区间是必填项（调用方给默认窗口），避免日志表全表扫描。
         exp &= _.CallTime >= start & _.CallTime < end;
 
-        var all = FindAll(exp);
-        total = all.Count;
+        // 先在数据库算总数，再只取当前页；pageIndex/pageSize 由调用方钳制，越界页直接返回空
+        total = (Int32)FindCount(exp, null, null, 0, 0);
+        if (total == 0 || pageSize <= 0) return [];
 
-        return all.OrderByDescending(e => e.ID).Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
+        var skip = (pageIndex - 1) * pageSize;
+        if (skip < 0 || skip >= total) return [];
+
+        return FindAll(exp, "ID Desc", null, skip, pageSize) ?? [];
     }
 
     /// <summary>查询某条日志的全部重放记录（重放链）。</summary>

@@ -175,6 +175,41 @@ public class IntegrationLogTests
         Assert.Equal(400, failed[0].StatusCode);
     }
 
+    [Fact(DisplayName = "接口日志分页：逐页不重复、越界返回空但总数不变（数据库侧分页）")]
+    public void SearchPaged_PagesDoNotOverlap()
+    {
+        TestDb.NewDb();
+
+        for (var i = 1; i <= 5; i++)
+        {
+            new ApiLog
+            {
+                ApiName = "Integration.Suppliers",
+                RequestPath = "/api/integrations/suppliers",
+                HttpMethod = "POST",
+                AppId = "erp",
+                CallTime = DateTime.Now,
+                Result = "Success",
+                StatusCode = 200
+            }.Insert();
+        }
+
+        DateTime start = DateTime.Now.AddDays(-1), end = DateTime.Now.AddDays(1);
+
+        var first = ApiLog.SearchPaged("Integration.Suppliers", null, null, "Success", start, end, null, 1, 2, out var total1);
+        var second = ApiLog.SearchPaged("Integration.Suppliers", null, null, "Success", start, end, null, 2, 2, out var total2);
+        var beyond = ApiLog.SearchPaged("Integration.Suppliers", null, null, "Success", start, end, null, 9, 2, out var total3);
+
+        // 总数每次都从 FindCount 拿，不随当前页内容变化
+        Assert.Equal(5, total1);
+        Assert.Equal(5, total2);
+        Assert.Equal(5, total3);
+        Assert.Equal(2, first.Count);
+        Assert.Equal(2, second.Count);
+        Assert.Empty(beyond);
+        Assert.Empty(first.Select(e => e.ID).Intersect(second.Select(e => e.ID)));
+    }
+
     [Fact(DisplayName = "接口日志控制器：区间超 90 天被拒绝")]
     public void Controller_Get_RangeTooLong_Rejected()
     {
