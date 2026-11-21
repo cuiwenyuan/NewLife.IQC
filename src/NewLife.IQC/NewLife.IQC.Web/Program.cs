@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -70,6 +72,24 @@ builder.Services.AddSingleton<IReportChannel>(sp =>
     new SmtpReportChannel(sp.GetRequiredService<IOptionsMonitor<SmtpOptions>>().CurrentValue));
 builder.Services.AddScoped<ReportSendService>(sp => new ReportSendService(sp.GetServices<IReportChannel>()));
 
+// 反向代理后的真实客户端 IP：A1 外部接口白名单与实体审计 IP 都读 HttpContext.Connection.RemoteIpAddress。
+// 默认关闭（直连部署不需要）；反代部署必须显式开启并列出受信任代理 IP，
+// 否则白名单会拿到代理地址，且直接信任 X-Forwarded-For 会被伪造绕过。
+var forwardedSection = builder.Configuration.GetSection("Iqc:ForwardedHeaders");
+var useForwardedHeaders = forwardedSection.GetValue<Boolean>("Enabled");
+if (useForwardedHeaders)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = 1;
+        foreach (var text in forwardedSection.GetSection("KnownProxies").Get<String[]>() ?? [])
+        {
+            if (IPAddress.TryParse(text?.Trim(), out var proxy)) options.KnownProxies.Add(proxy);
+        }
+    });
+}
+
 // 调用上游用的是 HttpClient（方向与外部接口相反：本系统出示 X-IQC-AppId/Token，由上游校验）。
 builder.Services.AddHttpClient("iqc-receipt-pull", (sp, client) =>
 {
@@ -125,6 +145,9 @@ var app = builder.Build();
 
 // 业务实体连接名由 Model.xml 的 <ConnName>Default</ConnName> 生成到 [BindTable(ConnName="Default")]，
 // 与 appsettings 的 ConnectionStrings:Default 对齐，无需运行期再做绑定。
+
+// 反代真实 IP 必须最先还原，后面的审计中间件与 A1 白名单才能拿到客户端地址。
+if (useForwardedHeaders) app.UseForwardedHeaders();
 
 // 审计上下文：把当前登录用户与来源 IP 压入 AuditContext，实体 OnInsert/OnUpdate 钩子据此写留痕字段。
 // 必须在 UseCube 之前，保证 SPA 接口、魔方后台维护页、外部接口三条链路都能取到同一份身份。

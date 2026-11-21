@@ -1,6 +1,6 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.23 ｜ 最后更新：2026-11-21 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 推送模式 + A6～A8 拉取模式（IQC 主动取 ERP/OA 收货单/供应商/物料，手动+定时） + 接口日志/重放 B1 + 报告导出 B2（**含水印 C4 + 查询页批量导出 UI**）+ 报告发送 B3（**+ Email/SMTP 渠道，参数见《13》§8.1**） + **统计分析 B4 + 工作台 C1 + 供应商联系人 C2 + 变更日志 C3** + Cube 后台（MVC 版 + 基础数据区）+ 业务表统一审计字段（19 张表，含 DB 级 NOT NULL+DEFAULT）已落地 ｜ 单测 **240 项全通过**
+> 版本：v1.24 ｜ 最后更新：2026-11-21 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 推送模式 + A6～A8 拉取模式（IQC 主动取 ERP/OA 收货单/供应商/物料，手动+定时） + 接口日志/重放 B1 + 报告导出 B2（**含水印 C4 + 查询页批量导出 UI**）+ 报告发送 B3（**+ Email/SMTP 渠道，参数见《13》§8.1**） + **统计分析 B4 + 工作台 C1 + 供应商联系人 C2 + 变更日志 C3** + Cube 后台（MVC 版 + 基础数据区）+ 业务表统一审计字段（19 张表，含 DB 级 NOT NULL+DEFAULT）已落地 ｜ 单测 **240 项全通过**
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube.Core 6.16.2026.1030（魔方 MVC/Razor 版）** + NewLife.XCode 12.3.2026.1024（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包。
@@ -61,7 +61,7 @@ dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj
 
 ## 本地运行（默认 SQL Server）
 
-> 📖 **前后端一起启动的完整步骤、端口约定、自检命令与排错清单见《[13-本地开发与调试指南](Doc/13-本地开发与调试指南.md)》。**
+> 📖 **前后端一起启动的完整步骤、端口约定、自检命令与排错清单见《[13-本地开发与调试指南](Doc/13-本地开发与调试指南.md)》；上线步骤、环境变量、密钥轮换与验收见《[18-生产部署清单](Doc/18-生产部署清单.md)》。**
 
 > 📖 **所有业务表（19 张，含接口/发送日志）的创建人/创建时间/最后更新人/最后更新时间等 8 个字段是统一规范，业务代码不要手写；这些列在数据库层面已 `NOT NULL` + `DEFAULT`，绕过实体层的写入也不会留空；另有统一启停标志 `Enable`（19 表，停用而非删除）、3 个通用标志字段（`SortCode`/`Deleted`/`Enabled`，与 `Enable` 独立不联动）+ 物理表名统一 `IQC_` 前缀（与魔方表区分，类名不变）。规则见《[14-业务表审计字段规范](Doc/14-业务表审计字段规范.md)》。**
 
@@ -100,7 +100,7 @@ dotnet build
   - 工作区活动子集 `.workbuddy/skills/`（`newlife-global-standards` / `project-architecture` / `testing-strategy` / `code-review` / `xml-comment-enrichment` 等）；
   - 机器级完整集 `C:\Users\Troy\WorkBuddy\NewLife.Skills.WorkBuddy`（`xcode-conventions` / `cube-conventions` / `xcode-data-modeling` 等）。
 - 数据模型以 `Entities/Model.xml` 为唯一事实源，实体类一律由 `xcode -gen` 生成，禁止手工修改 `*.cs`。
-- 设计文档位于 `Doc/`（`01-需求规格说明书` ~ `04-页面结构与交互设计`，`05` 为合规审计，`06` 为工作区 Skills 检查与调整）。
+- 设计文档位于 `Doc/`（`01-需求规格说明书` ~ `04-页面结构与交互设计`，`05` 为合规审计，`06` 为工作区 Skills 检查与调整，`18` 为生产部署清单）。
 - **对外对接**：《[17-外部系统对接手册](Doc/17-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
 - **编译命令**：`cd src/NewLife.IQC && dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj`
 - **测试命令**：`cd src/NewLife.IQC && dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj`
