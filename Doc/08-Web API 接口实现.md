@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.23 ｜ 状态：已落地（代码 + 单测 **233** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**；**v2.23：`/history` 查询页接入批量导出 UI（跨页勾选、中英可选、单次 ≤50 份），后端端点未变**
+> 版本：v2.24 ｜ 状态：已落地（代码 + 单测 **239** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**；**v2.23：`/history` 查询页接入批量导出 UI（跨页勾选、中英可选、单次 ≤50 份），后端端点未变**；**v2.24：补 Email（SMTP）发送渠道——`Iqc:Smtp` 配置 + `SmtpReportChannel` + DI 注册 + 报告页渠道下拉，默认关闭；新增 6 项单测**
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -967,7 +967,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 |---|---|
 | `orderID` | 必填，`<=0` → 400 |
 | `receiver` | 显式收件人（可选）。留空自动取供应商主联系人；多个以 `;` `,` `；` `，` 分隔，含 `@` 视为邮箱，否则按姓名匹配 `SupplierContact` |
-| `channel` | 渠道，空 = `Screen`。大小写不敏感，未知渠道 400 并列出可用渠道 |
+| `channel` | 渠道，空 = `Screen`。大小写不敏感，当前支持 `Screen` / `Email`（**Email 需服务端 `Iqc:Smtp.Enabled=true`，未启用时投递返回 `success=false` 并写明原因**）；未知渠道 400 并列出可用渠道 |
 | `confirmed` | **是否已二次确认**。false/缺省 = 只预检 |
 | `language` | 主题与正文语言：`zh-CN`（默认）/ `en-US` |
 
@@ -1007,19 +1007,23 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ### 渠道扩展（Q10 已答复：Screen 先行 + 可插拔）
 
-`IReportChannel` 只有三样东西：`Name`、`RequiresAttachment`、`Dispatch(context)`。接 SMTP / 企微 / 钉钉时：
+`IReportChannel` 只有三样东西：`Name`、`RequiresAttachment`、`Dispatch(context)`。业务编排（收件人解析、二次确认、日志留痕）完全不用动。
 
-```csharp
-public class SmtpReportChannel : IReportChannel
-{
-    public String Name => "Email";
-    public Boolean RequiresAttachment => true;   // 需要 PDF，服务层会自动调 AttachmentFactory
-    public ReportDeliveryResult Dispatch(ReportDeliveryContext ctx) { /* 发信，失败返回 Success=false */ }
-}
-// 注册：new ReportSendService(new IReportChannel[] { new ScreenReportChannel(), new SmtpReportChannel() })
+| 渠道 | 注册方式 | 附件 | 备注 |
+|---|---|---|---|
+| `Screen` | `ReportSendService` 默认兜底注册 | 否 | 只生成屏幕回执，不对外投递 |
+| `Email` | `Program.cs` 从 DI 注入 `SmtpReportChannel`（绑定 `Iqc:Smtp`） | **是**，自动渲染 PDF | 2026-11-21 落地，参数见《13》§8.1；未启用时仍注册，投递阶段给明确失败 |
+
+配置形如（**密码生产用环境变量 `Iqc__Smtp__Password` 覆盖**）：
+
+```json
+"Iqc": { "Smtp": {
+  "Enabled": false, "Host": "", "Port": 25, "UseSsl": false,
+  "UserName": "", "Password": "", "From": "", "FromDisplayName": "NewLife.IQC", "TimeoutSeconds": 30
+}}
 ```
 
-业务编排（收件人解析、二次确认、日志留痕）完全不用动。
+`SmtpReportChannel.Dispatch` 把可预期失败（未启用 / 配置缺失 / 无邮箱 / 无附件 / SMTP 拒绝）全部吞成 `Success=false`，服务层照常写 `SendLog`；真正的程序异常才向上抛。单测用可替换的 `Sender` 委托构造邮件，不需要真 SMTP 服务器。
 
 ### 发送日志 `SendLog`（B3 重建为 11 列）
 
@@ -1260,8 +1264,9 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 重放 8 项：供应商同步重放写链、重复重放两条链、缺入参 409、未知路径 400、收货单不存在 404、结果查询复用查询串、日志不存在 404、路径/查询串解析                  | B1 `IntegrationReplayService` |
 | 报告导出 27 项：Excel 合法性/中英表头、PDF 合法性/60 项跨页、字体解析、ZIP 重名、格式与语言解析、公差文本 4 例、单份与批量端点 7 例、**水印 4 例（文案口径 2、Excel 页眉 1、PDF 透明度 1）**                          | B2 / C4 `Reporting/*`              |
 | 报告发送 29 项：收件人解析 7（主联系人优先/无主取最早/无联系人/显式邮箱/显式姓名命中与未命中/多收件人去重）、二次确认与日志 4、渠道 7（默认/大小写/未知/投递失败/抛异常/附件按需与跳过）、通知内容 3、端点 6 | B3 `ReportSendService`        |
+| 邮件渠道 6 项：渠道元数据、未启用拦截、缺配置/收件人/附件拦截、邮件构造与收件人去重、SMTP 异常吞成失败、渠道注册与大小写匹配 | A2 `SmtpReportChannel`       |
 
-> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ 138（B3 报告发送 29 项）→ **139**（草稿续录就地更新 1 项）→ **147**（审计字段填充/更新/无上下文/全表接入 8 项）→ **148**（显式 null 兜底 1 项）→ **189**（拉取模式 API-07/08/09、方案模板化、RC 带入等批次累计）→ **203**（方案绑定、料号后台标题回显等再累计）→ **212**（B4 统计 6 + C1 工作台 3）→ **221**（C2 供应商联系人 9 项）→ **229**（C3 变更日志 8 项）→ **233**（C4 报告水印 4 项）。
+> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ 138（B3 报告发送 29 项）→ **139**（草稿续录就地更新 1 项）→ **147**（审计字段填充/更新/无上下文/全表接入 8 项）→ **148**（显式 null 兜底 1 项）→ **189**（拉取模式 API-07/08/09、方案模板化、RC 带入等批次累计）→ **203**（方案绑定、料号后台标题回显等再累计）→ **212**（B4 统计 6 + C1 工作台 3）→ **221**（C2 供应商联系人 9 项）→ **229**（C3 变更日志 8 项）→ **233**（C4 报告水印 4 项）→ **239**（A2 邮件渠道 6 项）。
 
 ### 端到端冒烟（真实宿主 + SQLite，7 项全通）
 

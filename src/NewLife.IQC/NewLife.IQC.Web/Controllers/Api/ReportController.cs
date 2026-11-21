@@ -182,11 +182,13 @@ public class ReportController : ControllerBase
     /// </returns>
     /// <remarks>
     /// 收件人默认取供应商主联系人（<c>SupplierContact</c>），可由 <c>Receiver</c> 覆盖。
-    /// 本期只注册屏幕回执渠道；SMTP / 企微 / 钉钉按 <see cref="IReportChannel"/> 新增实现即可接入。
+    /// 渠道由 DI 注入（Screen 恒可用；<c>Email</c> 由 <c>Iqc:Smtp</c> 配置启用）；企微 / 钉钉按 <see cref="IReportChannel"/> 新增实现即可接入。
+    /// 参数保持可选是为了让不依赖 DI 的单元测试仍能 <c>new ReportController().Send(req)</c>。
     /// </remarks>
     [HttpPost("send")]
     [IqcPermission(IqcPermission.SendReport)]
-    public ActionResult<ReportSendResultDto> Send([FromBody] ReportSendRequestDto req)
+    public ActionResult<ReportSendResultDto> Send([FromBody] ReportSendRequestDto req,
+        [FromServices] ReportSendService service = null)
     {
         if (req == null || req.OrderID <= 0)
             return BadRequest(new ApiError { Code = 400, Message = "OrderID 必须大于 0" });
@@ -217,7 +219,7 @@ public class ReportController : ControllerBase
         ReportSendOutcome outcome;
         try
         {
-            outcome = new ReportSendService().Send(command);
+            outcome = (service ?? new ReportSendService()).Send(command);
         }
         catch (IqcBusinessException ex)
         {

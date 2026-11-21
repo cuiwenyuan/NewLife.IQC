@@ -16,6 +16,8 @@ const lang = ref<'zh-CN' | 'en-US'>('zh-CN');
 const exporting = ref<'' | ReportExportFormat>('');
 /** 发送中（预检 + 确认 + 投递整体）。 */
 const sending = ref(false);
+/** 发送渠道：Screen 恒可用；Email 需服务端 Iqc:Smtp.Enabled=true（未启用时后端会给出明确失败原因）。 */
+const channel = ref<'Screen' | 'Email'>('Screen');
 /** 最近一次发送回执。 */
 const sentInfo = ref<ReportSendResultDto | null>(null);
 
@@ -27,7 +29,7 @@ async function doSend() {
   if (!orderId || sending.value) return;
   sending.value = true;
   try {
-    const preview = await previewReportSend(orderId, 'Screen', lang.value);
+    const preview = await previewReportSend(orderId, channel.value, lang.value);
     if (!preview.canSend) {
       ElMessage.error(preview.message);
       return;
@@ -124,6 +126,10 @@ onMounted(load);
           </el-select>
           <el-button size="small" :loading="exporting === 'xlsx'" @click="doExport('xlsx')">导出 Excel</el-button>
           <el-button size="small" :loading="exporting === 'pdf'" @click="doExport('pdf')">导出 PDF</el-button>
+          <el-select v-model="channel" size="small" class="channel-select">
+            <el-option label="屏幕回执" value="Screen" />
+            <el-option label="邮件 Email" value="Email" />
+          </el-select>
           <el-button size="small" type="primary" :loading="sending" @click="doSend">发送给供应商</el-button>
           <el-button text type="primary" @click="printReport">打印</el-button>
           <!-- 水印由服务端生成，页面不提供开关；提前说明，避免用户以为是导出件被污染 -->
@@ -211,6 +217,9 @@ onMounted(load);
 }
 .lang-select {
   width: 100px;
+}
+.channel-select {
+  width: 120px;
 }
 .summary-line {
   display: flex;

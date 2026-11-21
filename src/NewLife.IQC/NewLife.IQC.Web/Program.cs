@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NewLife.Cube;
+using NewLife.IQC.Services;
 using NewLife.IQC.Services.Integration;
 using NewLife.IQC.Web.Background;
 using NewLife.IQC.Web.Filters;
@@ -61,6 +62,13 @@ builder.Services.Configure<NewLife.IQC.Web.Security.ExternalApiOptions>(
 // 未配置 BaseUrl 时手动触发会明确提示「未配置」，不会静默返回 0 条。
 builder.Services.Configure<ReceiptSyncOptions>(builder.Configuration.GetSection(ReceiptSyncOptions.SectionName));
 builder.Services.Configure<MasterDataPullOptions>(builder.Configuration.GetSection(MasterDataPullOptions.SectionName));
+
+// 报告发送渠道（B3 留的扩展点）：默认只有 Screen；配置了 Iqc:Smtp 才多一个 Email 渠道。
+// 渠道未启用时不是"不注册"，而是注册后在 Dispatch 里给出明确失败说明，前端能看到原因。
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
+builder.Services.AddSingleton<IReportChannel>(sp =>
+    new SmtpReportChannel(sp.GetRequiredService<IOptionsMonitor<SmtpOptions>>().CurrentValue));
+builder.Services.AddScoped<ReportSendService>(sp => new ReportSendService(sp.GetServices<IReportChannel>()));
 
 // 调用上游用的是 HttpClient（方向与外部接口相反：本系统出示 X-IQC-AppId/Token，由上游校验）。
 builder.Services.AddHttpClient("iqc-receipt-pull", (sp, client) =>
