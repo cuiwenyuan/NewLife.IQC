@@ -5,7 +5,8 @@ import { storeToRefs } from 'pinia';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useInspectionStore } from '../stores/inspection';
 import { deleteDraft } from '../api/inspectionOrder';
-import type { InspectionOrderQueryDto } from '../types/api';
+import { exportReportBatch, type ReportExportFormat } from '../api/report';
+import type { InspectionOrderListItemDto, InspectionOrderQueryDto } from '../types/api';
 
 const store = useInspectionStore();
 const router = useRouter();
@@ -30,7 +31,56 @@ const form = ref<InspectionOrderQueryDto>({
   pageSize: 20,
 });
 
+/** 与后端 ReportController 的单次上限保持一致，前端先拦一道，避免只收到一条 400 提示。 */
+const MAX_BATCH_EXPORT = 50;
+
+/** Element Plus 表格实例：只需要清空勾选这一个方法，不必引入内部类型。 */
+const tableRef = ref<{ clearSelection: () => void } | null>(null);
+const selectedRows = ref<InspectionOrderListItemDto[]>([]);
+const lang = ref<'zh-CN' | 'en-US'>('zh-CN');
+const exporting = ref<ReportExportFormat | null>(null);
+
+function clearSelection() {
+  tableRef.value?.clearSelection();
+  selectedRows.value = [];
+}
+
+/** 草稿/待检验尚无判定结论，导出空报告没有意义；与单份「查看报告」的展示口径一致。 */
+function canSelectForExport(row: InspectionOrderListItemDto): boolean {
+  return row.status !== 'Draft' && row.status !== 'Pending';
+}
+
+function onSelectionChange(rows: InspectionOrderListItemDto[]) {
+  selectedRows.value = rows;
+}
+
+/** 批量导出：后端打 ZIP，单号由水印逐份带入；不存在的单号由后端跳过。 */
+async function batchExport(format: ReportExportFormat) {
+  const ids = selectedRows.value.map((r) => r.id);
+  if (!ids.length) {
+    ElMessage.warning('请先勾选要导出的检验单');
+    return;
+  }
+  if (ids.length > MAX_BATCH_EXPORT) {
+    ElMessage.warning(`单次最多导出 ${MAX_BATCH_EXPORT} 份（已选 ${ids.length} 份），请分批勾选`);
+    return;
+  }
+
+  exporting.value = format;
+  try {
+    await exportReportBatch(ids, format, lang.value);
+    ElMessage.success(`已导出 ${ids.length} 份报告（ZIP）`);
+  } catch {
+    // 统一拦截器已提示（400/404/网络错误），这里不重复弹
+  } finally {
+    exporting.value = null;
+  }
+}
+
 function search() {
+  // 换筛选条件后旧勾选已不在视野里，留着容易误导出，统一清空；
+  // 单纯翻页不清（表格开了 reserve-selection，勾选可跨页累计）。
+  clearSelection();
   store.loadOrders({
     itemCode: form.value.itemCode || null,
     supplierCode: form.value.supplierCode || null,
@@ -196,7 +246,33 @@ onMounted(() => {
     </el-card>
 
     <el-card class="card">
-      <el-table :data="orders" v-loading="ordersLoading" border stripe style="width:100%">
+      <div class="batch-bar">
+        <span class="batch-title">批量导出报告</span>
+        <el-select v-model="lang" size="small" style="width:106px">
+          <el-option label="中文" value="zh-CN" />
+          <el-option label="English" value="en-US" />
+        </el-select>
+        <el-button size="small" :disabled="!selectedRows.length" :loading="exporting === 'xlsx'" @click="batchExport('xlsx')">
+          导出 Excel（{{ selectedRows.length }}）
+        </el-button>
+        <el-button size="small" :disabled="!selectedRows.length" :loading="exporting === 'pdf'" @click="batchExport('pdf')">
+          导出 PDF（{{ selectedRows.length }}）
+        </el-button>
+        <el-button size="small" text :disabled="!selectedRows.length" @click="clearSelection">清空选择</el-button>
+        <span class="hint">单次最多 50 份 · 导出件含水印 · 草稿/待检验不可勾选 · 勾选可跨页累计</span>
+      </div>
+
+      <el-table
+        ref="tableRef"
+        :data="orders"
+        v-loading="ordersLoading"
+        border
+        stripe
+        row-key="id"
+        style="width:100%"
+        @selection-change="onSelectionChange"
+      >
+        <el-table-column type="selection" width="46" reserve-selection :selectable="canSelectForExport" />
         <el-table-column prop="orderNo" label="检验单号" width="170" />
         <el-table-column prop="itemCode" label="物料" width="130" />
         <el-table-column prop="supplierCode" label="供应商" width="120" />
@@ -272,5 +348,20 @@ onMounted(() => {
   margin-top: 14px;
   display: flex;
   justify-content: flex-end;
+}
+.batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.batch-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+.hint {
+  color: #909399;
+  font-size: 12px;
 }
 </style>
