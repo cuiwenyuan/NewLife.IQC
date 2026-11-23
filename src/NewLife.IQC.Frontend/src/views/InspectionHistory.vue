@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useInspectionStore } from '../stores/inspection';
-import { deleteDraft, exportInspectionLedger } from '../api/inspectionOrder';
+import { deleteDraft, exportInspectionLedger, recheckOrder } from '../api/inspectionOrder';
 import { exportReportBatch, type ReportExportFormat } from '../api/report';
 import type { InspectionOrderListItemDto, InspectionOrderQueryDto } from '../types/api';
 
@@ -148,6 +148,42 @@ function continueDraft(row: { id: number }) {
 /** 继续检验：待检验/检验中单已预建并占用 RC 行，带 orderId 回填后就地提交原单。 */
 function continueInspection(row: { id: number }) {
   router.push({ path: '/entry', query: { orderId: String(row.id) } });
+}
+
+/**
+ * 复检前置条件与后端一致：只有已锁定（审核完成）且未作废的单才能发起。
+ * 未完成 / 检验中的单直接「继续检验」即可，不需要复检。
+ */
+function canRecheck(row: InspectionOrderListItemDto): boolean {
+  return row.isLocked && row.status !== 'Voided';
+}
+
+const recheckingId = ref<number | null>(null);
+
+/** 发起复检：后端生成次数 +1 的新单（原单永久保留、不被修改），成功后直接进录入页录新单。 */
+async function startRecheck(row: InspectionOrderListItemDto) {
+  try {
+    await ElMessageBox.confirm(
+      `确定对 ${row.orderNo} 发起复检？将生成一张新的检验单（检验次数 +1，原单号指向 ${row.orderNo}），原单数据永久保留且不会被修改。`,
+      '发起复检',
+      { type: 'warning', confirmButtonText: '生成复检单', cancelButtonText: '取消' },
+    );
+  } catch {
+    return; // 用户取消，无副作用
+  }
+  recheckingId.value = row.id;
+  try {
+    const res = await recheckOrder(row.id);
+    ElMessage.success(`已生成复检单 ${res.orderNo}（第 ${res.inspectCount} 次检验），即将进入录入页`);
+    router.push({ path: '/entry', query: { orderId: String(res.orderID) } });
+  } catch (e: any) {
+    // 409（原单未完成 / 已作废 / 已有未完成复检单）被全局拦截器静默，这里单独提示
+    if (e?.response?.status === 409) {
+      ElMessage.warning(e.response.data?.message ?? '当前检验单不满足复检条件');
+    }
+  } finally {
+    recheckingId.value = null;
+  }
 }
 
 /** 删除草稿（后端仅允许 Status=Draft，非草稿返回 409）。 */
@@ -312,6 +348,12 @@ onMounted(() => {
         <el-table-column label="锁定" width="80" align="center">
           <template #default="{ row }">{{ row.isLocked ? '✓' : '—' }}</template>
         </el-table-column>
+        <el-table-column label="次数" width="76" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.inspectCount > 1" type="warning" effect="plain" size="small">{{ row.inspectCount }}</el-tag>
+            <span v-else>{{ row.inspectCount }}</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="createUserName" label="创建人" width="110" />
         <el-table-column prop="updateUserName" label="最后更新人" width="110" />
         <el-table-column label="最后更新时间" width="170">
@@ -326,7 +368,7 @@ onMounted(() => {
         <el-table-column label="操作" fixed="right" width="200">
           <template #default="{ row }">
             <!-- 草稿：续录 + 删除；待检验/检验中：继续检验（就地提交原单）；
-                 其余：查看报告（草稿/待检验尚无判定结论，报告无意义） -->
+                 其余：查看报告；已锁定的单再加「发起复检」 -->
             <template v-if="row.status === 'Draft'">
               <el-button text type="primary" @click="continueDraft(row)">继续录入</el-button>
               <el-button text type="danger" @click="removeDraft(row)">删除</el-button>
@@ -335,7 +377,17 @@ onMounted(() => {
               <el-button text type="primary" @click="continueInspection(row)">继续检验</el-button>
               <el-button v-if="row.status === 'InProgress'" text type="primary" @click="viewReport(row)">查看报告</el-button>
             </template>
-            <el-button v-else text type="primary" @click="viewReport(row)">查看报告</el-button>
+            <template v-else>
+              <el-button text type="primary" @click="viewReport(row)">查看报告</el-button>
+              <!-- 只有已锁定（审核完成）的单才需要复检；未完成单走上面的「继续检验」 -->
+              <el-button
+                v-if="canRecheck(row)"
+                text
+                type="warning"
+                :loading="recheckingId === row.id"
+                @click="startRecheck(row)"
+              >发起复检</el-button>
+            </template>
           </template>
         </el-table-column>
       </el-table>

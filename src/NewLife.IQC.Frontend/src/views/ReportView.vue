@@ -1,12 +1,14 @@
 ﻿<script setup lang="ts">
 import { h, onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { exportReport, getReport, previewReportSend, sendReport } from '../api/report';
+import { recheckOrder } from '../api/inspectionOrder';
 import type { ReportExportFormat } from '../api/report';
 import type { InspectionReportDto, ReportSendResultDto } from '../types/api';
 
 const route = useRoute();
+const router = useRouter();
 const orderId = Number(route.params.orderId);
 const report = ref<InspectionReportDto | null>(null);
 const loading = ref(false);
@@ -20,6 +22,43 @@ const sending = ref(false);
 const channel = ref<'Screen' | 'Email'>('Screen');
 /** 最近一次发送回执。 */
 const sentInfo = ref<ReportSendResultDto | null>(null);
+/** 正在生成复检单（按钮 loading）。 */
+const rechecking = ref(false);
+
+/**
+ * 发起复检（FR-03 / §4.3）：仅对已锁定（审核完成）的单开放。
+ * 看到不合格报告后往往当场就想重检，所以这个入口放在报告页而不只是查询页。
+ */
+async function doRecheck() {
+  const r = report.value;
+  if (!r || rechecking.value) return;
+  if (r.status !== 'Completed') {
+    ElMessage.warning('只有审核完成的检验单才能发起复检；未完成的单请直接继续录入');
+    return;
+  }
+  try {
+    await ElMessageBox.confirm(
+      `确定对 ${r.orderNo} 发起复检？将生成一张新的检验单（检验次数 +1，原单号指向 ${r.orderNo}），原单数据永久保留且不会被修改。`,
+      '发起复检',
+      { type: 'warning', confirmButtonText: '生成复检单', cancelButtonText: '取消' },
+    );
+  } catch {
+    return; // 用户取消，无副作用
+  }
+  rechecking.value = true;
+  try {
+    const res = await recheckOrder(r.orderID);
+    ElMessage.success(`已生成复检单 ${res.orderNo}（第 ${res.inspectCount} 次检验），即将进入录入页`);
+    router.push({ path: '/entry', query: { orderId: String(res.orderID) } });
+  } catch (e: any) {
+    // 409（已有未完成复检单 / 状态已变）被全局拦截器静默，这里单独提示
+    if (e?.response?.status === 409) {
+      ElMessage.warning(e.response.data?.message ?? '当前检验单不满足复检条件');
+    }
+  } finally {
+    rechecking.value = false;
+  }
+}
 
 /**
  * 发送给供应商（两段式）：先预检拿收件人，弹二次确认，再带 confirmed=true 真正发送。
@@ -131,6 +170,13 @@ onMounted(load);
             <el-option label="邮件 Email" value="Email" />
           </el-select>
           <el-button size="small" type="primary" :loading="sending" @click="doSend">发送给供应商</el-button>
+          <el-button
+            v-if="report.status === 'Completed'"
+            size="small"
+            type="warning"
+            :loading="rechecking"
+            @click="doRecheck"
+          >发起复检</el-button>
           <el-button text type="primary" @click="printReport">打印</el-button>
           <!-- 水印由服务端生成，页面不提供开关；提前说明，避免用户以为是导出件被污染 -->
           <span class="hint">导出件含水印：单号 / 件号 / 生成时间</span>

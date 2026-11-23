@@ -141,39 +141,101 @@ function clearReceiptSelection() {
 function onResetAll() {
   store.reset();
   resetReceiptSearch();
+  // 丢弃未落库的缩略图，释放 objectURL，避免重选后还挂着上一张单的照片
+  Object.values(photos.value).flat().forEach((p) => {
+    if (p.url.startsWith('blob:')) URL.revokeObjectURL(p.url);
+  });
+  photos.value = {};
+  pendingPhotos.value = {};
 }
 
-// 缺陷照片：按 `${itemName}#${pieceNo}` 维度缓存已上传照片（POST 提交后可见）
+// 缺陷照片：按 `${itemName}#${pieceNo}` 维度缓存。录入阶段选文件即显示缩略图；
+// 此时尚无检验单号，先本地暂存（objectURL 预览），存草稿/提交拿到单号后自动上传并换成服务端 URL。
+type PendingPhoto = { file: File; dto: DefectPhotoDto; itemName: string; pieceNo: number };
 const photos = ref<Record<string, DefectPhotoDto[]>>({});
+const pendingPhotos = ref<Record<string, PendingPhoto[]>>({});
 const uploadingKey = ref<string | null>(null);
 const photoKey = (itemName: string, pieceNo: number) => `${itemName}#${pieceNo}`;
+
+/** 把本地暂存的照片传到已落库检验单；成功后用服务端 DTO 替换临时缩略图，失败留待重试。 */
+async function flushPendingPhotos(orderNo: string) {
+  const keys = Object.keys(pendingPhotos.value);
+  if (!keys.length) return;
+  let uploaded = 0;
+  let failed = 0;
+  for (const key of keys) {
+    const pending = pendingPhotos.value[key] || [];
+    if (!pending.length) continue;
+    const remain: PendingPhoto[] = [];
+    for (const item of pending) {
+      try {
+        const fd = new FormData();
+        fd.append('OrderNo', orderNo);
+        fd.append('ItemName', item.itemName);
+        fd.append('PieceNo', String(item.pieceNo));
+        fd.append('File', item.file);
+        const dto = await uploadDefectPhoto(fd);
+        const list = photos.value[key] || [];
+        const idx = list.findIndex((p) => p.id === item.dto.id);
+        if (idx >= 0) list[idx] = dto;
+        if (item.dto.url.startsWith('blob:')) URL.revokeObjectURL(item.dto.url);
+        uploaded++;
+      } catch {
+        remain.push(item); // 不静默丢图，下次保存再试
+        failed++;
+      }
+    }
+    if (remain.length) pendingPhotos.value[key] = remain;
+    else delete pendingPhotos.value[key];
+  }
+  if (uploaded) ElMessage.success(`${uploaded} 张缺陷照片已保存`);
+  if (failed) ElMessage.warning(`${failed} 张照片上传失败，可重新选择上传`);
+}
 
 async function onPhotoSelected(itemName: string, pieceNo: number, ev: Event) {
   const input = ev.target as HTMLInputElement;
   const file = input.files?.[0];
+  input.value = '';
   if (!file) return;
-  if (!result.value?.orderNo) {
-    ElMessage.warning('请先提交检验单再上传照片');
-    input.value = '';
+  const key = photoKey(itemName, pieceNo);
+  const orderNo = result.value?.orderNo || draftResult.value?.orderNo;
+
+  // 已有单号就直接上传（提交后的上传区走这里）；有失败暂存时先攒着一起 flush
+  if (orderNo && !pendingPhotos.value[key]?.length) {
+    uploadingKey.value = key;
+    try {
+      const fd = new FormData();
+      fd.append('OrderNo', orderNo);
+      fd.append('ItemName', itemName);
+      fd.append('PieceNo', String(pieceNo));
+      fd.append('File', file);
+      (photos.value[key] ??= []).push(await uploadDefectPhoto(fd));
+      ElMessage.success('照片已上传');
+    } catch {
+      // 拦截器已提示
+    } finally {
+      uploadingKey.value = null;
+    }
     return;
   }
-  const key = photoKey(itemName, pieceNo);
-  uploadingKey.value = key;
-  try {
-    const fd = new FormData();
-    fd.append('OrderNo', result.value.orderNo);
-    fd.append('ItemName', itemName);
-    fd.append('PieceNo', String(pieceNo));
-    fd.append('File', file);
-    const dto = await uploadDefectPhoto(fd);
-    (photos.value[key] ??= []).push(dto);
-    ElMessage.success('照片已上传');
-  } catch {
-    // 拦截器已提示
-  } finally {
-    uploadingKey.value = null;
-    input.value = '';
-  }
+
+  // 录入阶段还没单号：本地暂存 + 缩略图预览
+  const tempId = -(Date.now() + Math.floor(Math.random() * 1000));
+  const dto: DefectPhotoDto = {
+    id: tempId,
+    orderNo: orderNo || '',
+    itemName,
+    pieceNo,
+    seqInPiece: (photos.value[key]?.length || 0) + 1,
+    fileName: file.name,
+    filePath: '',
+    url: URL.createObjectURL(file),
+    createUserName: '',
+    createTime: new Date().toISOString(),
+  };
+  (photos.value[key] ??= []).push(dto);
+  (pendingPhotos.value[key] ??= []).push({ file, dto, itemName, pieceNo });
+  ElMessage.info(orderNo ? '照片已暂存，将随本次保存上传' : '照片已暂存，提交或存草稿时自动上传');
 }
 
 const visualItems = computed(() => items.value.filter((i) => i.category === 'Visual'));
@@ -365,10 +427,13 @@ function onDispositionChange(val: string) {
 
 async function onSubmit() {
   await store.submit();
+  // 录入阶段暂存的照片，拿到正式单号后自动上传（草稿阶段传过的会随单号保留，不重复）
+  if (result.value?.orderNo) await flushPendingPhotos(result.value.orderNo);
 }
 
 async function onSaveDraft() {
   await store.saveDraftOrder();
+  if (draftResult.value?.orderNo) await flushPendingPhotos(draftResult.value.orderNo);
 }
 
 watch(stage, () => {
@@ -465,7 +530,7 @@ watch(stage, () => {
           </el-table>
         </div>
         <div v-else-if="rcSearched && !rcSearching" class="rc-empty">
-          未找到该 RC 的收货单，可在下方表单手工填写抬头字段。
+          未找到该 RC 的收货单，请确认已同步，或在 Cube 后台维护收货单与行后重试。
         </div>
       </div>
 
@@ -475,9 +540,13 @@ watch(stage, () => {
             ✓ 已按收货行带入抬头：RC {{ receiptLookup?.rcNumber }} / 行 {{ receiptLookup?.lines.find((l) => l.rcLineNo === rcLineNo)?.itemCode || '—' }}
             （供应商 {{ receiptLookup?.supplierCode }}），字段已锁定，防止与收货数据脱节。
           </span>
-          <el-button text type="primary" size="small" @click="clearReceiptSelection">清除选择，手工填写</el-button>
+          <el-button text type="primary" size="small" @click="clearReceiptSelection">清除选择</el-button>
+        </div>
+        <div v-else class="rc-placeholder">
+          ↑ 请先按 RC 号查询收货单并点「带入建单」；选中后此处才显示带入的抬头字段（只读）。
         </div>
 
+        <template v-if="fromReceipt">
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="物料">
@@ -529,6 +598,7 @@ watch(stage, () => {
             </el-form-item>
           </el-col>
         </el-row>
+        </template>
 
         <el-divider>抽检件数设置（两种模式，按需切换，≤ {{ MAX }} 件）</el-divider>
         <el-radio-group :model-value="sampleMode" @change="onModeChange">
@@ -548,8 +618,9 @@ watch(stage, () => {
         </div>
       </el-form>
       <div class="actions">
-        <el-button type="primary" :loading="loading" @click="onGenerate">生成检验单 →</el-button>
-        <span v-if="planLoaded && items.length" class="hint">
+        <el-button type="primary" :loading="loading" :disabled="!fromReceipt" @click="onGenerate">生成检验单 →</el-button>
+        <span v-if="!fromReceipt" class="hint">需先选中一行收货单才能生成检验单</span>
+        <span v-else-if="planLoaded && items.length" class="hint">
           已载入默认方案 {{ plan?.planCode }} v{{ plan?.version }}（{{ items.length }} 项，版本按料号锁定，默认勾选，可在下一步增删）
         </span>
       </div>
@@ -731,9 +802,23 @@ watch(stage, () => {
       <div v-if="ngEntries.length" class="ng-list">
         <div v-for="(ng, idx) in ngEntries" :key="idx" class="ng-item">
           <div class="ng-title">{{ ng.itemName }} —— 第 {{ ng.pieceNo }} 件 不合格</div>
-          <el-input type="textarea" :rows="2" placeholder="描述缺陷现象…" style="max-width: 480px" />
+          <el-input
+            v-model="store.defectDescriptions[ng.uid + '#' + ng.pieceNo]"
+            type="textarea"
+            :rows="2"
+            maxlength="500"
+            show-word-limit
+            placeholder="描述缺陷现象…（提交时随检验单保存）"
+            style="max-width: 480px"
+          />
           <div class="photos">
-            <div class="photo">＋ 上传缺陷照片</div>
+            <div v-for="p in (photos[photoKey(ng.itemName, ng.pieceNo)] || [])" :key="p.id" class="thumb">
+              <img :src="p.url" :alt="p.fileName" />
+            </div>
+            <label class="photo add" :class="{ disabled: uploadingKey === photoKey(ng.itemName, ng.pieceNo) }">
+              {{ uploadingKey === photoKey(ng.itemName, ng.pieceNo) ? '上传中…' : '＋ 上传缺陷照片' }}
+              <input type="file" accept="image/*" hidden @change="onPhotoSelected(ng.itemName, ng.pieceNo, $event)" />
+            </label>
           </div>
         </div>
       </div>
@@ -905,6 +990,15 @@ watch(stage, () => {
   margin-top: 10px;
   font-size: 12px;
   color: #ba7517;
+}
+.rc-placeholder {
+  border: 1px dashed #c9dcf3;
+  background: #fbfdff;
+  color: #6b7280;
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font-size: 12px;
 }
 .rc-locked {
   display: flex;

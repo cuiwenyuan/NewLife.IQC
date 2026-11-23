@@ -990,6 +990,131 @@ public class ApiControllerTests
         }
     }
 
+    [Fact(DisplayName = "API·不合格描述：逐件提交落 DefectRecord，详情回填，草稿续录不重复")]
+    public void InspectionOrder_DefectDescription_PersistsAndRoundTrips()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var ctrl = new InspectionOrderController();
+
+            InspectionOrderSubmitDto BuildDto(String rcNumber, String description) => new()
+            {
+                ItemCode = "M001", SupplierCode = "S001", RCNumber = rcNumber, RCLineNo = 1,
+                SampleMode = SamplingService.ModeUnified,
+                Items = new List<OrderItemSubmitDto>
+                {
+                    new OrderItemSubmitDto
+                    {
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
+                        Pieces = new List<PieceValueDto>
+                        {
+                            new PieceValueDto
+                            {
+                                PieceNo = 1, ValueType = InspectionJudger.ValueTypeVisual,
+                                PassFail = InspectionJudger.Fail, Description = description
+                            }
+                        }
+                    }
+                }
+            };
+
+            // ① 提交：描述按「检验项 + 第几件」落 DefectRecord
+            var submitted = Assert.IsType<OkObjectResult>(ctrl.Post(BuildDto("RC-DEFECT", "第1件外壳划痕")).Result);
+            var result = Assert.IsType<OrderSubmitResultDto>(submitted.Value);
+            var defects = DefectRecord.FindAll(DefectRecord._.OrderID == result.OrderID).ToList();
+            Assert.Single(defects);
+            Assert.Equal("第1件外壳划痕", defects[0].Description);
+            Assert.Equal(1, defects[0].PieceNo);
+
+            // ② 详情回填：原样带出，供草稿续录/继续检验继续编辑
+            var detail = Assert.IsType<OkObjectResult>(ctrl.GetById(result.OrderID).Result);
+            var dto = Assert.IsType<InspectionOrderSubmitDto>(detail.Value);
+            Assert.Equal("第1件外壳划痕", dto.Items[0].Pieces[0].Description);
+
+            // ③ 草稿续录改描述：RemoveChildren 先清旧再重建，唯一索引不撞键且内容更新
+            var first = Assert.IsType<OkObjectResult>(ctrl.Draft(BuildDto("RC-DEFECT-DRAFT", "初版描述")).Result);
+            var firstId = Assert.IsType<DraftResultDto>(first.Value).OrderID;
+            var update = BuildDto("RC-DEFECT-DRAFT", "改后描述");
+            update.DraftID = firstId;
+            Assert.IsType<OkObjectResult>(ctrl.Draft(update).Result);
+            var after = DefectRecord.FindAll(DefectRecord._.OrderID == firstId).ToList();
+            Assert.Single(after);
+            Assert.Equal("改后描述", after[0].Description);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "API·草稿就地提交：保留单号并把草稿阶段照片重挂到新检验项")]
+    public void InspectionOrder_SubmitDraftInPlace_KeepsPhotos()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var ctrl = new InspectionOrderController();
+
+            InspectionOrderSubmitDto BuildDto() => new()
+            {
+                ItemCode = "M001", SupplierCode = "S001", RCNumber = "RC-DRAFT-PHOTO", RCLineNo = 1,
+                SampleMode = SamplingService.ModeUnified,
+                Items = new List<OrderItemSubmitDto>
+                {
+                    new OrderItemSubmitDto
+                    {
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
+                        Pieces = new List<PieceValueDto>
+                        {
+                            new PieceValueDto
+                            {
+                                PieceNo = 1, ValueType = InspectionJudger.ValueTypeVisual,
+                                PassFail = InspectionJudger.Fail, Description = "划痕"
+                            }
+                        }
+                    }
+                }
+            };
+
+            // 录入阶段存草稿并传照片（照片按当时的 ItemID 关联）
+            var draft = Assert.IsType<DraftResultDto>(
+                Assert.IsType<OkObjectResult>(ctrl.Draft(BuildDto()).Result).Value);
+            var oldItem = Assert.Single(InspectOrderItem.FindAllByOrderID(draft.OrderID));
+            var photo = new DefectPhoto
+            {
+                OrderID = draft.OrderID,
+                ItemID = oldItem.ID,
+                PieceNo = 1,
+                SeqInPiece = 1,
+                FileName = "ng.jpg",
+                FilePath = "App_Data/DefectPhotos/test/ng.jpg"
+            };
+            photo.Insert();
+
+            // 就地提交草稿（不再删草稿重建单）
+            var submitDto = BuildDto();
+            submitDto.UpdateOrderID = draft.OrderID;
+            var submitted = Assert.IsType<OrderSubmitResultDto>(
+                Assert.IsType<OkObjectResult>(ctrl.Post(submitDto).Result).Value);
+            Assert.Equal(draft.OrderID, submitted.OrderID);
+            Assert.Equal(draft.OrderNo, submitted.OrderNo);
+
+            // 照片保留，且 ItemID 已重挂到重建后的新检验项
+            var afterPhoto = DefectPhoto.FindByID(photo.ID);
+            Assert.NotNull(afterPhoto);
+            Assert.Equal(draft.OrderID, afterPhoto.OrderID);
+            var newItem = Assert.Single(InspectOrderItem.FindAllByOrderID(submitted.OrderID));
+            Assert.Equal(newItem.ID, afterPhoto.ItemID);
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
     [Fact(DisplayName = "API·报告：按检验单生成结构化报告（POST + GET）")]
     public void Report_Generate_ReturnsSummary()
     {

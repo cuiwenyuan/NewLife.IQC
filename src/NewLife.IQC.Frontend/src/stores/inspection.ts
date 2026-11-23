@@ -21,7 +21,7 @@ import type {
   DispositionResultDto,
 } from '../types/api';
 import { getInspectPlan } from '../api/inspectPlan';
-import { getInspectionOrders, getInspectionOrder, saveDraft, deleteDraft, submitInspectionOrder } from '../api/inspectionOrder';
+import { getInspectionOrders, getInspectionOrder, saveDraft, submitInspectionOrder } from '../api/inspectionOrder';
 import { getItemMasters } from '../api/itemMasters';
 import { reviewDisposition } from '../api/disposition';
 
@@ -68,6 +68,8 @@ export const useInspectionStore = defineStore('inspection', () => {
   const items = ref<DraftItem[]>([]);
   // uid -> 逐件单元格数组（长度 = 该类别抽检件数）
   const values = ref<Record<string, PieceCell[]>>({});
+  // `${uid}#${pieceNo}` -> 不合格描述（逐件级；提交时随 pieces 落 DefectRecord）。
+  const defectDescriptions = ref<Record<string, string>>({});
 
   const loading = ref(false);
   const planLoaded = ref(false);
@@ -443,6 +445,10 @@ export const useInspectionStore = defineStore('inspection', () => {
         // 数值型：有值=Pass(已录入标记)，无值=None(未录)；视觉/性能型：传切换判定
         passFail: isNumeric ? (c.measureValue != null ? 'Pass' : 'None') : c.passFail,
         isNa: c.isNa,
+        // 只带当前仍判不合格的件：改成合格后残留的描述不落库，避免脏数据
+        description: ngEntries.value.some((n) => n.uid === item.uid && n.pieceNo === c.pieceNo)
+          ? (defectDescriptions.value[`${item.uid}#${c.pieceNo}`]?.trim() || null)
+          : null,
       }));
       return {
         inspectItemCode: item.inspectItemCode,
@@ -494,15 +500,11 @@ export const useInspectionStore = defineStore('inspection', () => {
     }
     submitting.value = true;
     try {
-      // 续录草稿：先删除旧草稿再提交（避免重复单）。
-      // 继续检验（Pending/InProgress）不走这里：原单已占用 RC 行且 DELETE 只允许 Draft，
-      // 改为带 updateOrderID 让后端就地提交。
-      if (continuingOrderId.value == null && continuingDraftId.value != null) {
-        try { await deleteDraft(continuingDraftId.value); } catch { /* 已删/不可删忽略 */ }
-        continuingDraftId.value = null;
-      }
+      // 草稿与继续检验统一走 updateOrderID 就地提交（后端已允许 Draft 状态）：
+      // 保留同一张单号，草稿阶段上传的缺陷照片不会因「删草稿 + 新建单」变成孤儿。
       const dto = buildSubmitDto();
       if (continuingOrderId.value != null) dto.updateOrderID = continuingOrderId.value;
+      else if (continuingDraftId.value != null) dto.updateOrderID = continuingDraftId.value;
       const res = await submitInspectionOrder(dto);
       result.value = res;
       submitted.value = true;
@@ -671,6 +673,10 @@ export const useInspectionStore = defineStore('inspection', () => {
         isNa: p.isNa,
       }));
       values.value[uid] = cells;
+      // 不合格描述回填：用新生成的 uid 重建 key，续录时输入框能直接带出原文
+      it.pieces.forEach((p) => {
+        if (p.description) defectDescriptions.value[`${uid}#${p.pieceNo}`] = p.description;
+      });
     });
     ensureGrid(); // 与抽检件数对齐，补全网格
     stage.value = 3;
@@ -705,6 +711,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     stage.value = 1;
     items.value = [];
     values.value = {};
+    defectDescriptions.value = {};
     plan.value = null;
     planLoaded.value = false;
     // 清空 RC 相关字段，避免「重新选择」后旧 RC 残留导致误提交/撞键
@@ -732,6 +739,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     plan,
     items,
     values,
+    defectDescriptions,
     loading,
     planLoaded,
     itemMasters,

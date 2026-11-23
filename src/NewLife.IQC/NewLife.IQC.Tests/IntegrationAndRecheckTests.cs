@@ -1,7 +1,10 @@
 ﻿using System;
 using System.Linq;
+using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
+using NewLife.IQC.Web.Controllers.Api;
+using NewLife.IQC.Web.Filters;
 using Xunit;
 
 namespace NewLife.IQC.Tests;
@@ -171,5 +174,27 @@ public class IntegrationAndRecheckTests
 
         var ex = Assert.Throws<IqcBusinessException>(() => new RecheckService().CreateFromOrder(order.ID));
         Assert.Contains("已作废", ex.Message);
+    }
+
+    [Fact(DisplayName = "复检单：同 RC 行已有未完成复检单时端点返回 409，防并行两单")]
+    public void Recheck_UnfinishedRecheckExists_ReturnsConflict()
+    {
+        TestDb.NewDb();
+        var original = CreateOrder("IQC-I1", "RC23", 1, 1);
+
+        // 先生成一张复检单：InspectCount=2、未锁定，等于「还没录完的复检」
+        var first = new RecheckService().CreateFromOrder(original.ID);
+        Assert.Equal(2, first.Order.InspectCount);
+
+        // 再对原单发起复检 → 端点应拦住，而不是生成第三张/第二张并行单
+        var result = new InspectionOrderController().Recheck(original.ID).Result;
+
+        var conflict = Assert.IsType<ConflictObjectResult>(result);
+        var error = Assert.IsType<ApiError>(conflict.Value);
+        Assert.Contains(first.Order.OrderNo, error.Message);
+        Assert.Contains("未完成", error.Message);
+
+        // 库里同 RC 行仍只有两张单（原单 + 那一张复检单）
+        Assert.Equal(2, InspectionOrder.FindAllByRCNumberAndRCLineNo("RC23", 1).Count);
     }
 }

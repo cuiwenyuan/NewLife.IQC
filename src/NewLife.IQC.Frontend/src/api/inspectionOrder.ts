@@ -7,6 +7,7 @@ import type {
   InspectionOrderSubmitDto,
   OrderSubmitResultDto,
   PagedResult,
+  RecheckResultDto,
 } from '../types/api';
 
 /** POST /api/inspection-order —— 提交检验单（含逐件值），服务端运行三级判定并落库。 */
@@ -44,6 +45,17 @@ export async function getInspectionOrder(
 /** DELETE /api/inspection-order/{id} —— 删除草稿（仅 Status=Draft 可删）。 */
 export async function deleteDraft(id: number): Promise<void> {
   await http.delete(`/inspection-order/${id}`);
+}
+
+/**
+ * POST /api/inspection-order/{id}/recheck —— 为**已锁定**（审核完成）的检验单生成复检单。
+ * 后端在同一事务里建新单（InspectCount+1、OriginalOrderNo 指回原单）、复制标准快照、重置逐件网格，
+ * 原单不做任何修改。三种 409 由后端给可读文案，调用方需自行提示（全局拦截器对 409 静默）：
+ * 原单未完成、原单已作废、同 RC 行已有未完成的复检单。
+ */
+export async function recheckOrder(id: number): Promise<RecheckResultDto> {
+  const resp = await http.post<RecheckResultDto>(`/inspection-order/${id}/recheck`);
+  return resp.data;
 }
 
 /**

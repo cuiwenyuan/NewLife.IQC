@@ -156,6 +156,12 @@ public class PieceValueDto
 
     /// <summary>逐件级不适用（N/A）。</summary>
     public Boolean IsNa { get; set; }
+
+    /// <summary>
+    /// 该件不合格描述（按 检验项 + 第几件 落 DefectRecord）。仅录入页不合格处理区填写，
+    /// 空值不落库；详情回填时原样带出，供草稿续录继续编辑。
+    /// </summary>
+    public String Description { get; set; }
 }
 
 /// <summary>
@@ -276,6 +282,12 @@ public class InspectionOrderListItemDto
 
     /// <summary>是否锁定。</summary>
     public Boolean IsLocked { get; set; }
+
+    /// <summary>检验次数（1=初检，2 起为复检）。列表需要它区分复检单，否则用户看不出哪行是重检。</summary>
+    public Int32 InspectCount { get; set; }
+
+    /// <summary>原检验单号（复检单指向原单，初检为 null）。</summary>
+    public String OriginalOrderNo { get; set; }
 
     /// <summary>创建人（服务端按登录用户留痕，不接受客户端指定）。</summary>
     public String CreateUserName { get; set; }

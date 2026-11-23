@@ -51,6 +51,8 @@ export interface PieceValueDto {
   /** 目视/性能型传 Pass/Fail/NA；数值型留 None（未录）或 Pass（已录入标记）。 */
   passFail: string | null;
   isNa: boolean;
+  /** 该件不合格描述（仅不合格处理区填写；空值不落库）。 */
+  description?: string | null;
 }
 
 export interface OrderItemSubmitDto {
@@ -332,6 +334,10 @@ export interface InspectionOrderListItemDto {
   status: string;
   disposition: string;
   isLocked: boolean;
+  /** 检验次数：1=初检，2 起为复检（同 RC 行复检递增）。 */
+  inspectCount: number;
+  /** 原检验单号（复检单指向原单，初检为 null）。 */
+  originalOrderNo: string | null;
   /** 创建人（服务端按登录用户留痕，不接受客户端指定）。 */
   createUserName: string | null;
   createTime: string;
@@ -347,6 +353,18 @@ export interface DraftResultDto {
   orderID: number;
   orderNo: string;
   status: string;
+}
+
+/** 复检单生成结果（与后端 RecheckResultDto 对齐）。 */
+export interface RecheckResultDto {
+  /** 新生成的复检单 ID。 */
+  orderID: number;
+  /** 复检单号。 */
+  orderNo: string;
+  /** 检验次数（原单 +1，下限 2）。 */
+  inspectCount: number;
+  /** 指向的原检验单号，形成复检链。 */
+  originalOrderNo: string;
 }
 
 /* ===================== POST /api/report（报告，P2-3） ===================== */

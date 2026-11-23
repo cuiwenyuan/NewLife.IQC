@@ -1,6 +1,6 @@
 ﻿# 09 · Web API 契约评审与调整建议（前端接入视角）
 
-| 文档版本 | v0.9（P0-1/P0-2 已修复；P1-1 物料 / P1-2 缺陷照片 / P1-3 处置审核端点 / P2 查询·草稿·报告 / P3 草稿续录详情·删除·报告推送·Cube 基础数据 / A1～A5 外部接口 / B1 接口日志与重放 / B2 报告导出 均已实施并前端接入，2026-11-17） |
+| 文档版本 | v1.0（2026-11-23 补不合格描述 `PieceValueDto.description` 契约；v0.9：P0-1/P0-2 已修复；P1-1 物料 / P1-2 缺陷照片 / P1-3 处置审核端点 / P2 查询·草稿·报告 / P3 草稿续录详情·删除·报告推送·Cube 基础数据 / A1～A5 外部接口 / B1 接口日志与重放 / B2 报告导出 均已实施并前端接入，2026-11-17） |
 | 编制日期 | 2026-08-08 |
 | 测试数说明 | 正文各阶段 `40/40`、`43/43` 为当时实测快照；当前全量 **147/147**（2026-11-18 审计字段批次后）。 |
 | 背景 | 前端骨架（`src/NewLife.IQC.Frontend/`，Vue3+Vite+Element Plus）按《08》契约接入三个端点时发现若干偏差与缺口。本文档列出**必须修正（P0）**与**建议增强（P1/P2）**，供后端契约调整决策。 |
@@ -30,6 +30,7 @@
 | `/api/report/send` | POST | 推送检验报告（FR-08，渠道/接收人回执，不持久化） | ✅ 可用（P3-②） |
 
 统一错误体：`{ code:int, message:string }`；业务异常 400，其他 500，重复 RC 行 409。
+- **不合格描述契约（2026-11-23 接通）**：`PieceValueDto.description`（可空，≤500 字）由录入页「不合格处理」区按件填写，随 `POST /api/inspection-order` 与 `POST /api/inspection-order/draft` 提交；后端按「检验项 + 第几件」落 `DefectRecord`（唯一索引 `OrderID+ItemID+PieceNo`），空值不落库。`GET /api/inspection-order/{id}` 在 `pieces[].description` 原样回填，供草稿续录/继续检验编辑。前端只带当前仍判不合格的件，改合格后残留描述不落库。此前该 textarea 无 `v-model`、DTO 无字段、后端无写入，属于三处未接通的半成品。
 - **提交/草稿必填契约**：`POST /api/inspection-order` 与 `POST /api/inspection-order/draft` 的 `RCNumber` 必填（空/空白 → 400「收货单号 RC 不能为空」）。原因：`RCNumber + RCLineNo + InspectCount` 为唯一索引，空 RC 曾穿透到数据库撞键报 500（2026-11-18 实测踩坑）。前端录入页同步在「生成检验单」及提交/存草稿前拦截。只读查询/作废/主数据同步等端点的 RC 为可选条件，不受此约束。
 
 ---

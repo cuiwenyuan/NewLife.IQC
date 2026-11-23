@@ -67,7 +67,9 @@ public class InspectionOrderController : ControllerBase
             existingOrder = InspectionOrder.FindByID(dto.UpdateOrderID.Value);
             if (existingOrder == null)
                 return NotFound(new ApiError { Code = 404, Message = $"检验单 {dto.UpdateOrderID} 不存在" });
-            if (existingOrder.Status != "Pending" && existingOrder.Status != "InProgress")
+            // Draft 也允许就地提交：录入阶段存草稿后即可上传缺陷照片（照片按 OrderID 关联），
+            // 若仍走「删草稿 + 新建单」会让照片变成孤儿。就地提交保留单号与照片关联。
+            if (existingOrder.Status != "Pending" && existingOrder.Status != "InProgress" && existingOrder.Status != "Draft")
                 return Conflict(new ApiError
                 {
                     Code = 409,
@@ -104,12 +106,18 @@ public class InspectionOrderController : ControllerBase
         try
         {
             InspectionOrder order;
+            // 就地提交会重建检验项（ItemID 变化）。草稿阶段已上传的缺陷照片按 ItemID 关联，
+            // 子表删重建前先记下「检验项名称 → 照片」，SaveItemsAndRecords 后按名称重挂新 ItemID。
+            Dictionary<String, List<DefectPhoto>> photosByItem = null;
             if (existingOrder != null)
             {
                 // 保留原单号/创建时间/检验次序，仅覆盖业务字段并重建子表
                 order = existingOrder;
                 // 继续检验会改业务字段（料号/供应商/RC/方案快照），改前留快照，提交后 diff
                 beforeChange = ChangeLogService.Snapshot(order, ChangeLogService.ObjectInspectionOrder);
+                photosByItem = DefectPhoto.FindAll(DefectPhoto._.OrderID == order.ID).ToList()
+                    .GroupBy(p => InspectOrderItem.FindByID(p.ItemID)?.ItemName ?? String.Empty)
+                    .ToDictionary(g => g.Key, g => g.ToList());
                 ApplyOrderFields(order, dto);
                 order.Update();
                 RemoveChildren(order.ID);
@@ -121,6 +129,22 @@ public class InspectionOrderController : ControllerBase
             }
 
             var saved = SaveItemsAndRecords(order, dto);
+
+            // 重建子表后把草稿阶段上传的照片重挂到新检验项；FilePath 保留原值（取图按路径，不受影响）
+            if (photosByItem != null && photosByItem.Count > 0)
+            {
+                var newItems = InspectOrderItem.FindAllByOrderID(order.ID).ToList();
+                foreach (var pair in photosByItem)
+                {
+                    var newItem = newItems.FirstOrDefault(i => i.ItemName == pair.Key);
+                    if (newItem == null) continue;
+                    foreach (var photo in pair.Value)
+                    {
+                        photo.ItemID = newItem.ID;
+                        photo.Update();
+                    }
+                }
+            }
 
             // L2 单项判定（含 N/A 不计入分母、未录默认合格）
             var l2 = new List<InspectionJudger.ItemL2Result>();
@@ -297,10 +321,13 @@ public class InspectionOrderController : ControllerBase
     }
 
     /// <summary>
-    /// 级联删除检验单的子表记录（检验项 + 逐件记录），供草稿更新与草稿删除共用。
+    /// 级联删除检验单的子表记录（检验项 + 逐件记录 + 不合格描述），供草稿更新与草稿删除共用。
+    /// 不合格描述有唯一索引 (OrderID,ItemID,PieceNo)，续录必须先清旧再重建。
     /// </summary>
     private static void RemoveChildren(Int32 orderId)
     {
+        foreach (var d in DefectRecord.FindAll(DefectRecord._.OrderID == orderId)) d.Delete();
+
         var items = InspectOrderItem.FindAllByOrderID(orderId);
         foreach (var oi in items)
         {
@@ -387,6 +414,17 @@ public class InspectionOrderController : ControllerBase
 
                 rec.Insert();
                 records.Add(rec);
+
+                // 不合格描述按「检验项 + 第几件」落 DefectRecord（唯一索引 OrderID+ItemID+PieceNo）。
+                // 草稿续录由 RemoveChildren 先清旧描述再重建，不会撞唯一键。
+                if (!String.IsNullOrWhiteSpace(p.Description))
+                    new DefectRecord
+                    {
+                        OrderID = order.ID,
+                        ItemID = oi.ID,
+                        PieceNo = p.PieceNo,
+                        Description = p.Description.Trim()
+                    }.Insert();
             }
             saved.Add((oi, records));
         }
@@ -418,6 +456,8 @@ public class InspectionOrderController : ControllerBase
                             Status = o.Status,
                             Disposition = o.Disposition,
                             IsLocked = o.IsLocked,
+                            InspectCount = o.InspectCount,
+                            OriginalOrderNo = o.OriginalOrderNo,
                             CreateUserName = o.CreateUserName,
                             CreateTime = o.CreateTime,
                             UpdateUserName = o.UpdateUserName,
@@ -530,6 +570,9 @@ public class InspectionOrderController : ControllerBase
     private static InspectionOrderSubmitDto BuildSubmitDto(InspectionOrder order)
     {
         var items = InspectOrderItem.FindAllByOrderID(order.ID).OrderBy(i => i.ID).ToList();
+        var defects = DefectRecord.FindAll(DefectRecord._.OrderID == order.ID)
+            .GroupBy(d => $"{d.ItemID}#{d.PieceNo}")
+            .ToDictionary(g => g.Key, g => g.First().Description);
         var dtoItems = new List<OrderItemSubmitDto>();
         foreach (var oi in items)
         {
@@ -560,7 +603,8 @@ public class InspectionOrderController : ControllerBase
                     ValueType = r.ValueType,
                     MeasureValue = r.MeasureValue,
                     PassFail = r.PassFail,
-                    IsNa = r.IsNa
+                    IsNa = r.IsNa,
+                    Description = defects.TryGetValue($"{oi.ID}#{r.PieceNo}", out var desc) ? desc : null
                 }).ToList()
             });
         }
