@@ -1,0 +1,204 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+
+// Element Plus 在这里只当「提示出口」用：断言调没调、调了什么文案，不关心它怎么渲染。
+const el = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  warning: vi.fn(),
+  info: vi.fn(),
+}));
+vi.mock('element-plus', () => ({ ElMessage: el }));
+
+// 只替换真正会发请求的两个 api 模块，其余保持真实（本次用例不触发它们）。
+const api = vi.hoisted(() => ({
+  getDefectDict: vi.fn(),
+  reviewDisposition: vi.fn(),
+}));
+vi.mock('../api/defectDict', () => ({ getDefectDict: api.getDefectDict }));
+vi.mock('../api/disposition', () => ({ reviewDisposition: api.reviewDisposition }));
+
+import { useInspectionStore } from '../stores/inspection';
+import type { DefectDictItemDto, OrderSubmitResultDto } from '../types/api';
+
+/** 造一个「已提交、待审核」的结果，review() 只认 orderID。 */
+function submitResult(): OrderSubmitResultDto {
+  return { orderID: 42, orderNo: 'IQC-2026-0042', disposition: 'Review' } as OrderSubmitResultDto;
+}
+
+describe('检验录入 store：包装与标识模板', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it('首次带入 5 个固定检查项，全部为自由项（不挂检验项目编码）', () => {
+    const store = useInspectionStore();
+
+    const added = store.addPackagingTemplate();
+
+    expect(added).toBe(5);
+    expect(store.items).toHaveLength(5);
+    expect(store.items.every((i) => i.inspectItemCode === null)).toBe(true);
+    expect(store.items.every((i) => i.category === 'Visual')).toBe(true);
+  });
+
+  it('重复点击不重复带入（按项目名去重，第二次新增 0 项）', () => {
+    const store = useInspectionStore();
+
+    store.addPackagingTemplate();
+    const second = store.addPackagingTemplate();
+
+    expect(second).toBe(0);
+    expect(store.items).toHaveLength(5);
+    // 模板项名称互不重复，否则会一部分被去重吃掉
+    const names = store.items.map((i) => i.itemName.trim());
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('已有同名检查项时跳过，只在原单上补缺的那几项', () => {
+    const store = useInspectionStore();
+    store.addPackagingTemplate();
+    // 手工再删掉一项，模拟检验员认为该项不适用
+    store.items.splice(0, 1);
+
+    const added = store.addPackagingTemplate();
+
+    expect(added).toBe(1);
+    expect(store.items).toHaveLength(5);
+  });
+});
+
+describe('检验录入 store：让步边界随单走', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it('reset 清空四个让步边界字段，避免上一单的范围跟着下一单提交', () => {
+    const store = useInspectionStore();
+    store.concessionScope = 'PO-1001 / 200 件';
+    store.isolationRequired = true;
+    store.extraVerification = '全检尺寸';
+    store.supplierActionRequired = true;
+    store.rcNumber = 'RC-OLD-001';
+
+    store.reset();
+
+    expect(store.concessionScope).toBe('');
+    expect(store.isolationRequired).toBe(false);
+    expect(store.extraVerification).toBe('');
+    expect(store.supplierActionRequired).toBe(false);
+    expect(store.rcNumber).toBe('');
+  });
+
+  it('让步接收缺批准人时前端先拦，不发请求', async () => {
+    const store = useInspectionStore();
+    store.result = submitResult();
+    store.disposition = 'deviation';
+    store.concessionScope = 'PO-1001 / 200 件';
+
+    await store.review();
+
+    expect(el.warning).toHaveBeenCalledWith('让步接收必须填写批准人');
+    expect(api.reviewDisposition).not.toHaveBeenCalled();
+  });
+
+  it('让步接收缺让步范围时前端先拦，不发请求', async () => {
+    const store = useInspectionStore();
+    store.result = submitResult();
+    store.disposition = 'deviation';
+    store.approver = '张主管';
+
+    await store.review();
+
+    expect(el.warning).toHaveBeenCalledWith('让步接收必须填写让步范围（订单号 / 数量）');
+    expect(api.reviewDisposition).not.toHaveBeenCalled();
+  });
+
+  it('让步接收齐全时四个边界字段随请求提交', async () => {
+    const store = useInspectionStore();
+    api.reviewDisposition.mockResolvedValue({ orderID: 42, disposition: 'Concession' });
+    store.result = submitResult();
+    store.disposition = 'deviation';
+    store.approver = '张主管';
+    store.concessionScope = '  PO-1001 / 200 件  ';
+    store.isolationRequired = true;
+    store.extraVerification = '全检尺寸';
+    store.supplierActionRequired = true;
+
+    await store.review();
+
+    expect(api.reviewDisposition).toHaveBeenCalledTimes(1);
+    const payload = api.reviewDisposition.mock.calls[0][1];
+    expect(payload).toMatchObject({
+      disposition: 'Concession',
+      approver: '张主管',
+      concessionScope: 'PO-1001 / 200 件', // 已去空格
+      isolationRequired: true,
+      extraVerification: '全检尺寸',
+      supplierActionRequired: true,
+    });
+  });
+
+  it('改为接受处置时四个边界字段一律置空（后端再清一次，双保险）', async () => {
+    const store = useInspectionStore();
+    api.reviewDisposition.mockResolvedValue({ orderID: 42, disposition: 'Accept' });
+    store.result = submitResult();
+    store.disposition = 'accept';
+    // 故意留着上一次让步填的值：不改掉就会把特采边界带到接收单上
+    store.concessionScope = 'PO-1001 / 200 件';
+    store.isolationRequired = true;
+    store.extraVerification = '全检尺寸';
+    store.supplierActionRequired = true;
+
+    await store.review();
+
+    const payload = api.reviewDisposition.mock.calls[0][1];
+    expect(payload).toMatchObject({
+      disposition: 'Accept',
+      concessionScope: null,
+      isolationRequired: false,
+      extraVerification: null,
+      supplierActionRequired: false,
+    });
+  });
+});
+
+describe('检验录入 store：缺陷类型字典', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it('只请求一次，重复进入页面不重复拉字典', async () => {
+    const dict: DefectDictItemDto[] = [{ defectCode: 'SCR', defectName: '划伤', category: 'Visual' }];
+    api.getDefectDict.mockResolvedValue(dict);
+    const store = useInspectionStore();
+
+    await store.loadDefectDict();
+    await store.loadDefectDict();
+
+    expect(api.getDefectDict).toHaveBeenCalledTimes(1);
+    expect(store.defectDict).toHaveLength(1);
+    expect(store.defectDictLoaded).toBe(true);
+  });
+
+  it('拉取失败时给空字典且不抛异常，下次进入仍可重试', async () => {
+    api.getDefectDict.mockRejectedValue(new Error('network'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = useInspectionStore();
+
+    await expect(store.loadDefectDict()).resolves.toBeUndefined();
+
+    expect(store.defectDict).toHaveLength(0);
+    expect(store.defectDictLoaded).toBe(false); // 没置已加载，才能重试
+
+    api.getDefectDict.mockResolvedValue([{ defectCode: 'SCR', defectName: '划伤', category: 'Visual' }]);
+    await store.loadDefectDict();
+
+    expect(api.getDefectDict).toHaveBeenCalledTimes(2);
+    expect(store.defectDictLoaded).toBe(true);
+    warn.mockRestore();
+  });
+});

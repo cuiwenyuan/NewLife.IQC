@@ -233,6 +233,248 @@ public class StatisticsService
             .ToDictionary(g => g.Key, g => g.First().ItemName, StringComparer.OrdinalIgnoreCase);
     #endregion
 
+    #region 缺陷分析（C-11）
+    /// <summary>单次 IN 查询的 ID 上限。SQL Server 参数上限 2100，留足余量。</summary>
+    private const Int32 BatchSize = 800;
+
+    /// <summary>
+    /// 缺陷类型 Pareto + 关键项不合格 Top N（对应 Doc/12 C-11，依赖 C-2 的 <c>DefectRecord.DefectCode</c>）。
+    /// </summary>
+    /// <param name="from">起始日期（含，按天归一）。</param>
+    /// <param name="to">截止日期（含）。</param>
+    /// <param name="top">Pareto 条数上限（1~50，默认 10）；超出部分合并为「其他」由前端处理。</param>
+    /// <returns>缺陷分析结果。</returns>
+    /// <remarks>
+    /// <para><b>与合格率口径对齐</b>：只统计<b>已出结论</b>批次的缺陷记录（接受/拒收/让步），按检验单创建时间归期。
+    /// 未出结论的单即使已经录了不合格描述也不进统计——否则「今天刚录一半的单」会让 Pareto 频繁跳动。</para>
+    /// <para><b>占比分母是「已分类数」而不是「全部不合格数」</b>：<c>DefectCode</c> 允许为空（现场常常只写字），
+    /// 若把未分类也塞进分母，曲线永远到不了 100%，看图的人会以为「还有隐藏项」。所以单独给出
+    /// <see cref="DefectAnalysis.TotalDefects"/> / <see cref="DefectAnalysis.UncodedDefects"/> / <see cref="DefectAnalysis.UncodedRate"/>，
+    /// 未分类本身就是一个「数据质量」信号，页面提示检验员去补类型。</para>
+    /// <para><b>计数单位是「不合格件记录」</b>：<c>DefectRecord</c> 唯一索引为 <c>OrderID+ItemID+PieceNo</c>，
+    /// 一行 = 某个检验项的第某件出问题，因此同一批里 3 件划伤记 3 条，反映的是「问题件数」而非「问题批次数」。</para>
+    /// </remarks>
+    public DefectAnalysis GetDefectAnalysis(DateTime from, DateTime to, Int32 top = 10)
+    {
+        var start = from.Date;
+        var end = to.Date;
+        if (end < start) (start, end) = (end, start);        // 起止写反就互换，与 GetOverview 同口径
+
+        var take = top <= 0 ? 10 : Math.Min(top, 50);
+
+        // 1. 区间内已出结论的批次（口径与 GetOverview 完全一致）
+        var judged = InspectionOrder.FindAll(InspectionOrder._.CreateTime >= start
+                & InspectionOrder._.CreateTime < end.AddDays(1)
+                & InspectionOrder._.Status != "Voided")
+            .Where(e => e.Disposition == DispositionAccept
+                        || e.Disposition == DispositionReject
+                        || e.Disposition == DispositionConcession)
+            .ToList();
+
+        var orderIds = judged.Select(e => e.ID).ToList();
+        var result = new DefectAnalysis
+        {
+            DateFrom = start,
+            DateTo = end,
+            JudgedOrders = judged.Count
+        };
+
+        if (orderIds.Count == 0) return result;
+
+        // 2. 缺陷记录（按 OrderID 分批 IN，避免参数上限）
+        var defects = new List<DefectRecord>();
+        foreach (var chunk in Chunk(orderIds, BatchSize))
+            defects.AddRange(DefectRecord.FindAll(DefectRecord._.OrderID.In(chunk)));
+
+        result.TotalDefects = defects.Count;
+        result.UncodedDefects = defects.Count(e => e.DefectCode.IsNullOrEmpty());
+        result.CodedDefects = result.TotalDefects - result.UncodedDefects;
+        result.UncodedRate = Rate(result.UncodedDefects, result.TotalDefects);
+
+        // 3. 缺陷类型 Pareto（名称取字典，字典已删/改名时回落到编码本身）
+        var dict = LoadDefectNames();
+        if (result.CodedDefects > 0)
+        {
+            var items = defects
+                .Where(e => !e.DefectCode.IsNullOrEmpty())
+                .GroupBy(e => e.DefectCode, StringComparer.OrdinalIgnoreCase)
+                .Select(g =>
+                {
+                    dict.TryGetValue(g.Key, out var entry);
+                    return new DefectParetoItem
+                    {
+                        DefectCode = g.Key,
+                        DefectName = entry.Name.IsNullOrEmpty() ? g.Key : entry.Name,
+                        Category = entry.Category,
+                        Count = g.Count()
+                    };
+                })
+                .OrderByDescending(e => e.Count)
+                .ThenBy(e => e.DefectCode, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            // 累计占比：帕累托图的核心，按降序逐项累加（分母 = 已分类总数）
+            var cumulative = 0;
+            foreach (var item in items)
+            {
+                cumulative += item.Count;
+                item.Share = Rate(item.Count, result.CodedDefects);
+                item.CumulativeShare = Rate(cumulative, result.CodedDefects);
+            }
+
+            result.ByDefect = items.Take(take).ToList();
+            result.DefectKinds = items.Count;
+        }
+
+        // 4. 归属类别分布（外观/尺寸/性能/资料），空类别归「未分类」
+        result.ByCategory = defects
+            .Where(e => !e.DefectCode.IsNullOrEmpty())
+            .GroupBy(e =>
+            {
+                var category = dict.TryGetValue(e.DefectCode, out var entry) ? entry.Category : null;
+                return category.IsNullOrEmpty() ? CategoryUnknown : category;
+            })
+            .Select(g => new DefectCategoryStat { Category = g.Key, Count = g.Count() })
+            .OrderByDescending(e => e.Count)
+            .ToList();
+
+        // 5. 关键项不合格 Top N：只看已出结论批次里的关键项，且该项整体判为不合格
+        var keyItems = new List<InspectOrderItem>();
+        foreach (var chunk in Chunk(orderIds, BatchSize))
+            keyItems.AddRange(InspectOrderItem.FindAll(InspectOrderItem._.OrderID.In(chunk)));
+
+        result.KeyItemFails = keyItems
+            .Where(e => e.IsKeyItem && e.ItemResult == InspectionJudger.Fail)
+            .GroupBy(e => e.InspectItemCode.IsNullOrEmpty() ? e.ItemName : e.InspectItemCode, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new KeyItemFailStat
+            {
+                InspectItemCode = g.First().InspectItemCode,
+                // 同一项目在不同单上名称可能被改过，取出现次数最多的那个
+                ItemName = g.GroupBy(e => e.ItemName).OrderByDescending(x => x.Count()).Select(x => x.Key).First(),
+                FailOrders = g.Select(e => e.OrderID).Distinct().Count(),
+                FailItems = g.Count(),
+                // 关键项依据：帮主管回溯「凭哪条图纸判的」，取最近一条非空
+                Basis = g.Select(e => e.Basis).LastOrDefault(b => !b.IsNullOrEmpty())
+            })
+            .OrderByDescending(e => e.FailOrders)
+            .ThenByDescending(e => e.FailItems)
+            .Take(take)
+            .ToList();
+
+        return result;
+    }
+
+    /// <summary>把列表切成固定大小的块（分批 IN 查询用）。</summary>
+    private static IEnumerable<List<T>> Chunk<T>(List<T> source, Int32 size)
+    {
+        for (var i = 0; i < source.Count; i += size)
+            yield return source.GetRange(i, Math.Min(size, source.Count - i));
+    }
+
+    /// <summary>缺陷编码 → (名称, 类别)。一次取全量，避免逐条查库。</summary>
+    private static Dictionary<String, (String Name, String Category)> LoadDefectNames()
+    {
+        var dic = new Dictionary<String, (String, String)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in DefectDict.FindAll())
+        {
+            if (e.DefectCode.IsNullOrEmpty() || dic.ContainsKey(e.DefectCode)) continue;
+            dic[e.DefectCode] = (e.DefectName, e.Category);
+        }
+        return dic;
+    }
+
+    /// <summary>字典里查不到归属类别时的桶名。</summary>
+    public const String CategoryUnknown = "Unknown";
+
+    /// <summary>缺陷分析结果。</summary>
+    public class DefectAnalysis
+    {
+        /// <summary>统计起始日期。</summary>
+        public DateTime DateFrom { get; set; }
+
+        /// <summary>统计截止日期。</summary>
+        public DateTime DateTo { get; set; }
+
+        /// <summary>纳入统计的已出结论批次数。</summary>
+        public Int32 JudgedOrders { get; set; }
+
+        /// <summary>不合格件记录总数（含未分类）。</summary>
+        public Int32 TotalDefects { get; set; }
+
+        /// <summary>已选缺陷类型的记录数（Pareto 的分母）。</summary>
+        public Int32 CodedDefects { get; set; }
+
+        /// <summary>未选缺陷类型的记录数（只写了文字或只传了空值）。</summary>
+        public Int32 UncodedDefects { get; set; }
+
+        /// <summary>未分类占比（0~1）：数据质量信号，越高说明检验员越少点类型下拉。</summary>
+        public Double UncodedRate { get; set; }
+
+        /// <summary>出现过的缺陷类型个数（截断前）。</summary>
+        public Int32 DefectKinds { get; set; }
+
+        /// <summary>缺陷类型 Pareto（降序，含单项占比与累计占比）。</summary>
+        public IList<DefectParetoItem> ByDefect { get; set; } = [];
+
+        /// <summary>按归属类别分布（Visual/Dimension/Function/Material/Unknown）。</summary>
+        public IList<DefectCategoryStat> ByCategory { get; set; } = [];
+
+        /// <summary>关键项不合格 Top N（按涉及批次数降序）。</summary>
+        public IList<KeyItemFailStat> KeyItemFails { get; set; } = [];
+    }
+
+    /// <summary>缺陷类型 Pareto 项。</summary>
+    public class DefectParetoItem
+    {
+        /// <summary>缺陷编码。</summary>
+        public String DefectCode { get; set; }
+
+        /// <summary>缺陷名称（字典缺失时回落为编码）。</summary>
+        public String DefectName { get; set; }
+
+        /// <summary>归属类别。</summary>
+        public String Category { get; set; }
+
+        /// <summary>不合格件记录数。</summary>
+        public Int32 Count { get; set; }
+
+        /// <summary>占已分类总数的比例（0~1）。</summary>
+        public Double Share { get; set; }
+
+        /// <summary>累计占比（0~1，帕累托折线用）。</summary>
+        public Double CumulativeShare { get; set; }
+    }
+
+    /// <summary>缺陷归属类别分布项。</summary>
+    public class DefectCategoryStat
+    {
+        /// <summary>类别编码（Unknown 表示字典里查不到）。</summary>
+        public String Category { get; set; }
+
+        /// <summary>记录数。</summary>
+        public Int32 Count { get; set; }
+    }
+
+    /// <summary>关键项不合格统计项。</summary>
+    public class KeyItemFailStat
+    {
+        /// <summary>项目编码。</summary>
+        public String InspectItemCode { get; set; }
+
+        /// <summary>项目名称。</summary>
+        public String ItemName { get; set; }
+
+        /// <summary>涉及批次数（去重）。</summary>
+        public Int32 FailOrders { get; set; }
+
+        /// <summary>不合格项次数（同批同项记 1）。</summary>
+        public Int32 FailItems { get; set; }
+
+        /// <summary>关键项依据（最近一条非空，便于回溯图纸/条款）。</summary>
+        public String Basis { get; set; }
+    }
+    #endregion
+
     #region 结果类型
     /// <summary>统计概览。</summary>
     public class StatsOverview

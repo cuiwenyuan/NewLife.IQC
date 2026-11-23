@@ -1,10 +1,14 @@
 ﻿<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
-import { getStatisticsOverview } from '../api/statistics';
-import type { RankItemDto, StatsOverviewDto } from '../types/api';
+import { getDefectAnalysis, getStatisticsOverview } from '../api/statistics';
+import type { DefectAnalysisDto, RankItemDto, StatsOverviewDto } from '../types/api';
+import { buildCategoryBars, buildPareto } from '../utils/statisticsChart';
 
 const loading = ref(false);
 const data = ref<StatsOverviewDto | null>(null);
+/** 缺陷分析（C-11）：与概览分开存，任一失败不影响另一块。 */
+const defect = ref<DefectAnalysisDto | null>(null);
+const defectError = ref(false);
 
 /** 默认区间：近 30 天（含今天），与后端 DefaultDays 一致。 */
 function defaultRange(): [string, string] {
@@ -46,18 +50,27 @@ function applyQuick(days: number) {
 
 async function load() {
   loading.value = true;
+  const query = {
+    dateFrom: form.range?.[0] || null,
+    dateTo: form.range?.[1] || null,
+  };
+
   try {
-    data.value = await getStatisticsOverview({
-      dateFrom: form.range?.[0] || null,
-      dateTo: form.range?.[1] || null,
-      dimension: form.dimension,
-      top: form.top,
-    });
+    data.value = await getStatisticsOverview({ ...query, dimension: form.dimension, top: form.top });
   } catch {
     data.value = null; // 拦截器已提示（400 会带具体原因，如区间超 366 天）
-  } finally {
-    loading.value = false;
   }
+
+  // 缺陷分析单独 try：新端点若未部署（404）也不该把合格率看板一起打空
+  defectError.value = false;
+  try {
+    defect.value = await getDefectAnalysis({ ...query, top: form.top });
+  } catch {
+    defect.value = null;
+    defectError.value = true;
+  }
+
+  loading.value = false;
 }
 
 // ---- 展示辅助 ----
@@ -134,6 +147,12 @@ const chart = computed(() => {
 
   return { W, H, padL, padR, padT, padB, innerW, innerH, maxTotal, bars, dots, linePath, ticks, labels };
 });
+
+/** Pareto 图：横向条 + 累计占比，关键少数（累计到 80%）用主色、其余淡化。几何计算在 utils 里（可单测）。 */
+const pareto = computed(() => buildPareto(defect.value?.byDefect ?? []));
+
+/** 类别分布条：按件数占比画短条，不需要坐标轴。 */
+const categoryBars = computed(() => buildCategoryBars(defect.value?.byCategory ?? []));
 
 onMounted(load);
 </script>
@@ -311,6 +330,110 @@ onMounted(load);
       <el-empty v-else description="区间内没有已出结论的批次" :image-size="70" />
     </el-card>
 
+    <!-- 缺陷分析（C-11）：问题集中在哪里 -->
+    <el-card class="card" v-loading="loading">
+      <template #header>
+        <div class="card-head">
+          <span class="card-title">缺陷类型 Pareto</span>
+          <span v-if="defect" class="as-of">
+            {{ defect.judgedOrders }} 批已出结论 · {{ defect.totalDefects }} 件不合格 · {{ defect.defectKinds }} 种类型
+          </span>
+        </div>
+      </template>
+
+      <el-alert
+        v-if="defectError"
+        type="warning"
+        :closable="false"
+        show-icon
+        title="缺陷分析加载失败（可能是服务未更新或区间参数不合法）；上方合格率看板不受影响。"
+      />
+      <template v-else-if="defect">
+        <el-alert v-if="defect.uncodedRate > 0" type="warning" :closable="false" show-icon class="note-tight">
+          <template #title>
+            有 <b>{{ defect.uncodedDefects }}</b> 件（{{ rate(defect.uncodedRate) }}）未选择缺陷类型，未计入下方占比
+            （分母 = 已分类 {{ defect.codedDefects }} 件）。录入时只写文字不点下拉，这张图就会失真。
+          </template>
+        </el-alert>
+
+        <div class="pareto-summary" v-if="pareto">
+          <span><b>前 {{ pareto.vitalCount }} 类</b>累计占 {{ rate(pareto.vitalCountRate) }}（深色条＝关键少数）</span>
+          <span class="pareto-legend">单位：不合格件记录（同一批 3 件划伤记 3 条）</span>
+        </div>
+
+        <svg v-if="pareto" class="chart" :viewBox="`0 0 ${pareto.W} ${pareto.H}`" preserveAspectRatio="xMidYMid meet">
+          <g>
+            <template v-for="e in pareto.items" :key="`df-${e.defectCode}`">
+              <text
+                :x="pareto.nameW - 8"
+                :y="e.textY + 4"
+                text-anchor="end"
+                font-size="12"
+                :fill="e.vital ? '#303133' : '#909399'"
+              >{{ e.name }}</text>
+              <rect
+                :x="e.barX"
+                :y="e.barY"
+                :width="e.barW"
+                :height="e.barH"
+                rx="2"
+                :fill="e.vital ? '#409eff' : '#c6d8ea'"
+              >
+                <title>{{ e.name }}（{{ e.defectCode }}）：{{ e.count }} 件，占 {{ rate(e.share) }}，累计 {{ rate(e.cumulativeShare) }}</title>
+              </rect>
+              <text :x="pareto.countX" :y="e.textY + 4" font-size="11" fill="#606266">{{ e.count }} 件 · {{ rate(e.share) }}</text>
+              <text :x="pareto.cumX" :y="e.textY + 4" text-anchor="end" font-size="11" fill="#909399">{{ rate(e.cumulativeShare) }}</text>
+            </template>
+          </g>
+        </svg>
+        <el-empty
+          v-else
+          :image-size="60"
+          :description="defect.totalDefects === 0 ? '区间内没有不合格件记录' : '缺陷记录还没选类型，先补类型才有 Pareto'"
+        />
+      </template>
+      <el-empty v-else description="缺陷分析暂无数据" :image-size="70" />
+    </el-card>
+
+    <div class="rank-row">
+      <el-card class="card rank-card" v-loading="loading">
+        <template #header>
+          <span class="card-title">缺陷类别分布</span>
+        </template>
+        <div v-if="categoryBars.rows.length" class="cat-list">
+          <div v-for="c in categoryBars.rows" :key="c.category" class="cat-row">
+            <span class="cat-name">{{ c.label }}</span>
+            <span class="cat-track">
+              <i :style="{ width: `${Math.max(2, c.percent * 100)}%` }"></i>
+            </span>
+            <span class="cat-value">{{ c.count }} 件 · {{ rate(c.percent) }}</span>
+          </div>
+        </div>
+        <el-empty v-else description="暂无已分类缺陷" :image-size="60" />
+      </el-card>
+
+      <el-card class="card rank-card" v-loading="loading">
+        <template #header>
+          <span class="card-title">关键项不合格 Top N</span>
+        </template>
+        <el-table :data="defect?.keyItemFails ?? []" border stripe size="small">
+          <el-table-column label="检验项目" min-width="170">
+            <template #default="{ row }">
+              <div class="rank-name">{{ row.itemName || row.inspectItemCode }}</div>
+              <div class="rank-code">{{ row.inspectItemCode }}</div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="failOrders" label="涉及批次" width="86" align="right" />
+          <el-table-column prop="failItems" label="不合格件" width="90" align="right" />
+          <el-table-column label="依据" min-width="140">
+            <template #default="{ row }">
+              <span class="basis" :title="row.basis || ''">{{ row.basis || '—' }}</span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-card>
+    </div>
+
     <div class="rank-row">
       <el-card class="card rank-card" v-loading="loading">
         <template #header>
@@ -466,5 +589,63 @@ onMounted(load);
 .rank-code {
   font-size: 11px;
   color: #a8abb2;
+}
+.note-tight {
+  margin-bottom: 10px;
+}
+.pareto-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: #606266;
+  margin: 6px 0 4px;
+}
+.pareto-legend {
+  color: #a8abb2;
+}
+.cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px;
+}
+.cat-row {
+  display: grid;
+  grid-template-columns: 84px 1fr 108px;
+  align-items: center;
+  gap: 10px;
+}
+.cat-name {
+  font-size: 13px;
+  color: #303133;
+}
+.cat-track {
+  display: block;
+  height: 12px;
+  background: #f0f2f5;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.cat-track i {
+  display: block;
+  height: 100%;
+  background: #409eff;
+  border-radius: 6px;
+}
+.cat-value {
+  font-size: 12px;
+  color: #909399;
+  text-align: right;
+}
+.basis {
+  font-size: 12px;
+  color: #606266;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

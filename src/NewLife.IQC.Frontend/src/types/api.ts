@@ -604,6 +604,72 @@ export interface RankItemDto {
   acceptRate: number;
 }
 
+/* ===================== GET /api/stats/defect-pareto（缺陷分析，C-11） ===================== */
+
+/**
+ * 缺陷分析结果（后端 DefectAnalysisDto）。
+ *
+ * 口径：只统计**已出结论**批次（接受/拒收/让步）的缺陷记录，按检验单创建时间归期；
+ * 计数单位是「不合格件记录」（同一批 3 件划伤记 3 条），不是批次数。
+ * Pareto 的占比分母是 codedDefects（已选类型的记录数），未选类型的单列成 uncodedRate，
+ * 因为现场常常只写文字不点下拉，若把未分类塞进分母，累计曲线永远到不了 100%。
+ */
+export interface DefectAnalysisDto {
+  dateFrom: string;
+  dateTo: string;
+  /** 纳入统计的已出结论批次数。 */
+  judgedOrders: number;
+  /** 不合格件记录总数（含未分类）。 */
+  totalDefects: number;
+  /** 已选缺陷类型的记录数（Pareto 分母）。 */
+  codedDefects: number;
+  /** 未选缺陷类型的记录数。 */
+  uncodedDefects: number;
+  /** 未分类占比 0~1（数据质量信号）。 */
+  uncodedRate: number;
+  /** 出现过的缺陷类型个数（截断前）。 */
+  defectKinds: number;
+  /** Pareto（按件数降序，已按 top 截断）。 */
+  byDefect: DefectParetoItemDto[];
+  /** 按归属类别分布（含 Unknown）。 */
+  byCategory: DefectCategoryStatDto[];
+  /** 关键项不合格 Top N（按涉及批次数降序）。 */
+  keyItemFails: KeyItemFailStatDto[];
+}
+
+/** Pareto 项。 */
+export interface DefectParetoItemDto {
+  defectCode: string;
+  /** 字典缺失时回落为编码。 */
+  defectName: string;
+  /** 归属类别（Visual / Dimension / Function / Material）。 */
+  category: string | null;
+  /** 不合格件记录数。 */
+  count: number;
+  /** 占已分类总数的比例 0~1。 */
+  share: number;
+  /** 累计占比 0~1（帕累托折线）。 */
+  cumulativeShare: number;
+}
+
+/** 缺陷归属类别分布项；Unknown 表示字典里查不到。 */
+export interface DefectCategoryStatDto {
+  category: string;
+  count: number;
+}
+
+/** 关键项不合格统计项。 */
+export interface KeyItemFailStatDto {
+  inspectItemCode: string | null;
+  itemName: string | null;
+  /** 涉及批次数（去重）。 */
+  failOrders: number;
+  /** 不合格项次数。 */
+  failItems: number;
+  /** 关键项依据（最近一条非空）。 */
+  basis: string | null;
+}
+
 /* ===================== /api/integration-log（接口日志 + 手工重放，B1 / P2-5） ===================== */
 
 /** 接口日志查询条件（后端 IntegrationLogQueryDto；时间窗口默认近 7 天、上限 90 天）。 */

@@ -43,20 +43,8 @@ public class StatisticsController : ControllerBase
         [FromQuery] String dateFrom, [FromQuery] String dateTo,
         [FromQuery] String dimension, [FromQuery] Int32 top = 10)
     {
-        var to = DateTime.Today;
-        if (!dateTo.IsNullOrWhiteSpace() && !TryParseDate(dateTo, out to))
-            return BadRequest(new ApiError { Code = 400, Message = "dateTo 格式应为 yyyy-MM-dd" });
-
-        var from = to.AddDays(-(StatisticsService.DefaultDays - 1));
-        if (!dateFrom.IsNullOrWhiteSpace() && !TryParseDate(dateFrom, out from))
-            return BadRequest(new ApiError { Code = 400, Message = "dateFrom 格式应为 yyyy-MM-dd" });
-
-        if (from > to)
-            return BadRequest(new ApiError { Code = 400, Message = "dateFrom 不能晚于 dateTo" });
-
-        // 一年的日粒度折线谁都看不清，也容易一次扫太多行，直接拦在前端可提示的范围内
-        if ((to - from).TotalDays > MaxRangeDays)
-            return BadRequest(new ApiError { Code = 400, Message = $"统计区间不能超过 {MaxRangeDays} 天" });
+        var error = ResolveRange(dateFrom, dateTo, out var from, out var to);
+        if (error != null) return BadRequest(error);
 
         var overview = new StatisticsService().GetOverview(from, to, dimension, top);
 
@@ -106,6 +94,96 @@ public class StatisticsController : ControllerBase
                 AcceptRate = e.AcceptRate
             }).ToList()
         });
+    }
+
+    /// <summary>
+    /// 缺陷类型 Pareto + 关键项不合格 Top N（对应 Doc/12 C-11，依赖 C-2 落库的 <c>DefectRecord.DefectCode</c>）。
+    /// </summary>
+    /// <param name="dateFrom">起始日期 yyyy-MM-dd；省略则取截止日前 30 天。</param>
+    /// <param name="dateTo">截止日期 yyyy-MM-dd；省略则取今天。</param>
+    /// <param name="top">Pareto 与关键项的条数 1~50，默认 10。</param>
+    /// <returns>缺陷分析结果。</returns>
+    [HttpGet("defect-pareto")]
+    [IqcPermission(IqcPermission.ViewReport)]
+    public ActionResult<DefectAnalysisDto> DefectPareto(
+        [FromQuery] String dateFrom, [FromQuery] String dateTo, [FromQuery] Int32 top = 10)
+    {
+        var error = ResolveRange(dateFrom, dateTo, out var from, out var to);
+        if (error != null) return BadRequest(error);
+
+        var analysis = new StatisticsService().GetDefectAnalysis(from, to, top);
+
+        return Ok(new DefectAnalysisDto
+        {
+            DateFrom = analysis.DateFrom.ToString("yyyy-MM-dd"),
+            DateTo = analysis.DateTo.ToString("yyyy-MM-dd"),
+            JudgedOrders = analysis.JudgedOrders,
+            TotalDefects = analysis.TotalDefects,
+            CodedDefects = analysis.CodedDefects,
+            UncodedDefects = analysis.UncodedDefects,
+            UncodedRate = analysis.UncodedRate,
+            DefectKinds = analysis.DefectKinds,
+            ByDefect = analysis.ByDefect.Select(e => new DefectParetoItemDto
+            {
+                DefectCode = e.DefectCode,
+                DefectName = e.DefectName,
+                Category = e.Category,
+                Count = e.Count,
+                Share = e.Share,
+                CumulativeShare = e.CumulativeShare
+            }).ToList(),
+            ByCategory = analysis.ByCategory.Select(e => new DefectCategoryStatDto
+            {
+                Category = e.Category,
+                Count = e.Count
+            }).ToList(),
+            KeyItemFails = analysis.KeyItemFails.Select(e => new KeyItemFailStatDto
+            {
+                InspectItemCode = e.InspectItemCode,
+                ItemName = e.ItemName,
+                FailOrders = e.FailOrders,
+                FailItems = e.FailItems,
+                Basis = e.Basis
+            }).ToList()
+        });
+    }
+
+    /// <summary>
+    /// 解析并校验统计区间。两个统计端点共用，避免日期口径与区间上限各写一份后漂移。
+    /// </summary>
+    /// <param name="dateFrom">起始日期字符串，可空。</param>
+    /// <param name="dateTo">截止日期字符串，可空。</param>
+    /// <param name="from">解析出的起始日期。</param>
+    /// <param name="to">解析出的截止日期。</param>
+    /// <returns>校验失败时的错误体；通过返回 null。</returns>
+    private static ApiError ResolveRange(String dateFrom, String dateTo, out DateTime from, out DateTime to)
+    {
+        var end = DateTime.Today;
+        if (!dateTo.IsNullOrWhiteSpace() && !TryParseDate(dateTo, out end))
+        {
+            from = default;
+            to = default;
+            return new ApiError { Code = 400, Message = "dateTo 格式应为 yyyy-MM-dd" };
+        }
+
+        var start = end.AddDays(-(StatisticsService.DefaultDays - 1));
+        if (!dateFrom.IsNullOrWhiteSpace() && !TryParseDate(dateFrom, out start))
+        {
+            from = default;
+            to = default;
+            return new ApiError { Code = 400, Message = "dateFrom 格式应为 yyyy-MM-dd" };
+        }
+
+        from = start;
+        to = end;
+
+        if (start > end) return new ApiError { Code = 400, Message = "dateFrom 不能晚于 dateTo" };
+
+        // 一年的日粒度折线谁都看不清，也容易一次扫太多行，直接拦在前端可提示的范围内
+        if ((end - start).TotalDays > MaxRangeDays)
+            return new ApiError { Code = 400, Message = $"统计区间不能超过 {MaxRangeDays} 天" };
+
+        return null;
     }
 
     /// <summary>按 yyyy-MM-dd 解析日期（不接受时区偏移写法，避免「日期漂一天」）。</summary>
