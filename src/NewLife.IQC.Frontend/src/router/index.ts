@@ -1,6 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 import InspectionEntry from '../views/InspectionEntry.vue';
-import ReceiptView from '../views/ReceiptView.vue';
 import InspectionHistory from '../views/InspectionHistory.vue';
 import ReportView from '../views/ReportView.vue';
 import LoginView from '../views/LoginView.vue';
@@ -29,12 +28,6 @@ const router = createRouter({
       name: 'entry',
       component: InspectionEntry,
       meta: { title: '检验录入' },
-    },
-    {
-      path: '/receipt',
-      name: 'receipt',
-      component: ReceiptView,
-      meta: { title: '收货建单' },
     },
     {
       path: '/history',

@@ -159,6 +159,37 @@ export interface ReceiptGenResultDto {
   orderNos: string[];
 }
 
+/* ===================== GET /api/receipt/lookup（RC 快速带入） ===================== */
+
+/** 收货单行查询结果：带「已有检验单」与「方案已冻结」标记，供录入页禁用/提示。 */
+export interface ReceiptLookupLineDto {
+  rcLineNo: number;
+  poNumber: string | null;
+  poLineNo: string | null;
+  sequenceNo: number;
+  itemCode: string;
+  itemName: string | null;
+  orderQty: number;
+  receivedQty: number;
+  inspectCount: number;
+  hasInspectionOrder: boolean;
+  existingOrderNo: string | null;
+  hasFrozenPlan: boolean;
+}
+
+/** 收货单抬头 + 行列表。 */
+export interface ReceiptLookupDto {
+  rcNumber: string;
+  poNumber: string | null;
+  supplierCode: string | null;
+  supplierName: string | null;
+  receivedQty: number;
+  receiptDate: string;
+  /** Pending / Voided；Voided 的行不允许带入建单。 */
+  status: string;
+  lines: ReceiptLookupLineDto[];
+}
+
 /* ===================== GET /api/item-masters ===================== */
 
 /** 物料主数据摘要，与后端 ItemMasterDto 对齐（GET /api/item-masters，Doc/09 P1-1）。 */

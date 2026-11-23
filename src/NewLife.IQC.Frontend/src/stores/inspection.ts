@@ -15,6 +15,8 @@ import type {
   OrderSubmitResultDto,
   PagedResult,
   PieceCell,
+  ReceiptLookupDto,
+  ReceiptLookupLineDto,
   SampleMode,
   DispositionResultDto,
 } from '../types/api';
@@ -97,6 +99,10 @@ export const useInspectionStore = defineStore('inspection', () => {
   // 继续检验中的已有单 ID（Pending/InProgress）：提交时走 updateOrderID 就地提交，
   // 不能删旧单（DELETE 仅允许 Draft），也不能新建（RC 行唯一索引冲突）。
   const continuingOrderId = ref<number | null>(null);
+
+  // ---- RC 快速带入（2026-11-23 恢复）：带入后抬头字段锁定，防止与收货行脱节 ----
+  const fromReceipt = ref(false);
+  const receiptLookup = ref<ReceiptLookupDto | null>(null);
 
   // ---- 检验单查询/列表（P2-1：GET /api/inspection-order） ----
   const ordersQuery = ref<InspectionOrderQueryDto>({ pageIndex: 1, pageSize: 20 });
@@ -241,6 +247,35 @@ export const useInspectionStore = defineStore('inspection', () => {
     } finally {
       loading.value = false;
     }
+  }
+
+  /** 解除 RC 带入锁定：保留已带入的值，只把字段恢复为可编辑。 */
+  function clearReceiptSelection() {
+    fromReceipt.value = false;
+    receiptLookup.value = null;
+  }
+
+  /**
+   * 从收货单行带入抬头字段并预载默认方案。
+   * 返回 false 表示被规则拦截（整单作废 / 该行已有检验单），由调用方给出明确提示。
+   */
+  async function applyReceiptLine(line: ReceiptLookupLineDto, receipt: ReceiptLookupDto): Promise<boolean> {
+    if (receipt.status === 'Voided') return false;
+    if (line.hasInspectionOrder) return false;
+
+    itemCode.value = line.itemCode;
+    // loadPlan 会按物料主数据带出默认供应商，随后用收货单上的供应商覆盖——收货数据优先。
+    await loadPlan(line.itemCode);
+    supplierCode.value = receipt.supplierCode || '';
+    rcNumber.value = receipt.rcNumber;
+    rcLineNo.value = line.rcLineNo;
+    poLine.value = [line.poNumber, line.poLineNo, line.sequenceNo]
+      .filter((v) => v !== null && v !== undefined && v !== '')
+      .join(' / ');
+
+    fromReceipt.value = true;
+    receiptLookup.value = receipt;
+    return true;
   }
 
   function toggleItem(uid: string) {
@@ -575,6 +610,8 @@ export const useInspectionStore = defineStore('inspection', () => {
 
   /** 将提交 DTO 反向映射回录入状态（阶段三网格），供续录/回填。 */
   function loadDraft(dto: InspectionOrderSubmitDto) {
+    // 草稿/待检验单是独立来源：不清掉旧带入锁，用户会看到字段只读却不知道来自哪一行。
+    clearReceiptSelection();
     itemCode.value = dto.itemCode ?? '';
     supplierCode.value = dto.supplierCode ?? '';
     rcNumber.value = dto.rcNumber ?? '';
@@ -653,6 +690,7 @@ export const useInspectionStore = defineStore('inspection', () => {
   }
 
   function reset() {
+    clearReceiptSelection();
     stage.value = 1;
     items.value = [];
     values.value = {};
@@ -735,6 +773,10 @@ export const useInspectionStore = defineStore('inspection', () => {
     loadOrderById,
     continuingDraftId,
     continuingOrderId,
+    fromReceipt,
+    receiptLookup,
+    clearReceiptSelection,
+    applyReceiptLine,
     loadOrders,
     reset,
   };

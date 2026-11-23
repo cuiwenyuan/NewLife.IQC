@@ -7,7 +7,8 @@ import { useAuthStore } from '../stores/auth';
 import { useRoute, useRouter } from 'vue-router';
 import { uploadDefectPhoto } from '../api/defectPhoto';
 import { getSyncStatus, pullReceipts } from '../api/sync';
-import type { Category, DefectPhotoDto } from '../types/api';
+import { lookupByRC } from '../api/receipt';
+import type { Category, DefectPhotoDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 import type { SyncStatus } from '../api/sync';
 
 const store = useInspectionStore();
@@ -52,6 +53,8 @@ const {
   remark,
   batchFail,
   ngEntries,
+  fromReceipt,
+  receiptLookup,
 } = storeToRefs(store);
 
 // 物料可搜索下拉：本地模糊过滤 itemMasters（GET /api/item-masters 全量缓存）
@@ -61,6 +64,84 @@ const itemMasterOptions = itemMasters;
 const formRules = {
   rcNumber: [{ required: true, whitespace: true, message: '请填写收货单号 RC', trigger: 'blur' }],
 };
+
+// ======== RC 快速带入：按 RC 查已落库收货单 → 列表选行带入抬头 ========
+// 这是录入页的主入口；下方手工表单作为未同步单据的兜底路径。
+const rcSearchInput = ref('');
+const receiptResult = ref<ReceiptLookupDto | null>(null);
+const rcSearching = ref(false);
+const rcSearched = ref(false);
+
+/** 整单作废的收货单不允许带入建单（行级禁用 + store 双重拦截）。 */
+const receiptVoided = computed(() => receiptResult.value?.status === 'Voided');
+
+/** PO 展示文本：PO 号 / 行号 / 到货序次，空值跳过。 */
+function receiptLinePoText(line: ReceiptLookupLineDto): string {
+  return [line.poNumber, line.poLineNo, line.sequenceNo]
+    .filter((v) => v !== null && v !== undefined && v !== '')
+    .join(' / ') || '—';
+}
+
+/** 只清本地查询态（载入草稿/已有单时调用，避免残留上一次搜索结果）。 */
+function resetReceiptSearch() {
+  receiptResult.value = null;
+  rcSearchInput.value = '';
+  rcSearched.value = false;
+}
+
+async function searchReceipt() {
+  const rc = rcSearchInput.value.trim();
+  if (!rc) {
+    ElMessage.warning('请输入收货单号 RC');
+    return;
+  }
+  rcSearching.value = true;
+  rcSearched.value = true;
+  try {
+    receiptResult.value = await lookupByRC(rc);
+    if (receiptVoided.value) ElMessage.warning('该收货单已作废（Voided），不能带入建单');
+  } catch (e: any) {
+    receiptResult.value = null;
+    // 404 = 业务上没查到，lookupByRC 已关掉全局红条，这里给黄色提示
+    if (e?.response?.status === 404) {
+      ElMessage.warning(`未找到 RC ${rc} 的收货单，请确认已同步或改用手填`);
+    }
+    // 其他错误由 http 拦截器统一提示
+  } finally {
+    rcSearching.value = false;
+  }
+}
+
+/** 选行带入：抬头五个字段由 store 锁定，防止与收货行脱节。 */
+async function selectReceiptLine(line: ReceiptLookupLineDto) {
+  if (!receiptResult.value) return;
+  if (receiptVoided.value) {
+    ElMessage.warning('收货单已作废，不能带入建单');
+    return;
+  }
+  if (line.hasInspectionOrder) {
+    ElMessage.warning(`该行已有检验单 ${line.existingOrderNo || '—'}，不能重复建单`);
+    return;
+  }
+  const ok = await store.applyReceiptLine(line, receiptResult.value);
+  if (ok) {
+    ElMessage.success(`已带入 RC 行 ${line.rcLineNo}（${line.itemCode}），请设置抽检件数`);
+  } else {
+    ElMessage.warning('该行不可带入建单');
+  }
+}
+
+/** 解除带入锁定：保留已带入值，用户可手工修正。 */
+function clearReceiptSelection() {
+  store.clearReceiptSelection();
+  resetReceiptSearch();
+}
+
+/** 阶段二「重新选择」：回到阶段一并清空搜索/带入态。 */
+function onResetAll() {
+  store.reset();
+  resetReceiptSearch();
+}
 
 // 缺陷照片：按 `${itemName}#${pieceNo}` 维度缓存已上传照片（POST 提交后可见）
 const photos = ref<Record<string, DefectPhotoDto[]>>({});
@@ -102,6 +183,8 @@ const functionItems = computed(() => items.value.filter((i) => i.category === 'F
 // 进入页面即加载物料主数据（GET /api/item-masters，替换骨架期 Mock）
 // ?draftId= → 草稿续录；?orderId= → 已预建的待检验/检验中单继续检验（回填阶段三网格）
 async function applyEntryQuery() {
+  // 草稿/已有单是独立来源：先清掉上一次 RC 搜索结果，避免字段只读却看不到来源行
+  resetReceiptSearch();
   const draftId = route.query.draftId;
   const orderId = route.query.orderId;
   if (draftId != null && draftId !== '') {
@@ -316,12 +399,91 @@ watch(stage, () => {
         <el-button :loading="syncing" @click="onSyncReceipt">同步收货单</el-button>
       </div>
 
+      <!-- RC 快速带入（主入口）：按 RC 查收货单 → 选行带入抬头，未同步单据才用下方表单手填 -->
+      <div class="rc-panel">
+        <div class="rc-search-bar">
+          <el-input
+            v-model="rcSearchInput"
+            placeholder="输入收货单号 RC，如 RC-20260808-001"
+            style="width: 320px"
+            clearable
+            @keyup.enter="searchReceipt"
+          />
+          <el-button type="primary" :loading="rcSearching" @click="searchReceipt">查询收货单</el-button>
+          <span class="hint">查到后点「带入建单」，抬头字段自动锁定；无收货单可在下方手工填写。</span>
+        </div>
+
+        <div v-if="receiptResult" class="rc-result">
+          <div class="rc-head">
+            <span><b>{{ receiptResult.rcNumber }}</b></span>
+            <span>供应商：{{ receiptResult.supplierCode }}<template v-if="receiptResult.supplierName">（{{ receiptResult.supplierName }}）</template></span>
+            <span>收货日期：{{ String(receiptResult.receiptDate).replace('T', ' ').slice(0, 16) }}</span>
+            <span>实收总数：{{ receiptResult.receivedQty }}</span>
+            <span class="rc-status" :class="{ voided: receiptVoided }">{{ receiptVoided ? '已作废' : '待检验' }}</span>
+          </div>
+          <el-alert
+            v-if="receiptVoided"
+            title="该收货单已作废（Voided），不能带入建单"
+            type="warning"
+            :closable="false"
+            show-icon
+            class="rc-alert"
+          />
+          <el-table :data="receiptResult.lines" size="small" border class="rc-lines" row-key="rcLineNo">
+            <el-table-column prop="rcLineNo" label="行" width="56" align="center" />
+            <el-table-column label="料号 / 名称" min-width="180">
+              <template #default="{ row }">
+                <b>{{ row.itemCode }}</b>
+                <div class="std-txt">{{ row.itemName || '—' }}</div>
+              </template>
+            </el-table-column>
+            <el-table-column label="PO / 行 / 序次" min-width="160">
+              <template #default="{ row }">{{ receiptLinePoText(row) }}</template>
+            </el-table-column>
+            <el-table-column prop="orderQty" label="订单数" width="80" align="right" />
+            <el-table-column prop="receivedQty" label="实收数" width="80" align="right" />
+            <el-table-column prop="inspectCount" label="检验次" width="72" align="center" />
+            <el-table-column label="方案" width="86" align="center">
+              <template #default="{ row }">
+                <span v-if="row.hasFrozenPlan" class="tag-frozen">已冻结</span>
+                <span v-else class="std-txt">未冻结</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="150" align="center">
+              <template #default="{ row }">
+                <el-button
+                  v-if="!row.hasInspectionOrder && !receiptVoided"
+                  type="primary"
+                  link
+                  @click="selectReceiptLine(row)"
+                >带入建单</el-button>
+                <span v-else class="std-txt" :class="{ 'cell-fail': row.hasInspectionOrder }">
+                  {{ row.hasInspectionOrder ? `已有 ${row.existingOrderNo || '检验单'}` : '已作废' }}
+                </span>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+        <div v-else-if="rcSearched && !rcSearching" class="rc-empty">
+          未找到该 RC 的收货单，可在下方表单手工填写抬头字段。
+        </div>
+      </div>
+
       <el-form :model="store" :rules="formRules" label-width="120px" label-position="right">
+        <div v-if="fromReceipt" class="rc-locked">
+          <span>
+            ✓ 已按收货行带入抬头：RC {{ receiptLookup?.rcNumber }} / 行 {{ receiptLookup?.lines.find((l) => l.rcLineNo === rcLineNo)?.itemCode || '—' }}
+            （供应商 {{ receiptLookup?.supplierCode }}），字段已锁定，防止与收货数据脱节。
+          </span>
+          <el-button text type="primary" size="small" @click="clearReceiptSelection">清除选择，手工填写</el-button>
+        </div>
+
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="物料">
               <el-select
                 v-model="itemCode"
+                :disabled="fromReceipt"
                 filterable
                 allow-create
                 default-first-option
@@ -340,24 +502,24 @@ watch(stage, () => {
           </el-col>
           <el-col :span="8">
             <el-form-item label="供应商">
-              <el-input v-model="supplierCode" placeholder="选择物料后自动带出，可修改" />
+              <el-input v-model="supplierCode" :disabled="fromReceipt" placeholder="选择物料后自动带出，可修改" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item label="PO 行 / 序次">
-              <el-input v-model="poLine" placeholder="PO / Line / Seq" />
+              <el-input v-model="poLine" :disabled="fromReceipt" placeholder="PO / Line / Seq" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="收货单号 RC" prop="rcNumber">
-              <el-input v-model="rcNumber" placeholder="必填，如 RC-20260808-001" />
+              <el-input v-model="rcNumber" :disabled="fromReceipt" placeholder="必填，如 RC-20260808-001" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item label="RC 行号">
-              <el-input-number v-model="rcLineNo" :min="1" :max="999" />
+              <el-input-number v-model="rcLineNo" :disabled="fromReceipt" :min="1" :max="999" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
@@ -397,7 +559,7 @@ watch(stage, () => {
     <el-card v-if="stage >= 2" class="card">
       <template #header>
         <span class="card-title">② 检验项目动态配置</span>
-        <el-button text type="primary" @click="store.reset()">重新选择</el-button>
+        <el-button text type="primary" @click="onResetAll">重新选择</el-button>
       </template>
 
       <!-- 外观 -->
@@ -678,6 +840,74 @@ watch(stage, () => {
   margin-bottom: 16px;
   font-size: 12px;
   color: #374151;
+}
+/* RC 快速带入：按 RC 查收货单 → 选行带入抬头（录入页主入口） */
+.rc-panel {
+  border: 1px solid #dbe7f6;
+  background: #fbfdff;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+.rc-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rc-result {
+  margin-top: 12px;
+}
+.rc-head {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12px;
+  color: #374151;
+  background: #eef4fb;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.rc-status {
+  color: #1d9e75;
+  font-weight: 600;
+}
+.rc-status.voided {
+  color: #e24b4a;
+}
+.rc-alert {
+  margin-bottom: 8px;
+}
+.rc-lines {
+  font-size: 12px;
+}
+.tag-frozen {
+  font-size: 11px;
+  color: #185fa5;
+  background: #e7f0fb;
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+.rc-empty {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #ba7517;
+}
+.rc-locked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #185fa5;
+  background: #eef4fb;
+  border: 1px solid #c9dcf3;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
 }
 /* 检验员只读展示：不再是输入框，视觉上弱化为文本，避免被误认为是可填项 */
 .operator-name {
