@@ -1,6 +1,6 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.31 ｜ 最后更新：2026-11-23 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 推送模式 + A6～A8 拉取模式（IQC 主动取 ERP/OA 收货单/供应商/物料，手动+定时） + 接口日志/重放 B1 + 报告导出 B2（**含水印 C4 + 查询页批量导出 UI**）+ 报告发送 B3（**+ Email/SMTP 渠道，参数见《13》§8.1**） + **统计分析 B4 + 工作台 C1 + 供应商联系人 C2 + 变更日志 C3** + **检验台账导出（多单一表 xlsx）** + **匿名健康探针 `/health` + `/health/ready`** + **可配置文件日志归档（默认关）** + **录入页 RC 搜索带入 + 阶段三逐件录入（支持录入阶段直接上传缺陷照片、存草稿后自动落库）** + **复检前端入口（查询页 / 报告页「发起复检」，次数 +1 新单）** + Cube 后台（MVC 版 + 基础数据区）+ 业务表统一审计字段（19 张表，含 DB 级 NOT NULL+DEFAULT）已落地 ｜ 单测 **256 项全通过**
+> 版本：v1.32 ｜ 最后更新：2026-11-23 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 推送模式 + A6～A8 拉取模式（IQC 主动取 ERP/OA 收货单/供应商/物料，手动+定时） + 接口日志/重放 B1 + 报告导出 B2（**含水印 C4 + 查询页批量导出 UI**）+ 报告发送 B3（**+ Email/SMTP 渠道，参数见《13》§8.1**） + **统计分析 B4 + 工作台 C1 + 供应商联系人 C2 + 变更日志 C3** + **检验台账导出（多单一表 xlsx）** + **匿名健康探针 `/health` + `/health/ready`** + **可配置文件日志归档（默认关）** + **录入页 RC 搜索带入 + 阶段三逐件录入（支持录入阶段直接上传缺陷照片、存草稿后自动落库）** + **复检前端入口（查询页 / 报告页「发起复检」，次数 +1 新单）** + Cube 后台（MVC 版 + 基础数据区）+ 业务表统一审计字段（19 张表，含 DB 级 NOT NULL+DEFAULT）已落地 ｜ 单测 **256 项全通过**
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube.Core 6.16.2026.1030（魔方 MVC/Razor 版）** + NewLife.XCode 12.3.2026.1024（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包。
@@ -11,7 +11,7 @@
   - 临时覆盖：环境变量 `ConnectionStrings__Default` 等（如需 SQLite 联调）。
   - 单元测试：仍用每测试唯一连接的临时 SQLite（`TestDb.NewDb()`），与运行库解耦。
 - **前端**：Vue 3 + Element Plus + Vite（自建业务 SPA，位于 `src/NewLife.IQC.Frontend/`）。
-  - 页面：`/workbench`（**首页**，待办工作台）· `/entry`（检验录入，阶段一 **RC 搜索 → 列表选行带入** + 手工兜底）· `/history`（检验查询）· `/stats`（统计看板）· `/report/:orderId`（检验报告）· `/supplier-report`（供应商只读报告）· `/supplier-contact`（供应商联系人，管理员/主管/QE）· `/change-log`（变更日志，管理员/主管/QE）· `/integration-log`（接口日志 + 手工重放，仅管理员）；`/` 重定向到 `/workbench`。
+  - 页面：`/workbench`（**首页**，待办工作台）· `/entry`（检验录入，阶段一 **RC 搜索 → 列表选行带入** + 手工兜底）· `/history`（检验查询）· `/statistics`（统计看板，旧 `/stats` 重定向）· `/report/:orderId`（检验报告）· `/supplier-report`（供应商只读报告）· `/supplier-contact`（供应商联系人，管理员/主管/QE）· `/change-log`（变更日志，管理员/主管/QE）· `/integration-log`（接口日志 + 手工重放，仅管理员）；`/` 重定向到 `/workbench`。
   - 需要 **Node.js 18+**（本机当前用官方 LTS **v26.13.1**，便携版装在 `C://Users//Troy//Apps//node`，已加入用户 PATH）。
 - **Cube 后台（MVC 版，服务端渲染的 Razor 界面）**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，账号 `admin`（Cube 初始密码为 `admin`，**本项目开发库已改为非默认密码，请向管理员获取**）；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。与本项目业务 SPA 相互独立。包选型与路由约束见《08》§10.1，自建区域两条硬约束见 §10.2。
 - **业务 SPA 认证**（2026-11-17 由 Bearer 改为 Cookie）：复用魔方自带 OAuth2 —— `POST /Sso/Token`（密码模式）拿 JWT → `GET /Sso/Verify` 换 `.Cube.Session` 会话 Cookie → 之后所有 `/api/*` 靠 Cookie 认证。客户端凭据来自后台「Cube 区域 → 应用」（`OAuthApp`，需 `Enable=1` 且 `Scopes` 含 `password`），开发期用 `iqc-spa` / `IQC-SPA-DEV-SECRET`，**上线前必须改为真实密钥**。详见《08》§11。

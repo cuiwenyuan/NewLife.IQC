@@ -26,7 +26,7 @@ async function logout(): Promise<void> {
           <el-menu-item index="/workbench">工作台</el-menu-item>
           <el-menu-item index="/entry">检验录入</el-menu-item>
           <el-menu-item index="/history">检验查询</el-menu-item>
-          <el-menu-item index="/stats">统计看板</el-menu-item>
+          <el-menu-item index="/statistics">统计看板</el-menu-item>
           <el-menu-item v-if="auth.canConfigure" index="/supplier-contact">供应商联系人</el-menu-item>
           <el-menu-item v-if="auth.canConfigure" index="/change-log">变更日志</el-menu-item>
           <el-menu-item v-if="auth.isAdmin" index="/integration-log">接口日志</el-menu-item>

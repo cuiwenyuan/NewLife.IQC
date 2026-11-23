@@ -1,6 +1,6 @@
 ﻿<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
-import { getStatsOverview } from '../api/stats';
+import { getStatisticsOverview } from '../api/statistics';
 import type { RankItemDto, StatsOverviewDto } from '../types/api';
 
 const loading = ref(false);
@@ -47,7 +47,7 @@ function applyQuick(days: number) {
 async function load() {
   loading.value = true;
   try {
-    data.value = await getStatsOverview({
+    data.value = await getStatisticsOverview({
       dateFrom: form.range?.[0] || null,
       dateTo: form.range?.[1] || null,
       dimension: form.dimension,
@@ -139,7 +139,7 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="stats-page">
+  <div class="statistics-page">
     <el-card class="card">
       <template #header>
         <span class="card-title">统计看板（批次合格率）</span>
@@ -360,7 +360,7 @@ onMounted(load);
 </template>
 
 <style scoped>
-.stats-page {
+.statistics-page {
   max-width: 1280px;
   margin: 0 auto;
 }

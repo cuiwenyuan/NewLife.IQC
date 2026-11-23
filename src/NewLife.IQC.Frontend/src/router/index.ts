@@ -36,11 +36,13 @@ const router = createRouter({
       meta: { title: '检验查询' },
     },
     {
-      path: '/stats',
-      name: 'stats',
+      // 路由用英文全拼 /statistics，不用 stats 简写；/stats 保留为重定向，旧书签与文档链接不失效
+      path: '/statistics',
+      name: 'statistics',
       component: StatisticsView,
       meta: { title: '统计看板' },
     },
+    { path: '/stats', redirect: '/statistics' },
     {
       // 供应商联系人属主数据配置，前端按 canConfigure（管理员/主管/QE）收敛，后端 ConfigurePlan 权威校验
       path: '/supplier-contact',
