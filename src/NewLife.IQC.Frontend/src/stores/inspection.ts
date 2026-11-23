@@ -388,6 +388,11 @@ export const useInspectionStore = defineStore('inspection', () => {
     stage.value = 3;
   }
 
+  /** 阶段三 → 阶段二：回到检验项配置，保留已选项与逐件录入数据（网格在再次进入时由 ensureGrid 对齐）。 */
+  function backToConfig() {
+    if (stage.value === 3) stage.value = 2;
+  }
+
   // ---- 逐件网格编辑 ----
   function togglePiece(uid: string, pieceNo: number) {
     const cells = values.value[uid];
@@ -761,6 +766,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     ensureGrid,
     generateOrder,
     beginEntry,
+    backToConfig,
     togglePiece,
     setPieceValue,
     setPieceNa,

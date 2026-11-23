@@ -555,8 +555,8 @@ watch(stage, () => {
       </div>
     </el-card>
 
-    <!-- ========== 阶段二 ========== -->
-    <el-card v-if="stage >= 2" class="card">
+    <!-- ========== 阶段二（进入逐件录入后隐藏，点阶段三「重新选择检验项」才回来修改） ========== -->
+    <el-card v-if="stage === 2" class="card">
       <template #header>
         <span class="card-title">② 检验项目动态配置</span>
         <el-button text type="primary" @click="onResetAll">重新选择</el-button>
@@ -639,7 +639,10 @@ watch(stage, () => {
 
     <!-- ========== 阶段三 ========== -->
     <el-card v-if="stage >= 3" id="entryGrid" class="card">
-      <template #header><span class="card-title">③ 逐件竖排录入（一件一列，同屏一次录完）</span></template>
+      <template #header>
+        <span class="card-title">③ 逐件竖排录入（一件一列，同屏一次录完）</span>
+        <el-button text type="primary" @click="store.backToConfig()">重新选择检验项</el-button>
+      </template>
 
       <template v-for="cat in (['Visual', 'Dimension', 'Function'] as Category[])" :key="cat">
         <div v-if="(cat === 'Visual' ? visualItems : cat === 'Dimension' ? dimensionItems : functionItems).filter((i) => i.selected).length">
