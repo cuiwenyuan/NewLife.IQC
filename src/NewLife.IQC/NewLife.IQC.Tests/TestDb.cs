@@ -46,6 +46,7 @@ public static class TestDb
         ApiLog.Meta.Table.ConnName = connName; ApiLog.Meta.ConnName = connName;
         DisposalRecord.Meta.Table.ConnName = connName; DisposalRecord.Meta.ConnName = connName;
         DefectDict.Meta.Table.ConnName = connName; DefectDict.Meta.ConnName = connName;
+        Rectification.Meta.Table.ConnName = connName; Rectification.Meta.ConnName = connName;
         return dbPath;
     }
 

@@ -6,6 +6,8 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { useInspectionStore } from '../stores/inspection';
 import { deleteDraft, exportInspectionLedger, recheckOrder } from '../api/inspectionOrder';
 import { exportReportBatch, type ReportExportFormat } from '../api/report';
+import RectificationPanel from '../components/RectificationPanel.vue';
+import { canRegisterRectification } from '../utils/rectification';
 import type { InspectionOrderListItemDto, InspectionOrderQueryDto } from '../types/api';
 
 const store = useInspectionStore();
@@ -186,6 +188,30 @@ async function startRecheck(row: InspectionOrderListItemDto) {
   } finally {
     recheckingId.value = null;
   }
+}
+
+/* ---------------- 整改（C-10） ---------------- */
+
+/**
+ * 「整改」按钮只在整批结论为拒收 / 让步接收时出现。
+ * 这只是不给错误入口，真判断还在后端；接收的单子点进去也登记不了。
+ */
+const rectVisible = ref(false);
+const rectOrder = ref<{ id: number; orderNo: string; disposition: string; isLocked: boolean }>({
+  id: 0,
+  orderNo: '',
+  disposition: '',
+  isLocked: false,
+});
+
+function openRectification(row: InspectionOrderListItemDto) {
+  rectOrder.value = {
+    id: row.id,
+    orderNo: row.orderNo,
+    disposition: row.disposition,
+    isLocked: row.isLocked,
+  };
+  rectVisible.value = true;
 }
 
 /** 删除草稿（后端仅允许 Status=Draft，非草稿返回 409）。 */
@@ -373,10 +399,10 @@ onMounted(() => {
         <el-table-column label="提交时间" width="170">
           <template #default="{ row }">{{ formatTime(row.submitTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" fixed="right" width="200">
+        <el-table-column label="操作" fixed="right" width="260">
           <template #default="{ row }">
             <!-- 草稿：续录 + 删除；待检验/检验中：继续检验（就地提交原单）；
-                 其余：查看报告；已锁定的单再加「发起复检」 -->
+                 其余：查看报告；已锁定的单再加「发起复检」；拒收/让步的单再加「整改」 -->
             <template v-if="row.status === 'Draft'">
               <el-button text type="primary" @click="continueDraft(row)">继续录入</el-button>
               <el-button text type="danger" @click="removeDraft(row)">删除</el-button>
@@ -395,6 +421,8 @@ onMounted(() => {
                 :loading="recheckingId === row.id"
                 @click="startRecheck(row)"
               >发起复检</el-button>
+              <!-- 接收的单子没有整改对象，不摆这个按钮 -->
+              <el-button v-if="canRegisterRectification(row.disposition)" text type="danger" @click="openRectification(row)">整改</el-button>
             </template>
           </template>
         </el-table-column>
@@ -412,6 +440,15 @@ onMounted(() => {
         />
       </div>
     </el-card>
+
+    <!-- 整改抽屉：只在拒收 / 让步的单子上露出入口 -->
+    <RectificationPanel
+      v-model="rectVisible"
+      :order-id="rectOrder.id"
+      :order-no="rectOrder.orderNo"
+      :disposition="rectOrder.disposition"
+      :is-locked="rectOrder.isLocked"
+    />
   </div>
 </template>
 

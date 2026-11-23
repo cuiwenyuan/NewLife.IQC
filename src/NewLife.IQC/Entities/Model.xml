@@ -644,5 +644,44 @@
         <Index Columns="OrderID" />
       </Indexes>
     </Table>
+    <Table Name="Rectification" TableName="IQC_Rectification" Description="整改记录(原因→临时措施→长期措施→下批验证的轻量闭环)">
+      <Columns>
+        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="OrderID" DataType="Int32" Description="检验单ID(整改挂在不合格单上)" />
+        <Column Name="OrderNo" DataType="String" Description="检验单号(快照，台账展示用)" />
+        <Column Name="RCNumber" DataType="String" Description="收货单号(快照，复检带出按此聚合)" />
+        <Column Name="RCLineNo" DataType="Int32" Description="收货单行号" />
+        <Column Name="SupplierCode" DataType="String" Description="供应商编码(快照)" />
+        <Column Name="ItemCode" DataType="String" Description="料号(快照)" />
+        <Column Name="Cause" DataType="String" Length="500" Description="原因分析" />
+        <Column Name="InterimAction" DataType="String" Length="500" Description="临时措施(本批如何处置)" />
+        <Column Name="LongTermAction" DataType="String" Length="500" Description="长期措施(供应商整改方案)" />
+        <Column Name="Owner" DataType="String" Description="责任人" />
+        <Column Name="DueDate" DataType="DateTime" Description="要求完成日期" />
+        <Column Name="Status" DataType="String" Length="20" Description="状态：Open/Closed" />
+        <Column Name="VerifyBatchNo" DataType="String" Description="验证批号(下批到货的生产批号)" />
+        <Column Name="VerifyResult" DataType="String" Length="20" Description="验证结论：Pending/Pass/Fail" />
+        <Column Name="VerifyDate" DataType="DateTime" Description="验证日期" />
+        <Column Name="VerifyRemark" DataType="String" Length="500" Description="验证说明" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
+      </Columns>
+      <Indexes>
+        <Index Columns="OrderID" />
+        <Index Columns="RCNumber,RCLineNo" />
+        <Index Columns="Status" />
+        <Index Columns="SupplierCode" />
+      </Indexes>
+    </Table>
   </Tables>
 </EntityModel>

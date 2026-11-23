@@ -8,6 +8,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { uploadDefectPhoto } from '../api/defectPhoto';
 import { getSyncStatus, pullReceipts } from '../api/sync';
 import { lookupByRC } from '../api/receipt';
+import { getPendingRectifications } from '../api/rectification';
+import { pendingRectificationHint } from '../utils/rectification';
 import type { Category, DefectDictItemDto, DefectPhotoDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 import type { SyncStatus } from '../api/sync';
 
@@ -336,8 +338,40 @@ onMounted(async () => {
   // 缺陷类型下拉是辅助能力：失败只影响下拉，不阻断录入（store 内已吞异常）
   store.loadDefectDict();
   await applyEntryQuery();
+  // 续录 / 继续检验进来时 rcNumber 可能已与初值相同，watch 不会触发，这里补一次
+  refreshPendingRectifications();
   loadSyncStatus();
 });
+
+/* ---------------- 上一批未闭环整改提示（C-10） ---------------- */
+
+/**
+ * 同一条 RC 行上前几次检验留下的整改要求，进页面就提示一句，
+ * 让检验员知道「这批货要顺便验证上次的问题改好没有」。
+ *
+ * 失败静默：这只是提示，拉不到不该挡住录入。
+ */
+const pendingRectHint = ref<string | null>(null);
+// 请求序号：换了 RC 行后旧请求的结果必须丢掉，否则会显示上一行的提示
+let pendingRectToken = 0;
+
+async function refreshPendingRectifications() {
+  const rc = rcNumber.value?.trim();
+  const line = rcLineNo.value;
+  const token = ++pendingRectToken;
+  if (!rc || !line || line < 1) {
+    pendingRectHint.value = null;
+    return;
+  }
+  try {
+    const res = await getPendingRectifications(rc, line);
+    if (token === pendingRectToken) pendingRectHint.value = pendingRectificationHint(res.items);
+  } catch {
+    if (token === pendingRectToken) pendingRectHint.value = null;
+  }
+}
+
+watch(() => [rcNumber.value, rcLineNo.value] as const, () => { refreshPendingRectifications(); });
 
 // 已在录入页时再次带 query 跳转（组件不重新挂载），需监听变化重载
 watch(
@@ -520,6 +554,16 @@ watch(stage, () => {
       <el-step title="检验项配置" description="动态勾选 / 自由添加" />
       <el-step title="逐件录入" description="一件一列，实时判定" />
     </el-steps>
+
+    <!-- 同一收货行上一批未闭环的整改：只是提示，不影响本单录入 -->
+    <el-alert
+      v-if="pendingRectHint"
+      class="rect-banner"
+      type="warning"
+      show-icon
+      title="该收货行还有未闭环的整改"
+      :description="pendingRectHint"
+    />
 
     <!-- ========== 阶段一 ========== -->
     <el-card v-if="stage === 1" class="card">
@@ -1058,6 +1102,9 @@ watch(stage, () => {
 }
 .card {
   margin-bottom: 16px;
+}
+.rect-banner {
+  margin-bottom: 14px;
 }
 .card-title {
   font-weight: 600;

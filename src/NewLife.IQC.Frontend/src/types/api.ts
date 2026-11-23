@@ -841,3 +841,77 @@ export interface ChangeLogOptionsDto {
   objectTypes: string[];
   fields: Record<string, string[]>;
 }
+
+/* ===================== /api/rectification（轻量整改，C-10） ===================== */
+
+/** 整改状态。 */
+export type RectificationStatus = 'Open' | 'Closed';
+
+/** 整改验证结论：Pending 尚未验证。 */
+export type RectificationVerifyResult = 'Pending' | 'Pass' | 'Fail';
+
+/** 整改记录行。 */
+export interface RectificationDto {
+  id: number;
+  orderID: number;
+  /** 检验单号（快照）。 */
+  orderNo: string;
+  rcNumber: string;
+  rcLineNo: number;
+  supplierCode: string;
+  itemCode: string;
+  /** 原因分析（必填）。 */
+  cause: string;
+  /** 临时措施。 */
+  interimAction: string | null;
+  /** 长期措施。 */
+  longTermAction: string | null;
+  owner: string | null;
+  /** 要求完成日期，yyyy-MM-ddTHH:mm:ss。 */
+  dueDate: string | null;
+  status: RectificationStatus;
+  /** 验证批号：哪一批货验证的整改效果。 */
+  verifyBatchNo: string | null;
+  verifyResult: RectificationVerifyResult;
+  verifyDate: string | null;
+  verifyRemark: string | null;
+  createUserName: string | null;
+  createTime: string;
+  updateUserName: string | null;
+  updateTime: string;
+}
+
+/** 整改登记请求（id=0 或省略为新增）。 */
+export interface RectificationSaveDto {
+  id?: number;
+  orderID: number;
+  cause: string;
+  interimAction?: string | null;
+  longTermAction?: string | null;
+  owner?: string | null;
+  /** yyyy-MM-dd。 */
+  dueDate?: string | null;
+}
+
+/** 整改验证请求（「下批验证」这一步）。 */
+export interface RectificationVerifyDto {
+  /** 验证批号（必填，≤50）。 */
+  verifyBatchNo: string;
+  /** Pass 闭环 / Fail 继续跟踪。 */
+  result: Exclude<RectificationVerifyResult, 'Pending'>;
+  remark?: string | null;
+}
+
+/** 某张单 / 某个 RC 行的整改列表（顺带回检验单摘要）。 */
+export interface RectificationListDto {
+  orderID: number;
+  orderNo: string;
+  /** 仅 pending 端点回填。 */
+  rcNumber: string | null;
+  rcLineNo: number;
+  /** 整批结论：只有 Reject / Concession 才允许新增整改。 */
+  disposition: string | null;
+  /** 单据是否已锁定（已审核）；只作提示，不阻止登记整改。 */
+  isLocked: boolean;
+  items: RectificationDto[];
+}
