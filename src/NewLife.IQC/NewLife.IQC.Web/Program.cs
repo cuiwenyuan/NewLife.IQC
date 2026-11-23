@@ -65,6 +65,9 @@ builder.Services.Configure<NewLife.IQC.Web.Security.ExternalApiOptions>(
 builder.Services.Configure<ReceiptSyncOptions>(builder.Configuration.GetSection(ReceiptSyncOptions.SectionName));
 builder.Services.Configure<MasterDataPullOptions>(builder.Configuration.GetSection(MasterDataPullOptions.SectionName));
 
+// 文件日志归档：默认关闭；启用时需显式列出日志目录，不替用户猜生产路径。
+builder.Services.Configure<LogArchiveOptions>(builder.Configuration.GetSection(LogArchiveOptions.SectionName));
+
 // 报告发送渠道（B3 留的扩展点）：默认只有 Screen；配置了 Iqc:Smtp 才多一个 Email 渠道。
 // 渠道未启用时不是"不注册"，而是注册后在 Dispatch 里给出明确失败说明，前端能看到原因。
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
@@ -124,6 +127,7 @@ builder.Services.AddScoped<MasterDataPullService>(sp => new MasterDataPullServic
 // 定时任务：两条链路各自一个循环与间隔，配置未启用时每分钟只看一眼配置（不碰数据库）。
 builder.Services.AddHostedService<ErpReceiptPullWorker>();
 builder.Services.AddHostedService<ErpMasterDataPullWorker>();
+builder.Services.AddHostedService<LogArchiveWorker>();
 
 // 注册 Cube 魔方后台与 XCode 数据层（自动为所有 Entity<T> 实体生成管理界面）
 builder.Services.AddCube();
