@@ -128,6 +128,8 @@ builder.Services.AddScoped<MasterDataPullService>(sp => new MasterDataPullServic
 builder.Services.AddHostedService<ErpReceiptPullWorker>();
 builder.Services.AddHostedService<ErpMasterDataPullWorker>();
 builder.Services.AddHostedService<LogArchiveWorker>();
+// 启动后幂等登记 IQC 业务权限资源菜单（隐藏），供 Cube「角色管理」授权；失败不阻止启动
+builder.Services.AddHostedService<IqcPermissionMenuHostedService>();
 
 // 注册 Cube 魔方后台与 XCode 数据层（自动为所有 Entity<T> 实体生成管理界面）
 builder.Services.AddCube();

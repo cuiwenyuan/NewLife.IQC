@@ -5,11 +5,14 @@ import { ElMessage } from 'element-plus';
 import { getWorkbenchSummary } from '../api/workbench';
 import { getInspectionOrders } from '../api/inspectionOrder';
 import { reviewDisposition } from '../api/disposition';
+import { useAuthStore } from '../stores/auth';
 import type { DispositionKind, InspectionOrderListItemDto, WorkbenchSummaryDto } from '../types/api';
 
 type TabKey = 'Pending' | 'InProgress' | 'Draft' | 'Review';
 
 const router = useRouter();
+// 「去审核」按业务权限点收敛：无权审核的人看到队列但不该看到入口（后端 Review 端点同样 403）
+const auth = useAuthStore();
 
 // ---- 汇总 ----
 const summary = ref<WorkbenchSummaryDto | null>(null);
@@ -286,7 +289,8 @@ onMounted(() => {
               <el-button text type="primary" @click="continueDraft(row)">继续录入</el-button>
             </template>
             <template v-else-if="row.status === 'Review'">
-              <el-button text type="primary" @click="openReview(row)">去审核</el-button>
+              <el-button v-if="auth.hasPermission('ReviewDisposition')" text type="primary" @click="openReview(row)">去审核</el-button>
+              <span v-else class="no-perm">无审核权限</span>
             </template>
             <el-button text type="primary" @click="viewReport(row)">报告</el-button>
           </template>
@@ -437,5 +441,10 @@ onMounted(() => {
 .dlg-meta {
   font-size: 12px;
   color: #909399;
+}
+/* 无审核权限时占位：说明「为什么这行没有按钮」，避免被当成故障 */
+.no-perm {
+  font-size: 12px;
+  color: #c0c4cc;
 }
 </style>

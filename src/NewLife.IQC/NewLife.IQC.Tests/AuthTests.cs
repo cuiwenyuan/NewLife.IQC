@@ -1,10 +1,14 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Web.Controllers.Api;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Web.Filters;
 using NewLife.IQC.Web.Security;
+using XCode.Membership;
 using Xunit;
 
 namespace NewLife.IQC.Tests;
@@ -79,5 +83,90 @@ public class AuthTests
         {
             if (File.Exists(dbPath)) File.Delete(dbPath);
         }
+    }
+
+    [Fact(DisplayName = "权限资源：每个权限点都有对应隐藏菜单，菜单名与排序不重复")]
+    public void PermissionCatalog_CoversAllPermissions()
+    {
+        var all = IqcPermissionCatalog.All;
+        var values = Enum.GetValues<IqcPermission>().ToList();
+
+        // 只加枚举不加目录（或反之）都会在这里失败，防止权限点「存在但配不出来」
+        Assert.Equal(values.Count, all.Count);
+        Assert.All(values, p => Assert.Contains(all, e => e.Permission == p));
+
+        Assert.All(all, e => Assert.StartsWith(IqcPermissionCatalog.MenuNamePrefix, e.MenuName, StringComparison.Ordinal));
+        Assert.Equal(all.Count, all.Select(e => e.MenuName).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(all.Count, all.Select(e => e.DisplayName).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(all.Count, all.Select(e => e.Sort).Distinct().Count());
+
+        Assert.Equal("IQC_DeleteOrder", IqcPermissionCatalog.Find(IqcPermission.DeleteOrder)!.MenuName);
+        Assert.Null(IqcPermissionCatalog.Find((IqcPermission)9999));
+    }
+
+    [Fact(DisplayName = "权限资源：删单用删除位，查看类用查看位，其余动作统一用修改位")]
+    public void PermissionCatalog_FlagMapping()
+    {
+        Assert.Equal(PermissionFlags.Delete, IqcPermissionCatalog.Find(IqcPermission.DeleteOrder)!.Flag);
+        Assert.Equal(PermissionFlags.Detail, IqcPermissionCatalog.Find(IqcPermission.ViewReport)!.Flag);
+        Assert.Equal(PermissionFlags.Detail, IqcPermissionCatalog.Find(IqcPermission.ViewSupplierReport)!.Flag);
+        Assert.Equal(PermissionFlags.Update, IqcPermissionCatalog.Find(IqcPermission.ReviewDisposition)!.Flag);
+        Assert.Equal(PermissionFlags.Update, IqcPermissionCatalog.Find(IqcPermission.ManageRectification)!.Flag);
+    }
+
+    [Fact(DisplayName = "回退映射：删单与整改独立授权，检验员不可删单也不可登记整改")]
+    public void AccessPolicy_DeleteAndRectification()
+    {
+        Assert.True(IqcAccessPolicy.Has(["主管"], IqcPermission.DeleteOrder));
+        Assert.True(IqcAccessPolicy.Has(["Manager"], IqcPermission.DeleteOrder));
+        Assert.False(IqcAccessPolicy.Has(["检验员"], IqcPermission.DeleteOrder));
+        Assert.False(IqcAccessPolicy.Has(["Inspector"], IqcPermission.DeleteOrder));
+
+        Assert.True(IqcAccessPolicy.Has(["QE"], IqcPermission.ManageRectification));
+        Assert.False(IqcAccessPolicy.Has(["检验员"], IqcPermission.ManageRectification));
+
+        // 管理员不受映射表限制
+        Assert.True(IqcAccessPolicy.Has(["管理员"], IqcPermission.DeleteOrder));
+        Assert.True(IqcAccessPolicy.Has(["管理员"], IqcPermission.ManageRectification));
+    }
+
+    [Fact(DisplayName = "权限判定：Cube 未就绪时回退角色名，就绪后严格以授权集合为准")]
+    public void CurrentUser_HasPermission_TwoStages()
+    {
+        // 未解析：沿用角色名映射（兼容期，避免上线即锁死）
+        var fallback = new CurrentUser { Name = "inspector", Roles = ["检验员"] };
+        Assert.False(fallback.PermissionsResolved);
+        Assert.True(fallback.HasPermission(IqcPermission.SubmitOrder));
+        Assert.False(fallback.HasPermission(IqcPermission.ReviewDisposition));
+
+        // 已解析：即便角色名是管理员，没在「角色管理」里授予也不算，避免绕过授权
+        var strict = new CurrentUser
+        {
+            Name = "admin",
+            Roles = ["管理员"],
+            PermissionsResolved = true,
+            Permissions = new HashSet<IqcPermission> { IqcPermission.ReviewDisposition }
+        };
+        Assert.True(strict.HasPermission(IqcPermission.ReviewDisposition));
+        Assert.False(strict.HasPermission(IqcPermission.DeleteOrder));
+    }
+
+    [Fact(DisplayName = "端点授权：删单与整改登记走独立权限点，不复用录入/审核")]
+    public void Endpoints_UseDedicatedPermissions()
+    {
+        AssertPermission(typeof(InspectionOrderController), "Delete", IqcPermission.DeleteOrder);
+        AssertPermission(typeof(InspectionOrderController), "Review", IqcPermission.ReviewDisposition);
+        AssertPermission(typeof(RectificationController), "Post", IqcPermission.ManageRectification);
+        AssertPermission(typeof(RectificationController), "Verify", IqcPermission.ManageRectification);
+    }
+
+    private static void AssertPermission(Type controller, String action, IqcPermission expected)
+    {
+        var method = controller.GetMethod(action);
+        Assert.NotNull(method);
+
+        var attr = method!.GetCustomAttribute<IqcPermissionAttribute>();
+        Assert.NotNull(attr);
+        Assert.Equal(expected, attr!.Permission);
     }
 }

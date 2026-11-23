@@ -568,7 +568,7 @@ public class InspectionOrderController : ControllerBase
     /// <param name="id">待删除检验单 Id。</param>
     /// <returns>删除成功返回 200；不存在返回 404；非草稿状态返回 409。</returns>
     [HttpDelete("{id:int}")]
-    [IqcPermission(IqcPermission.EnterResult)]
+    [IqcPermission(IqcPermission.DeleteOrder)]
     public ActionResult Delete(Int32 id)
     {
         var order = InspectionOrder.FindById(id);

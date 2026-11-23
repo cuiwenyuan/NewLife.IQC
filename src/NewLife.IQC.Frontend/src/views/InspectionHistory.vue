@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useInspectionStore } from '../stores/inspection';
+import { useAuthStore } from '../stores/auth';
 import { deleteDraft, exportInspectionLedger, recheckOrder } from '../api/inspectionOrder';
 import { exportReportBatch, type ReportExportFormat } from '../api/report';
 import RectificationPanel from '../components/RectificationPanel.vue';
@@ -11,6 +12,8 @@ import { canRegisterRectification } from '../utils/rectification';
 import type { InspectionOrderListItemDto, InspectionOrderQueryDto } from '../types/api';
 
 const store = useInspectionStore();
+// 删除 / 整改按业务权限点收敛（权限在 Cube「角色管理」里授予）；后端 [IqcPermission] 才是权威
+const auth = useAuthStore();
 const router = useRouter();
 const route = useRoute();
 const {
@@ -405,7 +408,7 @@ onMounted(() => {
                  其余：查看报告；已锁定的单再加「发起复检」；拒收/让步的单再加「整改」 -->
             <template v-if="row.status === 'Draft'">
               <el-button text type="primary" @click="continueDraft(row)">继续录入</el-button>
-              <el-button text type="danger" @click="removeDraft(row)">删除</el-button>
+              <el-button v-if="auth.hasPermission('DeleteOrder')" text type="danger" @click="removeDraft(row)">删除</el-button>
             </template>
             <template v-else-if="row.status === 'Pending' || row.status === 'InProgress'">
               <el-button text type="primary" @click="continueInspection(row)">继续检验</el-button>
@@ -421,8 +424,13 @@ onMounted(() => {
                 :loading="recheckingId === row.id"
                 @click="startRecheck(row)"
               >发起复检</el-button>
-              <!-- 接收的单子没有整改对象，不摆这个按钮 -->
-              <el-button v-if="canRegisterRectification(row.disposition)" text type="danger" @click="openRectification(row)">整改</el-button>
+              <!-- 接收的单子没有整改对象，不摆这个按钮；整改本身也要权限 -->
+              <el-button
+                v-if="canRegisterRectification(row.disposition) && auth.hasPermission('ManageRectification')"
+                text
+                type="danger"
+                @click="openRectification(row)"
+              >整改</el-button>
             </template>
           </template>
         </el-table-column>

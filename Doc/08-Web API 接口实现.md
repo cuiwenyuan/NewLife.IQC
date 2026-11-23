@@ -1,6 +1,16 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.39 ｜ 状态：已落地（代码 + 单测 **290** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftId` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderId` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanId` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanId`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**；**v2.23：`/history` 查询页接入批量导出 UI（跨页勾选、中英可选、单次 ≤50 份），后端端点未变**；**v2.24：补 Email（SMTP）发送渠道——`Iqc:Smtp` 配置 + `SmtpReportChannel` + DI 注册 + 报告页渠道下拉，默认关闭；新增 6 项单测**；**v2.25：`ApiLog.SearchPaged` 由全量取回内存切片改为数据库侧分页（`FindCount` + `FindAll(exp,"Id Desc",null,skip,size)`），新增 1 项分页断言**；**v2.26：反代真实 IP 改为 `Iqc:ForwardedHeaders` 配置（默认关 + 受信任代理白名单），§1 白名单说明与《18》对齐**
+> 版本：v2.40 ｜ 状态：已落地（代码 + 单测 **295** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftId` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderId` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanId` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanId`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**；**v2.23：`/history` 查询页接入批量导出 UI（跨页勾选、中英可选、单次 ≤50 份），后端端点未变**；**v2.24：补 Email（SMTP）发送渠道——`Iqc:Smtp` 配置 + `SmtpReportChannel` + DI 注册 + 报告页渠道下拉，默认关闭；新增 6 项单测**；**v2.25：`ApiLog.SearchPaged` 由全量取回内存切片改为数据库侧分页（`FindCount` + `FindAll(exp,"Id Desc",null,skip,size)`），新增 1 项分页断言**；**v2.26：反代真实 IP 改为 `Iqc:ForwardedHeaders` 配置（默认关 + 受信任代理白名单），§1 白名单说明与《18》对齐**
+> v2.40（2026-11-23，权限受控）：**审核 / 删除 / 整改等动作改为复用魔方授权体系判定**，不再只看角色名。
+> 11 个业务权限点各对应 `Menu` 表一条**隐藏菜单**（`IQC_` 前缀，`Visible=0`，`Sort` 9001–9011），宿主启动时由
+> `IqcPermissionMenuHostedService` → `IqcPermissionCatalog.EnsureMenus()` **幂等登记**；角色授权写在 `Role.Permission`
+> （`菜单ID#权限位` 逗号串），判定走 `User.Has(menu, flags)` —— 与魔方自己的授权过滤器同一条逻辑。
+> **新增权限点**：`DeleteOrder`（删草稿，`Delete` 位）、`ManageRectification`（整改登记/验证，`Update` 位）；
+> `Delete` 端点由 `EnterResult` 收紧为 `DeleteOrder`，`RectificationController` 的 POST / verify 由 `ReviewDisposition` 改为 `ManageRectification`。
+> **兼容策略**：一条权限资源菜单都不存在时（首次部署、登记失败）回退 `IqcAccessPolicy` 角色名映射，避免上线即锁死；
+> 只要存在一条就进入严格模式，没授权就是 403。登记新资源时为**已持有「全部权限」(-1) 的角色**自动补授，避免现存管理员集体失权。
+> 新增 `GET /api/auth/me`（§11.7）下发权限点集合，前端据此显隐按钮（`stores/auth.ts` + `utils/permission.ts`，仍以后端为权威）。
+> 新增 5 项后端单测（权限目录完整性 / 权限位映射 / 回退映射 / 两段式判定 / 端点特性断言）+ 11 项前端单测，全量 **295/295**、前端 **44/44** 通过
 > v2.39（2026-11-23，ID 命名统一）：业务表主键 `ID` → `Id`、外键 `XxxID` → `XxxId`、集合 `XxxIDs` → `XxxIds`，共 35 列 + 14 索引（详见《14》§3.1）。
 > **对 SPA 契约的影响**：JSON 键随属性名变化 —— `orderID` → `orderId`、`itemID`/`planID`/`receiptID`/`objectID`/`defaultPlanID` → 对应 `xxxId`、`orderIDs` → `orderIds`；
 > 主键 `id` 与 `createIP`/`updateIP` 不变。**前端与后端必须同版本发布**（旧前端读不到 `orderID`）。
@@ -124,6 +134,7 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/report/{orderId}/export`           | GET      | `ReportController` | 导出单份报告文件（B2；`format=xlsx\|pdf`、`lang=zh-CN\|en-US`）              |
 | `/api/report/export`                     | POST     | `ReportController` | 批量导出为 zip（B2；单次上限 50 份，脏单号跳过不整体失败）                          |
 | `/api/inspection-order/export`           | GET      | `InspectionOrderController` | 检验台账导出（与列表同筛选，单张 xlsx，单次上限 5000 行）                         |
+| `/api/auth/me`                           | GET      | `AuthController` | 当前登录用户 + 业务权限点集合（前端按钮显隐用；登录即可读，不标 `IqcPermission`）           |
 | `/health`                                | GET      | `HealthController` | 匿名存活探针（不查依赖，恒 200）                                            |
 | `/health/ready`                          | GET      | `HealthController` | 匿名就绪探针（查 DB，失败 503）                                             |
 
@@ -1701,7 +1712,7 @@ Insert Into Menu(...) Values('ItemMaster','物料主数据',...,47,'/Basics/Item
 | ③ 取用户 | `GET /Sso/UserInfo?access_token=..` → `{"userid":1,"username":"admin","nickname":"管理员","rolename":"管理员","rolenames":"..","departmentname":..}`（`rolenames` 是**逗号分隔字符串**，不是数组） | 前端 `fetchAuthInfo()` |
 | 会话载体 | `.Cube.Session` Cookie（`path=/`，非 HttpOnly）。**之后的 `/api/*` 完全靠它认证** | `axios` 实例 `withCredentials: true` |
 | 登录认证 | 6 个 API 控制器类标 `[EntityAuthorize]`（无参 = 只需登录，不查菜单）+ `[Menu(0,false)]` 隐藏自动创建的菜单 | `Controllers/Api/*.cs` |
-| 业务权限 | action 标 `[IqcPermission(IqcPermission.X)]`，`IAuthorizationFilter` 复用 `ManagerProviderHelper.TryLogin` 取用户，再按角色名映射 | `Filters/IqcPermissionAttribute.cs`、`Security/IqcAccessPolicy.cs` |
+| 业务权限 | action 标 `[IqcPermission(IqcPermission.X)]`，`IAuthorizationFilter` 复用 `ManagerProviderHelper.TryLogin` 取用户，再交给 `CurrentUser.HasPermission`（**Cube 菜单授权为主，角色名映射兜底**，见 §11.4） | `Filters/IqcPermissionAttribute.cs`、`Security/IqcPermissionCatalog.cs`、`Security/IqcAccessPolicy.cs` |
 | 未授权响应 | 按请求头分流：`Accept: application/json` 或 AJAX → **401 JSON** `{"code":401,"message":"没有登录或登录超时！"}`；普通浏览器 → **302** 跳 `/Admin/User/Login?r=..` | 前端 401 拦截因此**无需改动** |
 | 登出 | `GET /Sso/Logout` 清服务端会话 | 前端 `logout()` |
 | 其他端点 | `POST /Sso/PasswordToken`（JSON body，字段名是 `clientId` 而非 `client_id`，易踩坑）；`GET /.well-known/openid-configuration` | 备用 |
@@ -1734,14 +1745,77 @@ X-Token: <token>                → 401
 
 **结论**：JWT 在 MVC 版里只当「登录凭证兑换券」用 —— 拿到它立刻换会话 Cookie，之后一切靠 Cookie。服务端日志受安全策略限制读不到，此结论由「二分探测端点 + 手工验签」推出。
 
-### 11.4 角色权限矩阵
+### 11.4 权限模型：Cube 菜单授权为主，角色名映射兜底（2026-11-23）★
+
+**目标**：审核、删除这类动作「谁来做」由**魔方后台配置**决定，改配置即生效，不写死在代码里、不自建角色表。
+
+#### 权限资源 = 一条隐藏菜单
+
+魔方的权限模型是「**菜单即资源**」：`Menu` 表每行是一个可授权资源，`Menu.Permission` 声明该资源有哪些子权限位
+（本项目统一写 `1#查看,2#添加,4#修改,8#删除`）；`Role.Permission` 存「授权结果」，格式 `菜单ID#权限位组合`，逗号分隔，
+如 `52#4` 表示拥有 52 号菜单的「修改」位、`52#-1` 表示全部权限位。判定用 `User.Has(menu, flags)`，会把用户**多个角色**的权限位合并。
+
+因此本项目把 11 个业务动作各映射成**一条隐藏菜单**（`Visible=0`，不进导航，只作权限资源）：
+
+| 业务权限点 | 菜单 `Name` | 后台显示名 | 所需权限位 |
+|---|---|---|---|
+| `CreateOrder` | `IQC_CreateOrder` | IQC 创建检验单 | 修改 |
+| `EnterResult` | `IQC_EnterResult` | IQC 录入检验结果 | 修改 |
+| `SubmitOrder` | `IQC_SubmitOrder` | IQC 提交检验单 | 修改 |
+| `DeleteOrder` | `IQC_DeleteOrder` | IQC 删除检验单 | **删除** |
+| `ReviewDisposition` | `IQC_ReviewDisposition` | IQC 审核处置结论 | 修改 |
+| `ManageRectification` | `IQC_ManageRectification` | IQC 整改登记与验证 | 修改 |
+| `ConfigurePlan` | `IQC_ConfigurePlan` | IQC 配置基础数据 | 修改 |
+| `SendReport` | `IQC_SendReport` | IQC 发送检验报告 | 修改 |
+| `ViewReport` | `IQC_ViewReport` | IQC 查看内部报告 | **查看** |
+| `ViewSupplierReport` | `IQC_ViewSupplierReport` | IQC 查看供应商报告 | **查看** |
+| `SystemAdmin` | `IQC_SystemAdmin` | IQC 系统管理 | 修改 |
+
+映射表在 `Security/IqcPermissionCatalog.cs` 的 `All` 里，`Sort` 9001–9011 排在框架菜单之后。
+**新增权限点必须同步三处**：`IqcPermission` 枚举、`IqcPermissionCatalog.All`、`IqcAccessPolicy.RoleMap`（兜底用）；漏登记会被单测 `PermissionCatalog_CoversAllPermissions` 拦下。
+
+#### 登记与授权（运维动作）
+
+1. **自动登记**：宿主启动后 `IqcPermissionMenuHostedService` 调 `EnsureMenus()`，按菜单名判重，缺哪条补哪条（幂等，重复启动不会重复插）。
+2. **兜底授权**：新登记的资源默认谁都没有。为避免「登记完新资源，现存管理员立刻全部 403」，`EnsureMenus` 在**本次有新建**时，
+   给**权限串里出现任意 `#-1`（即「全部权限」）的角色**追加这些资源；没有 `-1` 的角色不动（自动扩张普通角色的授权属于越权）。
+3. **人工授权**：Cube 后台「系统管理 → 角色」→ 选角色 → 勾选 `IQC_*` 菜单的对应权限位 → 保存。
+   权限走实体缓存，保存后刷新页面即生效，**不需要重启**。
+
+#### 解析流程（`IqcPermissionCatalog.Resolve`）
+
+```
+当前用户（IManageUser）
+  └─ 是 XCode 用户实体？否 ──→ 解析不出，走兜底
+  └─ 逐个权限点：Menu.FindByName("IQC_Xxx") 存在？
+        ├─ 不存在 ──→ 跳过（并保持 resolved=false）
+        └─ 存在 ──→ resolved=true；User.Has(menu, 所需位) ? 授予 : 不授予
+```
+
+- `resolved = true`（至少一条资源菜单存在）→ **严格模式**：以 Cube 授权为准，没授权就 403，角色名不再参与判断
+  （否则等于留了一个「按角色名自动通过」的后门）。
+- `resolved = false`（首次部署尚未登记、或登记异常）→ **兼容模式**：回退 `IqcAccessPolicy` 角色名映射，
+  避免「刚上线还没配权限」把所有人挡在门外。启动日志里出现「回退到角色名映射」即表示处于此模式。
+
+> **为何不直接用 `EntityAuthorize(PermissionFlags)`**：Cube 6.16 的 `PermissionFlags` 仅 `None/Detail/Insert/Update/Delete/All`
+> 五个粗粒度位，无法区分「提交」与「审核」、「查看报告」与「发送报告」；带权限位的 `EntityAuthorize` 还要求菜单存在，否则拒绝。
+> 把每个动作映射成一条隐藏菜单既保留了魔方的授权模型，又能表达细粒度动作 —— 管理员在同一个界面里配，不需要理解两套权限。
+>
+> **注意**：`RolePermissionHelper.OwnedFlags` 在 6.16.2026.1030 里是 `internal`（XML 文档有、调不到，编译报 `CS0117`），
+> 故改用等价的公开 API `User.Has(menu, flags)`。
+
+### 11.5 角色权限矩阵（兼容期默认映射）
+
+下表是 `IqcAccessPolicy.RoleMap`，**只在 `resolved=false` 时生效**；严格模式下一切以角色管理里的勾选为准。
 
 | 权限点 | 管理员 | 主管 | QE | 检验员 | 供应商 |
 |---|---|---|---|---|---|
 | `CreateOrder` 建单 | ✅ | ✅ | — | ✅ | — |
 | `EnterResult` 录入/草稿 | ✅ | ✅ | — | ✅ | — |
 | `SubmitOrder` 提交 | ✅ | ✅ | — | ✅ | — |
+| `DeleteOrder` 删草稿 | ✅ | ✅ | — | — | — |
 | `ReviewDisposition` 审核处置 | ✅ | ✅ | ✅ | — | — |
+| `ManageRectification` 整改登记/验证 | ✅ | ✅ | ✅ | — | — |
 | `ConfigurePlan` 方案配置 | ✅ | ✅ | ✅ | — | — |
 | `SystemAdmin` 系统管理 | ✅ | — | — | — | — |
 | `ViewReport` 内部报告 | ✅ | ✅ | ✅ | ✅ | — |
@@ -1750,9 +1824,45 @@ X-Token: <token>                → 401
 
 角色名兼容中英文（如 `管理员`/`Admin`、`检验员`/`Inspector`、`供应商`/`Supplier`）；管理员恒有全权限。角色由 Cube 后台维护，`IqcAccessPolicy` 只做映射，不自建角色表。
 
-> **为何不直接用 `EntityAuthorize(PermissionFlags)`**：Cube 6.16 的 `PermissionFlags` 仅 `None/Detail/Insert/Update/Delete/All` 五个粗粒度位，无法区分「提交」与「审核」、「查看报告」与「发送报告」。带权限位的 `EntityAuthorize` 还要求菜单存在，否则拒绝（源码 `AuthorizeCore`）。因此采用「Cube 负责认证 + 自定义策略负责业务权限」的混合方案。此结论在切 MVC 版后依然成立。
+**2026-11-23 收紧**：删单与整改从「录入/审核」里拆出来独立授权 —— 能录入不等于能删单，能审核不等于能登记整改。
 
-### 11.5 供应商数据隔离
+### 11.6 GET /api/auth/me（当前用户与业务权限点，2026-11-23）
+
+SPA 启动时取一次，用于**按钮显隐**。不标 `[IqcPermission]`：登录即可读自己的权限 —— 没权限的人也要能区分「我没权限」和「接口坏了」。
+
+**请求**：无参数（认证靠会话 Cookie / Bearer）。
+
+**响应（200）**
+
+```json
+{
+  "id": 1,
+  "name": "troy",
+  "displayName": "崔文远",
+  "roles": ["管理员"],
+  "permissions": ["CreateOrder", "EnterResult", "SubmitOrder", "DeleteOrder", "ReviewDisposition", "ManageRectification", "ConfigurePlan", "SendReport", "ViewReport", "ViewSupplierReport", "SystemAdmin"],
+  "permissionsResolved": true,
+  "isSupplier": false,
+  "supplierCode": null
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `permissions` | 业务权限点名称集合，与 `IqcPermission` 枚举同名 |
+| `permissionsResolved` | 是否已交由 Cube 授权解析。`false` 表示后端正在回退角色名映射（首次部署未授权时会出现），前端此时同样按角色名兜底，两边口径一致 |
+| `isSupplier` / `supplierCode` | 供应商账号判定与绑定（部门名即 SupplierCode） |
+
+**状态码**：200 正常；未登录由魔方 `[EntityAuthorize]` 统一处理（AJAX/JSON 请求 401、普通浏览器 302 跳登录页）。
+
+**前端约定**（`stores/auth.ts` + `utils/permission.ts`）：
+
+- `hasPermission(name)` 与后端 `CurrentUser.HasPermission` **逐条对齐**：`permissionsResolved=true` 时严格看集合，`false` 时看角色名（映射表 `PERMISSION_ROLES` 与 `IqcAccessPolicy.RoleMap` 一一对应，两边改动必须同步）；
+- 读取失败**不抛错**，退回角色名判断 —— 权限接口异常不应该让人用不了系统；
+- 隐藏/置灰按钮只是少给一个错误入口，**后端 `[IqcPermission]` 才是权威**：绕过前端直接调接口照样 403（`{"code":403,"message":"当前账号无权执行该操作（缺少权限 X）"}`）；
+- 目前接入的四处：`/entry` 的「提交审核」按钮（无权限置灰 + 提示交由主管/QE）、`/workbench` 待审核行的「去审核」（无权限显示「无审核权限」）、`/history` 的「删除」（`DeleteOrder`）与「整改」（`ManageRectification`）。
+
+### 11.7 供应商数据隔离
 
 - 端点：`GET /api/report/supplier`（供应商角色无参调用；内部角色须带 `?supplierCode=xxx` 代查）。
 - 供应商账号从 `User.DepartmentName` 取 SupplierCode；未绑定部门返回 403。
@@ -1760,12 +1870,14 @@ X-Token: <token>                → 401
 - 响应 DTO 仅含 PO 号 / 行号 / 物料 / 报告份数 / 最近结论 / 报告编号+结论+提交时间；**不含 SequenceNo、检验项、逐件记录、FailCount、关键项与内部判定字段**（单测用反射断言字段不存在）。
 - 供应商角色对内部报告、建单、录入、审核等端点无权限（403），前端路由守卫同步限制页面访问。
 
-### 11.6 前端接入（2026-11-17 改造后）
+### 11.8 前端接入（2026-11-17 改造后）
 
 | 文件 | 变更 |
 |---|---|
 | `src/api/auth.ts` | 独立 axios 实例（`withCredentials: true`）；`/Sso/Token` → `/Sso/Verify` → `/Sso/UserInfo` 三步；兼容 `access_token`/`accessToken`、`errcode`/`code`；`rolenames` 逗号串按 `,` 拆分 |
-| `src/stores/auth.ts` | Pinia：`token/user/roles/isAdmin/isSupplier`；**用户信息缓存到 `localStorage.iqc_user`**（JWT 只有 2 小时，会话 Cookie 活得更久，缓存避免刷新页面被误踢）；`clearAuth()` 统一清本地态 |
+| `src/stores/auth.ts` | Pinia：`token/user/roles/isAdmin/isSupplier`；**用户信息缓存到 `localStorage.iqc_user`**（JWT 只有 2 小时，会话 Cookie 活得更久，缓存避免刷新页面被误踢）；`clearAuth()` 统一清本地态。**2026-11-23 增**：`permissions/permissionsResolved/hasPermission()/loadPermissions()`，`loadInfo()` 顺带取一次 `/api/auth/me` |
+| `src/api/authMe.ts` | **2026-11-23 新增**：`GET /api/auth/me` + `AuthMeDto`（走业务 `http` 实例，baseURL `/api`） |
+| `src/utils/permission.ts` | **2026-11-23 新增**：权限判定纯函数（`resolvePermission` / `roleHasPermission` / `PERMISSION_ROLES`），与后端 `IqcAccessPolicy.RoleMap` 逐条对齐，11 项单测覆盖 |
 | `src/api/http.ts` | `withCredentials: true`；**删除 Bearer 注入拦截器**；401 时动态 `import` store 调 `clearAuth()`（避免与 store 的顶层循环依赖），再跳 `#/login` |
 | `src/router/index.ts` | `/login`、`/supplier-report` 与角色守卫（沿用，未改） |
 | `src/views/LoginView.vue` | 登录表单（沿用，未改） |
@@ -1783,7 +1895,7 @@ VITE_IQC_CLIENT_SECRET=IQC-SPA-DEV-SECRET
 VITE_PROXY_TARGET=http://localhost:5131
 ```
 
-### 11.7 验证结果（2026-11-17 MVC 版）
+### 11.9 验证结果（2026-11-17 MVC 版）
 
 - `dotnet build` 0 警告 0 错误；`dotnet test` **257/257**（含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送、草稿续录就地更新、草稿就地提交重挂照片、复检并行拦截、DI 裸 Options 守卫）。
 - 前端 `vue-tsc --noEmit` 0 error；`vite build` 成功（1.14 MB，仅体积提示）。

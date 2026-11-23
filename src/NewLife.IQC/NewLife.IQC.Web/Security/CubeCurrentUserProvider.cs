@@ -45,6 +45,9 @@ public sealed class CubeCurrentUserProvider : ICurrentUserProvider
             ? iuser.DisplayName
             : user.Name;
 
+        // 业务权限点交给 Cube 的菜单权限解析（角色管理里配什么就是什么），解析不出时置 resolved=false 走角色名回退
+        var permissions = IqcPermissionCatalog.Resolve(user, out var resolved);
+
         return new CurrentUser
         {
             Id = user.ID,
@@ -53,6 +56,8 @@ public sealed class CubeCurrentUserProvider : ICurrentUserProvider
             // GetRoleNames 返回 IList<String>，复制成数组以满足 IReadOnlyList<String>。
             Roles = [.. IqcAccessPolicy.GetRoleNames(user)],
             DepartmentName = IqcAccessPolicy.GetDepartmentName(user),
+            Permissions = permissions,
+            PermissionsResolved = resolved,
         };
     }
 }

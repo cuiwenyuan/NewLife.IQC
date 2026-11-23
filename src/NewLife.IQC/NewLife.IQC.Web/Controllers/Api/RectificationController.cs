@@ -80,7 +80,7 @@ public class RectificationController : ControllerBase
     /// <param name="dto">整改内容；<c>Id</c> 为 0 表示新增。</param>
     /// <returns>落库后的整改记录；业务校验不通过由异常过滤器转 400。</returns>
     [HttpPost]
-    [IqcPermission(IqcPermission.ReviewDisposition)]
+    [IqcPermission(IqcPermission.ManageRectification)]
     public ActionResult<RectificationDto> Post([FromBody] RectificationSaveDto dto)
     {
         if (dto == null)
@@ -107,7 +107,7 @@ public class RectificationController : ControllerBase
     /// <param name="dto">验证批号 + 结论 + 说明。</param>
     /// <returns>更新后的整改记录。</returns>
     [HttpPost("{id:int}/verify")]
-    [IqcPermission(IqcPermission.ReviewDisposition)]
+    [IqcPermission(IqcPermission.ManageRectification)]
     public ActionResult<RectificationDto> Verify(Int32 id, [FromBody] RectificationVerifyDto dto)
     {
         if (dto == null)

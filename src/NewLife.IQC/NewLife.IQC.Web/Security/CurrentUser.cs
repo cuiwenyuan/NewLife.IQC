@@ -33,6 +33,21 @@ public sealed class CurrentUser
     /// <summary>是否供应商账号（按角色名判定）。</summary>
     public Boolean IsSupplier => IqcAccessPolicy.IsSupplier(Roles);
 
+    /// <summary>
+    /// 在 Cube 里被授予的业务权限点（由 <see cref="IqcPermissionCatalog"/> 从菜单权限解析）。
+    /// </summary>
+    /// <remarks>仅当 <see cref="PermissionsResolved"/> 为 true 时才是权威结果；否则只是解析到的部分集合。</remarks>
+    public IReadOnlySet<IqcPermission> Permissions { get; init; } = new HashSet<IqcPermission>();
+
+    /// <summary>
+    /// 权限是否已交由 Cube 授权体系解析。
+    /// </summary>
+    /// <remarks>
+    /// false 表示权限资源菜单尚未登记（首次部署/登记失败），此时 <see cref="HasPermission"/> 回退角色名映射，
+    /// 避免「刚上线还没配权限」把所有人挡在门外。true 时严格按 Cube 授权判断，没授权就是 403。
+    /// </remarks>
+    public Boolean PermissionsResolved { get; init; }
+
     /// <summary>供应商编码（即部门名）；未绑定部门时返回 null。</summary>
     public String SupplierCode =>
         String.IsNullOrWhiteSpace(DepartmentName) ? null : DepartmentName.Trim();
@@ -44,7 +59,9 @@ public sealed class CurrentUser
     /// <summary>判断是否拥有指定业务权限点。</summary>
     /// <param name="permission">业务权限点。</param>
     /// <returns>拥有权限返回 true。</returns>
-    public Boolean HasPermission(IqcPermission permission) => IqcAccessPolicy.Has(Roles, permission);
+    public Boolean HasPermission(IqcPermission permission)
+        // Cube 授权已就绪时以它为准（严格模式）；未就绪才回退角色名映射（兼容期）
+        => PermissionsResolved ? Permissions.Contains(permission) : IqcAccessPolicy.Has(Roles, permission);
 
     /// <summary>取角色名的逗号拼接串，便于写日志。</summary>
     /// <returns>角色名以英文逗号拼接；无角色时为空串。</returns>

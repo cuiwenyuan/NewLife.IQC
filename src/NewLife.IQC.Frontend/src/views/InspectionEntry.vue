@@ -21,6 +21,12 @@ const router = useRouter();
 /** 检验员姓名：只用于界面展示——创建人由服务端按登录会话留痕，前端不再提交（见 Doc/14）。 */
 const operatorName = computed(() => auth.user?.displayName || auth.user?.name || '—');
 
+/**
+ * 是否有权审核（锁定处置）。无权限时按钮置灰并给出说明——后端 [IqcPermission] 仍会 403，
+ * 这里只是不把人引到一个必然失败的点击上。
+ */
+const canReview = computed(() => auth.hasPermission('ReviewDisposition'));
+
 /** 跳到「检验查询」并预筛未完成草稿，供存完草稿后继续录入。 */
 function goDraftList() {
   router.push({ path: '/history', query: { status: 'Draft' } });
@@ -1042,10 +1048,11 @@ watch(stage, () => {
           提交检验单（生成判定，待审核）
         </el-button>
         <el-button v-if="!submitted && !drafted && continuingOrderId == null" :loading="drafting" @click="onSaveDraft">存草稿（不判定）</el-button>
-        <el-button v-else-if="submitted && !reviewed" type="success" :loading="reviewing" @click="store.review()">
+        <el-button v-else-if="submitted && !reviewed" type="success" :loading="reviewing" :disabled="!canReview" @click="store.review()">
           提交审核（锁定处置）
         </el-button>
-        <span v-if="submitted && !reviewed" class="hint">审核后将按所选处置锁定，不可再改（反向调整须走复检）</span>
+        <span v-if="submitted && !reviewed && !canReview" class="hint">当前账号无审核权限，请交由主管 / QE 审核</span>
+        <span v-else-if="submitted && !reviewed" class="hint">审核后将按所选处置锁定，不可再改（反向调整须走复检）</span>
         <span v-if="drafted && !submitted" class="locked-banner">
           ✓ 草稿已保存：{{ draftResult?.orderNo }}（未完成单据可在「检验查询」页继续录入）
           <el-button text type="primary" size="small" @click="goDraftList">去检验查询</el-button>

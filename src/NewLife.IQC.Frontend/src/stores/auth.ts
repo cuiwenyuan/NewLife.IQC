@@ -7,6 +7,8 @@ import {
   logout as apiLogout,
   type AuthUserInfo,
 } from '../api/auth';
+import { getAuthMe } from '../api/authMe';
+import { resolvePermission, type IqcPermissionName } from '../utils/permission';
 
 const USER_KEY = 'iqc_user';
 const ADMIN_ROLES = ['管理员', '系统管理员', 'admin', 'systemadmin'];
@@ -41,6 +43,39 @@ export const useAuthStore = defineStore('auth', () => {
   );
   const isAuthenticated = computed(() => !!token.value);
 
+  /** Cube 授予的业务权限点（来自 GET /api/auth/me）。 */
+  const permissions = ref<Set<string>>(new Set());
+  /** 权限是否已由 Cube 授权体系解析；false 时退回角色名映射（兼容期）。 */
+  const permissionsResolved = ref(false);
+
+  /**
+   * 是否拥有指定业务权限点。
+   * 已由 Cube 解析时严格按授权集合判断，未解析时退回角色名映射——与后端同一套规则。
+   * 仅用于按钮显隐，后端 `[IqcPermission]` 才是权威。
+   */
+  function hasPermission(name: IqcPermissionName): boolean {
+    return resolvePermission(name, {
+      roles: roles.value,
+      permissions: permissions.value,
+      resolved: permissionsResolved.value,
+    });
+  }
+
+  /**
+   * 取业务权限点。
+   * 失败不抛：权限接口异常时退回角色名判断，不因为读不到权限就让人用不了系统。
+   */
+  async function loadPermissions(): Promise<void> {
+    try {
+      const me = await getAuthMe();
+      permissions.value = new Set(me.permissions ?? []);
+      permissionsResolved.value = !!me.permissionsResolved;
+    } catch {
+      permissions.value = new Set();
+      permissionsResolved.value = false;
+    }
+  }
+
   function setToken(value: string): void {
     token.value = value;
     if (value) localStorage.setItem(TOKEN_KEY, value);
@@ -59,6 +94,8 @@ export const useAuthStore = defineStore('auth', () => {
       const info = await fetchAuthInfo();
       user.value = info;
       localStorage.setItem(USER_KEY, JSON.stringify(info));
+      // 权限点单独取一次：/Sso/UserInfo 与 /Auth/Info 只给角色，不给业务权限点
+      await loadPermissions();
     } catch (error) {
       // JWT 过期但会话 Cookie 仍有效是正常情况（两者生命周期不同），此时沿用缓存不报错。
       // 若连缓存都没有，说明确实没登录过，向上抛出让调用方处理。
@@ -70,6 +107,8 @@ export const useAuthStore = defineStore('auth', () => {
   /** 只清本地态，不调用服务端登出。会话已失效时（401）用它，避免再发一次必然失败的请求。 */
   function clearAuth(): void {
     user.value = null;
+    permissions.value = new Set();
+    permissionsResolved.value = false;
     localStorage.removeItem(USER_KEY);
     setToken('');
   }
@@ -87,6 +126,10 @@ export const useAuthStore = defineStore('auth', () => {
     isSupplier,
     canConfigure,
     isAuthenticated,
+    permissions,
+    permissionsResolved,
+    hasPermission,
+    loadPermissions,
     login,
     loadInfo,
     logout,
