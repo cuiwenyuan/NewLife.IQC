@@ -644,11 +644,19 @@ watch(stage, () => {
         <el-button text type="primary" @click="store.backToConfig()">重新选择检验项</el-button>
       </template>
 
+      <div class="entry-guide">
+        <span class="guide-title">操作说明</span>
+        <span><b>外观 / 性能</b>：点绿色「✓ 合格」切换为红色「✕ 不合格」，再点一次回到合格</span>
+        <span><b>尺寸</b>：在「输入实测」框填数值，超差自动标红；不能测量勾选 N/A</span>
+        <span>「项目判定」由系统自动计算，无需操作</span>
+      </div>
+
       <template v-for="cat in (['Visual', 'Dimension', 'Function'] as Category[])" :key="cat">
         <div v-if="(cat === 'Visual' ? visualItems : cat === 'Dimension' ? dimensionItems : functionItems).filter((i) => i.selected).length">
           <div class="sec-label">
             {{ cat === 'Visual' ? '外观检查' : cat === 'Dimension' ? '尺寸 / 测量' : '性能测试' }}
             <span class="tag">逐件 {{ store.pieceCount(cat) }} 件</span>
+            <span class="op-badge">{{ cat === 'Dimension' ? '输入实测值 / 勾 N/A' : '点按钮切换合格 / 不合格' }}</span>
           </div>
           <div class="grid-scroll">
             <table class="grid">
@@ -682,7 +690,7 @@ watch(stage, () => {
                         class="piece-input"
                         type="number"
                         :value="(store.values[it.uid] || []).find((c) => c.pieceNo === p)?.measureValue ?? ''"
-                        placeholder="实测"
+                        placeholder="输入实测"
                         @input="(e: any) => store.setPieceValue(it.uid, p, e.target.value)"
                       />
                       <div class="na-line">
@@ -697,13 +705,13 @@ watch(stage, () => {
                         class="piece-toggle"
                         :class="{ ng: (store.values[it.uid] || []).find((c) => c.pieceNo === p)?.passFail === 'Fail' }"
                         @click="store.togglePiece(it.uid, p)"
-                      >{{ (store.values[it.uid] || []).find((c) => c.pieceNo === p)?.passFail === 'Fail' ? '不合格' : '合格' }}</button>
+                      >{{ (store.values[it.uid] || []).find((c) => c.pieceNo === p)?.passFail === 'Fail' ? '✕ 不合格' : '✓ 合格' }}</button>
                       <input
                         v-if="cat === 'Function'"
                         class="piece-ref"
                         type="text"
                         :value="(store.values[it.uid] || []).find((c) => c.pieceNo === p)?.referenceValue"
-                        placeholder="参考值"
+                        placeholder="选填参考值"
                         @input="(e: any) => store.setPieceReference(it.uid, p, e.target.value)"
                       />
                     </template>
@@ -939,6 +947,30 @@ watch(stage, () => {
   align-items: center;
   gap: 10px;
 }
+/* 阶段三操作说明：把「点按钮」与「输数值」两类动作显式区分，避免用户对着淡色控件猜 */
+.entry-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  background: #eef4fb;
+  border: 1px solid #c9dcf3;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: #374151;
+}
+.entry-guide .guide-title {
+  background: #185fa5;
+  color: #fff;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 10px;
+}
+.entry-guide b {
+  color: #185fa5;
+}
 .sec-label {
   font-weight: 600;
   font-size: 14px;
@@ -946,12 +978,22 @@ watch(stage, () => {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 .sec-label .tag {
   font-size: 11px;
   font-weight: 400;
   color: #6b7280;
   background: #eef2f7;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.sec-label .op-badge {
+  font-size: 11px;
+  font-weight: 400;
+  color: #185fa5;
+  background: #e7f0fb;
+  border: 1px solid #c9dcf3;
   padding: 2px 8px;
   border-radius: 10px;
 }
@@ -1108,39 +1150,73 @@ watch(stage, () => {
 .row-fail td {
   border-color: #f3c9c9;
 }
+/* 合格态用绿底 + 白字做成明显可点的状态按钮；不合格态红底。hover 加圈提示可交互 */
 .piece-toggle {
-  border: 1px solid #e3e6eb;
+  border: 1px solid #1d9e75;
   border-radius: 6px;
-  padding: 4px 6px;
+  padding: 6px 8px;
   font-size: 12px;
-  background: #fff;
+  font-weight: 600;
+  background: #1d9e75;
+  color: #fff;
   cursor: pointer;
-  min-width: 60px;
+  min-width: 78px;
+  transition: box-shadow .15s, filter .15s;
+}
+.piece-toggle:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 0 0 3px rgba(29, 158, 117, .2);
 }
 .piece-toggle.ng {
-  background: #fdeaea;
-  border-color: #f3c9c9;
-  color: #e24b4a;
+  background: #e24b4a;
+  border-color: #e24b4a;
+  color: #fff;
   font-weight: 600;
 }
+.piece-toggle.ng:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 0 0 3px rgba(226, 75, 74, .2);
+}
+/* 实测框：加深边框与 placeholder、加 focus 高亮，和只读的「项目判定」列明显区分 */
 .piece-input {
-  border: 1px solid #e3e6eb;
+  border: 1px solid #9fb4cc;
   border-radius: 6px;
-  padding: 4px 6px;
-  width: 78px;
+  padding: 6px 8px;
+  width: 88px;
   font-size: 12px;
   text-align: center;
+  background: #fff;
+  color: #1f2329;
+}
+.piece-input::placeholder {
+  color: #6b7b90;
+  font-weight: 600;
+}
+.piece-input:focus {
+  outline: none;
+  border-color: #185fa5;
+  box-shadow: 0 0 0 3px rgba(24, 95, 165, .15);
 }
 .piece-ref {
-  width: 64px;
+  width: 88px;
   font-size: 11px;
-  margin-top: 3px;
-  border: 1px solid #e3e6eb;
+  margin-top: 4px;
+  border: 1px solid #b6c4d6;
   border-radius: 4px;
-  padding: 2px 4px;
+  padding: 4px 6px;
+  background: #fff;
+}
+.piece-ref::placeholder {
+  color: #6b7b90;
+}
+.piece-ref:focus {
+  outline: none;
+  border-color: #185fa5;
+  box-shadow: 0 0 0 3px rgba(24, 95, 165, .15);
 }
 .na-line {
-  margin-top: 3px;
+  margin-top: 4px;
+  font-size: 11px;
 }
 .ng-list {
   margin-top: 10px;
