@@ -17,7 +17,7 @@ namespace NewLife.IQC.Web.Controllers.Api;
 /// <remarks>
 /// <para>
 /// 方案是模板库（Doc/01 §FR-03-02d）：一个方案版本可被多个料号引用，绑定关系落在
-/// <see cref="ItemMaster.DefaultPlanID"/> 上并锁定具体版本行。本组端点只做三件事——
+/// <see cref="ItemMaster.DefaultPlanId"/> 上并锁定具体版本行。本组端点只做三件事——
 /// 发布版本、改绑定、按版本换绑，业务约束全部在 <see cref="PlanBindingService"/> 里。
 /// </para>
 /// <para>
@@ -44,33 +44,33 @@ public class PlanBindingController : ControllerBase
         var items = _service.GetItems();
         var counts = _service.CountBindings();
 
-        // 方案版本 ID → 方案，供料号行回显「绑的是哪一版、那一版还能不能用」
-        var planMap = plans.ToDictionary(e => e.ID);
+        // 方案版本 Id → 方案，供料号行回显「绑的是哪一版、那一版还能不能用」
+        var planMap = plans.ToDictionary(e => e.Id);
 
         var dto = new PlanBindingBoardDto
         {
             ServerTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
             Plans = plans.Select(p => new PlanOptionDto
             {
-                ID = p.ID,
+                Id = p.Id,
                 PlanCode = p.PlanCode,
                 Version = p.Version,
                 Status = p.Status,
                 StatusText = StatusText(p.Status),
                 Available = p.Status == PlanBindingService.StatusPublished && p.Enable,
                 Enable = p.Enable,
-                BindingCount = counts.TryGetValue(p.ID, out var n) ? n : 0,
+                BindingCount = counts.TryGetValue(p.Id, out var n) ? n : 0,
                 Publisher = p.Publisher,
                 UpdateTime = p.UpdateTime
             }).ToList(),
             Items = items.Select(i =>
             {
-                var bound = i.DefaultPlanID > 0 && planMap.TryGetValue(i.DefaultPlanID, out var plan) ? plan : null;
+                var bound = i.DefaultPlanId > 0 && planMap.TryGetValue(i.DefaultPlanId, out var plan) ? plan : null;
                 return new ItemBindingDto
                 {
                     ItemCode = i.ItemCode,
                     ItemName = i.ItemName,
-                    DefaultPlanID = i.DefaultPlanID,
+                    DefaultPlanId = i.DefaultPlanId,
                     // 标签统一取实体的 Title（编码 v版本），与后台列表、日志一个写法
                     PlanLabel = bound == null ? String.Empty : bound.Title,
                     PlanStatus = bound?.Status ?? String.Empty,
@@ -93,11 +93,11 @@ public class PlanBindingController : ControllerBase
     [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult<PlanBindingResultDto> Publish([FromBody] PublishPlanDto dto)
     {
-        if (dto == null || dto.PlanID <= 0)
-            return BadRequest(new ApiError { Code = 400, Message = "方案版本 ID 不能为空" });
+        if (dto == null || dto.PlanId <= 0)
+            return BadRequest(new ApiError { Code = 400, Message = "方案版本 Id 不能为空" });
 
         var operatorName = CurrentUserAccessor.GetOperatorName(HttpContext);
-        var frozen = _service.Publish(dto.PlanID, operatorName);
+        var frozen = _service.Publish(dto.PlanId, operatorName);
 
         return Ok(new PlanBindingResultDto
         {
@@ -107,7 +107,7 @@ public class PlanBindingController : ControllerBase
     }
 
     /// <summary>
-    /// 批量设置料号的默认方案（<c>planID=0</c> 表示解绑）；任一条不合法则整批不落库。
+    /// 批量设置料号的默认方案（<c>planId=0</c> 表示解绑）；任一条不合法则整批不落库。
     /// </summary>
     /// <param name="dto">绑定变更集合。</param>
     /// <returns>实际变更的料号数。</returns>
@@ -121,7 +121,7 @@ public class PlanBindingController : ControllerBase
         var changed = _service.Bind(dto.Bindings.Select(e => new PlanBindingChange
         {
             ItemCode = e.ItemCode,
-            PlanID = e.PlanID
+            PlanId = e.PlanId
         }));
 
         return Ok(new PlanBindingResultDto
@@ -140,10 +140,10 @@ public class PlanBindingController : ControllerBase
     [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult<PlanBindingResultDto> Rebind([FromBody] RebindPlanDto dto)
     {
-        if (dto == null || dto.FromPlanID <= 0 || dto.ToPlanID <= 0)
+        if (dto == null || dto.FromPlanId <= 0 || dto.ToPlanId <= 0)
             return BadRequest(new ApiError { Code = 400, Message = "原版本与目标版本都要指定" });
 
-        var count = _service.Rebind(dto.FromPlanID, dto.ToPlanID);
+        var count = _service.Rebind(dto.FromPlanId, dto.ToPlanId);
 
         return Ok(new PlanBindingResultDto
         {

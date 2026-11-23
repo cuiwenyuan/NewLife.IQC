@@ -234,7 +234,7 @@ public class StatisticsService
     #endregion
 
     #region 缺陷分析（C-11）
-    /// <summary>单次 IN 查询的 ID 上限。SQL Server 参数上限 2100，留足余量。</summary>
+    /// <summary>单次 IN 查询的 Id 上限。SQL Server 参数上限 2100，留足余量。</summary>
     private const Int32 BatchSize = 800;
 
     /// <summary>
@@ -251,7 +251,7 @@ public class StatisticsService
     /// 若把未分类也塞进分母，曲线永远到不了 100%，看图的人会以为「还有隐藏项」。所以单独给出
     /// <see cref="DefectAnalysis.TotalDefects"/> / <see cref="DefectAnalysis.UncodedDefects"/> / <see cref="DefectAnalysis.UncodedRate"/>，
     /// 未分类本身就是一个「数据质量」信号，页面提示检验员去补类型。</para>
-    /// <para><b>计数单位是「不合格件记录」</b>：<c>DefectRecord</c> 唯一索引为 <c>OrderID+ItemID+PieceNo</c>，
+    /// <para><b>计数单位是「不合格件记录」</b>：<c>DefectRecord</c> 唯一索引为 <c>OrderId+ItemId+PieceNo</c>，
     /// 一行 = 某个检验项的第某件出问题，因此同一批里 3 件划伤记 3 条，反映的是「问题件数」而非「问题批次数」。</para>
     /// </remarks>
     public DefectAnalysis GetDefectAnalysis(DateTime from, DateTime to, Int32 top = 10)
@@ -271,7 +271,7 @@ public class StatisticsService
                         || e.Disposition == DispositionConcession)
             .ToList();
 
-        var orderIds = judged.Select(e => e.ID).ToList();
+        var orderIds = judged.Select(e => e.Id).ToList();
         var result = new DefectAnalysis
         {
             DateFrom = start,
@@ -281,10 +281,10 @@ public class StatisticsService
 
         if (orderIds.Count == 0) return result;
 
-        // 2. 缺陷记录（按 OrderID 分批 IN，避免参数上限）
+        // 2. 缺陷记录（按 OrderId 分批 IN，避免参数上限）
         var defects = new List<DefectRecord>();
         foreach (var chunk in Chunk(orderIds, BatchSize))
-            defects.AddRange(DefectRecord.FindAll(DefectRecord._.OrderID.In(chunk)));
+            defects.AddRange(DefectRecord.FindAll(DefectRecord._.OrderId.In(chunk)));
 
         result.TotalDefects = defects.Count;
         result.UncodedDefects = defects.Count(e => e.DefectCode.IsNullOrEmpty());
@@ -341,7 +341,7 @@ public class StatisticsService
         // 5. 关键项不合格 Top N：只看已出结论批次里的关键项，且该项整体判为不合格
         var keyItems = new List<InspectOrderItem>();
         foreach (var chunk in Chunk(orderIds, BatchSize))
-            keyItems.AddRange(InspectOrderItem.FindAll(InspectOrderItem._.OrderID.In(chunk)));
+            keyItems.AddRange(InspectOrderItem.FindAll(InspectOrderItem._.OrderId.In(chunk)));
 
         result.KeyItemFails = keyItems
             .Where(e => e.IsKeyItem && e.ItemResult == InspectionJudger.Fail)
@@ -351,7 +351,7 @@ public class StatisticsService
                 InspectItemCode = g.First().InspectItemCode,
                 // 同一项目在不同单上名称可能被改过，取出现次数最多的那个
                 ItemName = g.GroupBy(e => e.ItemName).OrderByDescending(x => x.Count()).Select(x => x.Key).First(),
-                FailOrders = g.Select(e => e.OrderID).Distinct().Count(),
+                FailOrders = g.Select(e => e.OrderId).Distinct().Count(),
                 FailItems = g.Count(),
                 // 关键项依据：帮主管回溯「凭哪条图纸判的」，取最近一条非空
                 Basis = g.Select(e => e.Basis).LastOrDefault(b => !b.IsNullOrEmpty())

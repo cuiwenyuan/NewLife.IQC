@@ -44,8 +44,8 @@ public class SupplierContactSupplierDto
 /// <summary>联系人行。</summary>
 public class SupplierContactItemDto
 {
-    /// <summary>行 ID。</summary>
-    public Int32 ID { get; set; }
+    /// <summary>行 Id。</summary>
+    public Int32 Id { get; set; }
 
     /// <summary>供应商编码。</summary>
     public String SupplierCode { get; set; }
@@ -78,11 +78,11 @@ public class SupplierContactItemDto
     public DateTime UpdateTime { get; set; }
 }
 
-/// <summary>联系人保存请求（ID 传 0 表示新增）。</summary>
+/// <summary>联系人保存请求（Id 传 0 表示新增）。</summary>
 public class SupplierContactSaveDto
 {
-    /// <summary>行 ID；0 新增。</summary>
-    public Int32 ID { get; set; }
+    /// <summary>行 Id；0 新增。</summary>
+    public Int32 Id { get; set; }
 
     /// <summary>供应商编码（必填，须在主数据中存在）。</summary>
     public String SupplierCode { get; set; }

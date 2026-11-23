@@ -132,9 +132,9 @@ export const useInspectionStore = defineStore('inspection', () => {
   const drafting = ref(false);
   const draftResult = ref<DraftResultDto | null>(null);
   const drafted = ref(false);
-  // 续录中的草稿 ID（提交时先删除旧草稿再落新单，避免重复单）
+  // 续录中的草稿 Id（提交时先删除旧草稿再落新单，避免重复单）
   const continuingDraftId = ref<number | null>(null);
-  // 继续检验中的已有单 ID（Pending/InProgress）：提交时走 updateOrderID 就地提交，
+  // 继续检验中的已有单 Id（Pending/InProgress）：提交时走 updateOrderId 就地提交，
   // 不能删旧单（DELETE 仅允许 Draft），也不能新建（RC 行唯一索引冲突）。
   const continuingOrderId = ref<number | null>(null);
 
@@ -597,11 +597,11 @@ export const useInspectionStore = defineStore('inspection', () => {
     }
     submitting.value = true;
     try {
-      // 草稿与继续检验统一走 updateOrderID 就地提交（后端已允许 Draft 状态）：
+      // 草稿与继续检验统一走 updateOrderId 就地提交（后端已允许 Draft 状态）：
       // 保留同一张单号，草稿阶段上传的缺陷照片不会因「删草稿 + 新建单」变成孤儿。
       const dto = buildSubmitDto();
-      if (continuingOrderId.value != null) dto.updateOrderID = continuingOrderId.value;
-      else if (continuingDraftId.value != null) dto.updateOrderID = continuingDraftId.value;
+      if (continuingOrderId.value != null) dto.updateOrderId = continuingOrderId.value;
+      else if (continuingDraftId.value != null) dto.updateOrderId = continuingDraftId.value;
       const res = await submitInspectionOrder(dto);
       result.value = res;
       submitted.value = true;
@@ -628,11 +628,11 @@ export const useInspectionStore = defineStore('inspection', () => {
 
   async function review() {
     if (!result.value || reviewed.value) return;
-    // 兜底：后端 JSON 键是 orderID（非 orderId），拿不到时给出明确提示，
+    // 兜底：后端 JSON 键是 orderId（非 orderId），拿不到时给出明确提示，
     // 避免拼出 /inspection-order/undefined/disposition 这类难排查的 400。
-    const orderId = result.value.orderID;
+    const orderId = result.value.orderId;
     if (!orderId) {
-      ElMessage.error('提交结果缺少检验单 ID，请刷新后重新提交');
+      ElMessage.error('提交结果缺少检验单 Id，请刷新后重新提交');
       return;
     }
     if (disposition.value === 'deviation' && !approver.value.trim()) {
@@ -690,12 +690,12 @@ export const useInspectionStore = defineStore('inspection', () => {
     }
     drafting.value = true;
     try {
-      // 续录中的草稿带上 draftID → 服务端就地更新；不带则新建。
+      // 续录中的草稿带上 draftId → 服务端就地更新；不带则新建。
       // 不能走「先建新单再删旧草稿」：InspectionOrder 上有唯一索引
       // IU_InspectionOrder_RCNumber_RCLineNo_InspectCount，插入阶段就会撞键。
-      const dto = { ...buildSubmitDto(), draftID: continuingDraftId.value };
+      const dto = { ...buildSubmitDto(), draftId: continuingDraftId.value };
       const res = await saveDraft(dto);
-      continuingDraftId.value = res.orderID;
+      continuingDraftId.value = res.orderId;
       draftResult.value = res;
       drafted.value = true;
       ElMessage.success(`草稿已保存：${res.orderNo}（可在「检验查询」中继续录入）`);
@@ -716,8 +716,8 @@ export const useInspectionStore = defineStore('inspection', () => {
   async function loadDraftById(id: number) {
     const dto = await getInspectionOrder(id);
     loadDraft(dto);
-    // 后端对草稿会回填 draftID；取不到时退化为入参 id
-    continuingDraftId.value = dto.draftID ?? id;
+    // 后端对草稿会回填 draftId；取不到时退化为入参 id
+    continuingDraftId.value = dto.draftId ?? id;
     continuingOrderId.value = null;
   }
 
@@ -725,8 +725,8 @@ export const useInspectionStore = defineStore('inspection', () => {
   async function loadOrderById(id: number) {
     const dto = await getInspectionOrder(id);
     loadDraft(dto);
-    // 后端对非草稿单回填 updateOrderID；取不到时退化为入参 id
-    continuingOrderId.value = dto.updateOrderID ?? id;
+    // 后端对非草稿单回填 updateOrderId；取不到时退化为入参 id
+    continuingOrderId.value = dto.updateOrderId ?? id;
     continuingDraftId.value = null;
   }
 

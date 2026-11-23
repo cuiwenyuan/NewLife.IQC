@@ -137,14 +137,14 @@ public class IntegrationReplayService
             Result = outcome.Success ? "Success" : "Fail",
             StatusCode = outcome.StatusCode,
             IsReplay = true,
-            SourceLogId = source.ID,
+            SourceLogId = source.Id,
             Operator = operatorName,
             RequestBody = Truncate(source.RequestBody),
             ResponseBody = Truncate(outcome.Message),
             ReplayPayload = source.ReplayPayload
         };
         log.Insert();
-        outcome.NewLogId = log.ID;
+        outcome.NewLogId = log.Id;
 
         return outcome;
     }

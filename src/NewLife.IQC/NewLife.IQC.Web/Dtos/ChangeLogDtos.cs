@@ -9,8 +9,8 @@ public class ChangeLogQueryDto
     /// <summary>对象类型（精确，如 InspectionOrder）。</summary>
     public String ObjectType { get; set; }
 
-    /// <summary>对象 ID（精确）。</summary>
-    public String ObjectID { get; set; }
+    /// <summary>对象 Id（精确）。</summary>
+    public String ObjectId { get; set; }
 
     /// <summary>字段名（精确；<c>*</c> 表示整对象事件）。</summary>
     public String FieldName { get; set; }
@@ -35,13 +35,13 @@ public class ChangeLogQueryDto
 public class ChangeLogItemDto
 {
     /// <summary>日志编号。</summary>
-    public Int64 ID { get; set; }
+    public Int64 Id { get; set; }
 
     /// <summary>对象类型。</summary>
     public String ObjectType { get; set; }
 
-    /// <summary>对象 ID（检验单为数字 ID，料号为 ItemCode）。</summary>
-    public String ObjectID { get; set; }
+    /// <summary>对象 Id（检验单为数字 Id，料号为 ItemCode）。</summary>
+    public String ObjectId { get; set; }
 
     /// <summary>字段名；<c>*</c> 表示整对象事件（如删除）。</summary>
     public String FieldName { get; set; }

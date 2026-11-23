@@ -36,7 +36,7 @@ public partial class DefectRecord : Entity<DefectRecord>
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(OrderID));
+        //df.Add(nameof(OrderId));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
         Meta.Interceptors.Add<TimeInterceptor>();
@@ -57,7 +57,7 @@ public partial class DefectRecord : Entity<DefectRecord>
         //if (method == DataMethod.Insert && !Dirtys[nameof(CreateTime)]) CreateTime = DateTime.Now;
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(OrderID), nameof(ItemID), nameof(PieceNo));
+        // CheckExist(method == DataMethod.Insert, nameof(OrderId), nameof(ItemId), nameof(PieceNo));
 
         return true;
     }
@@ -72,8 +72,8 @@ public partial class DefectRecord : Entity<DefectRecord>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化DefectRecord[不合格描述(按检验项+第几件维度)]数据……");
 
     //    var entity = new DefectRecord();
-    //    entity.OrderID = 0;
-    //    entity.ItemID = 0;
+    //    entity.OrderId = 0;
+    //    entity.ItemId = 0;
     //    entity.PieceNo = 0;
     //    entity.Description = "abc";
     //    entity.Insert();
@@ -101,7 +101,7 @@ public partial class DefectRecord : Entity<DefectRecord>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,Category From DefectRecord Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
+    // Select Count(Id) as Id,Category From DefectRecord Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
     //static readonly FieldCache<DefectRecord> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty

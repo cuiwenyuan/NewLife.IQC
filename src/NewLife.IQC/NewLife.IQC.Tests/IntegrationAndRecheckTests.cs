@@ -116,7 +116,7 @@ public class IntegrationAndRecheckTests
         var original = CreateOrder("IQC-F1", "RC20", 1, 1);
         new InspectOrderItem
         {
-            OrderID = original.ID,
+            OrderId = original.Id,
             InspectItemCode = "D001",
             ItemName = "长度",
             Category = "Dimension",
@@ -132,10 +132,10 @@ public class IntegrationAndRecheckTests
             ItemResult = "Pass",
             OrderNo = 1
         }.Insert();
-        var item = InspectOrderItem.FindAllByOrderID(original.ID).Single();
-        new InspectRecord { OrderID = original.ID, ItemID = item.ID, PieceNo = 1, ValueType = "数值", MeasureValue = 50.01m, PassFail = "Pass" }.Insert();
+        var item = InspectOrderItem.FindAllByOrderId(original.Id).Single();
+        new InspectRecord { OrderId = original.Id, ItemId = item.Id, PieceNo = 1, ValueType = "数值", MeasureValue = 50.01m, PassFail = "Pass" }.Insert();
 
-        var result = new RecheckService().CreateFromOrder(original.ID);
+        var result = new RecheckService().CreateFromOrder(original.Id);
 
         Assert.Equal(2, result.Order.InspectCount);
         Assert.Equal("IQC-F1", result.Order.OriginalOrderNo);
@@ -143,13 +143,13 @@ public class IntegrationAndRecheckTests
         Assert.Equal(1, result.Order.RCLineNo);
         Assert.False(result.Order.IsLocked);
 
-        var newItems = InspectOrderItem.FindAllByOrderID(result.Order.ID);
+        var newItems = InspectOrderItem.FindAllByOrderId(result.Order.Id);
         Assert.Single(newItems);
         Assert.Equal("长度", newItems[0].ItemName);
         Assert.Equal(50.10m, newItems[0].UpperLimit);
 
         // 逐件网格按原抽样数重建，且实测值不复制（保持未录入）
-        var newRecords = InspectRecord.FindAllByOrderID(result.Order.ID);
+        var newRecords = InspectRecord.FindAllByOrderId(result.Order.Id);
         Assert.Equal(2, newRecords.Count);
         Assert.All(newRecords, r => Assert.Equal(0m, r.MeasureValue));
     }
@@ -160,7 +160,7 @@ public class IntegrationAndRecheckTests
         TestDb.NewDb();
         var order = CreateOrder("IQC-G1", "RC21", 1, 1, locked: false);
 
-        var ex = Assert.Throws<IqcBusinessException>(() => new RecheckService().CreateFromOrder(order.ID));
+        var ex = Assert.Throws<IqcBusinessException>(() => new RecheckService().CreateFromOrder(order.Id));
         Assert.Contains("无需复检", ex.Message);
     }
 
@@ -172,7 +172,7 @@ public class IntegrationAndRecheckTests
         order.Status = "Voided";
         order.Update();
 
-        var ex = Assert.Throws<IqcBusinessException>(() => new RecheckService().CreateFromOrder(order.ID));
+        var ex = Assert.Throws<IqcBusinessException>(() => new RecheckService().CreateFromOrder(order.Id));
         Assert.Contains("已作废", ex.Message);
     }
 
@@ -183,11 +183,11 @@ public class IntegrationAndRecheckTests
         var original = CreateOrder("IQC-I1", "RC23", 1, 1);
 
         // 先生成一张复检单：InspectCount=2、未锁定，等于「还没录完的复检」
-        var first = new RecheckService().CreateFromOrder(original.ID);
+        var first = new RecheckService().CreateFromOrder(original.Id);
         Assert.Equal(2, first.Order.InspectCount);
 
         // 再对原单发起复检 → 端点应拦住，而不是生成第三张/第二张并行单
-        var result = new InspectionOrderController().Recheck(original.ID).Result;
+        var result = new InspectionOrderController().Recheck(original.Id).Result;
 
         var conflict = Assert.IsType<ConflictObjectResult>(result);
         var error = Assert.IsType<ApiError>(conflict.Value);

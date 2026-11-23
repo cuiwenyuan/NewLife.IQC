@@ -52,7 +52,7 @@ public class ChangeLogController : ControllerBase
         if ((end - start).TotalDays > MaxRangeDays)
             return BadRequest(new ApiError { Code = 400, Message = $"查询区间不能超过 {MaxRangeDays} 天，请缩小时间范围" });
 
-        var list = new ChangeLogService().SearchPaged(q.ObjectType, q.ObjectID, q.FieldName, q.Operator,
+        var list = new ChangeLogService().SearchPaged(q.ObjectType, q.ObjectId, q.FieldName, q.Operator,
             start, end, pageIndex, pageSize, out var total);
 
         return Ok(new PagedResult<ChangeLogItemDto>
@@ -83,21 +83,21 @@ public class ChangeLogController : ControllerBase
 
     /// <summary>取单个对象的历史（详情页追溯用）。</summary>
     /// <param name="objectType">对象类型。</param>
-    /// <param name="objectID">对象 ID。</param>
+    /// <param name="objectId">对象 Id。</param>
     /// <param name="take">最多返回条数，默认 50、上限 200。</param>
     /// <returns>变更记录，按时间倒序。</returns>
     [HttpGet("history")]
     [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult<PagedResult<ChangeLogItemDto>> History(
-        [FromQuery] String objectType, [FromQuery] String objectID, [FromQuery] Int32 take = 50)
+        [FromQuery] String objectType, [FromQuery] String objectId, [FromQuery] Int32 take = 50)
     {
-        if (objectType.IsNullOrWhiteSpace() || objectID.IsNullOrWhiteSpace())
-            return BadRequest(new ApiError { Code = 400, Message = "objectType 与 objectID 都要指定" });
+        if (objectType.IsNullOrWhiteSpace() || objectId.IsNullOrWhiteSpace())
+            return BadRequest(new ApiError { Code = 400, Message = "objectType 与 objectId 都要指定" });
 
         if (take <= 0) take = 50;
         if (take > MaxPageSize) take = MaxPageSize;
 
-        var list = new ChangeLogService().GetHistory(objectType, objectID, take);
+        var list = new ChangeLogService().GetHistory(objectType, objectId, take);
 
         return Ok(new PagedResult<ChangeLogItemDto>
         {
@@ -111,9 +111,9 @@ public class ChangeLogController : ControllerBase
 
     private static ChangeLogItemDto ToDto(ChangeLog e) => new()
     {
-        ID = e.ID,
+        Id = e.Id,
         ObjectType = e.ObjectType,
-        ObjectID = e.ObjectID,
+        ObjectId = e.ObjectId,
         FieldName = e.FieldName,
         OldValue = e.OldValue,
         NewValue = e.NewValue,

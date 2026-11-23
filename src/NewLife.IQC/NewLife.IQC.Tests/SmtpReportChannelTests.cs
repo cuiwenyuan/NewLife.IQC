@@ -25,7 +25,7 @@ public class SmtpReportChannelTests
 
     private static ReportDeliveryContext Context() => new()
     {
-        OrderID = 1,
+        OrderId = 1,
         OrderNo = "IQC-20261121-001",
         Subject = "检验报告 IQC-20261121-001",
         Body = "整批结论：拒收，请查收附件。",

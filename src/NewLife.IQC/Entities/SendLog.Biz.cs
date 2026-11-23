@@ -36,7 +36,7 @@ public partial class SendLog : Entity<SendLog>
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(ReportID));
+        //df.Add(nameof(ReportId));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
     }
@@ -67,7 +67,7 @@ public partial class SendLog : Entity<SendLog>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化SendLog[报告发送日志(发给供应商)]数据……");
 
     //    var entity = new SendLog();
-    //    entity.ReportID = 0;
+    //    entity.ReportId = 0;
     //    entity.RecipientEmail = "abc";
     //    entity.Subject = "abc";
     //    entity.Sender = "abc";
@@ -98,7 +98,7 @@ public partial class SendLog : Entity<SendLog>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,Category From SendLog Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
+    // Select Count(Id) as Id,Category From SendLog Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
     //static readonly FieldCache<SendLog> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty

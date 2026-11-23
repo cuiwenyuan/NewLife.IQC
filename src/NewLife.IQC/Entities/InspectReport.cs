@@ -17,27 +17,27 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("质检报告(按 RC Line/Sequence 逐份)")]
-[BindIndex("IU_IQC_InspectReport_OrderID", true, "OrderID")]
+[BindIndex("IU_IQC_InspectReport_OrderId", true, "OrderId")]
 [BindIndex("IX_IQC_InspectReport_RCNumber_RCLineNo", false, "RCNumber,RCLineNo")]
 [BindTable("IQC_InspectReport", Description = "质检报告(按 RC Line/Sequence 逐份)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectReport
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
-    private Int32 _OrderID;
-    /// <summary>检验单ID</summary>
-    [DisplayName("检验单ID")]
-    [Description("检验单ID")]
+    private Int32 _OrderId;
+    /// <summary>检验单Id</summary>
+    [DisplayName("检验单Id")]
+    [Description("检验单Id")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("OrderID", "检验单ID", "")]
-    public Int32 OrderID { get => _OrderID; set { if (OnPropertyChanging("OrderID", value)) { _OrderID = value; OnPropertyChanged("OrderID"); } } }
+    [BindColumn("OrderId", "检验单Id", "")]
+    public Int32 OrderId { get => _OrderId; set { if (OnPropertyChanging("OrderId", value)) { _OrderId = value; OnPropertyChanged("OrderId"); } } }
 
     private String _ReportNo;
     /// <summary>报告编号</summary>
@@ -208,8 +208,8 @@ public partial class InspectReport
     {
         get => name switch
         {
-            "ID" => _ID,
-            "OrderID" => _OrderID,
+            "Id" => _Id,
+            "OrderId" => _OrderId,
             "ReportNo" => _ReportNo,
             "RCNumber" => _RCNumber,
             "RCLineNo" => _RCLineNo,
@@ -236,8 +236,8 @@ public partial class InspectReport
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
-                case "OrderID": _OrderID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
+                case "OrderId": _OrderId = value.ToInt(); break;
                 case "ReportNo": _ReportNo = Convert.ToString(value); break;
                 case "RCNumber": _RCNumber = Convert.ToString(value); break;
                 case "RCLineNo": _RCLineNo = value.ToInt(); break;
@@ -271,30 +271,30 @@ public partial class InspectReport
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static InspectReport FindByID(Int32 id)
+    public static InspectReport FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
-    /// <summary>根据检验单ID查找</summary>
-    /// <param name="orderId">检验单ID</param>
+    /// <summary>根据检验单Id查找</summary>
+    /// <param name="orderId">检验单Id</param>
     /// <returns>实体对象</returns>
-    public static InspectReport FindByOrderID(Int32 orderId)
+    public static InspectReport FindByOrderId(Int32 orderId)
     {
         if (orderId < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.OrderID == orderId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.OrderId == orderId);
 
-        return Find(_.OrderID == orderId);
+        return Find(_.OrderId == orderId);
     }
 
     /// <summary>根据收货单号、收货单行号查找</summary>
@@ -315,7 +315,7 @@ public partial class InspectReport
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="orderId">检验单ID</param>
+    /// <param name="orderId">检验单Id</param>
     /// <param name="rCNumber">收货单号</param>
     /// <param name="rCLineNo">收货单行号</param>
     /// <param name="enable">是否启用</param>
@@ -328,7 +328,7 @@ public partial class InspectReport
     {
         var exp = new WhereExpression();
 
-        if (orderId >= 0) exp &= _.OrderID == orderId;
+        if (orderId >= 0) exp &= _.OrderId == orderId;
         if (!rCNumber.IsNullOrEmpty()) exp &= _.RCNumber == rCNumber;
         if (rCLineNo >= 0) exp &= _.RCLineNo == rCLineNo;
         if (enable != null) exp &= _.Enable == enable;
@@ -344,10 +344,10 @@ public partial class InspectReport
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
-        /// <summary>检验单ID</summary>
-        public static readonly Field OrderID = FindByName("OrderID");
+        /// <summary>检验单Id</summary>
+        public static readonly Field OrderId = FindByName("OrderId");
 
         /// <summary>报告编号</summary>
         public static readonly Field ReportNo = FindByName("ReportNo");
@@ -416,10 +416,10 @@ public partial class InspectReport
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
-        /// <summary>检验单ID</summary>
-        public const String OrderID = "OrderID";
+        /// <summary>检验单Id</summary>
+        public const String OrderId = "OrderId";
 
         /// <summary>报告编号</summary>
         public const String ReportNo = "ReportNo";

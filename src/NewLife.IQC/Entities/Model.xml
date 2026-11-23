@@ -66,7 +66,7 @@
     </Table>
     <Table Name="SupplierContact" TableName="IQC_SupplierContact" Description="供应商联系人(本地维护，同步不覆盖)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="SupplierCode" DataType="String" Nullable="False" Description="供应商编码" />
         <Column Name="ContactName" DataType="String" Description="联系人" />
         <Column Name="Email" DataType="String" Length="100" Description="邮箱(发报告用)" />
@@ -91,13 +91,13 @@
     </Table>
     <Table Name="ItemMaster" TableName="IQC_ItemMaster" Description="物料主数据">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="ItemCode" DataType="String" Nullable="False" Description="料号（唯一键）" />
         <Column Name="ItemName" DataType="String" Length="100" Nullable="False" Description="物料名称" />
         <Column Name="Specification" DataType="String" Length="100" Description="规格" />
         <Column Name="Unit" DataType="String" Length="10" Description="单位" />
         <Column Name="DefaultSupplierCode" DataType="String" Description="默认供应商编码" />
-        <Column Name="DefaultPlanID" DataType="Int32" Description="默认检验方案ID（指向 IQC_InspectPlan.ID，锁定方案版本；为空表示未配置）" />
+        <Column Name="DefaultPlanId" DataType="Int32" Description="默认检验方案Id（指向 IQC_InspectPlan.Id，锁定方案版本；为空表示未配置）" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
         <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
@@ -114,7 +114,7 @@
       <Indexes>
         <Index Columns="ItemCode" Unique="True" />
         <Index Columns="ItemName" />
-        <Index Columns="DefaultPlanID" />
+        <Index Columns="DefaultPlanId" />
       </Indexes>
     </Table>
     <Table Name="InspectItemDict" TableName="IQC_InspectItemDict" Description="检验项目字典(预设库)">
@@ -143,9 +143,9 @@
         <Index Columns="Category" />
       </Indexes>
     </Table>
-    <Table Name="InspectPlan" TableName="IQC_InspectPlan" Description="检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanID 引用，一个模板可服务多个料号)">
+    <Table Name="InspectPlan" TableName="IQC_InspectPlan" Description="检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanId 引用，一个模板可服务多个料号)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="PlanCode" DataType="String" Description="方案编码" />
         <Column Name="ItemCode" DataType="String" Description="来源料号(可空；方案已成模板库，不再作为匹配键)" />
         <Column Name="Version" DataType="Int32" Description="版本号" />
@@ -172,8 +172,8 @@
     </Table>
     <Table Name="InspectPlanItem" TableName="IQC_InspectPlanItem" Description="检验方案明细(含物料级适用标志与公差)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="PlanID" DataType="Int32" Description="方案ID" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="PlanId" DataType="Int32" Description="方案Id" />
         <Column Name="InspectItemCode" DataType="String" Description="检验项目编码" />
         <Column Name="Category" DataType="String" Length="20" Description="检验类别" />
         <Column Name="StdValue" DataType="Decimal" Description="标准值" />
@@ -208,12 +208,12 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="PlanID" />
+        <Index Columns="PlanId" />
       </Indexes>
     </Table>
     <Table Name="Receipt" TableName="IQC_Receipt" Description="仓库收货单(检验单触发源，API-00 幂等键=ExternalReceiptId)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="RCNumber" DataType="String" Description="收货单号" />
         <Column Name="PONumber" DataType="String" Description="采购订单号" />
         <Column Name="SupplierCode" DataType="String" Description="供应商编码" />
@@ -243,8 +243,8 @@
     </Table>
     <Table Name="ReceiptLine" TableName="IQC_ReceiptLine" Description="收货单行(一一对应 PO Line 下的一个 Sequence)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="ReceiptID" DataType="Int32" Description="收货单ID" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="ReceiptId" DataType="Int32" Description="收货单Id" />
         <Column Name="RCNumber" DataType="String" Description="收货单号" />
         <Column Name="RCLineNo" DataType="Int32" Description="收货单行号" />
         <Column Name="PONumber" DataType="String" Description="采购订单号" />
@@ -252,7 +252,7 @@
         <Column Name="SequenceNo" DataType="Int32" Description="到货序次" />
         <Column Name="ItemCode" DataType="String" Description="料号" />
         <Column Name="ProductionBatchNo" DataType="String" Description="生产批号(供应商生产批次，随行带入检验单)" />
-        <Column Name="PlanID" DataType="Int32" Description="冻结的方案版本ID" />
+        <Column Name="PlanId" DataType="Int32" Description="冻结的方案版本Id" />
         <Column Name="OrderQty" DataType="Int32" Description="订单行数量" />
         <Column Name="ReceivedQty" DataType="Int32" Description="本行实收数量" />
         <Column Name="InspectCount" DataType="Int32" Description="当前检验次数" />
@@ -271,12 +271,12 @@
       </Columns>
       <Indexes>
         <Index Columns="RCNumber,RCLineNo" Unique="True" />
-        <Index Columns="ReceiptID" />
+        <Index Columns="ReceiptId" />
       </Indexes>
     </Table>
     <Table Name="InspectionOrder" TableName="IQC_InspectionOrder" Description="检验单(一 RC Line = 一检验单；复检 InspectCount+1)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="OrderNo" DataType="String" Description="检验单号(业务)" />
         <Column Name="RCNumber" DataType="String" Description="收货单号" />
         <Column Name="RCLineNo" DataType="Int32" Description="收货单行号" />
@@ -287,7 +287,7 @@
         <Column Name="ItemCode" DataType="String" Description="料号" />
         <Column Name="SupplierCode" DataType="String" Description="供应商编码" />
         <Column Name="ProductionBatchNo" DataType="String" Description="生产批号(供应商生产批次，跨 RC 追溯)" />
-        <Column Name="PlanID" DataType="Int32" Description="方案版本ID(快照引用)" />
+        <Column Name="PlanId" DataType="Int32" Description="方案版本Id(快照引用)" />
         <Column Name="PlanVersion" DataType="Int32" Description="方案版本号" />
         <Column Name="SampleMode" DataType="String" Length="20" Description="抽样模式：Category/Unified" />
         <Column Name="SampleCountVisual" DataType="Int32" Description="外观抽检数" />
@@ -326,8 +326,8 @@
     </Table>
     <Table Name="InspectOrderItem" TableName="IQC_InspectOrderItem" Description="检验单项(含标准快照与来源标记)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="OrderId" DataType="Int32" Description="检验单Id" />
         <Column Name="InspectItemCode" DataType="String" Description="检验项目编码(自由项可为空)" />
         <Column Name="ItemName" DataType="String" Length="100" Description="项目名称" />
         <Column Name="Category" DataType="String" Length="20" Description="检验类别" />
@@ -363,14 +363,14 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="OrderID" />
+        <Index Columns="OrderId" />
       </Indexes>
     </Table>
     <Table Name="InspectRecord" TableName="IQC_InspectRecord" Description="逐件实测值(检验单×项目×件号)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
-        <Column Name="ItemID" DataType="Int32" Description="检验项ID" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="OrderId" DataType="Int32" Description="检验单Id" />
+        <Column Name="ItemId" DataType="Int32" Description="检验项Id" />
         <Column Name="PieceNo" DataType="Int32" Description="第几件(1..N)" />
         <Column Name="ValueType" DataType="String" Length="20" Description="数值/目视/性能" />
         <Column Name="MeasureValue" DataType="Decimal" Description="实测值(数值/性能型；未录入时留 0 且 PassFail=None，按未录默认判定处理)" />
@@ -390,8 +390,8 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="OrderID,ItemID,PieceNo" Unique="True" />
-        <Index Columns="OrderID" />
+        <Index Columns="OrderId,ItemId,PieceNo" Unique="True" />
+        <Index Columns="OrderId" />
       </Indexes>
     </Table>
     <Table Name="DefectDict" TableName="IQC_DefectDict" Description="缺陷类型字典(不合格归类与 Pareto 统计)">
@@ -418,9 +418,9 @@
     </Table>
     <Table Name="DefectRecord" TableName="IQC_DefectRecord" Description="不合格描述(按 检验项+第几件 维度)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
-        <Column Name="ItemID" DataType="Int32" Description="检验项ID" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="OrderId" DataType="Int32" Description="检验单Id" />
+        <Column Name="ItemId" DataType="Int32" Description="检验项Id" />
         <Column Name="PieceNo" DataType="Int32" Description="第几件" />
         <Column Name="DefectCode" DataType="String" Description="缺陷类型编码(关联缺陷字典)" />
         <Column Name="Description" DataType="String" Length="500" Description="不合格描述" />
@@ -438,14 +438,14 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="OrderID,ItemID,PieceNo" Unique="True" />
+        <Index Columns="OrderId,ItemId,PieceNo" Unique="True" />
       </Indexes>
     </Table>
     <Table Name="DefectPhoto" TableName="IQC_DefectPhoto" Description="缺陷照片(逐件级，可多张)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
-        <Column Name="ItemID" DataType="Int32" Description="检验项ID" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="OrderId" DataType="Int32" Description="检验单Id" />
+        <Column Name="ItemId" DataType="Int32" Description="检验项Id" />
         <Column Name="PieceNo" DataType="Int32" Description="第几件" />
         <Column Name="SeqInPiece" DataType="Int32" Description="同一件内第几张" />
         <Column Name="PhotoType" DataType="String" Length="20" DefaultValue="'Defect'" Description="照片类型：Defect缺陷/Package包装/Label标签/Batch整批" />
@@ -465,14 +465,14 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="OrderID,ItemID,PieceNo,SeqInPiece" Unique="True" />
-        <Index Columns="OrderID" />
+        <Index Columns="OrderId,ItemId,PieceNo,SeqInPiece" Unique="True" />
+        <Index Columns="OrderId" />
       </Indexes>
     </Table>
     <Table Name="InspectReport" TableName="IQC_InspectReport" Description="质检报告(按 RC Line/Sequence 逐份)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="OrderId" DataType="Int32" Description="检验单Id" />
         <Column Name="ReportNo" DataType="String" Description="报告编号" />
         <Column Name="RCNumber" DataType="String" Description="收货单号" />
         <Column Name="RCLineNo" DataType="Int32" Description="收货单行号" />
@@ -495,14 +495,14 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="OrderID" Unique="True" />
+        <Index Columns="OrderId" Unique="True" />
         <Index Columns="RCNumber,RCLineNo" />
       </Indexes>
     </Table>
     <Table Name="SendLog" TableName="IQC_SendLog" Description="报告发送日志(发给供应商)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="OrderID" DataType="Int32" Description="检验单编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="OrderId" DataType="Int32" Description="检验单编号" />
         <Column Name="OrderNo" DataType="String" Description="检验单号" />
         <Column Name="Channel" DataType="String" Length="20" Description="发送渠道：Screen/Email/Print" />
         <Column Name="Receiver" DataType="String" Length="200" Description="收件人(联系人姓名，多个以分号分隔)" />
@@ -526,13 +526,13 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="OrderID" />
+        <Index Columns="OrderId" />
         <Index Columns="SendTime" />
       </Indexes>
     </Table>
     <Table Name="SysParam" TableName="IQC_SysParam" Description="系统参数(抽样上限等)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="ParamKey" DataType="String" Description="参数键" />
         <Column Name="ParamValue" DataType="String" Length="200" Description="参数值" />
         <Column Name="ParamName" DataType="String" Length="100" Description="参数名" />
@@ -556,9 +556,9 @@
     </Table>
     <Table Name="ChangeLog" TableName="IQC_ChangeLog" Description="变更日志(字段级留痕，只增不删)">
       <Columns>
-        <Column Name="ID" DataType="Int64" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int64" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="ObjectType" DataType="String" Description="对象类型" />
-        <Column Name="ObjectID" DataType="String" Description="对象ID" />
+        <Column Name="ObjectId" DataType="String" Description="对象Id" />
         <Column Name="FieldName" DataType="String" Description="字段名" />
         <Column Name="OldValue" DataType="String" Length="500" Description="旧值" />
         <Column Name="NewValue" DataType="String" Length="500" Description="新值" />
@@ -579,12 +579,12 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="ObjectType,ObjectID" />
+        <Index Columns="ObjectType,ObjectId" />
       </Indexes>
     </Table>
     <Table Name="ApiLog" TableName="IQC_ApiLog" Description="接口调用日志(幂等与重放)">
       <Columns>
-        <Column Name="ID" DataType="Int64" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="Id" DataType="Int64" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="ApiName" DataType="String" Description="接口名" />
         <Column Name="ExternalId" DataType="String" Length="100" Description="外部单据标识" />
         <Column Name="RequestBody" DataType="String" Length="2000" Description="入参" />
@@ -622,8 +622,8 @@
     </Table>
     <Table Name="DisposalRecord" TableName="IQC_DisposalRecord" Description="不合格处置记录(二期，JSON 扩展)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="OrderId" DataType="Int32" Description="检验单Id" />
         <Column Name="DispositionType" DataType="String" Length="20" Description="处置方式：Return/Concession/Sort/Rework/Scrap" />
         <Column Name="Opinion" DataType="String" Length="500" Description="处置意见" />
         <Column Name="ExtJson" DataType="String" Length="1000" Description="扩展JSON(二期不同选项不同字段)" />
@@ -641,13 +641,13 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="OrderID" />
+        <Index Columns="OrderId" />
       </Indexes>
     </Table>
     <Table Name="Rectification" TableName="IQC_Rectification" Description="整改记录(原因→临时措施→长期措施→下批验证的轻量闭环)">
       <Columns>
-        <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
-        <Column Name="OrderID" DataType="Int32" Description="检验单ID(整改挂在不合格单上)" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="OrderId" DataType="Int32" Description="检验单Id(整改挂在不合格单上)" />
         <Column Name="OrderNo" DataType="String" Description="检验单号(快照，台账展示用)" />
         <Column Name="RCNumber" DataType="String" Description="收货单号(快照，复检带出按此聚合)" />
         <Column Name="RCLineNo" DataType="Int32" Description="收货单行号" />
@@ -677,7 +677,7 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
-        <Index Columns="OrderID" />
+        <Index Columns="OrderId" />
         <Index Columns="RCNumber,RCLineNo" />
         <Index Columns="Status" />
         <Index Columns="SupplierCode" />

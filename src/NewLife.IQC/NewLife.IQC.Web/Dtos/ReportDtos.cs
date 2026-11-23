@@ -8,8 +8,8 @@ namespace NewLife.IQC.Web.Dtos;
 /// </summary>
 public class ReportRequestDto
 {
-    /// <summary>检验单 ID。</summary>
-    public Int32 OrderID { get; set; }
+    /// <summary>检验单 Id。</summary>
+    public Int32 OrderId { get; set; }
 }
 
 /// <summary>
@@ -17,8 +17,8 @@ public class ReportRequestDto
 /// </summary>
 public class InspectionReportDto
 {
-    /// <summary>检验单 ID。</summary>
-    public Int32 OrderID { get; set; }
+    /// <summary>检验单 Id。</summary>
+    public Int32 OrderId { get; set; }
 
     /// <summary>检验单号。</summary>
     public String OrderNo { get; set; }
@@ -173,8 +173,8 @@ public class ReportItemDto
 /// </summary>
 public class ReportBatchExportRequest
 {
-    /// <summary>检验单 ID 列表（去重后处理，单次上限由接口约束）。</summary>
-    public List<Int32> OrderIDs { get; set; } = new List<Int32>();
+    /// <summary>检验单 Id 列表（去重后处理，单次上限由接口约束）。</summary>
+    public List<Int32> OrderIds { get; set; } = new List<Int32>();
 
     /// <summary>格式：xlsx（默认）/ pdf。</summary>
     public String Format { get; set; }
@@ -192,8 +192,8 @@ public class ReportBatchExportRequest
 /// </remarks>
 public class ReportSendRequestDto
 {
-    /// <summary>检验单 ID。</summary>
-    public Int32 OrderID { get; set; }
+    /// <summary>检验单 Id。</summary>
+    public Int32 OrderId { get; set; }
 
     /// <summary>显式收件人（可选）。留空则自动取供应商主联系人；多个以分号/逗号分隔，含 @ 视为邮箱。</summary>
     public String Receiver { get; set; }
@@ -213,8 +213,8 @@ public class ReportSendRequestDto
 /// </summary>
 public class ReportSendResultDto
 {
-    /// <summary>检验单 ID。</summary>
-    public Int32 OrderID { get; set; }
+    /// <summary>检验单 Id。</summary>
+    public Int32 OrderId { get; set; }
 
     /// <summary>检验单号。</summary>
     public String OrderNo { get; set; }
@@ -247,7 +247,7 @@ public class ReportSendResultDto
     public List<ReportRecipientDto> Recipients { get; set; } = new List<ReportRecipientDto>();
 
     /// <summary>发送日志编号（未投递为 0）。</summary>
-    public Int32 LogID { get; set; }
+    public Int32 LogId { get; set; }
 
     /// <summary>发送日志状态：Success / Fail（未投递为 null）。</summary>
     public String Status { get; set; }

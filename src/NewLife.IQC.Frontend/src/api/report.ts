@@ -2,9 +2,9 @@ import http from './http';
 import { downloadBlob, resolveDownloadFileName } from './blobDownload';
 import type { InspectionReportDto, ReportSendRequestDto, ReportSendResultDto } from '../types/api';
 
-/** POST /api/report —— 生成检验报告（按 OrderID 汇总，不持久化）。 */
+/** POST /api/report —— 生成检验报告（按 OrderId 汇总，不持久化）。 */
 export async function generateReport(orderId: number): Promise<InspectionReportDto> {
-  const resp = await http.post<InspectionReportDto>('/report', { orderID: orderId });
+  const resp = await http.post<InspectionReportDto>('/report', { orderId: orderId });
   return resp.data;
 }
 
@@ -23,7 +23,7 @@ export async function previewReportSend(
   lang = 'zh-CN',
 ): Promise<ReportSendResultDto> {
   const resp = await http.post<ReportSendResultDto>('/report/send', {
-    orderID: orderId,
+    orderId: orderId,
     channel,
     confirmed: false,
     language: lang,
@@ -52,7 +52,7 @@ export async function exportReport(orderId: number, format: ReportExportFormat, 
 
 /** POST /api/report/export —— 批量导出为 zip（单次上限 50 份，由后端约束）。 */
 export async function exportReportBatch(orderIds: number[], format: ReportExportFormat, lang = 'zh-CN'): Promise<void> {
-  const resp = await http.post('/report/export', { orderIDs: orderIds, format, language: lang }, { responseType: 'blob' });
+  const resp = await http.post('/report/export', { orderIds: orderIds, format, language: lang }, { responseType: 'blob' });
   const fileName = resolveDownloadFileName(resp.headers['content-disposition'], 'IQC-Reports.zip');
   downloadBlob(resp.data as Blob, fileName);
 }

@@ -36,7 +36,7 @@ public partial class InspectOrderItem : Entity<InspectOrderItem>
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(OrderID));
+        //df.Add(nameof(OrderId));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
 
@@ -71,7 +71,7 @@ public partial class InspectOrderItem : Entity<InspectOrderItem>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化InspectOrderItem[检验单项(含标准快照与来源标记)]数据……");
 
     //    var entity = new InspectOrderItem();
-    //    entity.OrderID = 0;
+    //    entity.OrderId = 0;
     //    entity.InspectItemCode = "abc";
     //    entity.ItemName = "abc";
     //    entity.Category = "abc";
@@ -117,7 +117,7 @@ public partial class InspectOrderItem : Entity<InspectOrderItem>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,Category From InspectOrderItem Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
+    // Select Count(Id) as Id,Category From InspectOrderItem Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
     //static readonly FieldCache<InspectOrderItem> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
@@ -131,24 +131,24 @@ public partial class InspectOrderItem : Entity<InspectOrderItem>
     #region 业务操作
 
     /// <summary>按检验单号与检验项名称查找检验项</summary>
-    /// <param name="orderID">检验单编号</param>
+    /// <param name="orderId">检验单编号</param>
     /// <param name="itemName">检验项名称</param>
     /// <returns>检验项，不存在时返回 null</returns>
-    public static InspectOrderItem FindByOrderIDAndItemName(Int32 orderID, String itemName)
-        => Find(_.OrderID == orderID & _.ItemName == itemName);
+    public static InspectOrderItem FindByOrderIDAndItemName(Int32 orderId, String itemName)
+        => Find(_.OrderId == orderId & _.ItemName == itemName);
 
     /// <summary>按检验单号与检验项名称查找全部同 name 项，用于照片列表按项过滤</summary>
-    /// <param name="orderID">检验单编号</param>
+    /// <param name="orderId">检验单编号</param>
     /// <param name="itemName">检验项名称</param>
     /// <returns>检验项列表，无匹配时返回空列表</returns>
-    public static IList<InspectOrderItem> FindAllByOrderIDAndItemName(Int32 orderID, String itemName)
-        => FindAll(_.OrderID == orderID & _.ItemName == itemName);
+    public static IList<InspectOrderItem> FindAllByOrderIDAndItemName(Int32 orderId, String itemName)
+        => FindAll(_.OrderId == orderId & _.ItemName == itemName);
 
     /// <summary>查找禁止让步且判定不合格的强制项，用于让步接收校验</summary>
-    /// <param name="orderID">检验单编号</param>
+    /// <param name="orderId">检验单编号</param>
     /// <param name="failResult">不合格结论常量</param>
     /// <returns>强制不合格项列表，无匹配时返回空列表</returns>
-    public static IList<InspectOrderItem> FindAllForbiddenConcessionFails(Int32 orderID, String failResult)
-        => FindAll(_.OrderID == orderID & _.ItemResult == failResult & _.ForbidConcession == true);
+    public static IList<InspectOrderItem> FindAllForbiddenConcessionFails(Int32 orderId, String failResult)
+        => FindAll(_.OrderId == orderId & _.ItemResult == failResult & _.ForbidConcession == true);
     #endregion
 }

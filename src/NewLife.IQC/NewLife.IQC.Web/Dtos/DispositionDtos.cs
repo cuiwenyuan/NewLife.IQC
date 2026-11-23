@@ -37,7 +37,7 @@ public class DispositionReviewDto
 public class DispositionResultDto
 {
     /// <summary>检验单编号。</summary>
-    public Int32 OrderID { get; set; }
+    public Int32 OrderId { get; set; }
 
     /// <summary>检验单业务单号。</summary>
     public String OrderNo { get; set; } = "";
@@ -70,8 +70,8 @@ public class DispositionResultDto
 /// <summary>复检单生成结果（FR-03 / §4.3）。</summary>
 public class RecheckResultDto
 {
-    /// <summary>复检单 ID。</summary>
-    public Int32 OrderID { get; set; }
+    /// <summary>复检单 Id。</summary>
+    public Int32 OrderId { get; set; }
 
     /// <summary>复检单号。</summary>
     public String OrderNo { get; set; } = "";

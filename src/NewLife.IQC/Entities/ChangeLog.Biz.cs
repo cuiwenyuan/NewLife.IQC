@@ -65,7 +65,7 @@ public partial class ChangeLog : Entity<ChangeLog>
 
     //    var entity = new ChangeLog();
     //    entity.ObjectType = "abc";
-    //    entity.ObjectID = "abc";
+    //    entity.ObjectId = "abc";
     //    entity.FieldName = "abc";
     //    entity.OldValue = "abc";
     //    entity.NewValue = "abc";
@@ -97,7 +97,7 @@ public partial class ChangeLog : Entity<ChangeLog>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,ObjectType From ChangeLog Where CreateTime>'2020-01-24 00:00:00' Group By ObjectType Order By ID Desc limit 20
+    // Select Count(Id) as Id,ObjectType From ChangeLog Where CreateTime>'2020-01-24 00:00:00' Group By ObjectType Order By Id Desc limit 20
     static readonly FieldCache<ChangeLog> _ObjectTypeCache = new(nameof(ObjectType))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty

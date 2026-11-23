@@ -55,13 +55,13 @@ public class ReceiptServiceTests
         var plan = new InspectPlan { ItemCode = "M001", PlanCode = "P-M001", Version = 1, Status = "Published", IsDefault = true };
         plan.Insert();
 
-        // 方案已模板化：绑定关系改为料号指向方案（锁 PlanID）
-        item.DefaultPlanID = plan.ID;
+        // 方案已模板化：绑定关系改为料号指向方案（锁 PlanId）
+        item.DefaultPlanId = plan.Id;
         item.Update();
 
         new InspectPlanItem
         {
-            PlanID = plan.ID,
+            PlanId = plan.Id,
             InspectItemCode = "V001",
             Category = "Visual",
             IsApplicable = true,
@@ -70,7 +70,7 @@ public class ReceiptServiceTests
 
         new InspectPlanItem
         {
-            PlanID = plan.ID,
+            PlanId = plan.Id,
             InspectItemCode = "D001",
             Category = "Dimension",
             StdValue = 50m,
@@ -135,7 +135,7 @@ public class ReceiptServiceTests
             Assert.Equal("M001", order.ItemCode);
 
             // 检验项：2 项（外观+尺寸），来源 FromPlan
-            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderID == order.ID);
+            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderId == order.Id);
             Assert.Equal(2, items.Count);
             var visual = items.Find(i => i.Category == "Visual");
             var dimension = items.Find(i => i.Category == "Dimension");
@@ -146,10 +146,10 @@ public class ReceiptServiceTests
             Assert.Equal(3, dimension.SampleCount);
 
             // 逐件网格：5+3=8 行；目视默认合格、尺寸默认 None(未录)
-            var records = InspectRecord.FindAll(InspectRecord._.OrderID == order.ID);
+            var records = InspectRecord.FindAll(InspectRecord._.OrderId == order.Id);
             Assert.Equal(8, records.Count);
-            Assert.All(InspectRecord.FindAll(InspectRecord._.ItemID == visual.ID), r => Assert.Equal(InspectionJudger.Pass, r.PassFail));
-            Assert.All(InspectRecord.FindAll(InspectRecord._.ItemID == dimension.ID), r => Assert.Equal(InspectionJudger.None, r.PassFail));
+            Assert.All(InspectRecord.FindAll(InspectRecord._.ItemId == visual.Id), r => Assert.Equal(InspectionJudger.Pass, r.PassFail));
+            Assert.All(InspectRecord.FindAll(InspectRecord._.ItemId == dimension.Id), r => Assert.Equal(InspectionJudger.None, r.PassFail));
         }
         finally
         {
@@ -256,11 +256,11 @@ public class ReceiptServiceTests
             Assert.Null(InspectPlan.FindDefaultPublished("M-LOCK"));
 
             // 指向 v1 → 取 v1，而不是「同编码里版本号最大的 v2」
-            item.DefaultPlanID = v1.ID;
+            item.DefaultPlanId = v1.Id;
             item.Update();
             var plan = InspectPlan.FindDefaultPublished("M-LOCK");
             Assert.NotNull(plan);
-            Assert.Equal(v1.ID, plan.ID);
+            Assert.Equal(v1.Id, plan.Id);
             Assert.Equal(1, plan.Version);
 
             // 方案被退回草稿 → 按未配置处理，不静默降级到别的版本
@@ -273,11 +273,11 @@ public class ReceiptServiceTests
             v1.Update();
             v2.Status = "Published";
             v2.Update();
-            item.DefaultPlanID = v2.ID;
+            item.DefaultPlanId = v2.Id;
             item.Update();
             plan = InspectPlan.FindDefaultPublished("M-LOCK");
             Assert.NotNull(plan);
-            Assert.Equal(v2.ID, plan.ID);
+            Assert.Equal(v2.Id, plan.Id);
             Assert.Equal(2, plan.Version);
 
             // 停用的方案同样视为不可用
@@ -291,7 +291,7 @@ public class ReceiptServiceTests
         }
     }
 
-    [Fact(DisplayName = "共用模板：两个料号指向同一方案，各自建单成功且快照同一 PlanID")]
+    [Fact(DisplayName = "共用模板：两个料号指向同一方案，各自建单成功且快照同一 PlanId")]
     public void Generate_SharedPlan_ServesMultipleItems()
     {
         var dbPath = NewDb();
@@ -303,10 +303,10 @@ public class ReceiptServiceTests
 
             var plan = new InspectPlan { PlanCode = "P-SHARED", Version = 1, Status = "Published", IsDefault = true };
             plan.Insert();
-            new InspectPlanItem { PlanID = plan.ID, InspectItemCode = "V001", Category = "Visual", IsApplicable = true, Ac = 0 }.Insert();
+            new InspectPlanItem { PlanId = plan.Id, InspectItemCode = "V001", Category = "Visual", IsApplicable = true, Ac = 0 }.Insert();
             new InspectPlanItem
             {
-                PlanID = plan.ID,
+                PlanId = plan.Id,
                 InspectItemCode = "D001",
                 Category = "Dimension",
                 StdValue = 50m,
@@ -325,7 +325,7 @@ public class ReceiptServiceTests
             {
                 var item = new ItemMaster { ItemCode = code, ItemName = $"共用模板物料{code}", Enable = true };
                 item.Insert();
-                item.DefaultPlanID = plan.ID;
+                item.DefaultPlanId = plan.Id;
                 item.Update();
             }
 
@@ -359,24 +359,24 @@ public class ReceiptServiceTests
             // 两行各成一单，且都锁定同一份方案（证明复用成立、互不干扰）
             Assert.False(result.IsDuplicate);
             Assert.Equal(2, result.Orders.Count);
-            Assert.All(result.Orders, o => Assert.Equal(plan.ID, o.PlanID));
+            Assert.All(result.Orders, o => Assert.Equal(plan.Id, o.PlanId));
             Assert.All(result.Orders, o => Assert.Equal(1, o.PlanVersion));
             Assert.NotEqual(result.Orders[0].OrderNo, result.Orders[1].OrderNo);
 
             // 检验项与逐件网格各自独立生成，不串单
             foreach (var order in result.Orders)
             {
-                var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderID == order.ID);
+                var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderId == order.Id);
                 Assert.Equal(2, items.Count);
-                var records = InspectRecord.FindAll(InspectRecord._.OrderID == order.ID);
+                var records = InspectRecord.FindAll(InspectRecord._.OrderId == order.Id);
                 Assert.Equal(8, records.Count);
             }
-            Assert.All(InspectRecord.FindAll(InspectRecord._.OrderID == result.Orders[0].ID),
-                r => Assert.Equal(result.Orders[0].ID, r.OrderID));
+            Assert.All(InspectRecord.FindAll(InspectRecord._.OrderId == result.Orders[0].Id),
+                r => Assert.Equal(result.Orders[0].Id, r.OrderId));
 
             // 模板仍然只有一份，料号只是指针
             Assert.Single(InspectPlan.FindAll());
-            Assert.Equal(2, InspectPlanItem.FindAllByPlanID(plan.ID).Count);
+            Assert.Equal(2, InspectPlanItem.FindAllByPlanId(plan.Id).Count);
         }
         finally
         {

@@ -8,11 +8,11 @@ using XCode;
 
 namespace NewLife.IQC.Services;
 
-/// <summary>供应商联系人的保存意图（新增时 <see cref="ID"/> 传 0）。</summary>
+/// <summary>供应商联系人的保存意图（新增时 <see cref="Id"/> 传 0）。</summary>
 public class SupplierContactInput
 {
-    /// <summary>联系人行 ID；0 表示新增。</summary>
-    public Int32 ID { get; set; }
+    /// <summary>联系人行 Id；0 表示新增。</summary>
+    public Int32 Id { get; set; }
 
     /// <summary>所属供应商编码（必填，须存在于供应商主数据）。</summary>
     public String SupplierCode { get; set; }
@@ -116,7 +116,7 @@ public class SupplierContactService
         return SupplierContact.FindAllBySupplierCode(supplierCode.Trim())?
             .OrderByDescending(e => e.IsPrimary)
             .ThenBy(e => e.SortCode)
-            .ThenBy(e => e.ID)
+            .ThenBy(e => e.Id)
             .ToList() ?? [];
     }
 
@@ -172,8 +172,8 @@ public class SupplierContactService
         if (isPrimary && !enable)
             throw new IqcBusinessException("停用的联系人不能设为主联系人");
 
-        var entity = input.ID > 0 ? SupplierContact.FindByID(input.ID) : null;
-        if (input.ID > 0 && entity == null) throw new IqcBusinessException($"联系人 {input.ID} 不存在");
+        var entity = input.Id > 0 ? SupplierContact.FindById(input.Id) : null;
+        if (input.Id > 0 && entity == null) throw new IqcBusinessException($"联系人 {input.Id} 不存在");
         if (entity != null && !String.Equals(entity.SupplierCode, supplierCode, StringComparison.OrdinalIgnoreCase))
             throw new IqcBusinessException("不能把联系人改到别的供应商下；请在新供应商下重新添加，然后删除原记录");
 
@@ -183,7 +183,7 @@ public class SupplierContactService
         try
         {
             var siblings = SupplierContact.FindAllBySupplierCode(supplierCode)?
-                .Where(e => e.ID != (entity?.ID ?? 0))
+                .Where(e => e.Id != (entity?.Id ?? 0))
                 .ToList() ?? [];
 
             // 首个联系人自动当主联系人：否则新维护的供应商一定处于「没有收件人」状态
@@ -224,12 +224,12 @@ public class SupplierContactService
             else entity.Update();
 
             if (beforeChange != null)
-                new ChangeLogService().Diff(ChangeLogService.ObjectSupplierContact, entity.ID.ToString(), beforeChange, entity);
+                new ChangeLogService().Diff(ChangeLogService.ObjectSupplierContact, entity.Id.ToString(), beforeChange, entity);
 
             // 这一行原本是主联系人、现在被降级/停用/清空邮箱 → 把主联系人移交出去，别让供应商变成「无收件人」
             if (created == false && !isPrimary)
             {
-                var handover = HandoverPrimary(supplierCode, entity.ID, siblings);
+                var handover = HandoverPrimary(supplierCode, entity.Id, siblings);
                 if (!handover.IsNullOrEmpty())
                     message = message.IsNullOrEmpty() ? handover : $"{message}；{handover}";
             }
@@ -250,11 +250,11 @@ public class SupplierContactService
 
     #region 删除
     /// <summary>删除一个联系人；若删的是主联系人，自动移交给其它可用联系人。</summary>
-    /// <param name="id">联系人行 ID。</param>
+    /// <param name="id">联系人行 Id。</param>
     /// <returns>说明文案；联系人不存在时返回 <c>null</c>。</returns>
     public String Delete(Int32 id)
     {
-        var entity = SupplierContact.FindByID(id);
+        var entity = SupplierContact.FindById(id);
         if (entity == null) return null;
 
         var supplierCode = entity.SupplierCode;
@@ -267,7 +267,7 @@ public class SupplierContactService
         // 必须在 Delete 之前把兄弟行取出来：FindAllBySupplierCode 走缓存，
         // 删完再取很可能仍拿到已删的那一行（缓存要到提交后才清），移交会把主联系人设到不存在的行上。
         var siblings = SupplierContact.FindAllBySupplierCode(supplierCode)?
-            .Where(e => e.ID != entity.ID)
+            .Where(e => e.Id != entity.Id)
             .ToList() ?? [];
 
         var dal = SupplierContact.Meta.Session.Dal;
@@ -278,13 +278,13 @@ public class SupplierContactService
 
             // 删行后再 diff 已无对象可比，直接记一条整对象事件（旧值存摘要）
             var changes = new ChangeLogService();
-            changes.WriteDelete(ChangeLogService.ObjectSupplierContact, entity.ID.ToString(), summary);
+            changes.WriteDelete(ChangeLogService.ObjectSupplierContact, entity.Id.ToString(), summary);
             foreach (var field in beforeChange.Where(e => !e.Value.IsNullOrEmpty()))
-                changes.Write(ChangeLogService.ObjectSupplierContact, entity.ID.ToString(), field.Key, field.Value, "(已删除)");
+                changes.Write(ChangeLogService.ObjectSupplierContact, entity.Id.ToString(), field.Key, field.Value, "(已删除)");
 
             if (wasPrimary)
             {
-                var handover = HandoverPrimary(supplierCode, entity.ID, siblings);
+                var handover = HandoverPrimary(supplierCode, entity.Id, siblings);
                 if (!handover.IsNullOrEmpty()) message = $"已删除；{handover}";
             }
 
@@ -305,17 +305,17 @@ public class SupplierContactService
     #region 辅助
     /// <summary>把主联系人移交给该供应商第一个「启用且有邮箱」的联系人。</summary>
     /// <param name="supplierCode">供应商编码。</param>
-    /// <param name="excludeID">排除的联系人 ID（被改/被删的那一行）。</param>
+    /// <param name="excludeId">排除的联系人 Id（被改/被删的那一行）。</param>
     /// <param name="siblings">已知的兄弟行（可空，空则重新查）。</param>
     /// <returns>说明文案；没有候选时返回「暂无可用主联系人」提示。</returns>
-    private static String HandoverPrimary(String supplierCode, Int32 excludeID, IList<SupplierContact> siblings)
+    private static String HandoverPrimary(String supplierCode, Int32 excludeId, IList<SupplierContact> siblings)
     {
         var list = siblings ?? SupplierContact.FindAllBySupplierCode(supplierCode)?.ToList() ?? [];
 
         var candidate = list
-            .Where(e => e.ID != excludeID && e.Enable != false && !e.Email.IsNullOrWhiteSpace())
+            .Where(e => e.Id != excludeId && e.Enable != false && !e.Email.IsNullOrWhiteSpace())
             .OrderBy(e => e.SortCode)
-            .ThenBy(e => e.ID)
+            .ThenBy(e => e.Id)
             .FirstOrDefault();
 
         if (candidate == null)

@@ -144,7 +144,7 @@ function viewReport(row: { id: number }) {
   router.push({ name: 'report', params: { orderId: String(row.id) } });
 }
 
-/** 续录：把草稿 ID 带进录入页，由 InspectionEntry 的 ?draftId= 逻辑回填网格。 */
+/** 续录：把草稿 Id 带进录入页，由 InspectionEntry 的 ?draftId= 逻辑回填网格。 */
 function continueDraft(row: { id: number }) {
   router.push({ path: '/entry', query: { draftId: String(row.id) } });
 }
@@ -179,7 +179,7 @@ async function startRecheck(row: InspectionOrderListItemDto) {
   try {
     const res = await recheckOrder(row.id);
     ElMessage.success(`已生成复检单 ${res.orderNo}（第 ${res.inspectCount} 次检验），即将进入录入页`);
-    router.push({ path: '/entry', query: { orderId: String(res.orderID) } });
+    router.push({ path: '/entry', query: { orderId: String(res.orderId) } });
   } catch (e: any) {
     // 409（原单未完成 / 已作废 / 已有未完成复检单）被全局拦截器静默，这里单独提示
     if (e?.response?.status === 409) {

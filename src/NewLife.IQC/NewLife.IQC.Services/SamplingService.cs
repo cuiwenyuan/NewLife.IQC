@@ -83,7 +83,7 @@ public static class SamplingService
     /// <param name="itemName">项目名称（取自检验项目字典；自定义方案项直接传名称）。</param>
     /// <param name="sampleCount">该项实际抽检件数。</param>
     /// <param name="source">来源标记：<see cref="SourceFromPlan"/> 或 <see cref="SourceCustom"/>。</param>
-    /// <returns>未保存的 <see cref="InspectOrderItem"/> 实例（OrderID 由调用方回填）。</returns>
+    /// <returns>未保存的 <see cref="InspectOrderItem"/> 实例（OrderId 由调用方回填）。</returns>
     public static InspectOrderItem CreateOrderItemFromPlan(InspectPlanItem planItem, String itemName, Int32 sampleCount, String source)
     {
         return new InspectOrderItem
@@ -109,7 +109,7 @@ public static class SamplingService
             SampleCount = sampleCount,
             ItemResult = InspectionJudger.Pending,
             OrderNo = 0
-            // OrderID 由调用方在落库前回填
+            // OrderId 由调用方在落库前回填
         };
     }
     #endregion
@@ -118,8 +118,8 @@ public static class SamplingService
     /// <summary>
     /// 生成某项“逐件实测值”空网格：第 1..N 件，默认合格（PassFail=Pass），实测值留空。
     /// </summary>
-    /// <param name="orderId">检验单 ID。</param>
-    /// <param name="itemId">检验项 ID。</param>
+    /// <param name="orderId">检验单 Id。</param>
+    /// <param name="itemId">检验项 Id。</param>
     /// <param name="sampleCount">该项抽检件数（即网格列数）。</param>
     /// <param name="valueType">逐件值类型：数值/目视/性能（决定录入形态）。</param>
     /// <returns>未保存的逐件记录列表。</returns>
@@ -134,8 +134,8 @@ public static class SamplingService
         {
             list.Add(new InspectRecord
             {
-                OrderID = orderId,
-                ItemID = itemId,
+                OrderId = orderId,
+                ItemId = itemId,
                 PieceNo = p,
                 ValueType = valueType,
                 PassFail = defaultPass, // 目视=合格；数值/性能=None（空白）

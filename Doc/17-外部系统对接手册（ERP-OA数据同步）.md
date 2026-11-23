@@ -29,25 +29,25 @@ ERP / OA  ◀──HTTP GET──────  IQC（查检验结果，只读）
 
 ```bash
 BASE=http://iqc-host:5000
-APPID=erp
+APPId=erp
 TOKEN=CHANGE_ME_EXTERNAL_API_TOKEN
 
 # ① 供应商
 curl -s -X POST "$BASE/api/integrations/suppliers" \
   -H "Content-Type: application/json" \
-  -H "X-IQC-AppId: $APPID" -H "X-IQC-Token: $TOKEN" \
+  -H "X-IQC-AppId: $APPId" -H "X-IQC-Token: $TOKEN" \
   -d '[{"supplierCode":"S001","name":"示例供应商","isActive":true}]'
 
 # ② 物料
 curl -s -X POST "$BASE/api/integrations/item-masters" \
   -H "Content-Type: application/json" \
-  -H "X-IQC-AppId: $APPID" -H "X-IQC-Token: $TOKEN" \
+  -H "X-IQC-AppId: $APPId" -H "X-IQC-Token: $TOKEN" \
   -d '[{"itemCode":"M001","itemName":"示例物料","specification":"φ10","unit":"pcs","isActive":true}]'
 
 # ③ 收货单（会生成检验单；M001 必须已配置「已发布」的默认检验方案，否则 400）
 curl -s -X POST "$BASE/api/integrations/receipts" \
   -H "Content-Type: application/json" \
-  -H "X-IQC-AppId: $APPID" -H "X-IQC-Token: $TOKEN" \
+  -H "X-IQC-AppId: $APPId" -H "X-IQC-Token: $TOKEN" \
   -d '{
         "rcNumber": "RC20261119001",
         "poNumber": "PO-2026-001",
@@ -63,7 +63,7 @@ curl -s -X POST "$BASE/api/integrations/receipts" \
 
 # ④ 查结果（至少给一个条件）
 curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
-  -H "X-IQC-AppId: $APPID" -H "X-IQC-Token: $TOKEN"
+  -H "X-IQC-AppId: $APPId" -H "X-IQC-Token: $TOKEN"
 ```
 
 第 ③ 步正常返回：

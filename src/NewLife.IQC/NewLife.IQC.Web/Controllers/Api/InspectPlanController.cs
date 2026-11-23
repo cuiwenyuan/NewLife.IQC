@@ -40,7 +40,7 @@ public class InspectPlanController : ControllerBase
         if (plan == null)
             return NotFound(new ApiError { Code = 404, Message = $"料号 {itemCode} 未指定可用的默认检验方案" });
 
-        var items = InspectPlanItem.FindAllApplicable(plan.ID);
+        var items = InspectPlanItem.FindAllApplicable(plan.Id);
 
         var dto = new InspectPlanDto
         {

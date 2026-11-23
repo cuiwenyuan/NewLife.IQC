@@ -17,7 +17,7 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("整改记录(原因→临时措施→长期措施→下批验证的轻量闭环)")]
-[BindIndex("IX_IQC_Rectification_OrderID", false, "OrderID")]
+[BindIndex("IX_IQC_Rectification_OrderId", false, "OrderId")]
 [BindIndex("IX_IQC_Rectification_RCNumber_RCLineNo", false, "RCNumber,RCLineNo")]
 [BindIndex("IX_IQC_Rectification_Status", false, "Status")]
 [BindIndex("IX_IQC_Rectification_SupplierCode", false, "SupplierCode")]
@@ -25,21 +25,21 @@ namespace NewLife.IQC.Entities;
 public partial class Rectification
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
-    private Int32 _OrderID;
-    /// <summary>检验单ID(整改挂在不合格单上)</summary>
-    [DisplayName("检验单ID(整改挂在不合格单上)")]
-    [Description("检验单ID(整改挂在不合格单上)")]
+    private Int32 _OrderId;
+    /// <summary>检验单Id(整改挂在不合格单上)</summary>
+    [DisplayName("检验单Id(整改挂在不合格单上)")]
+    [Description("检验单Id(整改挂在不合格单上)")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("OrderID", "检验单ID(整改挂在不合格单上)", "")]
-    public Int32 OrderID { get => _OrderID; set { if (OnPropertyChanging("OrderID", value)) { _OrderID = value; OnPropertyChanged("OrderID"); } } }
+    [BindColumn("OrderId", "检验单Id(整改挂在不合格单上)", "")]
+    public Int32 OrderId { get => _OrderId; set { if (OnPropertyChanging("OrderId", value)) { _OrderId = value; OnPropertyChanged("OrderId"); } } }
 
     private String _OrderNo;
     /// <summary>检验单号(快照，台账展示用)</summary>
@@ -266,8 +266,8 @@ public partial class Rectification
     {
         get => name switch
         {
-            "ID" => _ID,
-            "OrderID" => _OrderID,
+            "Id" => _Id,
+            "OrderId" => _OrderId,
             "OrderNo" => _OrderNo,
             "RCNumber" => _RCNumber,
             "RCLineNo" => _RCLineNo,
@@ -301,8 +301,8 @@ public partial class Rectification
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
-                case "OrderID": _OrderID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
+                case "OrderId": _OrderId = value.ToInt(); break;
                 case "OrderNo": _OrderNo = Convert.ToString(value); break;
                 case "RCNumber": _RCNumber = Convert.ToString(value); break;
                 case "RCLineNo": _RCLineNo = value.ToInt(); break;
@@ -343,30 +343,30 @@ public partial class Rectification
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static Rectification FindByID(Int32 id)
+    public static Rectification FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
-    /// <summary>根据检验单ID(整改挂在不合格单上)查找</summary>
-    /// <param name="orderId">检验单ID(整改挂在不合格单上)</param>
+    /// <summary>根据检验单Id(整改挂在不合格单上)查找</summary>
+    /// <param name="orderId">检验单Id(整改挂在不合格单上)</param>
     /// <returns>实体列表</returns>
-    public static IList<Rectification> FindAllByOrderID(Int32 orderId)
+    public static IList<Rectification> FindAllByOrderId(Int32 orderId)
     {
         if (orderId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.OrderID == orderId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderId == orderId);
 
-        return FindAll(_.OrderID == orderId);
+        return FindAll(_.OrderId == orderId);
     }
 
     /// <summary>根据收货单号(快照、收货单行号查找</summary>
@@ -379,7 +379,7 @@ public partial class Rectification
         if (rCLineNo < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.RCNumber.EqualIgnoreCase(rCNumber) && e.RCLineNo == rCLineNo);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.RCNumber.EqualIgnoreCase(rCNumber) && e.RCLineNo == rCLineNo);
 
         return FindAll(_.RCNumber == rCNumber & _.RCLineNo == rCLineNo);
     }
@@ -392,7 +392,7 @@ public partial class Rectification
         if (status.IsNullOrEmpty()) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.Status.EqualIgnoreCase(status));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.Status.EqualIgnoreCase(status));
 
         return FindAll(_.Status == status);
     }
@@ -405,7 +405,7 @@ public partial class Rectification
         if (supplierCode.IsNullOrEmpty()) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.SupplierCode.EqualIgnoreCase(supplierCode));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.SupplierCode.EqualIgnoreCase(supplierCode));
 
         return FindAll(_.SupplierCode == supplierCode);
     }
@@ -413,7 +413,7 @@ public partial class Rectification
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="orderId">检验单ID(整改挂在不合格单上)</param>
+    /// <param name="orderId">检验单Id(整改挂在不合格单上)</param>
     /// <param name="rCNumber">收货单号(快照，复检带出按此聚合)</param>
     /// <param name="rCLineNo">收货单行号</param>
     /// <param name="supplierCode">供应商编码(快照)</param>
@@ -428,7 +428,7 @@ public partial class Rectification
     {
         var exp = new WhereExpression();
 
-        if (orderId >= 0) exp &= _.OrderID == orderId;
+        if (orderId >= 0) exp &= _.OrderId == orderId;
         if (!rCNumber.IsNullOrEmpty()) exp &= _.RCNumber == rCNumber;
         if (rCLineNo >= 0) exp &= _.RCLineNo == rCLineNo;
         if (!supplierCode.IsNullOrEmpty()) exp &= _.SupplierCode == supplierCode;
@@ -446,10 +446,10 @@ public partial class Rectification
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
-        /// <summary>检验单ID(整改挂在不合格单上)</summary>
-        public static readonly Field OrderID = FindByName("OrderID");
+        /// <summary>检验单Id(整改挂在不合格单上)</summary>
+        public static readonly Field OrderId = FindByName("OrderId");
 
         /// <summary>检验单号(快照，台账展示用)</summary>
         public static readonly Field OrderNo = FindByName("OrderNo");
@@ -539,10 +539,10 @@ public partial class Rectification
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
-        /// <summary>检验单ID(整改挂在不合格单上)</summary>
-        public const String OrderID = "OrderID";
+        /// <summary>检验单Id(整改挂在不合格单上)</summary>
+        public const String OrderId = "OrderId";
 
         /// <summary>检验单号(快照，台账展示用)</summary>
         public const String OrderNo = "OrderNo";

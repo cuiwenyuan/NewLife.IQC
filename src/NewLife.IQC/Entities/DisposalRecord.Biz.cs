@@ -36,7 +36,7 @@ public partial class DisposalRecord : Entity<DisposalRecord>
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(OrderID));
+        //df.Add(nameof(OrderId));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
     }
@@ -67,7 +67,7 @@ public partial class DisposalRecord : Entity<DisposalRecord>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化DisposalRecord[不合格处置记录(二期]数据……");
 
     //    var entity = new DisposalRecord();
-    //    entity.OrderID = 0;
+    //    entity.OrderId = 0;
     //    entity.DispositionType = "abc";
     //    entity.Opinion = "abc";
     //    entity.Handler = "abc";
@@ -98,7 +98,7 @@ public partial class DisposalRecord : Entity<DisposalRecord>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,Category From DisposalRecord Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
+    // Select Count(Id) as Id,Category From DisposalRecord Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
     //static readonly FieldCache<DisposalRecord> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty

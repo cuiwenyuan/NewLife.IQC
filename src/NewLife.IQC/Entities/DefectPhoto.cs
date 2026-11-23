@@ -17,35 +17,35 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("缺陷照片(逐件级，可多张)")]
-[BindIndex("IU_IQC_DefectPhoto_OrderID_ItemID_PieceNo_SeqInPiece", true, "OrderID,ItemID,PieceNo,SeqInPiece")]
-[BindIndex("IX_IQC_DefectPhoto_OrderID", false, "OrderID")]
+[BindIndex("IU_IQC_DefectPhoto_OrderId_ItemId_PieceNo_SeqInPiece", true, "OrderId,ItemId,PieceNo,SeqInPiece")]
+[BindIndex("IX_IQC_DefectPhoto_OrderId", false, "OrderId")]
 [BindTable("IQC_DefectPhoto", Description = "缺陷照片(逐件级，可多张)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class DefectPhoto
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
-    private Int32 _OrderID;
-    /// <summary>检验单ID</summary>
-    [DisplayName("检验单ID")]
-    [Description("检验单ID")]
+    private Int32 _OrderId;
+    /// <summary>检验单Id</summary>
+    [DisplayName("检验单Id")]
+    [Description("检验单Id")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("OrderID", "检验单ID", "")]
-    public Int32 OrderID { get => _OrderID; set { if (OnPropertyChanging("OrderID", value)) { _OrderID = value; OnPropertyChanged("OrderID"); } } }
+    [BindColumn("OrderId", "检验单Id", "")]
+    public Int32 OrderId { get => _OrderId; set { if (OnPropertyChanging("OrderId", value)) { _OrderId = value; OnPropertyChanged("OrderId"); } } }
 
-    private Int32 _ItemID;
-    /// <summary>检验项ID</summary>
-    [DisplayName("检验项ID")]
-    [Description("检验项ID")]
+    private Int32 _ItemId;
+    /// <summary>检验项Id</summary>
+    [DisplayName("检验项Id")]
+    [Description("检验项Id")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("ItemID", "检验项ID", "")]
-    public Int32 ItemID { get => _ItemID; set { if (OnPropertyChanging("ItemID", value)) { _ItemID = value; OnPropertyChanged("ItemID"); } } }
+    [BindColumn("ItemId", "检验项Id", "")]
+    public Int32 ItemId { get => _ItemId; set { if (OnPropertyChanging("ItemId", value)) { _ItemId = value; OnPropertyChanged("ItemId"); } } }
 
     private Int32 _PieceNo;
     /// <summary>第几件</summary>
@@ -192,9 +192,9 @@ public partial class DefectPhoto
     {
         get => name switch
         {
-            "ID" => _ID,
-            "OrderID" => _OrderID,
-            "ItemID" => _ItemID,
+            "Id" => _Id,
+            "OrderId" => _OrderId,
+            "ItemId" => _ItemId,
             "PieceNo" => _PieceNo,
             "SeqInPiece" => _SeqInPiece,
             "PhotoType" => _PhotoType,
@@ -218,9 +218,9 @@ public partial class DefectPhoto
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
-                case "OrderID": _OrderID = value.ToInt(); break;
-                case "ItemID": _ItemID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
+                case "OrderId": _OrderId = value.ToInt(); break;
+                case "ItemId": _ItemId = value.ToInt(); break;
                 case "PieceNo": _PieceNo = value.ToInt(); break;
                 case "SeqInPiece": _SeqInPiece = value.ToInt(); break;
                 case "PhotoType": _PhotoType = Convert.ToString(value); break;
@@ -251,37 +251,37 @@ public partial class DefectPhoto
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static DefectPhoto FindByID(Int32 id)
+    public static DefectPhoto FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
-    /// <summary>根据检验单ID查找</summary>
-    /// <param name="orderId">检验单ID</param>
+    /// <summary>根据检验单Id查找</summary>
+    /// <param name="orderId">检验单Id</param>
     /// <returns>实体列表</returns>
-    public static IList<DefectPhoto> FindAllByOrderID(Int32 orderId)
+    public static IList<DefectPhoto> FindAllByOrderId(Int32 orderId)
     {
         if (orderId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderID == orderId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderId == orderId);
 
-        return FindAll(_.OrderID == orderId);
+        return FindAll(_.OrderId == orderId);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="orderId">检验单ID</param>
-    /// <param name="itemId">检验项ID</param>
+    /// <param name="orderId">检验单Id</param>
+    /// <param name="itemId">检验项Id</param>
     /// <param name="pieceNo">第几件</param>
     /// <param name="seqInPiece">同一件内第几张</param>
     /// <param name="enable">是否启用</param>
@@ -294,8 +294,8 @@ public partial class DefectPhoto
     {
         var exp = new WhereExpression();
 
-        if (orderId >= 0) exp &= _.OrderID == orderId;
-        if (itemId >= 0) exp &= _.ItemID == itemId;
+        if (orderId >= 0) exp &= _.OrderId == orderId;
+        if (itemId >= 0) exp &= _.ItemId == itemId;
         if (pieceNo >= 0) exp &= _.PieceNo == pieceNo;
         if (seqInPiece >= 0) exp &= _.SeqInPiece == seqInPiece;
         if (enable != null) exp &= _.Enable == enable;
@@ -311,13 +311,13 @@ public partial class DefectPhoto
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
-        /// <summary>检验单ID</summary>
-        public static readonly Field OrderID = FindByName("OrderID");
+        /// <summary>检验单Id</summary>
+        public static readonly Field OrderId = FindByName("OrderId");
 
-        /// <summary>检验项ID</summary>
-        public static readonly Field ItemID = FindByName("ItemID");
+        /// <summary>检验项Id</summary>
+        public static readonly Field ItemId = FindByName("ItemId");
 
         /// <summary>第几件</summary>
         public static readonly Field PieceNo = FindByName("PieceNo");
@@ -377,13 +377,13 @@ public partial class DefectPhoto
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
-        /// <summary>检验单ID</summary>
-        public const String OrderID = "OrderID";
+        /// <summary>检验单Id</summary>
+        public const String OrderId = "OrderId";
 
-        /// <summary>检验项ID</summary>
-        public const String ItemID = "ItemID";
+        /// <summary>检验项Id</summary>
+        public const String ItemId = "ItemId";
 
         /// <summary>第几件</summary>
         public const String PieceNo = "PieceNo";

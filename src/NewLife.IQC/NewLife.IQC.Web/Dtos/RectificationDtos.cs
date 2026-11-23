@@ -8,11 +8,11 @@ namespace NewLife.IQC.Web.Dtos;
 /// </summary>
 public class RectificationDto
 {
-    /// <summary>整改记录 ID。</summary>
-    public Int32 ID { get; set; }
+    /// <summary>整改记录 Id。</summary>
+    public Int32 Id { get; set; }
 
-    /// <summary>检验单 ID。</summary>
-    public Int32 OrderID { get; set; }
+    /// <summary>检验单 Id。</summary>
+    public Int32 OrderId { get; set; }
 
     /// <summary>检验单号（快照）。</summary>
     public String OrderNo { get; set; }
@@ -77,11 +77,11 @@ public class RectificationDto
 /// </summary>
 public class RectificationSaveDto
 {
-    /// <summary>记录 ID；0 或不传表示新增。</summary>
-    public Int32 ID { get; set; }
+    /// <summary>记录 Id；0 或不传表示新增。</summary>
+    public Int32 Id { get; set; }
 
-    /// <summary>检验单 ID（必填）。</summary>
-    public Int32 OrderID { get; set; }
+    /// <summary>检验单 Id（必填）。</summary>
+    public Int32 OrderId { get; set; }
 
     /// <summary>原因分析（必填，≤500）。</summary>
     public String Cause { get; set; }
@@ -120,8 +120,8 @@ public class RectificationVerifyDto
 /// <remarks>顺带回检验单的最小信息，前端抽屉标题不用再查一次单。</remarks>
 public class RectificationListDto
 {
-    /// <summary>检验单 ID。</summary>
-    public Int32 OrderID { get; set; }
+    /// <summary>检验单 Id。</summary>
+    public Int32 OrderId { get; set; }
 
     /// <summary>检验单号。</summary>
     public String OrderNo { get; set; }

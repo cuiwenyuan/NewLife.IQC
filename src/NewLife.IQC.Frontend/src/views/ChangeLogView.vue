@@ -31,7 +31,7 @@ const form = reactive({
   range: [daysAgo(6), daysAgo(0)] as [string, string],
   objectType: '',
   fieldName: '',
-  objectID: '',
+  objectId: '',
   operator: '',
 });
 
@@ -63,7 +63,7 @@ async function load(page = 1) {
       ...query.value,
       objectType: form.objectType || null,
       fieldName: form.fieldName || null,
-      objectID: form.objectID.trim() || null,
+      objectId: form.objectId.trim() || null,
       operator: form.operator.trim() || null,
       dateFrom: form.range?.[0] || null,
       // 后端 dateTo 语义是「不含」，页面按「含截止日」理解 → 顺延一天
@@ -94,7 +94,7 @@ function reset() {
   form.range = [daysAgo(6), daysAgo(0)];
   form.objectType = '';
   form.fieldName = '';
-  form.objectID = '';
+  form.objectId = '';
   form.operator = '';
   load(1);
 }
@@ -157,8 +157,8 @@ onMounted(() => {
             <el-option v-for="f in fieldOptions" :key="f" :label="f" :value="f" />
           </el-select>
         </el-form-item>
-        <el-form-item label="对象ID">
-          <el-input v-model="form.objectID" placeholder="精确，如 12 或 M002" clearable style="width:150px" />
+        <el-form-item label="对象Id">
+          <el-input v-model="form.objectId" placeholder="精确，如 12 或 M002" clearable style="width:150px" />
         </el-form-item>
         <el-form-item label="操作人">
           <el-input v-model="form.operator" placeholder="模糊" clearable style="width:120px" />
@@ -178,7 +178,7 @@ onMounted(() => {
         <el-table-column label="对象" width="130">
           <template #default="{ row }">{{ typeText(row.objectType) }}</template>
         </el-table-column>
-        <el-table-column prop="objectID" label="对象ID" width="100" />
+        <el-table-column prop="objectId" label="对象Id" width="100" />
         <el-table-column label="字段" width="150">
           <template #default="{ row }">
             <el-tag v-if="row.fieldName === '*'" type="warning" size="small" effect="plain">整对象事件</el-tag>

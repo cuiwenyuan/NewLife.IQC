@@ -88,8 +88,8 @@ public class WorkbenchServiceTests
             SeedOrder(3, "Review", "Accept");   // 未完成，不在待发送范围
 
             // 成功发送记录：只算 Success，Fail 不算已发送
-            new SendLog { OrderID = sent.ID, OrderNo = sent.OrderNo, Channel = "Screen", Status = "Success" }.Insert();
-            new SendLog { OrderID = 2, OrderNo = "IQC-W-002", Channel = "Screen", Status = "Fail" }.Insert();
+            new SendLog { OrderId = sent.Id, OrderNo = sent.OrderNo, Channel = "Screen", Status = "Success" }.Insert();
+            new SendLog { OrderId = 2, OrderNo = "IQC-W-002", Channel = "Screen", Status = "Fail" }.Insert();
 
             Assert.Equal(1, new WorkbenchService().CountUnsentReport());
         }

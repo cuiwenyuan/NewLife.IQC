@@ -17,35 +17,35 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("逐件实测值(检验单×项目×件号)")]
-[BindIndex("IU_IQC_InspectRecord_OrderID_ItemID_PieceNo", true, "OrderID,ItemID,PieceNo")]
-[BindIndex("IX_IQC_InspectRecord_OrderID", false, "OrderID")]
+[BindIndex("IU_IQC_InspectRecord_OrderId_ItemId_PieceNo", true, "OrderId,ItemId,PieceNo")]
+[BindIndex("IX_IQC_InspectRecord_OrderId", false, "OrderId")]
 [BindTable("IQC_InspectRecord", Description = "逐件实测值(检验单×项目×件号)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectRecord
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
-    private Int32 _OrderID;
-    /// <summary>检验单ID</summary>
-    [DisplayName("检验单ID")]
-    [Description("检验单ID")]
+    private Int32 _OrderId;
+    /// <summary>检验单Id</summary>
+    [DisplayName("检验单Id")]
+    [Description("检验单Id")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("OrderID", "检验单ID", "")]
-    public Int32 OrderID { get => _OrderID; set { if (OnPropertyChanging("OrderID", value)) { _OrderID = value; OnPropertyChanged("OrderID"); } } }
+    [BindColumn("OrderId", "检验单Id", "")]
+    public Int32 OrderId { get => _OrderId; set { if (OnPropertyChanging("OrderId", value)) { _OrderId = value; OnPropertyChanged("OrderId"); } } }
 
-    private Int32 _ItemID;
-    /// <summary>检验项ID</summary>
-    [DisplayName("检验项ID")]
-    [Description("检验项ID")]
+    private Int32 _ItemId;
+    /// <summary>检验项Id</summary>
+    [DisplayName("检验项Id")]
+    [Description("检验项Id")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("ItemID", "检验项ID", "")]
-    public Int32 ItemID { get => _ItemID; set { if (OnPropertyChanging("ItemID", value)) { _ItemID = value; OnPropertyChanged("ItemID"); } } }
+    [BindColumn("ItemId", "检验项Id", "")]
+    public Int32 ItemId { get => _ItemId; set { if (OnPropertyChanging("ItemId", value)) { _ItemId = value; OnPropertyChanged("ItemId"); } } }
 
     private Int32 _PieceNo;
     /// <summary>第几件(1..N)</summary>
@@ -192,9 +192,9 @@ public partial class InspectRecord
     {
         get => name switch
         {
-            "ID" => _ID,
-            "OrderID" => _OrderID,
-            "ItemID" => _ItemID,
+            "Id" => _Id,
+            "OrderId" => _OrderId,
+            "ItemId" => _ItemId,
             "PieceNo" => _PieceNo,
             "ValueType" => _ValueType,
             "MeasureValue" => _MeasureValue,
@@ -218,9 +218,9 @@ public partial class InspectRecord
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
-                case "OrderID": _OrderID = value.ToInt(); break;
-                case "ItemID": _ItemID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
+                case "OrderId": _OrderId = value.ToInt(); break;
+                case "ItemId": _ItemId = value.ToInt(); break;
                 case "PieceNo": _PieceNo = value.ToInt(); break;
                 case "ValueType": _ValueType = Convert.ToString(value); break;
                 case "MeasureValue": _MeasureValue = Convert.ToDecimal(value); break;
@@ -251,69 +251,69 @@ public partial class InspectRecord
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static InspectRecord FindByID(Int32 id)
+    public static InspectRecord FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
-    /// <summary>根据检验单ID、检验项ID、第几件(1查找</summary>
-    /// <param name="orderId">检验单ID</param>
-    /// <param name="itemId">检验项ID</param>
+    /// <summary>根据检验单Id、检验项Id、第几件(1查找</summary>
+    /// <param name="orderId">检验单Id</param>
+    /// <param name="itemId">检验项Id</param>
     /// <param name="pieceNo">第几件(1</param>
     /// <returns>实体对象</returns>
-    public static InspectRecord FindByOrderIDAndItemIDAndPieceNo(Int32 orderId, Int32 itemId, Int32 pieceNo)
+    public static InspectRecord FindByOrderIdAndItemIdAndPieceNo(Int32 orderId, Int32 itemId, Int32 pieceNo)
     {
         if (orderId < 0) return null;
         if (itemId < 0) return null;
         if (pieceNo < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.OrderID == orderId && e.ItemID == itemId && e.PieceNo == pieceNo);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.OrderId == orderId && e.ItemId == itemId && e.PieceNo == pieceNo);
 
-        return Find(_.OrderID == orderId & _.ItemID == itemId & _.PieceNo == pieceNo);
+        return Find(_.OrderId == orderId & _.ItemId == itemId & _.PieceNo == pieceNo);
     }
 
-    /// <summary>根据检验单ID查找</summary>
-    /// <param name="orderId">检验单ID</param>
+    /// <summary>根据检验单Id查找</summary>
+    /// <param name="orderId">检验单Id</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectRecord> FindAllByOrderID(Int32 orderId)
+    public static IList<InspectRecord> FindAllByOrderId(Int32 orderId)
     {
         if (orderId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderID == orderId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderId == orderId);
 
-        return FindAll(_.OrderID == orderId);
+        return FindAll(_.OrderId == orderId);
     }
 
-    /// <summary>根据检验单ID、检验项ID查找</summary>
-    /// <param name="orderId">检验单ID</param>
-    /// <param name="itemId">检验项ID</param>
+    /// <summary>根据检验单Id、检验项Id查找</summary>
+    /// <param name="orderId">检验单Id</param>
+    /// <param name="itemId">检验项Id</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectRecord> FindAllByOrderIDAndItemID(Int32 orderId, Int32 itemId)
+    public static IList<InspectRecord> FindAllByOrderIdAndItemId(Int32 orderId, Int32 itemId)
     {
         if (orderId < 0) return [];
         if (itemId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderID == orderId && e.ItemID == itemId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderId == orderId && e.ItemId == itemId);
 
-        return FindAll(_.OrderID == orderId & _.ItemID == itemId);
+        return FindAll(_.OrderId == orderId & _.ItemId == itemId);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="orderId">检验单ID</param>
-    /// <param name="itemId">检验项ID</param>
+    /// <param name="orderId">检验单Id</param>
+    /// <param name="itemId">检验项Id</param>
     /// <param name="pieceNo">第几件(1..N)</param>
     /// <param name="isNa">逐件级不适用</param>
     /// <param name="enable">是否启用</param>
@@ -326,8 +326,8 @@ public partial class InspectRecord
     {
         var exp = new WhereExpression();
 
-        if (orderId >= 0) exp &= _.OrderID == orderId;
-        if (itemId >= 0) exp &= _.ItemID == itemId;
+        if (orderId >= 0) exp &= _.OrderId == orderId;
+        if (itemId >= 0) exp &= _.ItemId == itemId;
         if (pieceNo >= 0) exp &= _.PieceNo == pieceNo;
         if (isNa != null) exp &= _.IsNa == isNa;
         if (enable != null) exp &= _.Enable == enable;
@@ -343,13 +343,13 @@ public partial class InspectRecord
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
-        /// <summary>检验单ID</summary>
-        public static readonly Field OrderID = FindByName("OrderID");
+        /// <summary>检验单Id</summary>
+        public static readonly Field OrderId = FindByName("OrderId");
 
-        /// <summary>检验项ID</summary>
-        public static readonly Field ItemID = FindByName("ItemID");
+        /// <summary>检验项Id</summary>
+        public static readonly Field ItemId = FindByName("ItemId");
 
         /// <summary>第几件(1..N)</summary>
         public static readonly Field PieceNo = FindByName("PieceNo");
@@ -409,13 +409,13 @@ public partial class InspectRecord
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
-        /// <summary>检验单ID</summary>
-        public const String OrderID = "OrderID";
+        /// <summary>检验单Id</summary>
+        public const String OrderId = "OrderId";
 
-        /// <summary>检验项ID</summary>
-        public const String ItemID = "ItemID";
+        /// <summary>检验项Id</summary>
+        public const String ItemId = "ItemId";
 
         /// <summary>第几件(1..N)</summary>
         public const String PieceNo = "PieceNo";

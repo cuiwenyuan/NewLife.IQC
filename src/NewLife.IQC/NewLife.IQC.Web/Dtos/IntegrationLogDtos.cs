@@ -38,7 +38,7 @@ public class IntegrationLogQueryDto
 public class IntegrationLogItemDto
 {
     /// <summary>日志编号。</summary>
-    public Int64 ID { get; set; }
+    public Int64 Id { get; set; }
 
     /// <summary>接口名。</summary>
     public String ApiName { get; set; }

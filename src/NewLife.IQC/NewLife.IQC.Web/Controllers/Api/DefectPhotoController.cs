@@ -66,7 +66,7 @@ public class DefectPhotoController : ControllerBase
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {dto.OrderNo} 不存在" });
 
-        var item = InspectOrderItem.FindByOrderIDAndItemName(order.ID, dto.ItemName);
+        var item = InspectOrderItem.FindByOrderIDAndItemName(order.Id, dto.ItemName);
         if (item == null)
             return BadRequest(new ApiError { Code = 400, Message = $"检验单 {dto.OrderNo} 下未找到检验项「{dto.ItemName}」" });
 
@@ -84,10 +84,10 @@ public class DefectPhotoController : ControllerBase
             return BadRequest(new ApiError { Code = 400, Message = "图片不能超过 10MB" });
 
         // 同一件内第几张：取当前最大序号 + 1
-        var existing = DefectPhoto.FindAllByOrderItemPiece(order.ID, item.ID, dto.PieceNo);
+        var existing = DefectPhoto.FindAllByOrderItemPiece(order.Id, item.Id, dto.PieceNo);
         var seq = existing.Count == 0 ? 1 : existing.Max(p => p.SeqInPiece) + 1;
 
-        var dir = Path.Combine(PhotoRoot, order.ID.ToString(), item.ID.ToString());
+        var dir = Path.Combine(PhotoRoot, order.Id.ToString(), item.Id.ToString());
         Directory.CreateDirectory(dir);
         var storedName = $"{dto.PieceNo}_{seq}{ext}";
         var fullPath = Path.Combine(dir, storedName);
@@ -97,11 +97,11 @@ public class DefectPhotoController : ControllerBase
             dto.File.CopyTo(fs);
         }
 
-        var relPath = Path.Combine("App_Data", "DefectPhotos", order.ID.ToString(), item.ID.ToString(), storedName);
+        var relPath = Path.Combine("App_Data", "DefectPhotos", order.Id.ToString(), item.Id.ToString(), storedName);
         var entity = new DefectPhoto
         {
-            OrderID = order.ID,
-            ItemID = item.ID,
+            OrderId = order.Id,
+            ItemId = item.Id,
             PieceNo = dto.PieceNo,
             SeqInPiece = seq,
             PhotoType = matchedType,
@@ -132,12 +132,12 @@ public class DefectPhotoController : ControllerBase
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {orderNo} 不存在" });
 
-        var itemIDs = String.IsNullOrWhiteSpace(itemName)
+        var itemIds = String.IsNullOrWhiteSpace(itemName)
             ? null
-            : InspectOrderItem.FindAllByOrderIDAndItemName(order.ID, itemName)
-                .Select(i => i.ID).ToList();
+            : InspectOrderItem.FindAllByOrderIDAndItemName(order.Id, itemName)
+                .Select(i => i.Id).ToList();
 
-        var list = DefectPhoto.Search(order.ID, itemIDs, pieceNo, photoType)
+        var list = DefectPhoto.Search(order.Id, itemIds, pieceNo, photoType)
             .Select(p => ToDto(p, orderNo)).ToList();
         return Ok(list);
     }
@@ -145,13 +145,13 @@ public class DefectPhotoController : ControllerBase
     /// <summary>
     /// 取照片字节（供前端缩略图/原图展示）。
     /// </summary>
-    /// <param name="id">照片记录 ID。</param>
+    /// <param name="id">照片记录 Id。</param>
     /// <returns>图片文件流；记录不存在、路径越界或文件丢失返回 404。</returns>
     [HttpGet("{id}/file")]
     [IqcPermission(IqcPermission.EnterResult)]
     public IActionResult File(Int32 id)
     {
-        var p = DefectPhoto.FindByID(id);
+        var p = DefectPhoto.FindById(id);
         if (p == null) return NotFound(new ApiError { Code = 404, Message = "照片不存在" });
 
         // FilePath 是相对 AppContext.BaseDirectory 的库内路径，可能被污染为 ../ 越界。
@@ -172,15 +172,15 @@ public class DefectPhotoController : ControllerBase
     {
         return new DefectPhotoDto
         {
-            Id = p.ID,
+            Id = p.Id,
             OrderNo = orderNo,
-            ItemName = InspectOrderItem.FindByID(p.ItemID)?.ItemName,
+            ItemName = InspectOrderItem.FindById(p.ItemId)?.ItemName,
             PieceNo = p.PieceNo,
             SeqInPiece = p.SeqInPiece,
             PhotoType = p.PhotoType,
             FileName = p.FileName,
             FilePath = p.FilePath,
-            Url = $"/api/defect-photo/{p.ID}/file",
+            Url = $"/api/defect-photo/{p.Id}/file",
             CreateUserName = p.CreateUserName,
             CreateTime = p.CreateTime
         };

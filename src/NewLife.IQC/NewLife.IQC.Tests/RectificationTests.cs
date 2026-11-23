@@ -48,7 +48,7 @@ public class RectificationTests
     private static RectificationService.RectificationInput Input(InspectionOrder order, String cause = "来料未做首件确认")
         => new()
         {
-            OrderID = order.ID,
+            OrderId = order.Id,
             Cause = cause,
             InterimAction = "本批全检挑选，隔离不良品",
             LongTermAction = "供应商增加首件确认工序并提交作业指导书",
@@ -68,8 +68,8 @@ public class RectificationTests
 
             var saved = svc.Save(Input(order));
 
-            Assert.True(saved.ID > 0);
-            Assert.Equal(order.ID, saved.OrderID);
+            Assert.True(saved.Id > 0);
+            Assert.Equal(order.Id, saved.OrderId);
             Assert.Equal(order.OrderNo, saved.OrderNo);
             Assert.Equal(order.RCNumber, saved.RCNumber);
             Assert.Equal(order.RCLineNo, saved.RCLineNo);
@@ -100,7 +100,7 @@ public class RectificationTests
             // 让步接收同样是不符合项，需要整改
             var concession = SeedOrder(2, "Concession");
             var saved = svc.Save(Input(concession));
-            Assert.Equal(concession.ID, saved.OrderID);
+            Assert.Equal(concession.Id, saved.OrderId);
         }
         finally
         {
@@ -123,7 +123,7 @@ public class RectificationTests
             var tooLong = Assert.Throws<IqcBusinessException>(() => svc.Save(Input(order, new String('因', 501))));
             Assert.Contains("最多 500 个字符", tooLong.Message);
 
-            Assert.Empty(Rectification.FindAllByOrderID(order.ID));
+            Assert.Empty(Rectification.FindAllByOrderId(order.Id));
         }
         finally
         {
@@ -142,14 +142,14 @@ public class RectificationTests
             var saved = svc.Save(Input(order));
 
             // 下批到货验证不通过：记录批号与结论，但仍需继续跟踪
-            var failed = svc.Verify(saved.ID, "L20261201B", "fail", "仍有 2 件划伤，措施未落实");
+            var failed = svc.Verify(saved.Id, "L20261201B", "fail", "仍有 2 件划伤，措施未落实");
             Assert.Equal(RectificationService.StatusOpen, failed.Status);
             Assert.Equal(RectificationService.VerifyFail, failed.VerifyResult);
             Assert.Equal("L20261201B", failed.VerifyBatchNo);
             Assert.NotEqual(default, failed.VerifyDate);
 
             // 再下一批通过：闭环
-            var passed = svc.Verify(saved.ID, "L20261215C", "Pass", null);
+            var passed = svc.Verify(saved.Id, "L20261215C", "Pass", null);
             Assert.Equal(RectificationService.StatusClosed, passed.Status);
             Assert.Equal(RectificationService.VerifyPass, passed.VerifyResult);
             Assert.Equal("L20261215C", passed.VerifyBatchNo);
@@ -169,14 +169,14 @@ public class RectificationTests
             var svc = new RectificationService();
             var saved = svc.Save(Input(SeedOrder(1)));
 
-            var noBatch = Assert.Throws<IqcBusinessException>(() => svc.Verify(saved.ID, "  ", "Pass", null));
+            var noBatch = Assert.Throws<IqcBusinessException>(() => svc.Verify(saved.Id, "  ", "Pass", null));
             Assert.Contains("验证批号不能为空", noBatch.Message);
 
-            var badResult = Assert.Throws<IqcBusinessException>(() => svc.Verify(saved.ID, "L1", "Maybe", null));
+            var badResult = Assert.Throws<IqcBusinessException>(() => svc.Verify(saved.Id, "L1", "Maybe", null));
             Assert.Contains("只能是 Pass 或 Fail", badResult.Message);
 
             // 失败的校验不能把状态改掉
-            var reload = Rectification.FindByID(saved.ID);
+            var reload = Rectification.FindById(saved.Id);
             Assert.Equal(RectificationService.StatusOpen, reload.Status);
             Assert.Equal(RectificationService.VerifyPending, reload.VerifyResult);
         }
@@ -195,20 +195,20 @@ public class RectificationTests
             var order = SeedOrder(1);
             var svc = new RectificationService();
             var saved = svc.Save(Input(order));
-            svc.Verify(saved.ID, "L20261215C", "Pass", null);
+            svc.Verify(saved.Id, "L20261215C", "Pass", null);
 
             var update = Input(order, "改个原因");
-            update.ID = saved.ID;
+            update.Id = saved.Id;
             var ex = Assert.Throws<IqcBusinessException>(() => svc.Save(update));
             Assert.Contains("已闭环", ex.Message);
 
-            var again = Assert.Throws<IqcBusinessException>(() => svc.Verify(saved.ID, "L20270101A", "Pass", null));
+            var again = Assert.Throws<IqcBusinessException>(() => svc.Verify(saved.Id, "L20270101A", "Pass", null));
             Assert.Contains("无需重复验证", again.Message);
 
             // 允许在同一张单上再开一条新整改
             var next = svc.Save(Input(order, "第二次不合格：包装破损"));
-            Assert.True(next.ID > 0);
-            Assert.NotEqual(saved.ID, next.ID);
+            Assert.True(next.Id > 0);
+            Assert.NotEqual(saved.Id, next.Id);
         }
         finally
         {
@@ -235,16 +235,16 @@ public class RectificationTests
             var list = svc.ListPendingByRCLine("RC-R-100", 1);
 
             var only = Assert.Single(list);
-            Assert.Equal(pending.ID, only.ID);
+            Assert.Equal(pending.Id, only.Id);
             Assert.Equal(first.OrderNo, only.OrderNo);
 
             // 闭环后不再出现在待办里
-            svc.Verify(pending.ID, "L20261220A", "Pass", null);
+            svc.Verify(pending.Id, "L20261220A", "Pass", null);
             Assert.Empty(svc.ListPendingByRCLine("RC-R-100", 1));
 
             // 按单查：整改挂在初检单上，复检单自己名下没有记录（提示走 pending 端点，不是复制）
-            Assert.Single(svc.ListByOrder(first.ID));
-            Assert.Empty(svc.ListByOrder(recheck.ID));
+            Assert.Single(svc.ListByOrder(first.Id));
+            Assert.Empty(svc.ListByOrder(recheck.Id));
         }
         finally
         {
@@ -267,18 +267,18 @@ public class RectificationTests
             var created = Assert.IsType<RectificationDto>(
                 Assert.IsType<OkObjectResult>(ctrl.Post(new RectificationSaveDto
                 {
-                    OrderID = order.ID,
+                    OrderId = order.Id,
                     Cause = "来料未做首件确认",
                     LongTermAction = "增加首件确认工序"
                 }).Result).Value);
 
             var list = Assert.IsType<RectificationListDto>(
-                Assert.IsType<OkObjectResult>(ctrl.Get(order.ID).Result).Value);
+                Assert.IsType<OkObjectResult>(ctrl.Get(order.Id).Result).Value);
             Assert.Single(list.Items);
             Assert.Equal("Reject", list.Disposition);   // 前端据此判断能否新增
 
             var verified = Assert.IsType<RectificationDto>(
-                Assert.IsType<OkObjectResult>(ctrl.Verify(created.ID, new RectificationVerifyDto
+                Assert.IsType<OkObjectResult>(ctrl.Verify(created.Id, new RectificationVerifyDto
                 {
                     VerifyBatchNo = "L20261215C",
                     Result = "Pass"

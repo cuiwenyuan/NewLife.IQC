@@ -101,7 +101,7 @@ public partial class SupplierContact : Entity<SupplierContact>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,SupplierCode From SupplierContact Where CreateTime>'2020-01-24 00:00:00' Group By SupplierCode Order By ID Desc limit 20
+    // Select Count(Id) as Id,SupplierCode From SupplierContact Where CreateTime>'2020-01-24 00:00:00' Group By SupplierCode Order By Id Desc limit 20
     static readonly FieldCache<SupplierContact> _SupplierCodeCache = new(nameof(SupplierCode))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty

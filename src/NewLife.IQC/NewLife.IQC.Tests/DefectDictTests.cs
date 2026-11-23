@@ -107,14 +107,14 @@ public class DefectDictTests
             var ctrl = new InspectionOrderController();
             var created = Assert.IsType<OrderSubmitResultDto>(Assert.IsType<OkObjectResult>(ctrl.Post(BuildDto("SCR")).Result).Value);
 
-            var defects = DefectRecord.FindAll(DefectRecord._.OrderID == created.OrderID);
+            var defects = DefectRecord.FindAll(DefectRecord._.OrderId == created.OrderId);
             var defect = Assert.Single(defects);
             Assert.Equal("SCR", defect.DefectCode);
             Assert.Equal("来料表面有明显划痕", defect.Description);
 
             // 详情回填：续录时下拉必须能取回原值，否则再提交会把归类洗掉
             var detail = Assert.IsType<InspectionOrderSubmitDto>(
-                Assert.IsType<OkObjectResult>(ctrl.GetById(created.OrderID).Result).Value);
+                Assert.IsType<OkObjectResult>(ctrl.GetById(created.OrderId).Result).Value);
             var piece = Assert.Single(Assert.Single(detail.Items).Pieces);
             Assert.Equal("SCR", piece.DefectCode);
             Assert.Equal("来料表面有明显划痕", piece.Description);
@@ -137,7 +137,7 @@ public class DefectDictTests
             var ctrl = new InspectionOrderController();
             var created = Assert.IsType<OrderSubmitResultDto>(Assert.IsType<OkObjectResult>(ctrl.Post(dto).Result).Value);
 
-            var defect = Assert.Single(DefectRecord.FindAll(DefectRecord._.OrderID == created.OrderID));
+            var defect = Assert.Single(DefectRecord.FindAll(DefectRecord._.OrderId == created.OrderId));
             Assert.Equal("DIM", defect.DefectCode);
             Assert.True(String.IsNullOrEmpty(defect.Description));
         }

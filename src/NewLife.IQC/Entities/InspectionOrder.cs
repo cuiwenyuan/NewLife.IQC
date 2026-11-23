@@ -25,13 +25,13 @@ namespace NewLife.IQC.Entities;
 public partial class InspectionOrder
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String _OrderNo;
     /// <summary>检验单号(业务)</summary>
@@ -113,13 +113,13 @@ public partial class InspectionOrder
     [BindColumn("ProductionBatchNo", "生产批号(供应商生产批次，跨 RC 追溯)", "")]
     public String ProductionBatchNo { get => _ProductionBatchNo; set { if (OnPropertyChanging("ProductionBatchNo", value)) { _ProductionBatchNo = value; OnPropertyChanged("ProductionBatchNo"); } } }
 
-    private Int32 _PlanID;
-    /// <summary>方案版本ID(快照引用)</summary>
-    [DisplayName("方案版本ID(快照引用)")]
-    [Description("方案版本ID(快照引用)")]
+    private Int32 _PlanId;
+    /// <summary>方案版本Id(快照引用)</summary>
+    [DisplayName("方案版本Id(快照引用)")]
+    [Description("方案版本Id(快照引用)")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("PlanID", "方案版本ID(快照引用)", "")]
-    public Int32 PlanID { get => _PlanID; set { if (OnPropertyChanging("PlanID", value)) { _PlanID = value; OnPropertyChanged("PlanID"); } } }
+    [BindColumn("PlanId", "方案版本Id(快照引用)", "")]
+    public Int32 PlanId { get => _PlanId; set { if (OnPropertyChanging("PlanId", value)) { _PlanId = value; OnPropertyChanged("PlanId"); } } }
 
     private Int32 _PlanVersion;
     /// <summary>方案版本号</summary>
@@ -354,7 +354,7 @@ public partial class InspectionOrder
     {
         get => name switch
         {
-            "ID" => _ID,
+            "Id" => _Id,
             "OrderNo" => _OrderNo,
             "RCNumber" => _RCNumber,
             "RCLineNo" => _RCLineNo,
@@ -365,7 +365,7 @@ public partial class InspectionOrder
             "ItemCode" => _ItemCode,
             "SupplierCode" => _SupplierCode,
             "ProductionBatchNo" => _ProductionBatchNo,
-            "PlanID" => _PlanID,
+            "PlanId" => _PlanId,
             "PlanVersion" => _PlanVersion,
             "SampleMode" => _SampleMode,
             "SampleCountVisual" => _SampleCountVisual,
@@ -400,7 +400,7 @@ public partial class InspectionOrder
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
                 case "OrderNo": _OrderNo = Convert.ToString(value); break;
                 case "RCNumber": _RCNumber = Convert.ToString(value); break;
                 case "RCLineNo": _RCLineNo = value.ToInt(); break;
@@ -411,7 +411,7 @@ public partial class InspectionOrder
                 case "ItemCode": _ItemCode = Convert.ToString(value); break;
                 case "SupplierCode": _SupplierCode = Convert.ToString(value); break;
                 case "ProductionBatchNo": _ProductionBatchNo = Convert.ToString(value); break;
-                case "PlanID": _PlanID = value.ToInt(); break;
+                case "PlanId": _PlanId = value.ToInt(); break;
                 case "PlanVersion": _PlanVersion = value.ToInt(); break;
                 case "SampleMode": _SampleMode = Convert.ToString(value); break;
                 case "SampleCountVisual": _SampleCountVisual = value.ToInt(); break;
@@ -453,17 +453,17 @@ public partial class InspectionOrder
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static InspectionOrder FindByID(Int32 id)
+    public static InspectionOrder FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
     /// <summary>根据收货单号、收货单行号、检验次数(同RCLine复检递增)查找</summary>
@@ -594,7 +594,7 @@ public partial class InspectionOrder
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>检验单号(业务)</summary>
         public static readonly Field OrderNo = FindByName("OrderNo");
@@ -626,8 +626,8 @@ public partial class InspectionOrder
         /// <summary>生产批号(供应商生产批次，跨 RC 追溯)</summary>
         public static readonly Field ProductionBatchNo = FindByName("ProductionBatchNo");
 
-        /// <summary>方案版本ID(快照引用)</summary>
-        public static readonly Field PlanID = FindByName("PlanID");
+        /// <summary>方案版本Id(快照引用)</summary>
+        public static readonly Field PlanId = FindByName("PlanId");
 
         /// <summary>方案版本号</summary>
         public static readonly Field PlanVersion = FindByName("PlanVersion");
@@ -720,7 +720,7 @@ public partial class InspectionOrder
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>检验单号(业务)</summary>
         public const String OrderNo = "OrderNo";
@@ -752,8 +752,8 @@ public partial class InspectionOrder
         /// <summary>生产批号(供应商生产批次，跨 RC 追溯)</summary>
         public const String ProductionBatchNo = "ProductionBatchNo";
 
-        /// <summary>方案版本ID(快照引用)</summary>
-        public const String PlanID = "PlanID";
+        /// <summary>方案版本Id(快照引用)</summary>
+        public const String PlanId = "PlanId";
 
         /// <summary>方案版本号</summary>
         public const String PlanVersion = "PlanVersion";

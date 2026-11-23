@@ -159,11 +159,11 @@ public class ProductionBatchTests
             var created = Assert.IsType<OrderSubmitResultDto>(
                 Assert.IsType<OkObjectResult>(ctrl.Post(BuildDto("RC-B-003", "  L20261123B  ")).Result).Value);
 
-            var order = InspectionOrder.FindByID(created.OrderID);
+            var order = InspectionOrder.FindById(created.OrderId);
             Assert.Equal("L20261123B", order.ProductionBatchNo);      // 去空格后落库
 
             var detail = Assert.IsType<InspectionOrderSubmitDto>(
-                Assert.IsType<OkObjectResult>(ctrl.GetById(created.OrderID).Result).Value);
+                Assert.IsType<OkObjectResult>(ctrl.GetById(created.OrderId).Result).Value);
             Assert.Equal("L20261123B", detail.ProductionBatchNo);
         }
         finally
@@ -208,10 +208,10 @@ public class ProductionBatchTests
 
             // 继续检验：就地提交该 Pending 单，但前端没回传批号（老缓存/草稿回填缺字段）
             var dto = BuildDto("RC-B-005", null);
-            dto.UpdateOrderID = pending.ID;
+            dto.UpdateOrderId = pending.Id;
             Assert.IsType<OkObjectResult>(new InspectionOrderController().Post(dto).Result);
 
-            var order = InspectionOrder.FindByID(pending.ID);
+            var order = InspectionOrder.FindById(pending.Id);
             Assert.Equal("L-ORIGINAL", order.ProductionBatchNo);
         }
         finally
@@ -243,7 +243,7 @@ public class ProductionBatchTests
             // 台账导出用同一套筛选，不能「页面筛出 2 条、导出变成 3 条」
             var list = InspectionOrder.SearchForExport(null, null, null, null, null, null, 100, out var total, "L20261124");
             Assert.Equal(page.Total, total);
-            Assert.Equal(page.Items.Select(e => e.ID).OrderBy(e => e), list.Select(e => e.ID).OrderBy(e => e));
+            Assert.Equal(page.Items.Select(e => e.Id).OrderBy(e => e), list.Select(e => e.Id).OrderBy(e => e));
         }
         finally
         {

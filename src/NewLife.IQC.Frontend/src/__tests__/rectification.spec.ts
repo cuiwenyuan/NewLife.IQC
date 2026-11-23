@@ -15,7 +15,7 @@ import type { RectificationDto } from '../types/api';
 function rect(partial: Partial<RectificationDto> = {}): RectificationDto {
   return {
     id: 1,
-    orderID: 10,
+    orderId: 10,
     orderNo: 'IQC-1',
     rcNumber: 'RC-1',
     rcLineNo: 1,

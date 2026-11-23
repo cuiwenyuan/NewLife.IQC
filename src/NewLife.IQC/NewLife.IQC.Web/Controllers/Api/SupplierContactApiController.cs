@@ -79,7 +79,7 @@ public class SupplierContactApiController : ControllerBase
 
         var result = _service.Save(new SupplierContactInput
         {
-            ID = dto.ID,
+            Id = dto.Id,
             SupplierCode = dto.SupplierCode,
             ContactName = dto.ContactName,
             Email = dto.Email,
@@ -98,7 +98,7 @@ public class SupplierContactApiController : ControllerBase
     /// <summary>
     /// 删除联系人；删的是主联系人时自动移交给其它可用联系人。
     /// </summary>
-    /// <param name="id">联系人行 ID。</param>
+    /// <param name="id">联系人行 Id。</param>
     /// <returns>说明文案。</returns>
     [HttpDelete("{id:int}")]
     [IqcPermission(IqcPermission.ConfigurePlan)]
@@ -112,7 +112,7 @@ public class SupplierContactApiController : ControllerBase
 
     private static SupplierContactItemDto ToDto(SupplierContact e) => e == null ? null : new SupplierContactItemDto
     {
-        ID = e.ID,
+        Id = e.Id,
         SupplierCode = e.SupplierCode,
         ContactName = e.ContactName,
         Email = e.Email,

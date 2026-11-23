@@ -191,6 +191,6 @@ public class ReceiptLookupLineDto
     /// <summary>已有检验单号（HasInspectionOrder 为 true 时带出）。</summary>
     public String ExistingOrderNo { get; set; }
 
-    /// <summary>该行是否已冻结检验方案版本（ReceiptLine.PlanID&gt;0）。</summary>
+    /// <summary>该行是否已冻结检验方案版本（ReceiptLine.PlanId&gt;0）。</summary>
     public Boolean HasFrozenPlan { get; set; }
 }

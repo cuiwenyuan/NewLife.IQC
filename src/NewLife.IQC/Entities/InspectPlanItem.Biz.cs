@@ -36,7 +36,7 @@ public partial class InspectPlanItem : Entity<InspectPlanItem>
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(PlanID));
+        //df.Add(nameof(PlanId));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
 
@@ -71,7 +71,7 @@ public partial class InspectPlanItem : Entity<InspectPlanItem>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化InspectPlanItem[检验方案明细(含物料级适用标志与公差)]数据……");
 
     //    var entity = new InspectPlanItem();
-    //    entity.PlanID = 0;
+    //    entity.PlanId = 0;
     //    entity.InspectItemCode = "abc";
     //    entity.Category = "abc";
     //    entity.StdValue = 0.0;
@@ -116,7 +116,7 @@ public partial class InspectPlanItem : Entity<InspectPlanItem>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,Category From InspectPlanItem Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
+    // Select Count(Id) as Id,Category From InspectPlanItem Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
     //static readonly FieldCache<InspectPlanItem> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
@@ -130,10 +130,10 @@ public partial class InspectPlanItem : Entity<InspectPlanItem>
     #region 业务操作
 
     /// <summary>查找方案下适用（未标 N/A）的明细项</summary>
-    /// <param name="planID">方案编号</param>
+    /// <param name="planId">方案编号</param>
     /// <returns>适用明细列表，无匹配时返回空列表</returns>
-    public static IList<InspectPlanItem> FindAllApplicable(Int32 planID)
-        => FindAll(_.PlanID == planID & _.IsApplicable == true);
+    public static IList<InspectPlanItem> FindAllApplicable(Int32 planId)
+        => FindAll(_.PlanId == planId & _.IsApplicable == true);
 
     #endregion
 }

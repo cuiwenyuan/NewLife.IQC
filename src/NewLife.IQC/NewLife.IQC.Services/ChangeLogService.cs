@@ -46,12 +46,12 @@ public class ChangeLogService
         [
             "Status", "Disposition", "DispositionApprover", "DispositionDate",
             "IsLocked", "ItemCode", "SupplierCode", "RCNumber", "RCLineNo", "InspectCount",
-            "PlanID", "PlanVersion", "SubmitTime",
+            "PlanId", "PlanVersion", "SubmitTime",
             // 让步边界四列（C-5）：谁批的、批了哪批货、要不要隔离、要不要供应商整改，都要留痕
             "ConcessionScope", "IsolationRequired", "ExtraVerification", "SupplierActionRequired"
         ],
         [ObjectInspectPlan] = ["PlanCode", "Version", "Status", "Enable", "Publisher"],
-        [ObjectItemMaster] = ["ItemCode", "ItemName", "DefaultPlanID", "DefaultSupplierCode", "Enable"],
+        [ObjectItemMaster] = ["ItemCode", "ItemName", "DefaultPlanId", "DefaultSupplierCode", "Enable"],
         [ObjectSupplierContact] = ["ContactName", "Email", "Phone", "IsPrimary", "Enable"]
     };
 
@@ -100,11 +100,11 @@ public class ChangeLogService
     /// 比较快照与当前实体，把变化的字段逐条写成日志。
     /// </summary>
     /// <param name="objectType">对象类型。</param>
-    /// <param name="objectID">对象主键（字符串形式）。</param>
+    /// <param name="objectId">对象主键（字符串形式）。</param>
     /// <param name="before">动作前的快照；为空表示新建（此时不记录，创建事实由审计列表达）。</param>
     /// <param name="after">动作后的实体。</param>
     /// <returns>写入的日志行数。</returns>
-    public Int32 Diff(String objectType, String objectID, IDictionary<String, String> before, IEntity after)
+    public Int32 Diff(String objectType, String objectId, IDictionary<String, String> before, IEntity after)
     {
         if (before == null || before.Count == 0 || after == null) return 0;
 
@@ -116,7 +116,7 @@ public class ChangeLogService
             var newText = Format(after[field]);
             if (String.Equals(oldText, newText, StringComparison.Ordinal)) continue;
 
-            Write(objectType, objectID, field, oldText, newText);
+            Write(objectType, objectId, field, oldText, newText);
             count++;
         }
 
@@ -125,28 +125,28 @@ public class ChangeLogService
 
     /// <summary>记一条整对象级事件（如删除），<c>FieldName</c> 记为 <c>*</c>。</summary>
     /// <param name="objectType">对象类型。</param>
-    /// <param name="objectID">对象主键。</param>
+    /// <param name="objectId">对象主键。</param>
     /// <param name="oldSummary">删除/作废前的摘要（例如「张工 / zhang@x.cn / 主联系人」）。</param>
     /// <param name="newSummary">变更后状态描述，默认「(已删除)」。</param>
     /// <returns>写入行数（固定 1）。</returns>
-    public Int32 WriteDelete(String objectType, String objectID, String oldSummary, String newSummary = "(已删除)")
-        => Write(objectType, objectID, "*", oldSummary, newSummary);
+    public Int32 WriteDelete(String objectType, String objectId, String oldSummary, String newSummary = "(已删除)")
+        => Write(objectType, objectId, "*", oldSummary, newSummary);
 
     /// <summary>写一条字段级日志。</summary>
     /// <param name="objectType">对象类型。</param>
-    /// <param name="objectID">对象主键。</param>
+    /// <param name="objectId">对象主键。</param>
     /// <param name="field">字段名（<c>*</c> 表示整对象事件）。</param>
     /// <param name="oldValue">旧值。</param>
     /// <param name="newValue">新值。</param>
     /// <returns>写入行数（固定 1）。</returns>
-    public Int32 Write(String objectType, String objectID, String field, String oldValue, String newValue)
+    public Int32 Write(String objectType, String objectId, String field, String oldValue, String newValue)
     {
         var user = AuditContext.Current;
 
         var log = new ChangeLog
         {
             ObjectType = Trim(objectType, 50),
-            ObjectID = Trim(objectID, 50),
+            ObjectId = Trim(objectId, 50),
             FieldName = Trim(field, 50),
             OldValue = Trim(oldValue, MaxValueLength),
             NewValue = Trim(newValue, MaxValueLength),
@@ -166,7 +166,7 @@ public class ChangeLogService
     #region 查询
     /// <summary>分页查询变更日志（按编号倒序）。</summary>
     /// <param name="objectType">对象类型（精确，可空）。</param>
-    /// <param name="objectID">对象 ID（精确，可空）。</param>
+    /// <param name="objectId">对象 Id（精确，可空）。</param>
     /// <param name="fieldName">字段名（精确，可空）。</param>
     /// <param name="operatorName">操作人（模糊，可空）。</param>
     /// <param name="start">操作时间起（含）。</param>
@@ -175,13 +175,13 @@ public class ChangeLogService
     /// <param name="pageSize">页大小（调用方钳制上限）。</param>
     /// <param name="total">符合条件的总行数。</param>
     /// <returns>当前页日志。</returns>
-    public IList<ChangeLog> SearchPaged(String objectType, String objectID, String fieldName, String operatorName,
+    public IList<ChangeLog> SearchPaged(String objectType, String objectId, String fieldName, String operatorName,
         DateTime start, DateTime end, Int32 pageIndex, Int32 pageSize, out Int32 total)
     {
         var exp = new WhereExpression();
 
         if (!objectType.IsNullOrEmpty()) exp &= ChangeLog._.ObjectType == objectType;
-        if (!objectID.IsNullOrEmpty()) exp &= ChangeLog._.ObjectID == objectID;
+        if (!objectId.IsNullOrEmpty()) exp &= ChangeLog._.ObjectId == objectId;
         if (!fieldName.IsNullOrEmpty()) exp &= ChangeLog._.FieldName == fieldName;
         if (!operatorName.IsNullOrEmpty()) exp &= ChangeLog._.Operator.Contains(operatorName.Trim());
         exp &= ChangeLog._.OperateTime >= start & ChangeLog._.OperateTime < end;
@@ -193,21 +193,21 @@ public class ChangeLogService
         var skip = (pageIndex - 1) * pageSize;
         if (skip >= total) return [];
 
-        return ChangeLog.FindAll(exp, "ID Desc", null, skip, pageSize) ?? [];
+        return ChangeLog.FindAll(exp, "Id Desc", null, skip, pageSize) ?? [];
     }
 
     /// <summary>取某对象的变更历史（按时间倒序），用于详情页追溯。</summary>
     /// <param name="objectType">对象类型。</param>
-    /// <param name="objectID">对象主键。</param>
+    /// <param name="objectId">对象主键。</param>
     /// <param name="take">最多取多少条。</param>
     /// <returns>变更记录。</returns>
-    public IList<ChangeLog> GetHistory(String objectType, String objectID, Int32 take = 50)
+    public IList<ChangeLog> GetHistory(String objectType, String objectId, Int32 take = 50)
     {
-        if (objectType.IsNullOrEmpty() || objectID.IsNullOrEmpty()) return [];
+        if (objectType.IsNullOrEmpty() || objectId.IsNullOrEmpty()) return [];
 
-        var exp = ChangeLog._.ObjectType == objectType & ChangeLog._.ObjectID == objectID;
+        var exp = ChangeLog._.ObjectType == objectType & ChangeLog._.ObjectId == objectId;
 
-        return ChangeLog.FindAll(exp, "ID Desc", null, 0, take <= 0 ? 50 : take) ?? [];
+        return ChangeLog.FindAll(exp, "Id Desc", null, 0, take <= 0 ? 50 : take) ?? [];
     }
     #endregion
 

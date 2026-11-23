@@ -79,7 +79,7 @@ public class ReceiptController : ControllerBase
                     InspectCount = l.InspectCount,
                     HasInspectionOrder = existing != null,
                     ExistingOrderNo = existing?.OrderNo,
-                    HasFrozenPlan = l.PlanID > 0
+                    HasFrozenPlan = l.PlanId > 0
                 };
             }).ToList()
         };

@@ -47,9 +47,9 @@ async function doRecheck() {
   }
   rechecking.value = true;
   try {
-    const res = await recheckOrder(r.orderID);
+    const res = await recheckOrder(r.orderId);
     ElMessage.success(`已生成复检单 ${res.orderNo}（第 ${res.inspectCount} 次检验），即将进入录入页`);
-    router.push({ path: '/entry', query: { orderId: String(res.orderID) } });
+    router.push({ path: '/entry', query: { orderId: String(res.orderId) } });
   } catch (e: any) {
     // 409（已有未完成复检单 / 状态已变）被全局拦截器静默，这里单独提示
     if (e?.response?.status === 409) {
@@ -96,7 +96,7 @@ async function doSend() {
     }
 
     const result = await sendReport({
-      orderID: orderId,
+      orderId: orderId,
       channel: preview.channel,
       confirmed: true,
       language: lang.value,
@@ -184,7 +184,7 @@ onMounted(load);
       </template>
 
       <div v-if="sentInfo" class="sent-banner">
-        已发送（渠道 {{ sentInfo.channel }}）至 {{ sentInfo.receiver ?? '—' }} · 日志 #{{ sentInfo.logID }} ·
+        已发送（渠道 {{ sentInfo.channel }}）至 {{ sentInfo.receiver ?? '—' }} · 日志 #{{ sentInfo.logId }} ·
         {{ sentInfo.sentAt }}
       </div>
 

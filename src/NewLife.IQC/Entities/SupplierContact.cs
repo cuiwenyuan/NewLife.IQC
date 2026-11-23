@@ -22,13 +22,13 @@ namespace NewLife.IQC.Entities;
 public partial class SupplierContact
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String _SupplierCode;
     /// <summary>供应商编码</summary>
@@ -175,7 +175,7 @@ public partial class SupplierContact
     {
         get => name switch
         {
-            "ID" => _ID,
+            "Id" => _Id,
             "SupplierCode" => _SupplierCode,
             "ContactName" => _ContactName,
             "Email" => _Email,
@@ -199,7 +199,7 @@ public partial class SupplierContact
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
                 case "SupplierCode": _SupplierCode = Convert.ToString(value); break;
                 case "ContactName": _ContactName = Convert.ToString(value); break;
                 case "Email": _Email = Convert.ToString(value); break;
@@ -230,17 +230,17 @@ public partial class SupplierContact
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static SupplierContact FindByID(Int32 id)
+    public static SupplierContact FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
     /// <summary>根据供应商编码查找</summary>
@@ -286,7 +286,7 @@ public partial class SupplierContact
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>供应商编码</summary>
         public static readonly Field SupplierCode = FindByName("SupplierCode");
@@ -346,7 +346,7 @@ public partial class SupplierContact
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>供应商编码</summary>
         public const String SupplierCode = "SupplierCode";

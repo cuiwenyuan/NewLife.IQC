@@ -10,10 +10,10 @@ using Xunit;
 namespace NewLife.IQC.Tests;
 
 /// <summary>
-/// 料号后台页的字段配置测试：列表用方案标题代替裸 ID、表单不给直接改指针的入口。
+/// 料号后台页的字段配置测试：列表用方案标题代替裸 Id、表单不给直接改指针的入口。
 /// </summary>
 /// <remarks>
-/// <para>背景：方案模板化后 <c>ItemMaster.DefaultPlanID</c> 只是指向版本行的数字（Doc/01 §FR-03-02d），
+/// <para>背景：方案模板化后 <c>ItemMaster.DefaultPlanId</c> 只是指向版本行的数字（Doc/01 §FR-03-02d），
 /// 后台若只显示这个数字，既看不出指向哪一版，也能绕过「只有已发布版本可绑定」的校验。</para>
 /// <para>这里不启 Web 宿主，直接读控制器上受保护的静态字段集合（反射），守住「列换成标题」「表单藏掉指针」两条约束。</para>
 /// </remarks>
@@ -37,7 +37,7 @@ public class ItemMasterAdminTests
     private static void EnsureFields() => RuntimeHelpers.RunClassConstructor(typeof(ItemMasterController).TypeHandle);
     #endregion
 
-    [Fact(DisplayName = "料号后台列表：默认方案显示「编码 v版本」，不再显示裸 ID")]
+    [Fact(DisplayName = "料号后台列表：默认方案显示「编码 v版本」，不再显示裸 Id")]
     public void ListFields_ShowPlanTitleInsteadOfId()
     {
         var dbPath = TestDb.NewDb();
@@ -47,14 +47,14 @@ public class ItemMasterAdminTests
             plan.Insert();
             var item = new ItemMaster { ItemCode = "M-1", ItemName = "直流电机", Enable = true };
             item.Insert();
-            item.DefaultPlanID = plan.ID;
+            item.DefaultPlanId = plan.Id;
             item.Update();
 
             EnsureFields();
             var list = GetFields("ListFields");
             Assert.NotNull(list);
 
-            Assert.Null(list.GetField(nameof(ItemMaster.DefaultPlanID)));
+            Assert.Null(list.GetField(nameof(ItemMaster.DefaultPlanId)));
             var field = list.GetField(nameof(ItemMaster.DefaultPlanTitle));
             Assert.NotNull(field);
 
@@ -82,8 +82,8 @@ public class ItemMasterAdminTests
             Assert.NotNull(add);
             Assert.NotNull(edit);
 
-            Assert.Null(add.GetField(nameof(ItemMaster.DefaultPlanID)));
-            Assert.Null(edit.GetField(nameof(ItemMaster.DefaultPlanID)));
+            Assert.Null(add.GetField(nameof(ItemMaster.DefaultPlanId)));
+            Assert.Null(edit.GetField(nameof(ItemMaster.DefaultPlanId)));
         }
         finally
         {
@@ -106,16 +106,16 @@ public class ItemMasterAdminTests
             item.Insert();
             Assert.Equal("", item.DefaultPlanTitle);
 
-            item.DefaultPlanID = v1.ID;
+            item.DefaultPlanId = v1.Id;
             item.Update();
             Assert.Equal("P-A v1", ItemMaster.FindByItemCode("M-1").DefaultPlanTitle);
 
             // 换版后标题跟着走（说明标签是即时解析，不是冗余存储）
-            new NewLife.IQC.Services.PlanBindingService().Rebind(v1.ID, v2.ID);
+            new NewLife.IQC.Services.PlanBindingService().Rebind(v1.Id, v2.Id);
             Assert.Equal("P-A v2", ItemMaster.FindByItemCode("M-1").DefaultPlanTitle);
 
-            // 指向已不存在的方案：给出「方案#ID」而不是空串，避免脏数据被当成「未配置」
-            item.DefaultPlanID = 9999;
+            // 指向已不存在的方案：给出「方案#Id」而不是空串，避免脏数据被当成「未配置」
+            item.DefaultPlanId = 9999;
             item.Update();
             Assert.Equal("方案#9999", ItemMaster.FindByItemCode("M-1").DefaultPlanTitle);
         }

@@ -30,7 +30,7 @@ public class RectificationController : ControllerBase
     /// <summary>
     /// 取某张检验单的整改记录。
     /// </summary>
-    /// <param name="orderId">检验单 ID（必填）。</param>
+    /// <param name="orderId">检验单 Id（必填）。</param>
     /// <returns>检验单摘要 + 整改列表；单据不存在返回 404。</returns>
     [HttpGet]
     [IqcPermission(IqcPermission.EnterResult)]
@@ -39,17 +39,17 @@ public class RectificationController : ControllerBase
         if (orderId <= 0)
             return BadRequest(new ApiError { Code = 400, Message = "orderId 不能为空" });
 
-        var order = InspectionOrder.FindByID(orderId);
+        var order = InspectionOrder.FindById(orderId);
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {orderId} 不存在" });
 
         return Ok(new RectificationListDto
         {
-            OrderID = order.ID,
+            OrderId = order.Id,
             OrderNo = order.OrderNo,
             Disposition = order.Disposition,
             IsLocked = order.IsLocked,
-            Items = _service.ListByOrder(order.ID).Select(ToDto).ToList()
+            Items = _service.ListByOrder(order.Id).Select(ToDto).ToList()
         });
     }
 
@@ -77,7 +77,7 @@ public class RectificationController : ControllerBase
     /// <summary>
     /// 登记 / 修改整改记录。
     /// </summary>
-    /// <param name="dto">整改内容；<c>ID</c> 为 0 表示新增。</param>
+    /// <param name="dto">整改内容；<c>Id</c> 为 0 表示新增。</param>
     /// <returns>落库后的整改记录；业务校验不通过由异常过滤器转 400。</returns>
     [HttpPost]
     [IqcPermission(IqcPermission.ReviewDisposition)]
@@ -88,8 +88,8 @@ public class RectificationController : ControllerBase
 
         var entity = _service.Save(new RectificationService.RectificationInput
         {
-            ID = dto.ID,
-            OrderID = dto.OrderID,
+            Id = dto.Id,
+            OrderId = dto.OrderId,
             Cause = dto.Cause,
             InterimAction = dto.InterimAction,
             LongTermAction = dto.LongTermAction,
@@ -103,7 +103,7 @@ public class RectificationController : ControllerBase
     /// <summary>
     /// 登记下批验证结论：Pass 闭环，Fail 继续跟踪。
     /// </summary>
-    /// <param name="id">整改记录 ID。</param>
+    /// <param name="id">整改记录 Id。</param>
     /// <param name="dto">验证批号 + 结论 + 说明。</param>
     /// <returns>更新后的整改记录。</returns>
     [HttpPost("{id:int}/verify")]
@@ -121,8 +121,8 @@ public class RectificationController : ControllerBase
     /// <summary>实体 → 出参（日期 default 转 null，前端好判空）。</summary>
     private static RectificationDto ToDto(Rectification e) => new()
     {
-        ID = e.ID,
-        OrderID = e.OrderID,
+        Id = e.Id,
+        OrderId = e.OrderId,
         OrderNo = e.OrderNo,
         RCNumber = e.RCNumber,
         RCLineNo = e.RCLineNo,

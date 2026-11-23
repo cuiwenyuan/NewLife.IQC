@@ -47,7 +47,7 @@ public class InspectionOrderSubmitDto
     public Int32 SampleCountFunction { get; set; }
 
     /// <summary>
-    /// 续录中的原草稿 ID（仅 <c>POST /api/inspection-order/draft</c> 使用）。
+    /// 续录中的原草稿 Id（仅 <c>POST /api/inspection-order/draft</c> 使用）。
     /// </summary>
     /// <remarks>
     /// 大于 0 表示「就地更新这张草稿」，为空/0 表示新建草稿。
@@ -59,10 +59,10 @@ public class InspectionOrderSubmitDto
     /// `Cannot insert duplicate key row`。就地更新可完全避开该冲突，也不会让单号跳号。
     /// </para>
     /// </remarks>
-    public Int32? DraftID { get; set; }
+    public Int32? DraftId { get; set; }
 
     /// <summary>
-    /// 继续检验的原单 ID（仅 <c>POST /api/inspection-order</c> 使用）。
+    /// 继续检验的原单 Id（仅 <c>POST /api/inspection-order</c> 使用）。
     /// </summary>
     /// <remarks>
     /// 大于 0 表示「就地提交这张已存在的检验单」，适用于查询页「继续检验」入口：
@@ -71,7 +71,7 @@ public class InspectionOrderSubmitDto
     /// 也会把预建单孤留在库里。原单号、创建时间与检验次序（InspectCount）均保留。
     /// <c>GET /api/inspection-order/{id}</c> 对非草稿单回填该值，前端提交时原样回传。
     /// </remarks>
-    public Int32? UpdateOrderID { get; set; }
+    public Int32? UpdateOrderId { get; set; }
 
     /// <summary>检验项集合（含逐件网格）。</summary>
     public List<OrderItemSubmitDto> Items { get; set; } = new List<OrderItemSubmitDto>();
@@ -188,8 +188,8 @@ public class PieceValueDto
 /// </summary>
 public class OrderSubmitResultDto
 {
-    /// <summary>检验单 ID。</summary>
-    public Int32 OrderID { get; set; }
+    /// <summary>检验单 Id。</summary>
+    public Int32 OrderId { get; set; }
 
     /// <summary>检验单号。</summary>
     public String OrderNo { get; set; }
@@ -284,8 +284,8 @@ public class PagedResult<T>
 /// </summary>
 public class InspectionOrderListItemDto
 {
-    /// <summary>检验单 ID。</summary>
-    public Int32 ID { get; set; }
+    /// <summary>检验单 Id。</summary>
+    public Int32 Id { get; set; }
 
     /// <summary>检验单号。</summary>
     public String OrderNo { get; set; }
@@ -335,8 +335,8 @@ public class InspectionOrderListItemDto
 /// </summary>
 public class DraftResultDto
 {
-    /// <summary>检验单 ID。</summary>
-    public Int32 OrderID { get; set; }
+    /// <summary>检验单 Id。</summary>
+    public Int32 OrderId { get; set; }
 
     /// <summary>检验单号。</summary>
     public String OrderNo { get; set; }

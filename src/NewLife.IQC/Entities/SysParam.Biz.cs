@@ -99,7 +99,7 @@ public partial class SysParam : Entity<SysParam>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,Category From SysParam Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
+    // Select Count(Id) as Id,Category From SysParam Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
     //static readonly FieldCache<SysParam> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty

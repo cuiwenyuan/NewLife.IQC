@@ -39,7 +39,7 @@ public class AuditFieldTests
         var order = NewOrder();
         order.Insert();
 
-        var loaded = InspectionOrder.FindByID(order.ID);
+        var loaded = InspectionOrder.FindById(order.Id);
         Assert.Equal(0, loaded.CreateUserId);
         Assert.Equal("system", loaded.CreateUserName);
         // SQLite 把 null 字符串回读成空串，故用 IsNullOrEmpty 而非 Assert.Null
@@ -62,7 +62,7 @@ public class AuditFieldTests
         order.CreateTime = createTime;
         order.Insert();
 
-        var loaded = InspectionOrder.FindByID(order.ID);
+        var loaded = InspectionOrder.FindById(order.Id);
         Assert.Equal("tester", loaded.CreateUserName);
         Assert.Equal(createTime, loaded.CreateTime);
     }
@@ -78,7 +78,7 @@ public class AuditFieldTests
         order.CreateIP = null;
         order.Insert();
 
-        var loaded = InspectionOrder.FindByID(order.ID);
+        var loaded = InspectionOrder.FindById(order.Id);
         Assert.Equal("system", loaded.CreateUserName);
         Assert.True(String.IsNullOrEmpty(loaded.CreateIP));
     }
@@ -91,7 +91,7 @@ public class AuditFieldTests
         var order = NewOrder("IQC-AUD-3", "RC-AUD3");
         using (AuditContext.Push(AuditUser.Create(1, "creator", "10.0.0.1"))) order.Insert();
 
-        var created = InspectionOrder.FindByID(order.ID);
+        var created = InspectionOrder.FindById(order.Id);
         var createTime = created.CreateTime;
 
         using (AuditContext.Push(AuditUser.Create(2, "updater", "10.0.0.2")))
@@ -100,7 +100,7 @@ public class AuditFieldTests
             created.Update();
         }
 
-        var loaded = InspectionOrder.FindByID(order.ID);
+        var loaded = InspectionOrder.FindById(order.Id);
         Assert.Equal("creator", loaded.CreateUserName);
         Assert.Equal(1, loaded.CreateUserId);
         Assert.Equal("10.0.0.1", loaded.CreateIP);

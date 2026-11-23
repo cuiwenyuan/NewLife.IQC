@@ -23,9 +23,9 @@ vi.mock('../api/disposition', () => ({ reviewDisposition: api.reviewDisposition 
 import { useInspectionStore } from '../stores/inspection';
 import type { DefectDictItemDto, OrderSubmitResultDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 
-/** 造一个「已提交、待审核」的结果，review() 只认 orderID。 */
+/** 造一个「已提交、待审核」的结果，review() 只认 orderId。 */
 function submitResult(): OrderSubmitResultDto {
-  return { orderID: 42, orderNo: 'IQC-2026-0042', disposition: 'Review' } as OrderSubmitResultDto;
+  return { orderId: 42, orderNo: 'IQC-2026-0042', disposition: 'Review' } as OrderSubmitResultDto;
 }
 
 describe('检验录入 store：包装与标识模板', () => {
@@ -120,7 +120,7 @@ describe('检验录入 store：让步边界随单走', () => {
 
   it('让步接收齐全时四个边界字段随请求提交', async () => {
     const store = useInspectionStore();
-    api.reviewDisposition.mockResolvedValue({ orderID: 42, disposition: 'Concession' });
+    api.reviewDisposition.mockResolvedValue({ orderId: 42, disposition: 'Concession' });
     store.result = submitResult();
     store.disposition = 'deviation';
     store.approver = '张主管';
@@ -145,7 +145,7 @@ describe('检验录入 store：让步边界随单走', () => {
 
   it('改为接受处置时四个边界字段一律置空（后端再清一次，双保险）', async () => {
     const store = useInspectionStore();
-    api.reviewDisposition.mockResolvedValue({ orderID: 42, disposition: 'Accept' });
+    api.reviewDisposition.mockResolvedValue({ orderId: 42, disposition: 'Accept' });
     store.result = submitResult();
     store.disposition = 'accept';
     // 故意留着上一次让步填的值：不改掉就会把特采边界带到接收单上

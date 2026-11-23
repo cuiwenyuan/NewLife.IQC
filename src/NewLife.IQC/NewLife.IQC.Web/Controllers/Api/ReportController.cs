@@ -31,7 +31,7 @@ public class ReportController : ControllerBase
     /// <summary>
     /// 导出单份检验报告文件（GET /api/report/{orderId}/export，FR-08-02）。
     /// </summary>
-    /// <param name="orderId">检验单 ID。</param>
+    /// <param name="orderId">检验单 Id。</param>
     /// <param name="format">导出格式：xlsx（默认）/ pdf。</param>
     /// <param name="lang">输出语言：zh-CN（默认）/ en-US。</param>
     /// <returns>文件流；格式非法返回 400，检验单不存在返回 404。</returns>
@@ -47,7 +47,7 @@ public class ReportController : ControllerBase
         if (kind == null)
             return BadRequest(new ApiError { Code = 400, Message = "format 仅支持 xlsx 或 pdf" });
 
-        var order = InspectionOrder.FindByID(orderId);
+        var order = InspectionOrder.FindById(orderId);
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {orderId} 不存在" });
 
@@ -61,26 +61,26 @@ public class ReportController : ControllerBase
     /// <summary>
     /// 批量导出检验报告（POST /api/report/export），返回 zip 包（FR-08-02）。
     /// </summary>
-    /// <param name="req">批量导出请求：检验单 ID 列表 + 格式 + 语言。</param>
+    /// <param name="req">批量导出请求：检验单 Id 列表 + 格式 + 语言。</param>
     /// <returns>zip 文件流；参数非法返回 400。</returns>
     /// <remarks>
     /// 单次上限 50 份：报告在内存中生成并打包，不落临时文件，必须给上限防止大请求把工作进程内存打满。
-    /// 不存在的单号会被跳过并在文件名上体现——批量导出不应因一条脏 ID 整体失败。
+    /// 不存在的单号会被跳过并在文件名上体现——批量导出不应因一条脏 Id 整体失败。
     /// </remarks>
     [HttpPost("export")]
     [IqcPermission(IqcPermission.ViewReport)]
     public ActionResult ExportBatch([FromBody] ReportBatchExportRequest req)
     {
-        if (req?.OrderIDs == null || req.OrderIDs.Count == 0)
-            return BadRequest(new ApiError { Code = 400, Message = "OrderIDs 不能为空" });
+        if (req?.OrderIds == null || req.OrderIds.Count == 0)
+            return BadRequest(new ApiError { Code = 400, Message = "OrderIds 不能为空" });
 
         var kind = ReportFormatKind.Parse(req.Format);
         if (kind == null)
             return BadRequest(new ApiError { Code = 400, Message = "format 仅支持 xlsx 或 pdf" });
 
-        var ids = req.OrderIDs.Where(i => i > 0).Distinct().ToList();
+        var ids = req.OrderIds.Where(i => i > 0).Distinct().ToList();
         if (ids.Count == 0)
-            return BadRequest(new ApiError { Code = 400, Message = "OrderIDs 无有效值" });
+            return BadRequest(new ApiError { Code = 400, Message = "OrderIds 无有效值" });
         if (ids.Count > MaxBatchExportCount)
             return BadRequest(new ApiError { Code = 400, Message = $"单次批量导出不超过 {MaxBatchExportCount} 份，请分批处理" });
 
@@ -90,7 +90,7 @@ public class ReportController : ControllerBase
 
         foreach (var id in ids)
         {
-            var order = InspectionOrder.FindByID(id);
+            var order = InspectionOrder.FindById(id);
             if (order == null)
             {
                 missing.Add(id);
@@ -138,20 +138,20 @@ public class ReportController : ControllerBase
     }
 
     /// <summary>
-    /// 生成检验报告（POST /api/report，body: OrderID）。
+    /// 生成检验报告（POST /api/report，body: OrderId）。
     /// </summary>
-    /// <param name="req">报告请求，OrderID 必须大于 0。</param>
+    /// <param name="req">报告请求，OrderId 必须大于 0。</param>
     /// <returns>结构化检验报告；参数不合法返回 400，检验单不存在返回 404。</returns>
     [HttpPost]
     [IqcPermission(IqcPermission.ViewReport)]
     public ActionResult<InspectionReportDto> Post([FromBody] ReportRequestDto req)
     {
-        if (req == null || req.OrderID <= 0)
-            return BadRequest(new ApiError { Code = 400, Message = "OrderID 必须大于 0" });
+        if (req == null || req.OrderId <= 0)
+            return BadRequest(new ApiError { Code = 400, Message = "OrderId 必须大于 0" });
 
-        var order = InspectionOrder.FindByID(req.OrderID);
+        var order = InspectionOrder.FindById(req.OrderId);
         if (order == null)
-            return NotFound(new ApiError { Code = 404, Message = $"检验单 {req.OrderID} 不存在" });
+            return NotFound(new ApiError { Code = 404, Message = $"检验单 {req.OrderId} 不存在" });
 
         return Ok(BuildReport(order));
     }
@@ -159,13 +159,13 @@ public class ReportController : ControllerBase
     /// <summary>
     /// 获取检验报告（GET /api/report/{orderId}）。
     /// </summary>
-    /// <param name="orderId">检验单 ID。</param>
+    /// <param name="orderId">检验单 Id。</param>
     /// <returns>结构化检验报告；检验单不存在返回 404。</returns>
     [HttpGet("{orderId:int}")]
     [IqcPermission(IqcPermission.ViewReport)]
     public ActionResult<InspectionReportDto> Get(Int32 orderId)
     {
-        var order = InspectionOrder.FindByID(orderId);
+        var order = InspectionOrder.FindById(orderId);
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {orderId} 不存在" });
 
@@ -176,7 +176,7 @@ public class ReportController : ControllerBase
     /// 发送检验报告（POST /api/report/send，FR-08）。两段式：未确认只返回收件人预览；
     /// 确认后经渠道投递并落 <see cref="SendLog"/>（成功与失败都留痕）。
     /// </summary>
-    /// <param name="req">发送请求，含 OrderID、渠道、收件人与二次确认标记。</param>
+    /// <param name="req">发送请求，含 OrderId、渠道、收件人与二次确认标记。</param>
     /// <returns>
     /// 发送回执与报告快照；参数不合法 / 渠道不支持 / 收件人无法解析返回 400，检验单不存在返回 404。
     /// </returns>
@@ -190,12 +190,12 @@ public class ReportController : ControllerBase
     public ActionResult<ReportSendResultDto> Send([FromBody] ReportSendRequestDto req,
         [FromServices] ReportSendService service = null)
     {
-        if (req == null || req.OrderID <= 0)
-            return BadRequest(new ApiError { Code = 400, Message = "OrderID 必须大于 0" });
+        if (req == null || req.OrderId <= 0)
+            return BadRequest(new ApiError { Code = 400, Message = "OrderId 必须大于 0" });
 
-        var order = InspectionOrder.FindByID(req.OrderID);
+        var order = InspectionOrder.FindById(req.OrderId);
         if (order == null)
-            return NotFound(new ApiError { Code = 404, Message = $"检验单 {req.OrderID} 不存在" });
+            return NotFound(new ApiError { Code = 404, Message = $"检验单 {req.OrderId} 不存在" });
 
         var report = BuildReport(order);
         var language = ReportText.Parse(req.Language);
@@ -203,7 +203,7 @@ public class ReportController : ControllerBase
 
         var command = new ReportSendCommand
         {
-            OrderID = order.ID,
+            OrderId = order.Id,
             OrderNo = order.OrderNo,
             SupplierCode = report.SupplierCode,
             Channel = req.Channel,
@@ -232,7 +232,7 @@ public class ReportController : ControllerBase
 
         return Ok(new ReportSendResultDto
         {
-            OrderID = order.ID,
+            OrderId = order.Id,
             OrderNo = order.OrderNo,
             SentAt = (outcome.Log?.SendTime ?? DateTime.Now).ToString("o"),
             Receiver = outcome.Recipients.Count == 0 ? null : String.Join(";", outcome.Recipients.Select(e => e.Name)),
@@ -242,7 +242,7 @@ public class ReportController : ControllerBase
             NeedsConfirm = outcome.NeedsConfirm,
             CanSend = outcome.CanSend,
             Success = outcome.Success,
-            LogID = outcome.Log?.ID ?? 0,
+            LogId = outcome.Log?.Id ?? 0,
             Status = outcome.Log?.Status,
             Recipients = outcome.Recipients
                 .Select(e => new ReportRecipientDto { Name = e.Name, Email = e.Email, IsPrimary = e.IsPrimary })
@@ -288,11 +288,11 @@ public class ReportController : ControllerBase
     /// </summary>
     private static InspectionReportDto BuildReport(InspectionOrder order)
     {
-        var items = InspectOrderItem.FindAllByOrderID(order.ID);
+        var items = InspectOrderItem.FindAllByOrderId(order.Id);
         var reportItems = new List<ReportItemDto>();
         foreach (var it in items)
         {
-            var recs = InspectRecord.FindAllByItemID(it.ID);
+            var recs = InspectRecord.FindAllByItemId(it.Id);
             var fail = recs.Count(r => r.PassFail == InspectionJudger.Fail);
             reportItems.Add(new ReportItemDto
             {
@@ -320,7 +320,7 @@ public class ReportController : ControllerBase
 
         return new InspectionReportDto
         {
-            OrderID = order.ID,
+            OrderId = order.Id,
             OrderNo = order.OrderNo,
             RCNumber = order.RCNumber,
             RCLineNo = order.RCLineNo,

@@ -52,10 +52,10 @@ public class ChangeLogTests
             order.Disposition = "Accept";
             order.Update();
 
-            var count = service.Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToString(), before, order);
+            var count = service.Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToString(), before, order);
             Assert.Equal(2, count);
 
-            var logs = ChangeLog.FindAll(ChangeLog._.ObjectID == order.ID.ToString());
+            var logs = ChangeLog.FindAll(ChangeLog._.ObjectId == order.Id.ToString());
             Assert.Equal(2, logs.Count);
 
             var status = logs.Single(e => e.FieldName == "Status");
@@ -80,7 +80,7 @@ public class ChangeLogTests
             var service = new ChangeLogService();
 
             var before = ChangeLogService.Snapshot(order, ChangeLogService.ObjectInspectionOrder);
-            Assert.Equal(0, service.Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToString(), before, order));
+            Assert.Equal(0, service.Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToString(), before, order));
 
             // 未知类型没有留痕字段清单 → 快照为空 → 不写
             var unknown = ChangeLogService.Snapshot(order, "UnknownType");
@@ -128,7 +128,7 @@ public class ChangeLogTests
             var order = SeedReviewOrder();
 
             var ctrl = new InspectionOrderController();
-            var ok = Assert.IsType<OkObjectResult>(ctrl.Review(order.ID, new DispositionReviewDto
+            var ok = Assert.IsType<OkObjectResult>(ctrl.Review(order.Id, new DispositionReviewDto
             {
                 Disposition = "Accept",
                 Remark = "抽样合格"
@@ -137,7 +137,7 @@ public class ChangeLogTests
             Assert.Equal("Accept", result.Disposition);
 
             var logs = ChangeLog.FindAll(ChangeLog._.ObjectType == ChangeLogService.ObjectInspectionOrder
-                & ChangeLog._.ObjectID == order.ID.ToString());
+                & ChangeLog._.ObjectId == order.Id.ToString());
             var fields = logs.Select(e => e.FieldName).ToList();
 
             Assert.Contains("Status", fields);
@@ -164,7 +164,7 @@ public class ChangeLogTests
             new InspectItemDict { InspectItemCode = "V001", ItemName = "外观", Category = "Visual", Enable = true }.Insert();
             new InspectPlanItem
             {
-                PlanID = plan.ID,
+                PlanId = plan.Id,
                 InspectItemCode = "V001",
                 Category = "Visual",
                 IsApplicable = true,
@@ -175,8 +175,8 @@ public class ChangeLogTests
             item.Insert();
 
             var service = new PlanBindingService();
-            service.Publish(plan.ID, "QE-张三");
-            service.Bind([new PlanBindingChange { ItemCode = "M-CL", PlanID = plan.ID }]);
+            service.Publish(plan.Id, "QE-张三");
+            service.Bind([new PlanBindingChange { ItemCode = "M-CL", PlanId = plan.Id }]);
 
             var planLogs = ChangeLog.FindAll(ChangeLog._.ObjectType == ChangeLogService.ObjectInspectPlan);
             var statusLog = planLogs.Single(e => e.FieldName == "Status");
@@ -188,9 +188,9 @@ public class ChangeLogTests
             Assert.Equal("system", statusLog.Operator);
 
             var itemLog = ChangeLog.FindAll(ChangeLog._.ObjectType == ChangeLogService.ObjectItemMaster).Single();
-            Assert.Equal("DefaultPlanID", itemLog.FieldName);
+            Assert.Equal("DefaultPlanId", itemLog.FieldName);
             Assert.Equal("0", itemLog.OldValue);
-            Assert.Equal(plan.ID.ToString(), itemLog.NewValue);
+            Assert.Equal(plan.Id.ToString(), itemLog.NewValue);
         }
         finally
         {
@@ -218,7 +218,7 @@ public class ChangeLogTests
             var service = new SupplierContactService();
             service.Save(new SupplierContactInput
             {
-                ID = contact.ID,
+                Id = contact.Id,
                 SupplierCode = "S-CL",
                 ContactName = "张工",
                 Email = "zhang2@x.cn",
@@ -230,7 +230,7 @@ public class ChangeLogTests
             Assert.Equal("zhang@x.cn", emailLog.OldValue);
             Assert.Equal("zhang2@x.cn", emailLog.NewValue);
 
-            service.Delete(contact.ID);
+            service.Delete(contact.Id);
             Assert.Contains(ChangeLog.FindAll(), e => e.FieldName == "*" && e.NewValue == "(已删除)");
         }
         finally
@@ -248,7 +248,7 @@ public class ChangeLogTests
             var service = new ChangeLogService();
             for (var i = 1; i <= 25; i++)
                 service.Write(ChangeLogService.ObjectInspectionOrder, i.ToString(), "Status", "Review", "Completed");
-            service.Write(ChangeLogService.ObjectItemMaster, "M001", "DefaultPlanID", "0", "7");
+            service.Write(ChangeLogService.ObjectItemMaster, "M001", "DefaultPlanId", "0", "7");
 
             var today = DateTime.Today;
             var page = service.SearchPaged(ChangeLogService.ObjectInspectionOrder, null, null, null,
@@ -262,9 +262,9 @@ public class ChangeLogTests
 
             var byObject = service.SearchPaged(null, "3", null, null, today, today.AddDays(1), 1, 10, out var count);
             Assert.Equal(1, count);
-            Assert.Equal("3", byObject.Single().ObjectID);
+            Assert.Equal("3", byObject.Single().ObjectId);
 
-            var byField = service.SearchPaged(null, null, "DefaultPlanID", null, today, today.AddDays(1), 1, 10, out var fieldCount);
+            var byField = service.SearchPaged(null, null, "DefaultPlanId", null, today, today.AddDays(1), 1, 10, out var fieldCount);
             Assert.Equal(1, fieldCount);
 
             // 越界页返回空，但总数照旧

@@ -34,7 +34,7 @@ public interface IReportChannel
 public class ReportDeliveryContext
 {
     /// <summary>检验单编号。</summary>
-    public Int32 OrderID { get; set; }
+    public Int32 OrderId { get; set; }
 
     /// <summary>检验单号。</summary>
     public String OrderNo { get; set; }
@@ -116,7 +116,7 @@ public class ReportRecipient
 public class ReportSendCommand
 {
     /// <summary>检验单编号。</summary>
-    public Int32 OrderID { get; set; }
+    public Int32 OrderId { get; set; }
 
     /// <summary>检验单号。</summary>
     public String OrderNo { get; set; }
@@ -261,16 +261,16 @@ public class ReportSendService
             return list;
         }
 
-        // 自动：主联系人优先；没有主联系人则退回按 ID 升序第一条有邮箱的，避免群发给整个通讯录
-        var primary = contacts.Where(e => e.IsPrimary && !e.Email.IsNullOrWhiteSpace()).OrderBy(e => e.ID).ToList();
+        // 自动：主联系人优先；没有主联系人则退回按 Id 升序第一条有邮箱的，避免群发给整个通讯录
+        var primary = contacts.Where(e => e.IsPrimary && !e.Email.IsNullOrWhiteSpace()).OrderBy(e => e.Id).ToList();
         if (primary.Count > 0) return primary.Select(ToRecipient).ToList();
 
-        var first = contacts.OrderBy(e => e.ID).FirstOrDefault(e => !e.Email.IsNullOrWhiteSpace());
+        var first = contacts.OrderBy(e => e.Id).FirstOrDefault(e => !e.Email.IsNullOrWhiteSpace());
         if (first != null) return new List<ReportRecipient> { ToRecipient(first) };
 
         // 全是空邮箱：仍返回一个联系人，让上层能给出「某某未填写邮箱」而非含糊的「没有联系人」
-        var fallback = contacts.Where(e => e.IsPrimary).OrderBy(e => e.ID).FirstOrDefault()
-            ?? contacts.OrderBy(e => e.ID).FirstOrDefault();
+        var fallback = contacts.Where(e => e.IsPrimary).OrderBy(e => e.Id).FirstOrDefault()
+            ?? contacts.OrderBy(e => e.Id).FirstOrDefault();
         return fallback == null ? new List<ReportRecipient>() : new List<ReportRecipient> { ToRecipient(fallback) };
     }
 
@@ -361,7 +361,7 @@ public class ReportSendService
 
         var context = new ReportDeliveryContext
         {
-            OrderID = command.OrderID,
+            OrderId = command.OrderId,
             OrderNo = command.OrderNo,
             SupplierCode = command.SupplierCode,
             Subject = command.Subject,
@@ -389,7 +389,7 @@ public class ReportSendService
 
         var log = new SendLog
         {
-            OrderID = command.OrderID,
+            OrderId = command.OrderId,
             OrderNo = command.OrderNo,
             Channel = channelName,
             Receiver = Cut(String.Join(";", recipients.Select(e => e.Name)), 200),

@@ -11,7 +11,7 @@ namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 为什么需要这一页：方案改成模板库后（Doc/01 §FR-03-02d），<see cref="Entities.ItemMaster.DefaultPlanID"/>
+/// 为什么需要这一页：方案改成模板库后（Doc/01 §FR-03-02d），<see cref="Entities.ItemMaster.DefaultPlanId"/>
 /// 指向**具体方案版本行**，而 Cube 自动生成的编辑页把它当裸数字输入，既容易填错也看不出指向的是哪一版；
 /// 方案 `Status` 同样靠手改，会并存多个 `Published`。两个动作都属配置/运维，放在后台由 QE/主管操作。
 /// </para>
@@ -161,7 +161,7 @@ public class InspectPlanBindingController : Controller
 
   var plans = [];        // 方案库
   var items = [];        // 料号绑定
-  var dirty = {};        // itemCode -> planID（仅记录真正改动）
+  var dirty = {};        // itemCode -> planId（仅记录真正改动）
   var keyword = '';
 
   function $(id) { return document.getElementById(id); }
@@ -203,15 +203,15 @@ public class InspectPlanBindingController : Controller
   }
 
   // ---------- 渲染：料号 ----------
-  function planOptions(selectedID) {
+  function planOptions(selectedId) {
     var groups = {};
     availablePlans().forEach(function (p) { (groups[p.planCode] = groups[p.planCode] || []).push(p); });
 
-    var html = '<option value="0"' + (selectedID ? '' : ' selected') + '>（未配置）</option>';
+    var html = '<option value="0"' + (selectedId ? '' : ' selected') + '>（未配置）</option>';
 
     // 当前绑定的版本可能已冻结/停用：仍需作为一项列出，否则下拉会假显示「未配置」，
     // 让人误以为料号没绑方案（真正的状况是绑了但不可用，建单会挂起）。
-    var cur = plans.filter(function (p) { return p.id === selectedID; })[0];
+    var cur = plans.filter(function (p) { return p.id === selectedId; })[0];
     if (cur && !cur.available) {
       html += '<option value="' + cur.id + '" selected>' + esc(label(cur)) +
               '（' + esc((STATUS_TEXT[cur.status] || cur.status) + (cur.enable ? '' : '·已停用')) + '）</option>';
@@ -220,7 +220,7 @@ public class InspectPlanBindingController : Controller
     Object.keys(groups).sort().forEach(function (code) {
       html += '<optgroup label="' + esc(code) + '">';
       groups[code].forEach(function (p) {
-        html += '<option value="' + p.id + '"' + (p.id === selectedID ? ' selected' : '') + '>' +
+        html += '<option value="' + p.id + '"' + (p.id === selectedId ? ' selected' : '') + '>' +
                 esc(label(p)) + '</option>';
       });
       html += '</optgroup>';
@@ -245,7 +245,7 @@ public class InspectPlanBindingController : Controller
 
     rows.innerHTML = list.map(function (i) {
       var isDirty = Object.prototype.hasOwnProperty.call(dirty, i.itemCode);
-      var cur = i.defaultPlanID;
+      var cur = i.defaultPlanId;
       if (isDirty) cur = dirty[i.itemCode];
 
       // 当前绑定：未配置灰字；可用绿点；不可用（草稿/冻结/停用）红点并说明原因
@@ -272,7 +272,7 @@ public class InspectPlanBindingController : Controller
       sel.addEventListener('change', function () {
         var code = sel.getAttribute('data-item');
         var want = parseInt(sel.value, 10) || 0;
-        var origin = (items.filter(function (i) { return i.itemCode === code; })[0] || {}).defaultPlanID || 0;
+        var origin = (items.filter(function (i) { return i.itemCode === code; })[0] || {}).defaultPlanId || 0;
         if (want === origin) delete dirty[code]; else dirty[code] = want;
         renderItems();
         renderBar();
@@ -422,11 +422,11 @@ public class InspectPlanBindingController : Controller
     var p = plans.filter(function (x) { return x.id === id; })[0];
     if (!p) return;
     if (!confirm('发布 ' + label(p) + '？\n发布后该编码的其它已发布版本会自动冻结，引用旧版本的料号不会自动切换（需要的话用下方「批量换版」）。')) return;
-    post('/api/plan-binding/publish', { planID: id }, btn, '发布中…');
+    post('/api/plan-binding/publish', { planId: id }, btn, '发布中…');
   });
 
   $('save').addEventListener('click', function () {
-    var list = Object.keys(dirty).map(function (code) { return { itemCode: code, planID: dirty[code] }; });
+    var list = Object.keys(dirty).map(function (code) { return { itemCode: code, planId: dirty[code] }; });
     if (!list.length) return;
     post('/api/plan-binding/bind', { bindings: list }, $('save'), '保存中…');
   });
@@ -448,7 +448,7 @@ public class InspectPlanBindingController : Controller
     if (!fp || !tp) return;
     if (!confirm('把引用 ' + label(fp) + ' 的 ' + (fp.bindingCount || 0) + ' 个料号，全部换绑到 ' + label(tp) + '？')) return;
 
-    post('/api/plan-binding/rebind', { fromPlanID: from, toPlanID: to }, $('rebind'), '换版中…');
+    post('/api/plan-binding/rebind', { fromPlanId: from, toPlanId: to }, $('rebind'), '换版中…');
   });
 
   $('kw').addEventListener('input', function () { keyword = $('kw').value; renderItems(); });

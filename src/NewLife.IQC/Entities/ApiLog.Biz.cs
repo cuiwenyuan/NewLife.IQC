@@ -100,7 +100,7 @@ public partial class ApiLog : Entity<ApiLog>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,ApiName From ApiLog Where CreateTime>'2020-01-24 00:00:00' Group By ApiName Order By ID Desc limit 20
+    // Select Count(Id) as Id,ApiName From ApiLog Where CreateTime>'2020-01-24 00:00:00' Group By ApiName Order By Id Desc limit 20
     static readonly FieldCache<ApiLog> _ApiNameCache = new(nameof(ApiName))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
@@ -125,7 +125,7 @@ public partial class ApiLog : Entity<ApiLog>
     /// <param name="total">符合条件的总行数。</param>
     /// <returns>按编号倒序的当前页记录。</returns>
     /// <remarks>
-    /// 用 <c>FindAll(exp, "ID Desc", null, skip, size)</c> + <c>FindCount(exp)</c> 做**数据库侧分页**：
+    /// 用 <c>FindAll(exp, "Id Desc", null, skip, size)</c> + <c>FindCount(exp)</c> 做**数据库侧分页**：
     /// XCode 12.3 的 <c>FindAll(exp, PageParameter, null)</c> 在临时 SQLite 隔离库里 TotalCount 恒为 0，
     /// 不能直接用；但显式 skip/size + FindCount 在 SQLite 与 SQL Server 下都正常（《12》C3 已验证）。
     /// 此前是全量取回后在内存里 Skip/Take，日志表增长后每次查询都把整张表读进内存，属真实瓶颈。
@@ -151,7 +151,7 @@ public partial class ApiLog : Entity<ApiLog>
         var skip = (pageIndex - 1) * pageSize;
         if (skip < 0 || skip >= total) return [];
 
-        return FindAll(exp, "ID Desc", null, skip, pageSize) ?? [];
+        return FindAll(exp, "Id Desc", null, skip, pageSize) ?? [];
     }
 
     /// <summary>查询某条日志的全部重放记录（重放链）。</summary>
@@ -161,7 +161,7 @@ public partial class ApiLog : Entity<ApiLog>
     {
         if (sourceLogId <= 0) return new List<ApiLog>();
 
-        return FindAll(_.SourceLogId == sourceLogId).OrderByDescending(e => e.ID).ToList();
+        return FindAll(_.SourceLogId == sourceLogId).OrderByDescending(e => e.Id).ToList();
     }
     #endregion
 }

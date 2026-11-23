@@ -61,7 +61,7 @@ public class SupplierContactServiceTests
 
             Assert.True(result.Contact.IsPrimary);
             Assert.Contains("自动设为主联系人", result.Message);
-            Assert.True(PrimaryOf("S001").ID == result.Contact.ID);
+            Assert.True(PrimaryOf("S001").Id == result.Contact.Id);
         }
         finally
         {
@@ -90,9 +90,9 @@ public class SupplierContactServiceTests
 
             Assert.True(result.Contact.IsPrimary);
             Assert.Contains("原主联系人已自动取消", result.Message);
-            Assert.False(SupplierContact.FindByID(old.ID).IsPrimary);
+            Assert.False(SupplierContact.FindById(old.Id).IsPrimary);
             // 别的供应商的主联系人不受牵连
-            Assert.True(SupplierContact.FindByID(other.ID).IsPrimary);
+            Assert.True(SupplierContact.FindById(other.Id).IsPrimary);
             Assert.Single(SupplierContact.FindAllBySupplierCode("S001"), e => e.IsPrimary);
         }
         finally
@@ -179,7 +179,7 @@ public class SupplierContactServiceTests
 
             new SupplierContactService().Save(new SupplierContactInput
             {
-                ID = primary.ID,
+                Id = primary.Id,
                 SupplierCode = "S001",
                 ContactName = "主",
                 Email = "primary@supplier.cn",
@@ -190,7 +190,7 @@ public class SupplierContactServiceTests
             var now = PrimaryOf("S001");
             Assert.NotNull(now);
             Assert.Equal("备选", now.ContactName);
-            Assert.False(SupplierContact.FindByID(primary.ID).IsPrimary);
+            Assert.False(SupplierContact.FindById(primary.Id).IsPrimary);
         }
         finally
         {
@@ -212,14 +212,14 @@ public class SupplierContactServiceTests
             var service = new SupplierContactService();
 
             // 删普通联系人：主联系人不变
-            Assert.Equal("已删除", service.Delete(plain.ID));
-            Assert.True(SupplierContact.FindByID(primary.ID).IsPrimary);
+            Assert.Equal("已删除", service.Delete(plain.Id));
+            Assert.True(SupplierContact.FindById(primary.Id).IsPrimary);
 
             // 删主联系人：移交给备选
-            var message = service.Delete(primary.ID);
+            var message = service.Delete(primary.Id);
             Assert.Contains("主联系人已转给 备选", message);
-            Assert.True(SupplierContact.FindByID(backup.ID).IsPrimary);
-            Assert.Null(SupplierContact.FindByID(primary.ID));
+            Assert.True(SupplierContact.FindById(backup.Id).IsPrimary);
+            Assert.Null(SupplierContact.FindById(primary.Id));
         }
         finally
         {
@@ -236,7 +236,7 @@ public class SupplierContactServiceTests
             SeedSupplier("S001");
             var only = SeedContact("S001", "唯一", "only@supplier.cn", isPrimary: true);
 
-            var message = new SupplierContactService().Delete(only.ID);
+            var message = new SupplierContactService().Delete(only.Id);
 
             Assert.Contains("暂无可用主联系人", message);
             Assert.Empty(SupplierContact.FindAllBySupplierCode("S001"));

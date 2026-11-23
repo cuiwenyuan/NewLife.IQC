@@ -17,26 +17,26 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("检验方案明细(含物料级适用标志与公差)")]
-[BindIndex("IX_IQC_InspectPlanItem_PlanID", false, "PlanID")]
+[BindIndex("IX_IQC_InspectPlanItem_PlanId", false, "PlanId")]
 [BindTable("IQC_InspectPlanItem", Description = "检验方案明细(含物料级适用标志与公差)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectPlanItem
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
-    private Int32 _PlanID;
-    /// <summary>方案ID</summary>
-    [DisplayName("方案ID")]
-    [Description("方案ID")]
+    private Int32 _PlanId;
+    /// <summary>方案Id</summary>
+    [DisplayName("方案Id")]
+    [Description("方案Id")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("PlanID", "方案ID", "")]
-    public Int32 PlanID { get => _PlanID; set { if (OnPropertyChanging("PlanID", value)) { _PlanID = value; OnPropertyChanged("PlanID"); } } }
+    [BindColumn("PlanId", "方案Id", "")]
+    public Int32 PlanId { get => _PlanId; set { if (OnPropertyChanging("PlanId", value)) { _PlanId = value; OnPropertyChanged("PlanId"); } } }
 
     private String _InspectItemCode;
     /// <summary>检验项目编码</summary>
@@ -303,8 +303,8 @@ public partial class InspectPlanItem
     {
         get => name switch
         {
-            "ID" => _ID,
-            "PlanID" => _PlanID,
+            "Id" => _Id,
+            "PlanId" => _PlanId,
             "InspectItemCode" => _InspectItemCode,
             "Category" => _Category,
             "StdValue" => _StdValue,
@@ -343,8 +343,8 @@ public partial class InspectPlanItem
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
-                case "PlanID": _PlanID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
+                case "PlanId": _PlanId = value.ToInt(); break;
                 case "InspectItemCode": _InspectItemCode = Convert.ToString(value); break;
                 case "Category": _Category = Convert.ToString(value); break;
                 case "StdValue": _StdValue = Convert.ToDecimal(value); break;
@@ -390,36 +390,36 @@ public partial class InspectPlanItem
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static InspectPlanItem FindByID(Int32 id)
+    public static InspectPlanItem FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
-    /// <summary>根据方案ID查找</summary>
-    /// <param name="planId">方案ID</param>
+    /// <summary>根据方案Id查找</summary>
+    /// <param name="planId">方案Id</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectPlanItem> FindAllByPlanID(Int32 planId)
+    public static IList<InspectPlanItem> FindAllByPlanId(Int32 planId)
     {
         if (planId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.PlanID == planId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.PlanId == planId);
 
-        return FindAll(_.PlanID == planId);
+        return FindAll(_.PlanId == planId);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="planId">方案ID</param>
+    /// <param name="planId">方案Id</param>
     /// <param name="includeUpper">上限含边界</param>
     /// <param name="includeLower">下限含边界</param>
     /// <param name="isKeyItem">是否关键项</param>
@@ -435,7 +435,7 @@ public partial class InspectPlanItem
     {
         var exp = new WhereExpression();
 
-        if (planId >= 0) exp &= _.PlanID == planId;
+        if (planId >= 0) exp &= _.PlanId == planId;
         if (includeUpper != null) exp &= _.IncludeUpper == includeUpper;
         if (includeLower != null) exp &= _.IncludeLower == includeLower;
         if (isKeyItem != null) exp &= _.IsKeyItem == isKeyItem;
@@ -454,10 +454,10 @@ public partial class InspectPlanItem
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
-        /// <summary>方案ID</summary>
-        public static readonly Field PlanID = FindByName("PlanID");
+        /// <summary>方案Id</summary>
+        public static readonly Field PlanId = FindByName("PlanId");
 
         /// <summary>检验项目编码</summary>
         public static readonly Field InspectItemCode = FindByName("InspectItemCode");
@@ -562,10 +562,10 @@ public partial class InspectPlanItem
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
-        /// <summary>方案ID</summary>
-        public const String PlanID = "PlanID";
+        /// <summary>方案Id</summary>
+        public const String PlanId = "PlanId";
 
         /// <summary>检验项目编码</summary>
         public const String InspectItemCode = "InspectItemCode";

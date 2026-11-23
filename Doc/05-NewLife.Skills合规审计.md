@@ -70,7 +70,7 @@
 
 ## 三、当前已合规项（确认未跑偏）
 
-1. **实体命名与字段**：类型/公共成员 PascalCase，私有字段 `_camel`（如 `_ID`、`_IsLocked`），局部变量 camel —— 见 `InspectionOrder.cs` 生成代码。
+1. **实体命名与字段**：类型/公共成员 PascalCase，私有字段 `_camel`（如 `_Id`、`_IsLocked`），局部变量 camel —— 见 `InspectionOrder.cs` 生成代码。
 2. **ORM 映射**：所有实体均带 `[BindTable]` + 逐字段 `[BindColumn]`，主键策略显式声明（自增 `Identity` 或自然键 `PrimaryKey`）。
 3. **XML 注释**：生成实体的公共属性、查询方法、`_`/`__` 字段快捷类均有 `/// <summary>`；Cube 后台中文显示名由 XML 注释/`DisplayName` 驱动，无硬编码。
 4. **生成优先（单一事实源）**：`Model.xml` 为唯一事实源，**手工零改动**生成文件；为绕开 `xcodetool 11.25` 误带的 `using System.Web`（.NET FX 专有），新增 `SystemWebCompat.cs` 空命名空间垫片，**不破坏**「Model.xml → xcode -gen → *.cs」流程。
@@ -89,7 +89,7 @@
 - 补充：`IncludeUpper/IncludeLower` 用 `Include` 前缀同理非 `Is/Has`，但「边界含/不含」语义以 Include 表达更自然，可保留或按需统一。
 
 ### ② 表间关系未声明 XCode `<Relation>`
-- 现状：`PlanID / OrderID / ItemID / ReceiptID` 等外键以**普通列**存在，未配 `<Relation>`。
+- 现状：`PlanId / OrderId / ItemId / ReceiptId` 等外键以**普通列**存在，未配 `<Relation>`。
 - 影响：实体无导航属性（如 `InspectionOrder.ReceiptLine`），跨表查询需手写条件。
 - 背景：曾因 `xcode` 生成器 `<Relations>` 包裹内只认单个 `<Relation>` 的坑而暂未配置（已在 MEMORY 记录）。
 - 建议：待生成器升级或采用分散 `<Relation>` 写法后补回，提升查询表达力；当前不影响功能与编译。

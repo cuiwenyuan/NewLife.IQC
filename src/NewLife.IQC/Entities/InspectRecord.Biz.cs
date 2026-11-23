@@ -36,7 +36,7 @@ public partial class InspectRecord : Entity<InspectRecord>
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(OrderID));
+        //df.Add(nameof(OrderId));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
         Meta.Interceptors.Add<TimeInterceptor>();
@@ -57,7 +57,7 @@ public partial class InspectRecord : Entity<InspectRecord>
         //if (method == DataMethod.Insert && !Dirtys[nameof(CreateTime)]) CreateTime = DateTime.Now;
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(OrderID), nameof(ItemID), nameof(PieceNo));
+        // CheckExist(method == DataMethod.Insert, nameof(OrderId), nameof(ItemId), nameof(PieceNo));
 
         return true;
     }
@@ -72,8 +72,8 @@ public partial class InspectRecord : Entity<InspectRecord>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化InspectRecord[逐件实测值(检验单×项目×件号)]数据……");
 
     //    var entity = new InspectRecord();
-    //    entity.OrderID = 0;
-    //    entity.ItemID = 0;
+    //    entity.OrderId = 0;
+    //    entity.ItemId = 0;
     //    entity.PieceNo = 0;
     //    entity.ValueType = "abc";
     //    entity.MeasureValue = 0.0;
@@ -104,7 +104,7 @@ public partial class InspectRecord : Entity<InspectRecord>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,Category From InspectRecord Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
+    // Select Count(Id) as Id,Category From InspectRecord Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
     //static readonly FieldCache<InspectRecord> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
@@ -118,9 +118,9 @@ public partial class InspectRecord : Entity<InspectRecord>
     #region 业务操作
 
     /// <summary>按检验项编号查找逐件记录，按件号升序</summary>
-    /// <param name="itemID">检验项编号</param>
+    /// <param name="itemId">检验项编号</param>
     /// <returns>逐件记录列表，无匹配时返回空列表</returns>
-    public static IList<InspectRecord> FindAllByItemID(Int32 itemID)
-        => FindAll(_.ItemID == itemID).OrderBy(r => r.PieceNo).ToList();
+    public static IList<InspectRecord> FindAllByItemId(Int32 itemId)
+        => FindAll(_.ItemId == itemId).OrderBy(r => r.PieceNo).ToList();
     #endregion
 }

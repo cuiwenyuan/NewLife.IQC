@@ -28,7 +28,7 @@ public class BasisTests
         TestDb.SeedPlanWithItems();
 
         var item = ItemMaster.FindByItemCode("M001");
-        var dimItem = InspectPlanItem.FindAllByPlanID(item.DefaultPlanID).First(i => i.InspectItemCode == "D001");
+        var dimItem = InspectPlanItem.FindAllByPlanId(item.DefaultPlanId).First(i => i.InspectItemCode == "D001");
         dimItem.Basis = "图纸 A-102 / 第 5.2 条";
         dimItem.IsKeyItem = true;
         dimItem.Update();
@@ -89,11 +89,11 @@ public class BasisTests
             var created = Assert.IsType<OrderSubmitResultDto>(Assert.IsType<OkObjectResult>(ctrl.Post(dto).Result).Value);
 
             // 落库时去掉首尾空格，避免同一份依据因空白差异看起来「改过」
-            var saved = Assert.Single(InspectOrderItem.FindAllByOrderID(created.OrderID));
+            var saved = Assert.Single(InspectOrderItem.FindAllByOrderId(created.OrderId));
             Assert.Equal("图纸 A-102 / 第 5.2 条", saved.Basis);
 
             var detail = Assert.IsType<InspectionOrderSubmitDto>(
-                Assert.IsType<OkObjectResult>(ctrl.GetById(created.OrderID).Result).Value);
+                Assert.IsType<OkObjectResult>(ctrl.GetById(created.OrderId).Result).Value);
             var item = Assert.Single(detail.Items);
             Assert.Equal("图纸 A-102 / 第 5.2 条", item.Basis);
             Assert.True(item.IsKeyItem);

@@ -17,18 +17,18 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("变更日志(字段级留痕，只增不删)")]
-[BindIndex("IX_IQC_ChangeLog_ObjectType_ObjectID", false, "ObjectType,ObjectID")]
+[BindIndex("IX_IQC_ChangeLog_ObjectType_ObjectId", false, "ObjectType,ObjectId")]
 [BindTable("IQC_ChangeLog", Description = "变更日志(字段级留痕，只增不删)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class ChangeLog
 {
     #region 属性
-    private Int64 _ID;
+    private Int64 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int64 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int64 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String _ObjectType;
     /// <summary>对象类型</summary>
@@ -38,13 +38,13 @@ public partial class ChangeLog
     [BindColumn("ObjectType", "对象类型", "")]
     public String ObjectType { get => _ObjectType; set { if (OnPropertyChanging("ObjectType", value)) { _ObjectType = value; OnPropertyChanged("ObjectType"); } } }
 
-    private String _ObjectID;
-    /// <summary>对象ID</summary>
-    [DisplayName("对象ID")]
-    [Description("对象ID")]
+    private String _ObjectId;
+    /// <summary>对象Id</summary>
+    [DisplayName("对象Id")]
+    [Description("对象Id")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("ObjectID", "对象ID", "")]
-    public String ObjectID { get => _ObjectID; set { if (OnPropertyChanging("ObjectID", value)) { _ObjectID = value; OnPropertyChanged("ObjectID"); } } }
+    [BindColumn("ObjectId", "对象Id", "")]
+    public String ObjectId { get => _ObjectId; set { if (OnPropertyChanging("ObjectId", value)) { _ObjectId = value; OnPropertyChanged("ObjectId"); } } }
 
     private String _FieldName;
     /// <summary>字段名</summary>
@@ -199,9 +199,9 @@ public partial class ChangeLog
     {
         get => name switch
         {
-            "ID" => _ID,
+            "Id" => _Id,
             "ObjectType" => _ObjectType,
-            "ObjectID" => _ObjectID,
+            "ObjectId" => _ObjectId,
             "FieldName" => _FieldName,
             "OldValue" => _OldValue,
             "NewValue" => _NewValue,
@@ -226,9 +226,9 @@ public partial class ChangeLog
         {
             switch (name)
             {
-                case "ID": _ID = value.ToLong(); break;
+                case "Id": _Id = value.ToLong(); break;
                 case "ObjectType": _ObjectType = Convert.ToString(value); break;
-                case "ObjectID": _ObjectID = Convert.ToString(value); break;
+                case "ObjectId": _ObjectId = Convert.ToString(value); break;
                 case "FieldName": _FieldName = Convert.ToString(value); break;
                 case "OldValue": _OldValue = Convert.ToString(value); break;
                 case "NewValue": _NewValue = Convert.ToString(value); break;
@@ -260,39 +260,39 @@ public partial class ChangeLog
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static ChangeLog FindByID(Int64 id)
+    public static ChangeLog FindById(Int64 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
-    /// <summary>根据对象类型、对象ID查找</summary>
+    /// <summary>根据对象类型、对象Id查找</summary>
     /// <param name="objectType">对象类型</param>
-    /// <param name="objectId">对象ID</param>
+    /// <param name="objectId">对象Id</param>
     /// <returns>实体列表</returns>
-    public static IList<ChangeLog> FindAllByObjectTypeAndObjectID(String objectType, String objectId)
+    public static IList<ChangeLog> FindAllByObjectTypeAndObjectId(String objectType, String objectId)
     {
         if (objectType.IsNullOrEmpty()) return [];
         if (objectId.IsNullOrEmpty()) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ObjectType.EqualIgnoreCase(objectType) && e.ObjectID.EqualIgnoreCase(objectId));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ObjectType.EqualIgnoreCase(objectType) && e.ObjectId.EqualIgnoreCase(objectId));
 
-        return FindAll(_.ObjectType == objectType & _.ObjectID == objectId);
+        return FindAll(_.ObjectType == objectType & _.ObjectId == objectId);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
     /// <param name="objectType">对象类型</param>
-    /// <param name="objectId">对象ID</param>
+    /// <param name="objectId">对象Id</param>
     /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
     /// <param name="end">最后更新时间结束</param>
@@ -304,7 +304,7 @@ public partial class ChangeLog
         var exp = new WhereExpression();
 
         if (!objectType.IsNullOrEmpty()) exp &= _.ObjectType == objectType;
-        if (!objectId.IsNullOrEmpty()) exp &= _.ObjectID == objectId;
+        if (!objectId.IsNullOrEmpty()) exp &= _.ObjectId == objectId;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -318,13 +318,13 @@ public partial class ChangeLog
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>对象类型</summary>
         public static readonly Field ObjectType = FindByName("ObjectType");
 
-        /// <summary>对象ID</summary>
-        public static readonly Field ObjectID = FindByName("ObjectID");
+        /// <summary>对象Id</summary>
+        public static readonly Field ObjectId = FindByName("ObjectId");
 
         /// <summary>字段名</summary>
         public static readonly Field FieldName = FindByName("FieldName");
@@ -387,13 +387,13 @@ public partial class ChangeLog
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>对象类型</summary>
         public const String ObjectType = "ObjectType";
 
-        /// <summary>对象ID</summary>
-        public const String ObjectID = "ObjectID";
+        /// <summary>对象Id</summary>
+        public const String ObjectId = "ObjectId";
 
         /// <summary>字段名</summary>
         public const String FieldName = "FieldName";

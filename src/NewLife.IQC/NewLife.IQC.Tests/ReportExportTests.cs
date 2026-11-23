@@ -20,7 +20,7 @@ public class ReportExportTests
     #region 造数
     private static InspectionReportDto BuildReport(ReportLanguage language = ReportLanguage.ZhCN) => new()
     {
-        OrderID = 1,
+        OrderId = 1,
         OrderNo = "IQC-20261117-001",
         RCNumber = "RC-001",
         RCLineNo = 2,
@@ -106,7 +106,7 @@ public class ReportExportTests
 
         var item = new InspectOrderItem
         {
-            OrderID = order.ID,
+            OrderId = order.Id,
             InspectItemCode = "D001",
             ItemName = "长度",
             Category = "Dimension",
@@ -124,14 +124,14 @@ public class ReportExportTests
 
         new InspectRecord
         {
-            OrderID = order.ID,
-            ItemID = item.ID,
+            OrderId = order.Id,
+            ItemId = item.Id,
             PieceNo = 1,
             MeasureValue = fail ? 11m : 10m,
             PassFail = fail ? "Fail" : "Pass"
         }.Insert();
 
-        return order.ID;
+        return order.Id;
     }
     #endregion
 
@@ -424,7 +424,7 @@ public class ReportExportTests
     {
         TestDb.NewDb();
 
-        var req = new ReportBatchExportRequest { OrderIDs = Enumerable.Range(1, 51).ToList(), Format = "pdf" };
+        var req = new ReportBatchExportRequest { OrderIds = Enumerable.Range(1, 51).ToList(), Format = "pdf" };
         var result = new ReportController().ExportBatch(req);
 
         var bad = Assert.IsType<BadRequestObjectResult>(result);
@@ -438,7 +438,7 @@ public class ReportExportTests
         var id1 = SeedOrder("IQC-EXP-2", false);
         var id2 = SeedOrder("IQC-EXP-3");
 
-        var req = new ReportBatchExportRequest { OrderIDs = [id1, id2, 999999], Format = "pdf", Language = "en-US" };
+        var req = new ReportBatchExportRequest { OrderIds = [id1, id2, 999999], Format = "pdf", Language = "en-US" };
         var result = new ReportController().ExportBatch(req);
 
         var file = Assert.IsType<FileContentResult>(result);
@@ -455,7 +455,7 @@ public class ReportExportTests
     {
         TestDb.NewDb();
 
-        var result = new ReportController().ExportBatch(new ReportBatchExportRequest { OrderIDs = [888888, 999999] });
+        var result = new ReportController().ExportBatch(new ReportBatchExportRequest { OrderIds = [888888, 999999] });
 
         Assert.IsType<NotFoundObjectResult>(result);
     }

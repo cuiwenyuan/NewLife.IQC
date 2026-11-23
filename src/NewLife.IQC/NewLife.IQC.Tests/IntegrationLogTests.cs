@@ -207,7 +207,7 @@ public class IntegrationLogTests
         Assert.Equal(2, first.Count);
         Assert.Equal(2, second.Count);
         Assert.Empty(beyond);
-        Assert.Empty(first.Select(e => e.ID).Intersect(second.Select(e => e.ID)));
+        Assert.Empty(first.Select(e => e.Id).Intersect(second.Select(e => e.Id)));
     }
 
     [Fact(DisplayName = "接口日志控制器：区间超 90 天被拒绝")]
@@ -285,12 +285,12 @@ public class IntegrationLogTests
         Assert.Equal(200, outcome.StatusCode);
         Assert.NotNull(Supplier.FindBySupplierCode("SUP-RP1"));
 
-        var replays = ApiLog.FindReplays(source.ID);
+        var replays = ApiLog.FindReplays(source.Id);
         Assert.Single(replays);
         Assert.True(replays[0].IsReplay);
-        Assert.Equal(source.ID, replays[0].SourceLogId);
+        Assert.Equal(source.Id, replays[0].SourceLogId);
         Assert.Equal("admin", replays[0].Operator);
-        Assert.Equal(outcome.NewLogId, replays[0].ID);
+        Assert.Equal(outcome.NewLogId, replays[0].Id);
     }
 
     [Fact(DisplayName = "重放：已成功调用允许再次重放，形成多条重放链")]
@@ -307,7 +307,7 @@ public class IntegrationLogTests
 
         Assert.True(first.Success);
         Assert.True(second.Success);
-        Assert.Equal(2, ApiLog.FindReplays(source.ID).Count);
+        Assert.Equal(2, ApiLog.FindReplays(source.Id).Count);
         // 幂等：物料编码唯一，重放两次仍只有一条
         Assert.NotNull(ItemMaster.FindByItemCode("M-RP1"));
     }
@@ -355,7 +355,7 @@ public class IntegrationLogTests
         Assert.False(outcome.Success);
         Assert.Equal(404, outcome.StatusCode);
 
-        var replay = ApiLog.FindReplays(source.ID)[0];
+        var replay = ApiLog.FindReplays(source.Id)[0];
         Assert.Equal("Fail", replay.Result);
         Assert.Equal(404, replay.StatusCode);
     }

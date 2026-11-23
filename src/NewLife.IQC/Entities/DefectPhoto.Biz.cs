@@ -36,7 +36,7 @@ public partial class DefectPhoto : Entity<DefectPhoto>
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(OrderID));
+        //df.Add(nameof(OrderId));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
 
@@ -59,7 +59,7 @@ public partial class DefectPhoto : Entity<DefectPhoto>
         // 在新插入数据或者修改了指定字段时进行修正
 
         // 检查唯一索引
-        // CheckExist(method == DataMethod.Insert, nameof(OrderID), nameof(ItemID), nameof(PieceNo), nameof(SeqInPiece));
+        // CheckExist(method == DataMethod.Insert, nameof(OrderId), nameof(ItemId), nameof(PieceNo), nameof(SeqInPiece));
 
         return true;
     }
@@ -74,8 +74,8 @@ public partial class DefectPhoto : Entity<DefectPhoto>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化DefectPhoto[缺陷照片(逐件级]数据……");
 
     //    var entity = new DefectPhoto();
-    //    entity.OrderID = 0;
-    //    entity.ItemID = 0;
+    //    entity.OrderId = 0;
+    //    entity.ItemId = 0;
     //    entity.PieceNo = 0;
     //    entity.SeqInPiece = 0;
     //    entity.FileName = "abc";
@@ -107,7 +107,7 @@ public partial class DefectPhoto : Entity<DefectPhoto>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,Category From DefectPhoto Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By ID Desc limit 20
+    // Select Count(Id) as Id,Category From DefectPhoto Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
     //static readonly FieldCache<DefectPhoto> _CategoryCache = new(nameof(Category))
     //{
     //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
@@ -121,23 +121,23 @@ public partial class DefectPhoto : Entity<DefectPhoto>
     #region 业务操作
 
     /// <summary>按检验单+检验项+件号查找照片，用于计算同件内序号</summary>
-    /// <param name="orderID">检验单编号</param>
-    /// <param name="itemID">检验项编号</param>
+    /// <param name="orderId">检验单编号</param>
+    /// <param name="itemId">检验项编号</param>
     /// <param name="pieceNo">件号</param>
     /// <returns>照片列表，无匹配时返回空列表</returns>
-    public static IList<DefectPhoto> FindAllByOrderItemPiece(Int32 orderID, Int32 itemID, Int32 pieceNo)
-        => FindAll(_.OrderID == orderID & _.ItemID == itemID & _.PieceNo == pieceNo);
+    public static IList<DefectPhoto> FindAllByOrderItemPiece(Int32 orderId, Int32 itemId, Int32 pieceNo)
+        => FindAll(_.OrderId == orderId & _.ItemId == itemId & _.PieceNo == pieceNo);
 
     /// <summary>按检验单与可选检验项集合、件号筛选照片，按件号+序号升序</summary>
-    /// <param name="orderID">检验单编号</param>
-    /// <param name="itemIDs">检验项编号集合，为空表示不过滤</param>
+    /// <param name="orderId">检验单编号</param>
+    /// <param name="itemIds">检验项编号集合，为空表示不过滤</param>
     /// <param name="pieceNo">件号，为空表示不过滤</param>
     /// <param name="photoType">照片类型（Defect/Package/Label/Batch），为空表示不过滤</param>
     /// <returns>照片列表，无匹配时返回空列表</returns>
-    public static IList<DefectPhoto> Search(Int32 orderID, IList<Int32> itemIDs, Int32? pieceNo, String photoType = null)
+    public static IList<DefectPhoto> Search(Int32 orderId, IList<Int32> itemIds, Int32? pieceNo, String photoType = null)
     {
-        var exp = _.OrderID == orderID;
-        if (itemIDs != null && itemIDs.Count > 0) exp &= _.ItemID.In(itemIDs);
+        var exp = _.OrderId == orderId;
+        if (itemIds != null && itemIds.Count > 0) exp &= _.ItemId.In(itemIds);
         if (pieceNo.HasValue) exp &= _.PieceNo == pieceNo.Value;
         if (!photoType.IsNullOrEmpty()) exp &= _.PhotoType == photoType;
 

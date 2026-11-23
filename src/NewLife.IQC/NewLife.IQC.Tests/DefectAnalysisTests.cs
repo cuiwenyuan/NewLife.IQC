@@ -39,12 +39,12 @@ public class DefectAnalysisTests
         return order;
     }
 
-    /// <summary>造一条不合格件记录（唯一索引 OrderID+ItemID+PieceNo，故件号必须递增）。</summary>
+    /// <summary>造一条不合格件记录（唯一索引 OrderId+ItemId+PieceNo，故件号必须递增）。</summary>
     private static void SeedDefect(InspectionOrder order, Int32 pieceNo, String defectCode, String description = null)
         => new DefectRecord
         {
-            OrderID = order.ID,
-            ItemID = 1,
+            OrderId = order.Id,
+            ItemId = 1,
             PieceNo = pieceNo,
             DefectCode = defectCode,
             Description = description
@@ -54,7 +54,7 @@ public class DefectAnalysisTests
     private static void SeedItem(InspectionOrder order, String code, String name, Boolean isKeyItem, String result, String basis = null)
         => new InspectOrderItem
         {
-            OrderID = order.ID,
+            OrderId = order.Id,
             InspectItemCode = code,
             ItemName = name,
             IsKeyItem = isKeyItem,

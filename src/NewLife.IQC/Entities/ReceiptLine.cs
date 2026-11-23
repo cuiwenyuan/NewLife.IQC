@@ -18,26 +18,26 @@ namespace NewLife.IQC.Entities;
 [DataObject]
 [Description("收货单行(一一对应 PO Line 下的一个 Sequence)")]
 [BindIndex("IU_IQC_ReceiptLine_RCNumber_RCLineNo", true, "RCNumber,RCLineNo")]
-[BindIndex("IX_IQC_ReceiptLine_ReceiptID", false, "ReceiptID")]
+[BindIndex("IX_IQC_ReceiptLine_ReceiptId", false, "ReceiptId")]
 [BindTable("IQC_ReceiptLine", Description = "收货单行(一一对应 PO Line 下的一个 Sequence)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class ReceiptLine
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
-    private Int32 _ReceiptID;
-    /// <summary>收货单ID</summary>
-    [DisplayName("收货单ID")]
-    [Description("收货单ID")]
+    private Int32 _ReceiptId;
+    /// <summary>收货单Id</summary>
+    [DisplayName("收货单Id")]
+    [Description("收货单Id")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("ReceiptID", "收货单ID", "")]
-    public Int32 ReceiptID { get => _ReceiptID; set { if (OnPropertyChanging("ReceiptID", value)) { _ReceiptID = value; OnPropertyChanged("ReceiptID"); } } }
+    [BindColumn("ReceiptId", "收货单Id", "")]
+    public Int32 ReceiptId { get => _ReceiptId; set { if (OnPropertyChanging("ReceiptId", value)) { _ReceiptId = value; OnPropertyChanged("ReceiptId"); } } }
 
     private String _RCNumber;
     /// <summary>收货单号</summary>
@@ -95,13 +95,13 @@ public partial class ReceiptLine
     [BindColumn("ProductionBatchNo", "生产批号(供应商生产批次，随行带入检验单)", "")]
     public String ProductionBatchNo { get => _ProductionBatchNo; set { if (OnPropertyChanging("ProductionBatchNo", value)) { _ProductionBatchNo = value; OnPropertyChanged("ProductionBatchNo"); } } }
 
-    private Int32 _PlanID;
-    /// <summary>冻结的方案版本ID</summary>
-    [DisplayName("冻结的方案版本ID")]
-    [Description("冻结的方案版本ID")]
+    private Int32 _PlanId;
+    /// <summary>冻结的方案版本Id</summary>
+    [DisplayName("冻结的方案版本Id")]
+    [Description("冻结的方案版本Id")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("PlanID", "冻结的方案版本ID", "")]
-    public Int32 PlanID { get => _PlanID; set { if (OnPropertyChanging("PlanID", value)) { _PlanID = value; OnPropertyChanged("PlanID"); } } }
+    [BindColumn("PlanId", "冻结的方案版本Id", "")]
+    public Int32 PlanId { get => _PlanId; set { if (OnPropertyChanging("PlanId", value)) { _PlanId = value; OnPropertyChanged("PlanId"); } } }
 
     private Int32 _OrderQty;
     /// <summary>订单行数量</summary>
@@ -232,8 +232,8 @@ public partial class ReceiptLine
     {
         get => name switch
         {
-            "ID" => _ID,
-            "ReceiptID" => _ReceiptID,
+            "Id" => _Id,
+            "ReceiptId" => _ReceiptId,
             "RCNumber" => _RCNumber,
             "RCLineNo" => _RCLineNo,
             "PONumber" => _PONumber,
@@ -241,7 +241,7 @@ public partial class ReceiptLine
             "SequenceNo" => _SequenceNo,
             "ItemCode" => _ItemCode,
             "ProductionBatchNo" => _ProductionBatchNo,
-            "PlanID" => _PlanID,
+            "PlanId" => _PlanId,
             "OrderQty" => _OrderQty,
             "ReceivedQty" => _ReceivedQty,
             "InspectCount" => _InspectCount,
@@ -263,8 +263,8 @@ public partial class ReceiptLine
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
-                case "ReceiptID": _ReceiptID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
+                case "ReceiptId": _ReceiptId = value.ToInt(); break;
                 case "RCNumber": _RCNumber = Convert.ToString(value); break;
                 case "RCLineNo": _RCLineNo = value.ToInt(); break;
                 case "PONumber": _PONumber = Convert.ToString(value); break;
@@ -272,7 +272,7 @@ public partial class ReceiptLine
                 case "SequenceNo": _SequenceNo = value.ToInt(); break;
                 case "ItemCode": _ItemCode = Convert.ToString(value); break;
                 case "ProductionBatchNo": _ProductionBatchNo = Convert.ToString(value); break;
-                case "PlanID": _PlanID = value.ToInt(); break;
+                case "PlanId": _PlanId = value.ToInt(); break;
                 case "OrderQty": _OrderQty = value.ToInt(); break;
                 case "ReceivedQty": _ReceivedQty = value.ToInt(); break;
                 case "InspectCount": _InspectCount = value.ToInt(); break;
@@ -301,17 +301,17 @@ public partial class ReceiptLine
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static ReceiptLine FindByID(Int32 id)
+    public static ReceiptLine FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
     /// <summary>根据收货单号、收货单行号查找</summary>
@@ -342,23 +342,23 @@ public partial class ReceiptLine
         return FindAll(_.RCNumber == rCNumber);
     }
 
-    /// <summary>根据收货单ID查找</summary>
-    /// <param name="receiptId">收货单ID</param>
+    /// <summary>根据收货单Id查找</summary>
+    /// <param name="receiptId">收货单Id</param>
     /// <returns>实体列表</returns>
-    public static IList<ReceiptLine> FindAllByReceiptID(Int32 receiptId)
+    public static IList<ReceiptLine> FindAllByReceiptId(Int32 receiptId)
     {
         if (receiptId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ReceiptID == receiptId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ReceiptId == receiptId);
 
-        return FindAll(_.ReceiptID == receiptId);
+        return FindAll(_.ReceiptId == receiptId);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="receiptId">收货单ID</param>
+    /// <param name="receiptId">收货单Id</param>
     /// <param name="rCNumber">收货单号</param>
     /// <param name="rCLineNo">收货单行号</param>
     /// <param name="enable">是否启用</param>
@@ -371,7 +371,7 @@ public partial class ReceiptLine
     {
         var exp = new WhereExpression();
 
-        if (receiptId >= 0) exp &= _.ReceiptID == receiptId;
+        if (receiptId >= 0) exp &= _.ReceiptId == receiptId;
         if (!rCNumber.IsNullOrEmpty()) exp &= _.RCNumber == rCNumber;
         if (rCLineNo >= 0) exp &= _.RCLineNo == rCLineNo;
         if (enable != null) exp &= _.Enable == enable;
@@ -387,10 +387,10 @@ public partial class ReceiptLine
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
-        /// <summary>收货单ID</summary>
-        public static readonly Field ReceiptID = FindByName("ReceiptID");
+        /// <summary>收货单Id</summary>
+        public static readonly Field ReceiptId = FindByName("ReceiptId");
 
         /// <summary>收货单号</summary>
         public static readonly Field RCNumber = FindByName("RCNumber");
@@ -413,8 +413,8 @@ public partial class ReceiptLine
         /// <summary>生产批号(供应商生产批次，随行带入检验单)</summary>
         public static readonly Field ProductionBatchNo = FindByName("ProductionBatchNo");
 
-        /// <summary>冻结的方案版本ID</summary>
-        public static readonly Field PlanID = FindByName("PlanID");
+        /// <summary>冻结的方案版本Id</summary>
+        public static readonly Field PlanId = FindByName("PlanId");
 
         /// <summary>订单行数量</summary>
         public static readonly Field OrderQty = FindByName("OrderQty");
@@ -468,10 +468,10 @@ public partial class ReceiptLine
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
-        /// <summary>收货单ID</summary>
-        public const String ReceiptID = "ReceiptID";
+        /// <summary>收货单Id</summary>
+        public const String ReceiptId = "ReceiptId";
 
         /// <summary>收货单号</summary>
         public const String RCNumber = "RCNumber";
@@ -494,8 +494,8 @@ public partial class ReceiptLine
         /// <summary>生产批号(供应商生产批次，随行带入检验单)</summary>
         public const String ProductionBatchNo = "ProductionBatchNo";
 
-        /// <summary>冻结的方案版本ID</summary>
-        public const String PlanID = "PlanID";
+        /// <summary>冻结的方案版本Id</summary>
+        public const String PlanId = "PlanId";
 
         /// <summary>订单行数量</summary>
         public const String OrderQty = "OrderQty";

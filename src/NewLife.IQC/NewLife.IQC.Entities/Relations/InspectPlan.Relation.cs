@@ -11,8 +11,8 @@ namespace NewLife.IQC.Entities;
 public partial class InspectPlan
 {
     /// <summary>方案展示标题，形如 <c>P-MOTOR v2</c>。</summary>
-    /// <remarks>不参与持久化，也不参与查询条件；未填编码时退化为 <c>方案#{ID} v{Version}</c>，便于排错时定位。</remarks>
-    public String Title => PlanCode.IsNullOrEmpty() ? $"方案#{ID} v{Version}" : $"{PlanCode} v{Version}";
+    /// <remarks>不参与持久化，也不参与查询条件；未填编码时退化为 <c>方案#{Id} v{Version}</c>，便于排错时定位。</remarks>
+    public String Title => PlanCode.IsNullOrEmpty() ? $"方案#{Id} v{Version}" : $"{PlanCode} v{Version}";
 
     /// <summary>已重载。返回方案标题。</summary>
     /// <remarks>

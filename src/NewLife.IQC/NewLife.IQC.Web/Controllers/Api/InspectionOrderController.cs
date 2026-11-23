@@ -44,10 +44,10 @@ public class InspectionOrderController : ControllerBase
 
     /// <summary>
     /// 提交检验单（含逐件值），服务端运行判定并落库。
-    /// 带 <see cref="InspectionOrderSubmitDto.UpdateOrderID"/> 时对已有 Pending/InProgress 单就地提交，
+    /// 带 <see cref="InspectionOrderSubmitDto.UpdateOrderId"/> 时对已有 Pending/InProgress 单就地提交，
     /// 用于查询页「继续检验」（预建单已占用 RC 行，不能新建）。
     /// </summary>
-    /// <param name="dto">检验单提交内容（检验项 + 逐件网格，可带继续检验的原单 ID）。</param>
+    /// <param name="dto">检验单提交内容（检验项 + 逐件网格，可带继续检验的原单 Id）。</param>
     /// <returns>判定结果（单项 + 整批）；入参缺失返回 400。</returns>
     [HttpPost]
     [IqcPermission(IqcPermission.SubmitOrder)]
@@ -77,12 +77,12 @@ public class InspectionOrderController : ControllerBase
         // 继续检验：对已存在的 Pending/InProgress 单就地提交，不新建、不删旧单。
         // 这类单由收货单/复检服务预建，已占用 RC 行；新建会撞唯一索引并留下孤儿单。
         InspectionOrder existingOrder = null;
-        if (dto.UpdateOrderID is > 0)
+        if (dto.UpdateOrderId is > 0)
         {
-            existingOrder = InspectionOrder.FindByID(dto.UpdateOrderID.Value);
+            existingOrder = InspectionOrder.FindById(dto.UpdateOrderId.Value);
             if (existingOrder == null)
-                return NotFound(new ApiError { Code = 404, Message = $"检验单 {dto.UpdateOrderID} 不存在" });
-            // Draft 也允许就地提交：录入阶段存草稿后即可上传缺陷照片（照片按 OrderID 关联），
+                return NotFound(new ApiError { Code = 404, Message = $"检验单 {dto.UpdateOrderId} 不存在" });
+            // Draft 也允许就地提交：录入阶段存草稿后即可上传缺陷照片（照片按 OrderId 关联），
             // 若仍走「删草稿 + 新建单」会让照片变成孤儿。就地提交保留单号与照片关联。
             if (existingOrder.Status != "Pending" && existingOrder.Status != "InProgress" && existingOrder.Status != "Draft")
                 return Conflict(new ApiError
@@ -93,7 +93,7 @@ public class InspectionOrderController : ControllerBase
 
             // 就地提交不允许把 RC 行改成另一张单占用的行
             var taken = InspectionOrder.FindByRCAndLine(dto.RCNumber.Trim(), dto.RCLineNo, existingOrder.InspectCount);
-            if (taken != null && taken.ID != existingOrder.ID)
+            if (taken != null && taken.Id != existingOrder.Id)
                 return Conflict(new ApiError
                 {
                     Code = 409,
@@ -121,8 +121,8 @@ public class InspectionOrderController : ControllerBase
         try
         {
             InspectionOrder order;
-            // 就地提交会重建检验项（ItemID 变化）。草稿阶段已上传的缺陷照片按 ItemID 关联，
-            // 子表删重建前先记下「检验项名称 → 照片」，SaveItemsAndRecords 后按名称重挂新 ItemID。
+            // 就地提交会重建检验项（ItemId 变化）。草稿阶段已上传的缺陷照片按 ItemId 关联，
+            // 子表删重建前先记下「检验项名称 → 照片」，SaveItemsAndRecords 后按名称重挂新 ItemId。
             Dictionary<String, List<DefectPhoto>> photosByItem = null;
             if (existingOrder != null)
             {
@@ -130,12 +130,12 @@ public class InspectionOrderController : ControllerBase
                 order = existingOrder;
                 // 继续检验会改业务字段（料号/供应商/RC/方案快照），改前留快照，提交后 diff
                 beforeChange = ChangeLogService.Snapshot(order, ChangeLogService.ObjectInspectionOrder);
-                photosByItem = DefectPhoto.FindAll(DefectPhoto._.OrderID == order.ID).ToList()
-                    .GroupBy(p => InspectOrderItem.FindByID(p.ItemID)?.ItemName ?? String.Empty)
+                photosByItem = DefectPhoto.FindAll(DefectPhoto._.OrderId == order.Id).ToList()
+                    .GroupBy(p => InspectOrderItem.FindById(p.ItemId)?.ItemName ?? String.Empty)
                     .ToDictionary(g => g.Key, g => g.ToList());
                 ApplyOrderFields(order, dto);
                 order.Update();
-                RemoveChildren(order.ID);
+                RemoveChildren(order.Id);
             }
             else
             {
@@ -148,14 +148,14 @@ public class InspectionOrderController : ControllerBase
             // 重建子表后把草稿阶段上传的照片重挂到新检验项；FilePath 保留原值（取图按路径，不受影响）
             if (photosByItem != null && photosByItem.Count > 0)
             {
-                var newItems = InspectOrderItem.FindAllByOrderID(order.ID).ToList();
+                var newItems = InspectOrderItem.FindAllByOrderId(order.Id).ToList();
                 foreach (var pair in photosByItem)
                 {
                     var newItem = newItems.FirstOrDefault(i => i.ItemName == pair.Key);
                     if (newItem == null) continue;
                     foreach (var photo in pair.Value)
                     {
-                        photo.ItemID = newItem.ID;
+                        photo.ItemId = newItem.Id;
                         photo.Update();
                     }
                 }
@@ -193,13 +193,13 @@ public class InspectionOrderController : ControllerBase
 
             // 与业务写入同事务：日志跟着回滚，不会出现「单没提交但日志说有变更」
             if (beforeChange != null)
-                new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToString(), beforeChange, order);
+                new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToString(), beforeChange, order);
 
             dal.Commit();
 
             return Ok(new OrderSubmitResultDto
             {
-                OrderID = order.ID,
+                OrderId = order.Id,
                 OrderNo = order.OrderNo,
                 Disposition = batch.Disposition,
                 ForbidConcession = batch.ForbidConcession,
@@ -220,10 +220,10 @@ public class InspectionOrderController : ControllerBase
     /// (RCNumber,RCLineNo,InspectCount)，不提前拦截会让重复草稿插入落到 500；命中时给 409 可读提示。
     /// </summary>
     /// <param name="dto">
-    /// 与提交相同的检验单内容。续录场景须带 <see cref="InspectionOrderSubmitDto.DraftID"/>，
+    /// 与提交相同的检验单内容。续录场景须带 <see cref="InspectionOrderSubmitDto.DraftId"/>，
     /// 服务端据此**就地更新**原草稿；不带动新建一张草稿。
     /// </param>
-    /// <returns>草稿结果（OrderID/OrderNo/Status）；草稿不存在 404；已提交不可改回草稿 / RC 行被占用 409。</returns>
+    /// <returns>草稿结果（OrderId/OrderNo/Status）；草稿不存在 404；已提交不可改回草稿 / RC 行被占用 409。</returns>
     [HttpPost("draft")]
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult<DraftResultDto> Draft([FromBody] InspectionOrderSubmitDto dto)
@@ -242,11 +242,11 @@ public class InspectionOrderController : ControllerBase
 
         // 续录更新：校验放在事务外，避免 BeginTransaction 后 return 留下悬挂事务
         InspectionOrder existing = null;
-        if (dto.DraftID is > 0)
+        if (dto.DraftId is > 0)
         {
-            existing = InspectionOrder.FindByID(dto.DraftID.Value);
+            existing = InspectionOrder.FindById(dto.DraftId.Value);
             if (existing == null)
-                return NotFound(new ApiError { Code = 404, Message = $"草稿 {dto.DraftID} 不存在" });
+                return NotFound(new ApiError { Code = 404, Message = $"草稿 {dto.DraftId} 不存在" });
             if (existing.Status != "Draft")
                 return Conflict(new ApiError
                 {
@@ -283,7 +283,7 @@ public class InspectionOrderController : ControllerBase
                 order = existing;
                 ApplyOrderFields(order, dto);
                 order.Update();
-                RemoveChildren(order.ID);
+                RemoveChildren(order.Id);
             }
             else
             {
@@ -297,7 +297,7 @@ public class InspectionOrderController : ControllerBase
             dal.Commit();
             return Ok(new DraftResultDto
             {
-                OrderID = order.ID,
+                OrderId = order.Id,
                 OrderNo = order.OrderNo,
                 Status = order.Status
             });
@@ -323,37 +323,37 @@ public class InspectionOrderController : ControllerBase
         order.ItemCode = dto.ItemCode;
         order.SupplierCode = dto.SupplierCode;
         // 生产批号可为空（ERP 未下发 + 检验员没填），有值才覆盖：
-        // 续录时前端未带该字段的话不能把原值抹掉（与 PlanID 的处理同理）。
+        // 续录时前端未带该字段的话不能把原值抹掉（与 PlanId 的处理同理）。
         if (!String.IsNullOrWhiteSpace(dto.ProductionBatchNo)) order.ProductionBatchNo = dto.ProductionBatchNo.Trim();
         order.SampleMode = dto.SampleMode;
         order.SampleCountVisual = clamped.Visual;
         order.SampleCountDimension = clamped.Dimension;
         order.SampleCountFunction = clamped.Function;
 
-        // 方案版本由料号锁定：方案已是模板库（ItemMaster.DefaultPlanID 指向具体版本行），
-        // 手工录入没有收货单行做载体，方案快照在此补齐，否则报告与追溯拿不到版本号（PlanID/PlanVersion 为 0）。
+        // 方案版本由料号锁定：方案已是模板库（ItemMaster.DefaultPlanId 指向具体版本行），
+        // 手工录入没有收货单行做载体，方案快照在此补齐，否则报告与追溯拿不到版本号（PlanId/PlanVersion 为 0）。
         // 查不到可用方案时保留 order 原值不清零——「未配置方案、手工添加检验项」是合法分支，
-        // 收货单预建单（已带 PlanID）继续检验时也不能被抹掉。
+        // 收货单预建单（已带 PlanId）继续检验时也不能被抹掉。
         var plan = InspectPlan.FindDefaultPublished(dto.ItemCode);
         if (plan != null)
         {
-            order.PlanID = plan.ID;
+            order.PlanId = plan.Id;
             order.PlanVersion = plan.Version;
         }
     }
 
     /// <summary>
     /// 级联删除检验单的子表记录（检验项 + 逐件记录 + 不合格描述），供草稿更新与草稿删除共用。
-    /// 不合格描述有唯一索引 (OrderID,ItemID,PieceNo)，续录必须先清旧再重建。
+    /// 不合格描述有唯一索引 (OrderId,ItemId,PieceNo)，续录必须先清旧再重建。
     /// </summary>
     private static void RemoveChildren(Int32 orderId)
     {
-        foreach (var d in DefectRecord.FindAll(DefectRecord._.OrderID == orderId)) d.Delete();
+        foreach (var d in DefectRecord.FindAll(DefectRecord._.OrderId == orderId)) d.Delete();
 
-        var items = InspectOrderItem.FindAllByOrderID(orderId);
+        var items = InspectOrderItem.FindAllByOrderId(orderId);
         foreach (var oi in items)
         {
-            var recs = InspectRecord.FindAllByItemID(oi.ID);
+            var recs = InspectRecord.FindAllByItemId(oi.Id);
             foreach (var r in recs) r.Delete();
             oi.Delete();
         }
@@ -387,7 +387,7 @@ public class InspectionOrderController : ControllerBase
         {
             var oi = new InspectOrderItem
             {
-                OrderID = order.ID,
+                OrderId = order.Id,
                 InspectItemCode = itemDto.InspectItemCode,
                 ItemName = itemDto.ItemName,
                 Category = itemDto.Category,
@@ -420,8 +420,8 @@ public class InspectionOrderController : ControllerBase
                 var vt = NormalizeValueType(p.ValueType);
                 var rec = new InspectRecord
                 {
-                    OrderID = order.ID,
-                    ItemID = oi.ID,
+                    OrderId = order.Id,
+                    ItemId = oi.Id,
                     PieceNo = p.PieceNo,
                     ValueType = vt,
                     MeasureValue = p.MeasureValue ?? 0m,
@@ -439,7 +439,7 @@ public class InspectionOrderController : ControllerBase
                 rec.Insert();
                 records.Add(rec);
 
-                // 缺陷类型编码 + 不合格描述同落一条 DefectRecord（唯一索引 OrderID+ItemID+PieceNo）。
+                // 缺陷类型编码 + 不合格描述同落一条 DefectRecord（唯一索引 OrderId+ItemId+PieceNo）。
                 // 两者都可不填：现场有时只能写字、有时只在下拉里选一个类型；任一有值即落库。
                 // 草稿续录由 RemoveChildren 先清旧描述再重建，不会撞唯一键。
                 var defectCode = p.DefectCode?.Trim();
@@ -447,8 +447,8 @@ public class InspectionOrderController : ControllerBase
                 if (!String.IsNullOrEmpty(defectCode) || !String.IsNullOrEmpty(description))
                     new DefectRecord
                     {
-                        OrderID = order.ID,
-                        ItemID = oi.ID,
+                        OrderId = order.Id,
+                        ItemId = oi.Id,
                         PieceNo = p.PieceNo,
                         DefectCode = defectCode,
                         Description = description
@@ -477,7 +477,7 @@ public class InspectionOrderController : ControllerBase
             q.DateFrom, q.DateTo, pageIndex, pageSize, out var total, q.Status, q.ProductionBatchNo);
         var items = paged.Select(o => new InspectionOrderListItemDto
                         {
-                            ID = o.ID,
+                            Id = o.Id,
                             OrderNo = o.OrderNo,
                             ItemCode = o.ItemCode,
                             SupplierCode = o.SupplierCode,
@@ -549,13 +549,13 @@ public class InspectionOrderController : ControllerBase
     /// 检验单详情（GET /api/inspection-order/{id}）：还原完整提交内容（含检验项与逐件网格），
     /// 供前端「载入草稿续录」回填（Doc/09 决策；FR-续录）。不存在返回 404。
     /// </summary>
-    /// <param name="id">检验单 ID。</param>
+    /// <param name="id">检验单 Id。</param>
     /// <returns>可重新提交的完整表单 DTO；不存在返回 404。</returns>
     [HttpGet("{id:int}")]
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult<InspectionOrderSubmitDto> GetById(Int32 id)
     {
-        var order = InspectionOrder.FindByID(id);
+        var order = InspectionOrder.FindById(id);
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {id} 不存在" });
         return Ok(BuildSubmitDto(order));
@@ -565,13 +565,13 @@ public class InspectionOrderController : ControllerBase
     /// 删除草稿（DELETE /api/inspection-order/{id}）：仅允许删除 Status=Draft 的中间态，
     /// 已提交/已处置的检验单不可删除（数据完整性）。级联删除逐件记录与检验项。
     /// </summary>
-    /// <param name="id">待删除检验单 ID。</param>
+    /// <param name="id">待删除检验单 Id。</param>
     /// <returns>删除成功返回 200；不存在返回 404；非草稿状态返回 409。</returns>
     [HttpDelete("{id:int}")]
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult Delete(Int32 id)
     {
-        var order = InspectionOrder.FindByID(id);
+        var order = InspectionOrder.FindById(id);
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {id} 不存在" });
         if (order.Status != "Draft")
@@ -581,7 +581,7 @@ public class InspectionOrderController : ControllerBase
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
-            RemoveChildren(order.ID);
+            RemoveChildren(order.Id);
             order.Delete();
             dal.Commit();
             return Ok(new { code = 0, message = "草稿已删除" });
@@ -598,16 +598,16 @@ public class InspectionOrderController : ControllerBase
     /// </summary>
     private static InspectionOrderSubmitDto BuildSubmitDto(InspectionOrder order)
     {
-        var items = InspectOrderItem.FindAllByOrderID(order.ID).OrderBy(i => i.ID).ToList();
-        // 同一件只可能有一条缺陷记录（唯一索引 OrderID+ItemID+PieceNo），描述与类型都要回填，
+        var items = InspectOrderItem.FindAllByOrderId(order.Id).OrderBy(i => i.Id).ToList();
+        // 同一件只可能有一条缺陷记录（唯一索引 OrderId+ItemId+PieceNo），描述与类型都要回填，
         // 否则续录时下拉会丢值、再提交就把缺陷归类洗掉了。
-        var defects = DefectRecord.FindAll(DefectRecord._.OrderID == order.ID)
-            .GroupBy(d => $"{d.ItemID}#{d.PieceNo}")
+        var defects = DefectRecord.FindAll(DefectRecord._.OrderId == order.Id)
+            .GroupBy(d => $"{d.ItemId}#{d.PieceNo}")
             .ToDictionary(g => g.Key, g => g.First());
         var dtoItems = new List<OrderItemSubmitDto>();
         foreach (var oi in items)
         {
-            var recs = InspectRecord.FindAllByItemID(oi.ID);
+            var recs = InspectRecord.FindAllByItemId(oi.Id);
             dtoItems.Add(new OrderItemSubmitDto
             {
                 InspectItemCode = oi.InspectItemCode,
@@ -636,18 +636,18 @@ public class InspectionOrderController : ControllerBase
                     MeasureValue = r.MeasureValue,
                     PassFail = r.PassFail,
                     IsNa = r.IsNa,
-                    Description = defects.TryGetValue($"{oi.ID}#{r.PieceNo}", out var defect) ? defect.Description : null,
-                    DefectCode = defects.TryGetValue($"{oi.ID}#{r.PieceNo}", out var defectCode) ? defectCode.DefectCode : null
+                    Description = defects.TryGetValue($"{oi.Id}#{r.PieceNo}", out var defect) ? defect.Description : null,
+                    DefectCode = defects.TryGetValue($"{oi.Id}#{r.PieceNo}", out var defectCode) ? defectCode.DefectCode : null
                 }).ToList()
             });
         }
 
         return new InspectionOrderSubmitDto
         {
-            // 草稿回填 DraftID（走 draft 端点就地更新）；Pending/InProgress 回填 UpdateOrderID
+            // 草稿回填 DraftId（走 draft 端点就地更新）；Pending/InProgress 回填 UpdateOrderId
             // （走 Post 端点就地提交），避免继续检验时新建重复单。
-            DraftID = order.Status == "Draft" ? order.ID : (Int32?)null,
-            UpdateOrderID = order.Status == "Draft" ? (Int32?)null : order.ID,
+            DraftId = order.Status == "Draft" ? order.Id : (Int32?)null,
+            UpdateOrderId = order.Status == "Draft" ? (Int32?)null : order.Id,
             ItemCode = order.ItemCode,
             SupplierCode = order.SupplierCode,
             RCNumber = order.RCNumber,
@@ -691,7 +691,7 @@ public class InspectionOrderController : ControllerBase
         if (dto == null || String.IsNullOrWhiteSpace(dto.Disposition))
             return BadRequest(new ApiError { Code = 400, Message = "处置结论不能为空" });
 
-        var order = InspectionOrder.FindByID(id);
+        var order = InspectionOrder.FindById(id);
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {id} 不存在" });
 
@@ -721,7 +721,7 @@ public class InspectionOrderController : ControllerBase
             if (dto.ExtraVerification != null && dto.ExtraVerification.Trim().Length > 200)
                 return BadRequest(new ApiError { Code = 400, Message = "额外验证要求最多 200 个字符" });
 
-            var forbidden = InspectOrderItem.FindAllForbiddenConcessionFails(order.ID, InspectionJudger.Fail);
+            var forbidden = InspectOrderItem.FindAllForbiddenConcessionFails(order.Id, InspectionJudger.Fail);
             if (forbidden.Count > 0)
                 return Conflict(new ApiError { Code = 409, Message = "存在禁止让步的强制不合格项，不可让步接收" });
         }
@@ -741,11 +741,11 @@ public class InspectionOrderController : ControllerBase
         order.Status = "Completed";
         order.Update();
 
-        new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToString(), before, order);
+        new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToString(), before, order);
 
         return Ok(new DispositionResultDto
         {
-            OrderID = order.ID,
+            OrderId = order.Id,
             OrderNo = order.OrderNo,
             Disposition = order.Disposition,
             Approver = order.DispositionApprover,
@@ -762,13 +762,13 @@ public class InspectionOrderController : ControllerBase
     /// 生成复检单（FR-03 / §4.3）：为已完成的检验单在同 RC Line 下创建 InspectCount+1 的新单，
     /// 检验项按原单快照复制、逐件网格重置为空，原单永久保留且不被修改。
     /// </summary>
-    /// <param name="id">原检验单 ID。</param>
+    /// <param name="id">原检验单 Id。</param>
     /// <returns>复检单摘要（新单号、检验次数、指向的原单号）；原单未完成或已作废返回 409。</returns>
     [HttpPost("{id}/recheck")]
     [IqcPermission(IqcPermission.SubmitOrder)]
     public ActionResult<RecheckResultDto> Recheck(Int32 id)
     {
-        var original = InspectionOrder.FindByID(id);
+        var original = InspectionOrder.FindById(id);
         if (original == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {id} 不存在" });
 
@@ -788,7 +788,7 @@ public class InspectionOrderController : ControllerBase
 
         return Ok(new RecheckResultDto
         {
-            OrderID = result.Order.ID,
+            OrderId = result.Order.Id,
             OrderNo = result.Order.OrderNo,
             InspectCount = result.Order.InspectCount,
             OriginalOrderNo = result.Original.OrderNo

@@ -85,7 +85,7 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     //    entity.InspectCount = 0;
     //    entity.ItemCode = "abc";
     //    entity.SupplierCode = "abc";
-    //    entity.PlanID = 0;
+    //    entity.PlanId = 0;
     //    entity.PlanVersion = 0;
     //    entity.SampleMode = "abc";
     //    entity.SampleCountVisual = 0;
@@ -123,7 +123,7 @@ public partial class InspectionOrder : Entity<InspectionOrder>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,RCNumber From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By RCNumber Order By ID Desc limit 20
+    // Select Count(Id) as Id,RCNumber From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By RCNumber Order By Id Desc limit 20
     static readonly FieldCache<InspectionOrder> _RCNumberCache = new(nameof(RCNumber))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
@@ -133,7 +133,7 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     /// <returns></returns>
     public static IDictionary<String, String> GetRCNumberList() => _RCNumberCache.FindAllName();
 
-    // Select Count(ID) as ID,ItemCode From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By ItemCode Order By ID Desc limit 20
+    // Select Count(Id) as Id,ItemCode From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By ItemCode Order By Id Desc limit 20
     static readonly FieldCache<InspectionOrder> _ItemCodeCache = new(nameof(ItemCode))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
@@ -143,7 +143,7 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     /// <returns></returns>
     public static IDictionary<String, String> GetItemCodeList() => _ItemCodeCache.FindAllName();
 
-    // Select Count(ID) as ID,SupplierCode From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By SupplierCode Order By ID Desc limit 20
+    // Select Count(Id) as Id,SupplierCode From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By SupplierCode Order By Id Desc limit 20
     static readonly FieldCache<InspectionOrder> _SupplierCodeCache = new(nameof(SupplierCode))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
@@ -153,7 +153,7 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     /// <returns></returns>
     public static IDictionary<String, String> GetSupplierCodeList() => _SupplierCodeCache.FindAllName();
 
-    // Select Count(ID) as ID,Status From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By Status Order By ID Desc limit 20
+    // Select Count(Id) as Id,Status From InspectionOrder Where CreateTime>'2020-01-24 00:00:00' Group By Status Order By Id Desc limit 20
     static readonly FieldCache<InspectionOrder> _StatusCache = new(nameof(Status))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty

@@ -53,7 +53,7 @@ public class ReportSendTests
 
     private static ReportSendCommand NewCommand(String channel = null, String receiver = null, Boolean confirmed = false) => new()
     {
-        OrderID = 1,
+        OrderId = 1,
         OrderNo = "IQC-SEND-1",
         SupplierCode = "SUP1",
         Channel = channel,
@@ -187,7 +187,7 @@ public class ReportSendTests
 
         var logs = SendLog.FindAll();
         var log = Assert.Single(logs);
-        Assert.Equal(1, log.OrderID);
+        Assert.Equal(1, log.OrderId);
         Assert.Equal("IQC-SEND-1", log.OrderNo);
         Assert.Equal("Screen", log.Channel);
         Assert.Equal("李四", log.Receiver);
@@ -195,7 +195,7 @@ public class ReportSendTests
         Assert.Equal("tester", log.Sender);
         Assert.Equal("Success", log.Status);
         Assert.Equal("Success", outcome.Log.Status);
-        Assert.True(outcome.Log.ID > 0);
+        Assert.True(outcome.Log.Id > 0);
         Assert.True((DateTime.Now - log.SendTime).Duration() < TimeSpan.FromMinutes(1));
     }
 
@@ -353,7 +353,7 @@ public class ReportSendTests
 
     private static InspectionReportDto BuildReport() => new()
     {
-        OrderID = 1,
+        OrderId = 1,
         OrderNo = "IQC-SEND-1",
         RCNumber = "RC-001",
         RCLineNo = 1,
@@ -378,12 +378,12 @@ public class ReportSendTests
     #endregion
 
     #region 端点契约
-    [Fact(DisplayName = "发送端点：OrderID 非法返回 400")]
+    [Fact(DisplayName = "发送端点：OrderId 非法返回 400")]
     public void Controller_InvalidOrderID_Returns400()
     {
         TestDb.NewDb();
 
-        var result = new ReportController().Send(new ReportSendRequestDto { OrderID = 0 });
+        var result = new ReportController().Send(new ReportSendRequestDto { OrderId = 0 });
 
         var bad = Assert.IsType<BadRequestObjectResult>(result.Result);
         Assert.Equal(400, bad.StatusCode);
@@ -394,7 +394,7 @@ public class ReportSendTests
     {
         TestDb.NewDb();
 
-        var result = new ReportController().Send(new ReportSendRequestDto { OrderID = 999999 });
+        var result = new ReportController().Send(new ReportSendRequestDto { OrderId = 999999 });
 
         Assert.IsType<NotFoundObjectResult>(result.Result);
     }
@@ -406,14 +406,14 @@ public class ReportSendTests
         var id = SeedOrder();
         SeedContact("SUP1", "李四", "lisi@a.com", true);
 
-        var result = new ReportController().Send(new ReportSendRequestDto { OrderID = id });
+        var result = new ReportController().Send(new ReportSendRequestDto { OrderId = id });
 
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         var dto = Assert.IsType<ReportSendResultDto>(ok.Value);
         Assert.True(dto.NeedsConfirm);
         Assert.True(dto.CanSend);
         Assert.Equal("Screen", dto.Channel);
-        Assert.Equal(0, dto.LogID);
+        Assert.Equal(0, dto.LogId);
         Assert.Single(dto.Recipients);
         Assert.NotNull(dto.Report);
         Assert.Empty(SendLog.FindAll());
@@ -426,13 +426,13 @@ public class ReportSendTests
         var id = SeedOrder();
         SeedContact("SUP1", "李四", "lisi@a.com", true);
 
-        var result = new ReportController().Send(new ReportSendRequestDto { OrderID = id, Confirmed = true });
+        var result = new ReportController().Send(new ReportSendRequestDto { OrderId = id, Confirmed = true });
 
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         var dto = Assert.IsType<ReportSendResultDto>(ok.Value);
         Assert.True(dto.Success);
         Assert.Equal("Success", dto.Status);
-        Assert.True(dto.LogID > 0);
+        Assert.True(dto.LogId > 0);
         Assert.Equal("李四", dto.Receiver);
         Assert.Single(SendLog.FindAll());
     }
@@ -443,7 +443,7 @@ public class ReportSendTests
         TestDb.NewDb();
         var id = SeedOrder();
 
-        var result = new ReportController().Send(new ReportSendRequestDto { OrderID = id, Confirmed = true });
+        var result = new ReportController().Send(new ReportSendRequestDto { OrderId = id, Confirmed = true });
 
         var bad = Assert.IsType<BadRequestObjectResult>(result.Result);
         Assert.Contains("未维护联系人", ((ApiError)bad.Value).Message);
@@ -455,7 +455,7 @@ public class ReportSendTests
         TestDb.NewDb();
         var id = SeedOrder();
 
-        var result = new ReportController().Send(new ReportSendRequestDto { OrderID = id, Channel = "Email" });
+        var result = new ReportController().Send(new ReportSendRequestDto { OrderId = id, Channel = "Email" });
 
         var bad = Assert.IsType<BadRequestObjectResult>(result.Result);
         Assert.Contains("不支持的发送渠道", ((ApiError)bad.Value).Message);
@@ -482,7 +482,7 @@ public class ReportSendTests
         };
         order.Insert();
 
-        return order.ID;
+        return order.Id;
     }
     #endregion
 }

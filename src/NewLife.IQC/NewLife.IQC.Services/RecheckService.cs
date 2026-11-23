@@ -32,7 +32,7 @@ public class RecheckService
     }
 
     /// <summary>为指定检验单生成复检单。</summary>
-    /// <param name="orderId">原检验单 ID。</param>
+    /// <param name="orderId">原检验单 Id。</param>
     /// <returns>复检单与原单。</returns>
     /// <remarks>
     /// 创建人/创建时间由实体 <c>OnInsert</c> 钩子从 <c>AuditContext</c> 统一填充（见 Doc/14），此处不传参。
@@ -40,7 +40,7 @@ public class RecheckService
     /// <exception cref="IqcBusinessException">原单不存在、未完成或状态不允许复检。</exception>
     public RecheckResult CreateFromOrder(Int32 orderId)
     {
-        var original = InspectionOrder.FindByID(orderId);
+        var original = InspectionOrder.FindById(orderId);
         if (original == null) throw new IqcBusinessException($"检验单 {orderId} 不存在");
 
         // 只有已锁定（已完成/已处置）的单才需要复检；进行中的单继续录入即可。
@@ -70,7 +70,7 @@ public class RecheckService
                 InspectCount = nextCount,
                 ItemCode = original.ItemCode,
                 SupplierCode = original.SupplierCode,
-                PlanID = original.PlanID,
+                PlanId = original.PlanId,
                 PlanVersion = original.PlanVersion,
                 SampleMode = original.SampleMode,
                 SampleCountVisual = original.SampleCountVisual,
@@ -84,12 +84,12 @@ public class RecheckService
             order.Insert();
 
             // 逐项复制标准快照（不含原单实测值），并重建空白逐件网格。
-            var items = InspectOrderItem.FindAllByOrderID(original.ID).OrderBy(i => i.OrderNo).ThenBy(i => i.ID).ToList();
+            var items = InspectOrderItem.FindAllByOrderId(original.Id).OrderBy(i => i.OrderNo).ThenBy(i => i.Id).ToList();
             foreach (var src in items)
             {
                 var item = new InspectOrderItem
                 {
-                    OrderID = order.ID,
+                    OrderId = order.Id,
                     InspectItemCode = src.InspectItemCode,
                     ItemName = src.ItemName,
                     Category = src.Category,
@@ -115,7 +115,7 @@ public class RecheckService
                 item.Insert();
 
                 var valueType = SamplingService.ResolveValueType(src.Category);
-                var grid = SamplingService.CreateRecordGrid(order.ID, item.ID, src.SampleCount, valueType);
+                var grid = SamplingService.CreateRecordGrid(order.Id, item.Id, src.SampleCount, valueType);
                 foreach (var rec in grid) rec.Insert();
             }
 

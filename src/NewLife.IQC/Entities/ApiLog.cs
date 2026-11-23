@@ -24,13 +24,13 @@ namespace NewLife.IQC.Entities;
 public partial class ApiLog
 {
     #region 属性
-    private Int64 _ID;
+    private Int64 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int64 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int64 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String _ApiName;
     /// <summary>接口名</summary>
@@ -265,7 +265,7 @@ public partial class ApiLog
     {
         get => name switch
         {
-            "ID" => _ID,
+            "Id" => _Id,
             "ApiName" => _ApiName,
             "ExternalId" => _ExternalId,
             "RequestBody" => _RequestBody,
@@ -300,7 +300,7 @@ public partial class ApiLog
         {
             switch (name)
             {
-                case "ID": _ID = value.ToLong(); break;
+                case "Id": _Id = value.ToLong(); break;
                 case "ApiName": _ApiName = Convert.ToString(value); break;
                 case "ExternalId": _ExternalId = Convert.ToString(value); break;
                 case "RequestBody": _RequestBody = Convert.ToString(value); break;
@@ -342,17 +342,17 @@ public partial class ApiLog
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static ApiLog FindByID(Int64 id)
+    public static ApiLog FindById(Int64 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
     /// <summary>根据接口名、外部单据标识查找</summary>
@@ -417,7 +417,7 @@ public partial class ApiLog
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>接口名</summary>
         public static readonly Field ApiName = FindByName("ApiName");
@@ -510,7 +510,7 @@ public partial class ApiLog
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>接口名</summary>
         public const String ApiName = "ApiName";

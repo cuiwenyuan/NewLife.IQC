@@ -88,7 +88,7 @@ public class ReceiptService
 
             foreach (var line in lines)
             {
-                line.ReceiptID = receipt.ID;
+                line.ReceiptId = receipt.Id;
                 line.RCNumber = receipt.RCNumber;
 
                 // 查料号在物料主数据上指定的默认检验方案（锁版本，须已发布）
@@ -96,7 +96,7 @@ public class ReceiptService
                 if (plan == null)
                     throw new IqcBusinessException($"料号 {line.ItemCode} 未指定可用的默认检验方案，无法生成检验单（请在「物料主数据」为其指定默认方案，并确认该方案已发布）");
 
-                line.PlanID = plan.ID;
+                line.PlanId = plan.Id;
 
                 var order = BuildOrder(receipt, line, plan);
                 order.Insert();
@@ -104,7 +104,7 @@ public class ReceiptService
                 line.Insert();
 
                 // 物料级 N/A 排除后，生成检验项标准快照 + 逐件网格
-                var planItems = InspectPlanItem.FindAllByPlanID(plan.ID);
+                var planItems = InspectPlanItem.FindAllByPlanId(plan.Id);
                 foreach (var pi in planItems)
                 {
                     if (pi.IsApplicable == false) continue;
@@ -114,11 +114,11 @@ public class ReceiptService
                     var sampleCount = ResolveItemSampleCount(pi, order);
 
                     var oi = SamplingService.CreateOrderItemFromPlan(pi, itemName, sampleCount, SamplingService.SourceFromPlan);
-                    oi.OrderID = order.ID;
+                    oi.OrderId = order.Id;
                     oi.Insert();
 
                     var valueType = SamplingService.ResolveValueType(pi.Category);
-                    var grid = SamplingService.CreateRecordGrid(order.ID, oi.ID, sampleCount, valueType);
+                    var grid = SamplingService.CreateRecordGrid(order.Id, oi.Id, sampleCount, valueType);
                     foreach (var rec in grid) rec.Insert();
                 }
 
@@ -220,7 +220,7 @@ public class ReceiptService
             SupplierCode = receipt.SupplierCode,
             // 生产批号随行快照：同批到货可能拆多个 RC 行，抬头上带着才能跨行追溯
             ProductionBatchNo = line.ProductionBatchNo?.Trim(),
-            PlanID = plan.ID,
+            PlanId = plan.Id,
             PlanVersion = plan.Version,
             SampleMode = SamplingService.ModeCategory,
             SampleCountVisual = counts.Visual,

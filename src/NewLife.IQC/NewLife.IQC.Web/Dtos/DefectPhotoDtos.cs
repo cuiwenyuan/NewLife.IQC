@@ -12,7 +12,7 @@ public class DefectPhotoUploadDto
     /// <summary>检验单号（业务号，如 IQC-20260808-001）。</summary>
     public String OrderNo { get; set; }
 
-    /// <summary>检验项名称（用于解析 ItemID；与提交时一致）。</summary>
+    /// <summary>检验项名称（用于解析 ItemId；与提交时一致）。</summary>
     public String ItemName { get; set; }
 
     /// <summary>第几件（1..N）。</summary>

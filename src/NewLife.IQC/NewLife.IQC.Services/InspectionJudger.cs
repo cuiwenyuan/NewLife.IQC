@@ -100,7 +100,7 @@ public static class InspectionJudger
     /// <summary>
     /// L2 单项整体判定：统计不合格件数，≤ 允收数 Ac 则合格。
     /// </summary>
-    /// <param name="records">该项全部逐件记录（同一 ItemID）。</param>
+    /// <param name="records">该项全部逐件记录（同一 ItemId）。</param>
     /// <param name="spec">单项标准快照。</param>
     /// <param name="noValue">未录默认判定策略，默认合格。</param>
     /// <returns>单项判定：<see cref="Pass"/> / <see cref="Fail"/> / <see cref="NA"/>（全部不适用） / <see cref="Pending"/>（存在待定件）。</returns>

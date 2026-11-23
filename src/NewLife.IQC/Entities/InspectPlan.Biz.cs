@@ -109,7 +109,7 @@ public partial class InspectPlan : Entity<InspectPlan>
 
     #region 高级查询
 
-    // Select Count(ID) as ID,ItemCode From InspectPlan Where CreateTime>'2020-01-24 00:00:00' Group By ItemCode Order By ID Desc limit 20
+    // Select Count(Id) as Id,ItemCode From InspectPlan Where CreateTime>'2020-01-24 00:00:00' Group By ItemCode Order By Id Desc limit 20
     static readonly FieldCache<InspectPlan> _ItemCodeCache = new(nameof(ItemCode))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
@@ -126,20 +126,20 @@ public partial class InspectPlan : Entity<InspectPlan>
     /// <param name="itemCode">料号（物料编码）</param>
     /// <returns>已发布的检验方案；料号未配置默认方案、或该方案未发布/已停用时返回 null</returns>
     /// <remarks>
-    /// 2026-11-19 起方案改为「模板库」：一个方案可服务多个料号，绑定关系由 <see cref="ItemMaster.DefaultPlanID"/> 表达，
-    /// 不再从方案的 <c>ItemCode</c> 反查。锁 <c>PlanID</c> 而非 <c>PlanCode</c> 是刻意选择——方案升级是受控动作，
-    /// 不会因为改一处模板就全厂静默换标准；升级时把相关料号的 <c>DefaultPlanID</c> 批量指向新版本即可。
+    /// 2026-11-19 起方案改为「模板库」：一个方案可服务多个料号，绑定关系由 <see cref="ItemMaster.DefaultPlanId"/> 表达，
+    /// 不再从方案的 <c>ItemCode</c> 反查。锁 <c>PlanId</c> 而非 <c>PlanCode</c> 是刻意选择——方案升级是受控动作，
+    /// 不会因为改一处模板就全厂静默换标准；升级时把相关料号的 <c>DefaultPlanId</c> 批量指向新版本即可。
     /// <para>Controller（方案查询）与 ReceiptService（收货建单）共用此查询，避免同源逻辑散落两处。</para>
     /// </remarks>
     public static InspectPlan FindDefaultPublished(String itemCode)
     {
         if (String.IsNullOrEmpty(itemCode)) return null;
 
-        var planId = ItemMaster.FindByItemCode(itemCode)?.DefaultPlanID ?? 0;
+        var planId = ItemMaster.FindByItemCode(itemCode)?.DefaultPlanId ?? 0;
         if (planId <= 0) return null;
 
         // 方案可能被停用或退回草稿，此时按「未配置」处理，由调用方给出明确提示
-        return Find(_.ID == planId & _.Status == "Published" & _.Enable == true);
+        return Find(_.Id == planId & _.Status == "Published" & _.Enable == true);
     }
     #endregion
 }

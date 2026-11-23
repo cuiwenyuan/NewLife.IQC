@@ -36,7 +36,7 @@ public partial class ReceiptLine : Entity<ReceiptLine>
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(ReceiptID));
+        //df.Add(nameof(ReceiptId));
 
         // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
 
@@ -74,14 +74,14 @@ public partial class ReceiptLine : Entity<ReceiptLine>
     //    if (XTrace.Debug) XTrace.WriteLine("开始初始化ReceiptLine[收货单行(一一对应POLine下的一个Sequence)]数据……");
 
     //    var entity = new ReceiptLine();
-    //    entity.ReceiptID = 0;
+    //    entity.ReceiptId = 0;
     //    entity.RCNumber = "abc";
     //    entity.RCLineNo = 0;
     //    entity.PONumber = "abc";
     //    entity.POLineNo = "abc";
     //    entity.SequenceNo = 0;
     //    entity.ItemCode = "abc";
-    //    entity.PlanID = 0;
+    //    entity.PlanId = 0;
     //    entity.OrderQty = 0;
     //    entity.ReceivedQty = 0;
     //    entity.InspectCount = 0;
@@ -106,14 +106,14 @@ public partial class ReceiptLine : Entity<ReceiptLine>
     #endregion
 
     #region 扩展属性
-    /// <summary>收货单ID</summary>
+    /// <summary>收货单Id</summary>
     [XmlIgnore, IgnoreDataMember, ScriptIgnore]
-    public Receipt Receipt => Extends.Get(nameof(Receipt), k => Receipt.FindByID(ReceiptID));
+    public Receipt Receipt => Extends.Get(nameof(Receipt), k => Receipt.FindById(ReceiptId));
     #endregion
 
     #region 高级查询
 
-    // Select Count(ID) as ID,RCNumber From ReceiptLine Where CreateTime>'2020-01-24 00:00:00' Group By RCNumber Order By ID Desc limit 20
+    // Select Count(Id) as Id,RCNumber From ReceiptLine Where CreateTime>'2020-01-24 00:00:00' Group By RCNumber Order By Id Desc limit 20
     static readonly FieldCache<ReceiptLine> _RCNumberCache = new(nameof(RCNumber))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
@@ -123,7 +123,7 @@ public partial class ReceiptLine : Entity<ReceiptLine>
     /// <returns></returns>
     public static IDictionary<String, String> GetRCNumberList() => _RCNumberCache.FindAllName();
 
-    // Select Count(ID) as ID,ItemCode From ReceiptLine Where CreateTime>'2020-01-24 00:00:00' Group By ItemCode Order By ID Desc limit 20
+    // Select Count(Id) as Id,ItemCode From ReceiptLine Where CreateTime>'2020-01-24 00:00:00' Group By ItemCode Order By Id Desc limit 20
     static readonly FieldCache<ReceiptLine> _ItemCodeCache = new(nameof(ItemCode))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty

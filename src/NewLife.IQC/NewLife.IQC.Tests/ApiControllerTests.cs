@@ -157,14 +157,14 @@ public class ApiControllerTests
             Assert.Equal("Review", order.Status); // 提交即判定完成、待人工审核/处置（FR-06/FR-07）
             Assert.StartsWith("IQC-", order.OrderNo);
 
-            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderID == order.ID).ToList();
+            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderId == order.Id).ToList();
             var dim = items.Find(i => i.Category == "Dimension");
             var vis = items.Find(i => i.Category == "Visual");
             Assert.Equal(InspectionJudger.Fail, dim.ItemResult); // 1/3 超差 → Fail
             Assert.Equal(InspectionJudger.Pass, vis.ItemResult);
 
             // 数值记录录入标记（D-01）：MeasureValue 有值 → PassFail=Pass
-            var dimRecords = InspectRecord.FindAll(InspectRecord._.ItemID == dim.ID).ToList();
+            var dimRecords = InspectRecord.FindAll(InspectRecord._.ItemId == dim.Id).ToList();
             Assert.Equal(3, dimRecords.Count);
             Assert.All(dimRecords, r => Assert.Equal(InspectionJudger.Pass, r.PassFail));
 
@@ -177,7 +177,7 @@ public class ApiControllerTests
         }
     }
 
-    [Fact(DisplayName = "API·继续检验：待检验单带 UpdateOrderID 就地提交，保留单号与检验次序")]
+    [Fact(DisplayName = "API·继续检验：待检验单带 UpdateOrderId 就地提交，保留单号与检验次序")]
     public void InspectionOrder_Post_UpdatePendingOrder_InPlace()
     {
         var dbPath = TestDb.NewDb();
@@ -200,14 +200,14 @@ public class ApiControllerTests
 
             var dto = BuildMinimalDto("RC-CONT");
             dto.SupplierCode = "S001";
-            dto.UpdateOrderID = pending.ID;
+            dto.UpdateOrderId = pending.Id;
 
             var ok = Assert.IsType<OkObjectResult>(new InspectionOrderController().Post(dto).Result);
             var result = Assert.IsType<OrderSubmitResultDto>(ok.Value);
 
             // 单号不变、状态推进到待审核、检验次序不变、库里只有一张该 RC 行的单
             Assert.Equal(pending.OrderNo, result.OrderNo);
-            var updated = InspectionOrder.FindByID(pending.ID);
+            var updated = InspectionOrder.FindById(pending.Id);
             Assert.NotNull(updated);
             Assert.Equal("Review", updated.Status);
             Assert.Equal(1, updated.InspectCount);
@@ -240,7 +240,7 @@ public class ApiControllerTests
             completed.Insert();
 
             var dto = BuildMinimalDto("RC-DONE");
-            dto.UpdateOrderID = completed.ID;
+            dto.UpdateOrderId = completed.Id;
             Assert.IsType<ConflictObjectResult>(new InspectionOrderController().Post(dto).Result);
         }
         finally
@@ -539,8 +539,8 @@ public class ApiControllerTests
 
             // 落库校验：记录 PassFail 应保留 Fail（修复前性能型被覆盖为数值默认 None→Pass）
             var order = InspectionOrder.Find(InspectionOrder._.OrderNo == result.OrderNo);
-            var oi = InspectOrderItem.Find(InspectOrderItem._.OrderID == order.ID);
-            var recs = InspectRecord.FindAll(InspectRecord._.ItemID == oi.ID).ToList();
+            var oi = InspectOrderItem.Find(InspectOrderItem._.OrderId == order.Id);
+            var recs = InspectRecord.FindAll(InspectRecord._.ItemId == oi.Id).ToList();
             Assert.Contains(recs, r => r.PassFail == InspectionJudger.Fail && r.PieceNo == 2);
             // 归一化后存储为内部中文常量「性能」
             Assert.All(recs, r => Assert.Equal(InspectionJudger.ValueTypeFunction, r.ValueType));
@@ -700,7 +700,7 @@ public class ApiControllerTests
             var post = Assert.IsType<OkObjectResult>(ctrl.Post(submit).Result);
             var res = Assert.IsType<OrderSubmitResultDto>(post.Value);
             Assert.Equal("Reject", res.Disposition);
-            var orderId = res.OrderID;
+            var orderId = res.OrderId;
 
             // 让步接收但不填批准人 → 400
             var noApprover = Assert.IsType<BadRequestObjectResult>(ctrl.Review(orderId, new DispositionReviewDto { Disposition = "Concession" }).Result);
@@ -756,7 +756,7 @@ public class ApiControllerTests
             };
             var ctrl = new InspectionOrderController();
             var post = Assert.IsType<OkObjectResult>(ctrl.Post(submit).Result);
-            var orderId = Assert.IsType<OrderSubmitResultDto>(post.Value).OrderID;
+            var orderId = Assert.IsType<OrderSubmitResultDto>(post.Value).OrderId;
 
             // 拒收改接收 → 409（反向覆盖须走复检）
             var r = Assert.IsType<ConflictObjectResult>(ctrl.Review(orderId, new DispositionReviewDto { Disposition = "Accept", Approver = "x" }).Result);
@@ -865,10 +865,10 @@ public class ApiControllerTests
             Assert.Equal("Pending", order.Disposition); // 未出整批结论
             Assert.False(order.IsLocked);
 
-            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderID == order.ID).ToList();
+            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderId == order.Id).ToList();
             Assert.Single(items);
             Assert.Equal(InspectionJudger.Pending, items[0].ItemResult); // 未跑 L2 判定
-            var recs = InspectRecord.FindAll(InspectRecord._.ItemID == items[0].ID).ToList();
+            var recs = InspectRecord.FindAll(InspectRecord._.ItemId == items[0].Id).ToList();
             Assert.Single(recs);
             Assert.Equal(InspectionJudger.Fail, recs[0].PassFail); // 逐件记录仍按录入保存
         }
@@ -878,7 +878,7 @@ public class ApiControllerTests
         }
     }
 
-    [Fact(DisplayName = "API·草稿续录：带 DraftID 就地更新，不新建单据（唯一索引回归）")]
+    [Fact(DisplayName = "API·草稿续录：带 DraftId 就地更新，不新建单据（唯一索引回归）")]
     public void InspectionOrder_Draft_WithDraftID_UpdatesInPlace()
     {
         var dbPath = TestDb.NewDb();
@@ -908,15 +908,15 @@ public class ApiControllerTests
             var first = Assert.IsType<OkObjectResult>(ctrl.Draft(BuildDto("RC-UPD", "V001", "外观", InspectionJudger.Pass)).Result);
             var firstRes = Assert.IsType<DraftResultDto>(first.Value);
 
-            // 续录：同一 RC 行 + 带 DraftID → 必须就地更新。
+            // 续录：同一 RC 行 + 带 DraftId → 必须就地更新。
             // 若实现成「先建新单、再删旧草稿」，插入阶段就会撞唯一索引
             // IU_InspectionOrder_RCNumber_RCLineNo_InspectCount 抛 XSqlException。
             var second = BuildDto("RC-UPD", "V002", "划痕", InspectionJudger.Fail);
-            second.DraftID = firstRes.OrderID;
+            second.DraftId = firstRes.OrderId;
             var updated = Assert.IsType<OkObjectResult>(ctrl.Draft(second).Result);
             var updatedRes = Assert.IsType<DraftResultDto>(updated.Value);
 
-            Assert.Equal(firstRes.OrderID, updatedRes.OrderID);   // 同一张单，ID 不变
+            Assert.Equal(firstRes.OrderId, updatedRes.OrderId);   // 同一张单，Id 不变
             Assert.Equal(firstRes.OrderNo, updatedRes.OrderNo);   // 单号不跳号
             Assert.Equal("Draft", updatedRes.Status);
 
@@ -925,23 +925,23 @@ public class ApiControllerTests
             Assert.Single(rows);
 
             // 子表按新内容重建：旧项已删除，新项生效
-            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderID == firstRes.OrderID).ToList();
+            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderId == firstRes.OrderId).ToList();
             Assert.Single(items);
             Assert.Equal("划痕", items[0].ItemName);
-            var recs = InspectRecord.FindAll(InspectRecord._.ItemID == items[0].ID).ToList();
+            var recs = InspectRecord.FindAll(InspectRecord._.ItemId == items[0].Id).ToList();
             Assert.Single(recs);
             Assert.Equal(InspectionJudger.Fail, recs[0].PassFail);
 
             // 已提交的单不能改回草稿 → 409（换一个 RC 行，避开草稿占位）
             var submitted = Assert.IsType<OkObjectResult>(ctrl.Post(BuildDto("RC-UPD-SUB", "V003", "外观", InspectionJudger.Pass)).Result);
-            var submittedId = Assert.IsType<OrderSubmitResultDto>(submitted.Value).OrderID;
+            var submittedId = Assert.IsType<OrderSubmitResultDto>(submitted.Value).OrderId;
             var conflict = BuildDto("RC-UPD-SUB", "V004", "外观", InspectionJudger.Pass);
-            conflict.DraftID = submittedId;
+            conflict.DraftId = submittedId;
             Assert.IsType<ConflictObjectResult>(ctrl.Draft(conflict).Result);
 
             // 不存在的草稿 → 404
             var missing = BuildDto("RC-UPD-NONE", "V005", "外观", InspectionJudger.Pass);
-            missing.DraftID = 99999;
+            missing.DraftId = 99999;
             Assert.IsType<NotFoundObjectResult>(ctrl.Draft(missing).Result);
         }
         finally
@@ -985,7 +985,7 @@ public class ApiControllerTests
             Assert.Contains("复检", err.Message);
             Assert.Single(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-TAKEN").ToList());
 
-            // ② 草稿已占用该 RC 行：再新建草稿应 409 并提示去检验查询续录（带 DraftID 才就地更新）
+            // ② 草稿已占用该 RC 行：再新建草稿应 409 并提示去检验查询续录（带 DraftId 才就地更新）
             var firstDraft = Assert.IsType<OkObjectResult>(ctrl.Draft(BuildDto("RC-DRAFT")).Result);
             var draftNo = Assert.IsType<DraftResultDto>(firstDraft.Value).OrderNo;
             var conflict2 = Assert.IsType<ConflictObjectResult>(ctrl.Draft(BuildDto("RC-DRAFT")).Result);
@@ -1033,23 +1033,23 @@ public class ApiControllerTests
             // ① 提交：描述按「检验项 + 第几件」落 DefectRecord
             var submitted = Assert.IsType<OkObjectResult>(ctrl.Post(BuildDto("RC-DEFECT", "第1件外壳划痕")).Result);
             var result = Assert.IsType<OrderSubmitResultDto>(submitted.Value);
-            var defects = DefectRecord.FindAll(DefectRecord._.OrderID == result.OrderID).ToList();
+            var defects = DefectRecord.FindAll(DefectRecord._.OrderId == result.OrderId).ToList();
             Assert.Single(defects);
             Assert.Equal("第1件外壳划痕", defects[0].Description);
             Assert.Equal(1, defects[0].PieceNo);
 
             // ② 详情回填：原样带出，供草稿续录/继续检验继续编辑
-            var detail = Assert.IsType<OkObjectResult>(ctrl.GetById(result.OrderID).Result);
+            var detail = Assert.IsType<OkObjectResult>(ctrl.GetById(result.OrderId).Result);
             var dto = Assert.IsType<InspectionOrderSubmitDto>(detail.Value);
             Assert.Equal("第1件外壳划痕", dto.Items[0].Pieces[0].Description);
 
             // ③ 草稿续录改描述：RemoveChildren 先清旧再重建，唯一索引不撞键且内容更新
             var first = Assert.IsType<OkObjectResult>(ctrl.Draft(BuildDto("RC-DEFECT-DRAFT", "初版描述")).Result);
-            var firstId = Assert.IsType<DraftResultDto>(first.Value).OrderID;
+            var firstId = Assert.IsType<DraftResultDto>(first.Value).OrderId;
             var update = BuildDto("RC-DEFECT-DRAFT", "改后描述");
-            update.DraftID = firstId;
+            update.DraftId = firstId;
             Assert.IsType<OkObjectResult>(ctrl.Draft(update).Result);
-            var after = DefectRecord.FindAll(DefectRecord._.OrderID == firstId).ToList();
+            var after = DefectRecord.FindAll(DefectRecord._.OrderId == firstId).ToList();
             Assert.Single(after);
             Assert.Equal("改后描述", after[0].Description);
         }
@@ -1089,14 +1089,14 @@ public class ApiControllerTests
                 }
             };
 
-            // 录入阶段存草稿并传照片（照片按当时的 ItemID 关联）
+            // 录入阶段存草稿并传照片（照片按当时的 ItemId 关联）
             var draft = Assert.IsType<DraftResultDto>(
                 Assert.IsType<OkObjectResult>(ctrl.Draft(BuildDto()).Result).Value);
-            var oldItem = Assert.Single(InspectOrderItem.FindAllByOrderID(draft.OrderID));
+            var oldItem = Assert.Single(InspectOrderItem.FindAllByOrderId(draft.OrderId));
             var photo = new DefectPhoto
             {
-                OrderID = draft.OrderID,
-                ItemID = oldItem.ID,
+                OrderId = draft.OrderId,
+                ItemId = oldItem.Id,
                 PieceNo = 1,
                 SeqInPiece = 1,
                 FileName = "ng.jpg",
@@ -1106,18 +1106,18 @@ public class ApiControllerTests
 
             // 就地提交草稿（不再删草稿重建单）
             var submitDto = BuildDto();
-            submitDto.UpdateOrderID = draft.OrderID;
+            submitDto.UpdateOrderId = draft.OrderId;
             var submitted = Assert.IsType<OrderSubmitResultDto>(
                 Assert.IsType<OkObjectResult>(ctrl.Post(submitDto).Result).Value);
-            Assert.Equal(draft.OrderID, submitted.OrderID);
+            Assert.Equal(draft.OrderId, submitted.OrderId);
             Assert.Equal(draft.OrderNo, submitted.OrderNo);
 
-            // 照片保留，且 ItemID 已重挂到重建后的新检验项
-            var afterPhoto = DefectPhoto.FindByID(photo.ID);
+            // 照片保留，且 ItemId 已重挂到重建后的新检验项
+            var afterPhoto = DefectPhoto.FindById(photo.Id);
             Assert.NotNull(afterPhoto);
-            Assert.Equal(draft.OrderID, afterPhoto.OrderID);
-            var newItem = Assert.Single(InspectOrderItem.FindAllByOrderID(submitted.OrderID));
-            Assert.Equal(newItem.ID, afterPhoto.ItemID);
+            Assert.Equal(draft.OrderId, afterPhoto.OrderId);
+            var newItem = Assert.Single(InspectOrderItem.FindAllByOrderId(submitted.OrderId));
+            Assert.Equal(newItem.Id, afterPhoto.ItemId);
         }
         finally
         {
@@ -1151,14 +1151,14 @@ public class ApiControllerTests
             };
             var orderCtrl = new InspectionOrderController();
             var post = Assert.IsType<OkObjectResult>(orderCtrl.Post(submit).Result);
-            var orderId = Assert.IsType<OrderSubmitResultDto>(post.Value).OrderID;
+            var orderId = Assert.IsType<OrderSubmitResultDto>(post.Value).OrderId;
 
             var ctrl = new ReportController();
-            var action = ctrl.Post(new ReportRequestDto { OrderID = orderId });
+            var action = ctrl.Post(new ReportRequestDto { OrderId = orderId });
             var ok = Assert.IsType<OkObjectResult>(action.Result);
             var report = Assert.IsType<InspectionReportDto>(ok.Value);
 
-            Assert.Equal(orderId, report.OrderID);
+            Assert.Equal(orderId, report.OrderId);
             Assert.Equal("Reject", report.Disposition);
             Assert.Equal(1, report.ItemCount);
             Assert.Equal(1, report.FailItemCount);
@@ -1218,7 +1218,7 @@ public class ApiControllerTests
 
             var ctrl = new InspectionOrderController();
             var draft = Assert.IsType<OkObjectResult>(ctrl.Draft(dto).Result);
-            var orderId = Assert.IsType<DraftResultDto>(draft.Value).OrderID;
+            var orderId = Assert.IsType<DraftResultDto>(draft.Value).OrderId;
 
             // 详情还原
             var act = ctrl.GetById(orderId);
@@ -1272,7 +1272,7 @@ public class ApiControllerTests
                 }
             };
             var draft = Assert.IsType<OkObjectResult>(ctrl.Draft(draftDto).Result);
-            var orderId = Assert.IsType<DraftResultDto>(draft.Value).OrderID;
+            var orderId = Assert.IsType<DraftResultDto>(draft.Value).OrderId;
 
             // 删除草稿 → 200，详情随即 404
             Assert.IsType<OkObjectResult>(ctrl.Delete(orderId));
@@ -1280,7 +1280,7 @@ public class ApiControllerTests
 
             // 已提交的检验单删除 → 409
             var submitted = Assert.IsType<OkObjectResult>(ctrl.Post(draftDto).Result);
-            var submittedId = Assert.IsType<OrderSubmitResultDto>(submitted.Value).OrderID;
+            var submittedId = Assert.IsType<OrderSubmitResultDto>(submitted.Value).OrderId;
             Assert.IsType<ConflictObjectResult>(ctrl.Delete(submittedId));
         }
         finally
@@ -1314,19 +1314,19 @@ public class ApiControllerTests
             };
             var orderCtrl = new InspectionOrderController();
             var post = Assert.IsType<OkObjectResult>(orderCtrl.Post(submit).Result);
-            var orderId = Assert.IsType<OrderSubmitResultDto>(post.Value).OrderID;
+            var orderId = Assert.IsType<OrderSubmitResultDto>(post.Value).OrderId;
 
             var ctrl = new ReportController();
-            var send = Assert.IsType<OkObjectResult>(ctrl.Send(new ReportSendRequestDto { OrderID = orderId, Receiver = "QC经理", Channel = "Screen" }).Result);
+            var send = Assert.IsType<OkObjectResult>(ctrl.Send(new ReportSendRequestDto { OrderId = orderId, Receiver = "QC经理", Channel = "Screen" }).Result);
             var res = Assert.IsType<ReportSendResultDto>(send.Value);
-            Assert.Equal(orderId, res.OrderID);
+            Assert.Equal(orderId, res.OrderId);
             Assert.False(String.IsNullOrEmpty(res.SentAt));
             Assert.Equal("Screen", res.Channel);
             Assert.NotNull(res.Report);
             Assert.Equal("Reject", res.Report.Disposition);
 
             // 缺失单 → 404
-            Assert.IsType<NotFoundObjectResult>(ctrl.Send(new ReportSendRequestDto { OrderID = 99999 }).Result);
+            Assert.IsType<NotFoundObjectResult>(ctrl.Send(new ReportSendRequestDto { OrderId = 99999 }).Result);
         }
         finally
         {
@@ -1359,7 +1359,7 @@ public class ApiControllerTests
 
     #endregion
 
-    #region 方案版本由料号锁定（DefaultPlanID 指针语义）
+    #region 方案版本由料号锁定（DefaultPlanId 指针语义）
 
     [Fact(DisplayName = "API·手工录入提交：方案快照按料号锁定的版本写入检验单")]
     public void InspectionOrder_Post_StampsPlanVersionByItem()
@@ -1374,7 +1374,7 @@ public class ApiControllerTests
             v1.Insert();
             var v2 = new InspectPlan { PlanCode = "P-LOCK", Version = 2, Status = "Published" };
             v2.Insert();
-            item.DefaultPlanID = v1.ID;
+            item.DefaultPlanId = v1.Id;
             item.Update();
 
             var dto = BuildMinimalDto("RC-PLAN-1");
@@ -1384,7 +1384,7 @@ public class ApiControllerTests
             Assert.IsType<OrderSubmitResultDto>(ok.Value);
 
             var order = Assert.Single(InspectionOrder.FindAll());
-            Assert.Equal(v1.ID, order.PlanID);
+            Assert.Equal(v1.Id, order.PlanId);
             Assert.Equal(1, order.PlanVersion);
         }
         finally
@@ -1409,7 +1409,7 @@ public class ApiControllerTests
             Assert.IsType<OrderSubmitResultDto>(ok.Value);
 
             var order = Assert.Single(InspectionOrder.FindAll());
-            Assert.Equal(0, order.PlanID);
+            Assert.Equal(0, order.PlanId);
             Assert.Equal(0, order.PlanVersion);
         }
         finally

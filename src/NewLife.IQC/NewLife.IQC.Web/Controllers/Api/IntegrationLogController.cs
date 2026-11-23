@@ -72,10 +72,10 @@ public class IntegrationLogController : ControllerBase
     [IqcPermission(IqcPermission.SystemAdmin)]
     public ActionResult<IntegrationLogDetailDto> GetById(Int64 id)
     {
-        var log = ApiLog.FindByID(id);
+        var log = ApiLog.FindById(id);
         if (log == null) return NotFound(new ApiError { Code = 404, Message = $"接口日志 {id} 不存在" });
 
-        var replays = ApiLog.FindReplays(log.ID);
+        var replays = ApiLog.FindReplays(log.Id);
 
         return Ok(new IntegrationLogDetailDto
         {
@@ -95,7 +95,7 @@ public class IntegrationLogController : ControllerBase
     [IqcPermission(IqcPermission.SystemAdmin)]
     public ActionResult<IntegrationLogReplayResultDto> Replay(Int64 id)
     {
-        var log = ApiLog.FindByID(id);
+        var log = ApiLog.FindById(id);
         if (log == null) return NotFound(new ApiError { Code = 404, Message = $"接口日志 {id} 不存在" });
 
         // 操作人只用于留痕；通过宿主无关的 CurrentUserAccessor 取，避免业务层直接依赖魔方类型。
@@ -104,7 +104,7 @@ public class IntegrationLogController : ControllerBase
 
         var dto = new IntegrationLogReplayResultDto
         {
-            SourceLogId = log.ID,
+            SourceLogId = log.Id,
             NewLogId = outcome.NewLogId,
             Success = outcome.Success,
             StatusCode = outcome.StatusCode,
@@ -119,7 +119,7 @@ public class IntegrationLogController : ControllerBase
 
     private static IntegrationLogItemDto ToDto(ApiLog log) => new()
     {
-        ID = log.ID,
+        Id = log.Id,
         ApiName = log.ApiName,
         RequestPath = log.RequestPath,
         HttpMethod = log.HttpMethod,

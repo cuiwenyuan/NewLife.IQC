@@ -10,7 +10,7 @@ interface ImportMetaEnv {
    */
   readonly VITE_AUTH_MODE?: string;
   /** 魔方 OAuth2 客户端标识，对应后台「Cube 区域 → 应用」里登记的应用名（名称即 client_id）。仅 mvc 模式使用。 */
-  readonly VITE_IQC_CLIENT_ID?: string;
+  readonly VITE_IQC_CLIENT_Id?: string;
   /** 魔方 OAuth2 客户端密钥；开发期用占位值，正式环境须改为后台应用的 Secret。仅 mvc 模式使用。 */
   readonly VITE_IQC_CLIENT_SECRET?: string;
 }

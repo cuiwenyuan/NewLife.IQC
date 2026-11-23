@@ -40,7 +40,7 @@ public sealed class CubeCurrentUserProvider : ICurrentUserProvider
         }
         if (user == null) return null;
 
-        // IManageUser 只有 ID/Name；显示名在 IUser 上，取不到时回退登录名。
+        // IManageUser 只有 ID/Name（Cube 框架属性名仍是 ID，不要跟着业务实体改成 Id）；显示名在 IUser 上，取不到时回退登录名。
         var displayName = user is IUser iuser && !String.IsNullOrWhiteSpace(iuser.DisplayName)
             ? iuser.DisplayName
             : user.Name;

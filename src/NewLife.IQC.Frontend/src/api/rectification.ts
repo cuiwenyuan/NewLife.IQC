@@ -32,7 +32,7 @@ export async function getPendingRectifications(rcNumber: string, rcLineNo: numbe
   return resp.data;
 }
 
-/** POST /api/rectification —— 登记 / 修改整改（ID=0 新增）。 */
+/** POST /api/rectification —— 登记 / 修改整改（Id=0 新增）。 */
 export async function saveRectification(dto: RectificationSaveDto): Promise<RectificationDto> {
   const resp = await http.post<RectificationDto>('/rectification', dto);
   return resp.data;

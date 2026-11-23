@@ -17,27 +17,27 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("报告发送日志(发给供应商)")]
-[BindIndex("IX_IQC_SendLog_OrderID", false, "OrderID")]
+[BindIndex("IX_IQC_SendLog_OrderId", false, "OrderId")]
 [BindIndex("IX_IQC_SendLog_SendTime", false, "SendTime")]
 [BindTable("IQC_SendLog", Description = "报告发送日志(发给供应商)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class SendLog
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
-    private Int32 _OrderID;
+    private Int32 _OrderId;
     /// <summary>检验单编号</summary>
     [DisplayName("检验单编号")]
     [Description("检验单编号")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("OrderID", "检验单编号", "")]
-    public Int32 OrderID { get => _OrderID; set { if (OnPropertyChanging("OrderID", value)) { _OrderID = value; OnPropertyChanged("OrderID"); } } }
+    [BindColumn("OrderId", "检验单编号", "")]
+    public Int32 OrderId { get => _OrderId; set { if (OnPropertyChanging("OrderId", value)) { _OrderId = value; OnPropertyChanged("OrderId"); } } }
 
     private String _OrderNo;
     /// <summary>检验单号</summary>
@@ -216,8 +216,8 @@ public partial class SendLog
     {
         get => name switch
         {
-            "ID" => _ID,
-            "OrderID" => _OrderID,
+            "Id" => _Id,
+            "OrderId" => _OrderId,
             "OrderNo" => _OrderNo,
             "Channel" => _Channel,
             "Receiver" => _Receiver,
@@ -245,8 +245,8 @@ public partial class SendLog
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
-                case "OrderID": _OrderID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
+                case "OrderId": _OrderId = value.ToInt(); break;
                 case "OrderNo": _OrderNo = Convert.ToString(value); break;
                 case "Channel": _Channel = Convert.ToString(value); break;
                 case "Receiver": _Receiver = Convert.ToString(value); break;
@@ -281,30 +281,30 @@ public partial class SendLog
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static SendLog FindByID(Int32 id)
+    public static SendLog FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
     /// <summary>根据检验单编号查找</summary>
     /// <param name="orderId">检验单编号</param>
     /// <returns>实体列表</returns>
-    public static IList<SendLog> FindAllByOrderID(Int32 orderId)
+    public static IList<SendLog> FindAllByOrderId(Int32 orderId)
     {
         if (orderId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderID == orderId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderId == orderId);
 
-        return FindAll(_.OrderID == orderId);
+        return FindAll(_.OrderId == orderId);
     }
     #endregion
 
@@ -321,7 +321,7 @@ public partial class SendLog
     {
         var exp = new WhereExpression();
 
-        if (orderId >= 0) exp &= _.OrderID == orderId;
+        if (orderId >= 0) exp &= _.OrderId == orderId;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.SendTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -335,10 +335,10 @@ public partial class SendLog
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>检验单编号</summary>
-        public static readonly Field OrderID = FindByName("OrderID");
+        public static readonly Field OrderId = FindByName("OrderId");
 
         /// <summary>检验单号</summary>
         public static readonly Field OrderNo = FindByName("OrderNo");
@@ -410,10 +410,10 @@ public partial class SendLog
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>检验单编号</summary>
-        public const String OrderID = "OrderID";
+        public const String OrderId = "OrderId";
 
         /// <summary>检验单号</summary>
         public const String OrderNo = "OrderNo";

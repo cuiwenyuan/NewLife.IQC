@@ -22,8 +22,8 @@ public class PlanBindingBoardDto
 /// <summary>方案库中的一个版本行。</summary>
 public class PlanOptionDto
 {
-    /// <summary>方案版本行 ID（料号指针指向它）。</summary>
-    public Int32 ID { get; set; }
+    /// <summary>方案版本行 Id（料号指针指向它）。</summary>
+    public Int32 Id { get; set; }
 
     /// <summary>方案编码。</summary>
     public String PlanCode { get; set; }
@@ -62,8 +62,8 @@ public class ItemBindingDto
     /// <summary>物料名称。</summary>
     public String ItemName { get; set; }
 
-    /// <summary>当前绑定的方案版本 ID；0 表示未配置。</summary>
-    public Int32 DefaultPlanID { get; set; }
+    /// <summary>当前绑定的方案版本 Id；0 表示未配置。</summary>
+    public Int32 DefaultPlanId { get; set; }
 
     /// <summary>当前绑定标签，如 <c>P-LOCK v2</c>；未配置为空串。</summary>
     public String PlanLabel { get; set; }
@@ -81,8 +81,8 @@ public class ItemBindingDto
 /// <summary>发布方案版本的请求体。</summary>
 public class PublishPlanDto
 {
-    /// <summary>要发布的方案版本 ID。</summary>
-    public Int32 PlanID { get; set; }
+    /// <summary>要发布的方案版本 Id。</summary>
+    public Int32 PlanId { get; set; }
 }
 
 /// <summary>批量绑定请求体。</summary>
@@ -98,18 +98,18 @@ public class BindChangeDto
     /// <summary>料号。</summary>
     public String ItemCode { get; set; }
 
-    /// <summary>目标方案版本 ID；0 表示解绑。</summary>
-    public Int32 PlanID { get; set; }
+    /// <summary>目标方案版本 Id；0 表示解绑。</summary>
+    public Int32 PlanId { get; set; }
 }
 
 /// <summary>换版请求体。</summary>
 public class RebindPlanDto
 {
-    /// <summary>原方案版本 ID。</summary>
-    public Int32 FromPlanID { get; set; }
+    /// <summary>原方案版本 Id。</summary>
+    public Int32 FromPlanId { get; set; }
 
-    /// <summary>目标方案版本 ID（须已发布且启用）。</summary>
-    public Int32 ToPlanID { get; set; }
+    /// <summary>目标方案版本 Id（须已发布且启用）。</summary>
+    public Int32 ToPlanId { get; set; }
 }
 
 /// <summary>绑定维护操作的结果。</summary>

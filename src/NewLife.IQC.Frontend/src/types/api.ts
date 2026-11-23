@@ -96,17 +96,17 @@ export interface OrderItemSubmitDto {
 
 export interface InspectionOrderSubmitDto {
   /**
-   * 续录中的原草稿 ID（仅 `POST /draft` 使用）。
+   * 续录中的原草稿 Id（仅 `POST /draft` 使用）。
    * 大于 0 → 就地更新该草稿；不传 → 新建草稿。
    * `GET /{id}` 回填草稿时会带回该值。
    */
-  draftID?: number | null;
+  draftId?: number | null;
   /**
-   * 继续检验的原单 ID（仅 `POST /` 使用）。
+   * 继续检验的原单 Id（仅 `POST /` 使用）。
    * 大于 0 → 就地提交该 Pending/InProgress 单；不传 → 新建检验单。
    * `GET /{id}` 回填非草稿单时会带回该值。
    */
-  updateOrderID?: number | null;
+  updateOrderId?: number | null;
   itemCode: string;
   supplierCode: string | null;
   /** 收货单号，必填（空值会撞数据库唯一索引 RCNumber+RCLineNo+InspectCount）。 */
@@ -130,18 +130,18 @@ export interface ItemResultDto {
 
 export interface OrderSubmitResultDto {
   /**
-   * 检验单 ID。
+   * 检验单 Id。
    *
-   * ★ 必须是 `orderID` 而不是 `orderId`。后端 DTO 字段是 XCode 风格的 `OrderID`，
+   * ★ 必须是 `orderId` 而不是 `orderId`。后端 DTO 字段是 XCode 风格的 `OrderId`，
    * ASP.NET Core 的 `JsonNamingPolicy.CamelCase` 规则是「小写开头连续的大写串，
    * 遇到下一个后面跟小写字母的大写字符就停」，因此：
-   *   `ID`       → `id`        （两字母，整串小写）
+   *   `Id`       → `id`        （两字母，整串小写）
    *   `RCNumber` → `rcNumber`  （开头的 `RC` 小写，`N` 后面跟小写故停止）
-   *   `OrderID`  → `orderID`   （`O` 之后的 `r` 是小写，立即停止，`ID` 原样保留）
+   *   `OrderId`  → `orderId`   （`O` 之后的 `r` 是小写，立即停止，`Id` 原样保留）
    * 写成 `orderId` 会读不到值（undefined），进而拼出
    * `/inspection-order/undefined/disposition` → 400。
    */
-  orderID: number;
+  orderId: number;
   orderNo: string;
   /** Accept / Reject。 */
   disposition: string;
@@ -264,7 +264,7 @@ export interface DispositionReviewDto {
 }
 
 export interface DispositionResultDto {
-  orderID: number;
+  orderId: number;
   orderNo: string;
   disposition: string;
   approver: string | null;
@@ -391,15 +391,15 @@ export interface InspectionOrderListItemDto {
 
 /** 草稿保存结果（与后端 DraftResultDto 对齐）。 */
 export interface DraftResultDto {
-  orderID: number;
+  orderId: number;
   orderNo: string;
   status: string;
 }
 
 /** 复检单生成结果（与后端 RecheckResultDto 对齐）。 */
 export interface RecheckResultDto {
-  /** 新生成的复检单 ID。 */
-  orderID: number;
+  /** 新生成的复检单 Id。 */
+  orderId: number;
   /** 复检单号。 */
   orderNo: string;
   /** 检验次数（原单 +1，下限 2）。 */
@@ -412,7 +412,7 @@ export interface RecheckResultDto {
 
 /** 报告生成请求（后端 ReportRequestDto）。 */
 export interface ReportRequestDto {
-  orderID: number;
+  orderId: number;
 }
 
 /** 报告单项汇总（与后端 ReportItemDto 对齐）。 */
@@ -441,7 +441,7 @@ export interface ReportItemDto {
 
 /** 检验报告（与后端 InspectionReportDto 对齐，生成即返回、不持久化）。 */
 export interface InspectionReportDto {
-  orderID: number;
+  orderId: number;
   orderNo: string;
   rcNumber: string | null;
   rcLineNo: number;
@@ -477,7 +477,7 @@ export interface InspectionReportDto {
 
 /** 报告发送请求（后端 ReportSendRequestDto）。 */
 export interface ReportSendRequestDto {
-  orderID: number;
+  orderId: number;
   /** 显式收件人，留空自动取供应商主联系人；多个以分号分隔，含 @ 视为邮箱。 */
   receiver?: string | null;
   /** 渠道：Screen（默认）/ Email / Print。 */
@@ -497,7 +497,7 @@ export interface ReportRecipientDto {
 
 /** 报告发送回执（后端 ReportSendResultDto；确认发送后已落 SendLog）。 */
 export interface ReportSendResultDto {
-  orderID: number;
+  orderId: number;
   orderNo: string;
   sentAt: string;
   receiver: string | null;
@@ -513,7 +513,7 @@ export interface ReportSendResultDto {
   success: boolean;
   recipients: ReportRecipientDto[];
   /** 发送日志编号，未投递为 0。 */
-  logID: number;
+  logId: number;
   /** Success / Fail（未投递为 null）。 */
   status: string | null;
   report: InspectionReportDto;
@@ -808,8 +808,8 @@ export interface SupplierContactDeleteResultDto {
 export interface ChangeLogQueryDto {
   /** 对象类型（精确，如 InspectionOrder）。 */
   objectType?: string | null;
-  /** 对象 ID（精确；检验单为数字 ID，料号用 ItemCode）。 */
-  objectID?: string | null;
+  /** 对象 Id（精确；检验单为数字 Id，料号用 ItemCode）。 */
+  objectId?: string | null;
   /** 字段名（精确；`*` 表示整对象事件）。 */
   fieldName?: string | null;
   /** 操作人（模糊）。 */
@@ -826,7 +826,7 @@ export interface ChangeLogQueryDto {
 export interface ChangeLogItemDto {
   id: number;
   objectType: string;
-  objectID: string;
+  objectId: string;
   /** 字段名；`*` 表示整对象事件（如删除）。 */
   fieldName: string;
   oldValue: string | null;
@@ -853,7 +853,7 @@ export type RectificationVerifyResult = 'Pending' | 'Pass' | 'Fail';
 /** 整改记录行。 */
 export interface RectificationDto {
   id: number;
-  orderID: number;
+  orderId: number;
   /** 检验单号（快照）。 */
   orderNo: string;
   rcNumber: string;
@@ -884,7 +884,7 @@ export interface RectificationDto {
 /** 整改登记请求（id=0 或省略为新增）。 */
 export interface RectificationSaveDto {
   id?: number;
-  orderID: number;
+  orderId: number;
   cause: string;
   interimAction?: string | null;
   longTermAction?: string | null;
@@ -904,7 +904,7 @@ export interface RectificationVerifyDto {
 
 /** 某张单 / 某个 RC 行的整改列表（顺带回检验单摘要）。 */
 export interface RectificationListDto {
-  orderID: number;
+  orderId: number;
   orderNo: string;
   /** 仅 pending 端点回填。 */
   rcNumber: string | null;

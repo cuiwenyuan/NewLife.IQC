@@ -81,7 +81,7 @@ public class DefectPhotoTypeTests
             Assert.Equal("Defect", defectPhoto.PhotoType);
             // 大小写归一：前端传小写也要归到标准词表，否则统计分组会分裂
             Assert.Equal("Package", packagePhoto.PhotoType);
-            Assert.Equal("Package", DefectPhoto.FindByID(packagePhoto.Id).PhotoType);
+            Assert.Equal("Package", DefectPhoto.FindById(packagePhoto.Id).PhotoType);
 
             // 按类型过滤：只回包装那张
             var filtered = Assert.IsType<List<DefectPhotoDto>>(

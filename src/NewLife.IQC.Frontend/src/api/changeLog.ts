@@ -23,11 +23,11 @@ export async function getChangeLogOptions(): Promise<ChangeLogOptionsDto> {
 /** GET /api/change-log/history —— 单对象历史（详情页追溯用）。 */
 export async function getChangeLogHistory(
   objectType: string,
-  objectID: string,
+  objectId: string,
   take = 50,
 ): Promise<PagedResult<ChangeLogItemDto>> {
   const resp = await http.get<PagedResult<ChangeLogItemDto>>('/change-log/history', {
-    params: { objectType, objectID, take },
+    params: { objectType, objectId, take },
   });
   return resp.data;
 }

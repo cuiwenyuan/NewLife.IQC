@@ -29,7 +29,7 @@ public class PlanBindingTests
 
             new InspectPlanItem
             {
-                PlanID = plan.ID,
+                PlanId = plan.Id,
                 InspectItemCode = "V001",
                 Category = "Visual",
                 IsApplicable = true,
@@ -41,13 +41,13 @@ public class PlanBindingTests
     }
 
     /// <summary>造一个料号，并可选地把默认方案指向某版本。</summary>
-    private static ItemMaster SeedItem(String itemCode, Int32 planID = 0)
+    private static ItemMaster SeedItem(String itemCode, Int32 planId = 0)
     {
         var item = new ItemMaster { ItemCode = itemCode, ItemName = $"物料{itemCode}", Enable = true };
         item.Insert();
-        if (planID > 0)
+        if (planId > 0)
         {
-            item.DefaultPlanID = planID;
+            item.DefaultPlanId = planId;
             item.Update();
         }
 
@@ -65,14 +65,14 @@ public class PlanBindingTests
             var v2 = SeedPlan("P-A", 2, "Draft");
             var other = SeedPlan("P-B", 1, "Published");
 
-            var frozen = new PlanBindingService().Publish(v2.ID, "QE-张三");
+            var frozen = new PlanBindingService().Publish(v2.Id, "QE-张三");
 
             Assert.Equal(1, frozen);
-            Assert.Equal("Published", InspectPlan.FindByID(v2.ID).Status);
-            Assert.Equal("QE-张三", InspectPlan.FindByID(v2.ID).Publisher);
-            Assert.Equal("Freezed", InspectPlan.FindByID(v1.ID).Status);
+            Assert.Equal("Published", InspectPlan.FindById(v2.Id).Status);
+            Assert.Equal("QE-张三", InspectPlan.FindById(v2.Id).Publisher);
+            Assert.Equal("Freezed", InspectPlan.FindById(v1.Id).Status);
             // 其它编码的已发布版本不参与冻结
-            Assert.Equal("Published", InspectPlan.FindByID(other.ID).Status);
+            Assert.Equal("Published", InspectPlan.FindById(other.Id).Status);
         }
         finally
         {
@@ -90,11 +90,11 @@ public class PlanBindingTests
             var empty = SeedPlan("P-E", 1, "Draft", withItem: false);
             var svc = new PlanBindingService();
 
-            Assert.Contains("已冻结", Assert.Throws<IqcBusinessException>(() => svc.Publish(freezed.ID)).Message);
-            Assert.Contains("没有适用的检验项", Assert.Throws<IqcBusinessException>(() => svc.Publish(empty.ID)).Message);
+            Assert.Contains("已冻结", Assert.Throws<IqcBusinessException>(() => svc.Publish(freezed.Id)).Message);
+            Assert.Contains("没有适用的检验项", Assert.Throws<IqcBusinessException>(() => svc.Publish(empty.Id)).Message);
 
             // 校验失败不应改状态
-            Assert.Equal("Draft", InspectPlan.FindByID(empty.ID).Status);
+            Assert.Equal("Draft", InspectPlan.FindById(empty.Id).Status);
         }
         finally
         {
@@ -118,12 +118,12 @@ public class PlanBindingTests
             // 同一批里一条合法一条非法：合法那条也不能落库（不允许半套绑定）
             var ex = Assert.Throws<IqcBusinessException>(() => svc.Bind(new List<PlanBindingChange>
             {
-                new() { ItemCode = "M-1", PlanID = published.ID },
-                new() { ItemCode = "M-2", PlanID = draft.ID }
+                new() { ItemCode = "M-1", PlanId = published.Id },
+                new() { ItemCode = "M-2", PlanId = draft.Id }
             }));
             Assert.Contains("只有已发布版本", ex.Message);
-            Assert.Equal(0, ItemMaster.FindByItemCode("M-1").DefaultPlanID);
-            Assert.Equal(0, ItemMaster.FindByItemCode("M-2").DefaultPlanID);
+            Assert.Equal(0, ItemMaster.FindByItemCode("M-1").DefaultPlanId);
+            Assert.Equal(0, ItemMaster.FindByItemCode("M-2").DefaultPlanId);
         }
         finally
         {
@@ -131,7 +131,7 @@ public class PlanBindingTests
         }
     }
 
-    [Fact(DisplayName = "绑定：设置后默认方案查询立即生效，PlanID=0 表示解绑")]
+    [Fact(DisplayName = "绑定：设置后默认方案查询立即生效，PlanId=0 表示解绑")]
     public void Bind_SetsAndClearsPointer()
     {
         var dbPath = TestDb.NewDb();
@@ -141,14 +141,14 @@ public class PlanBindingTests
             SeedItem("M-1");
 
             var svc = new PlanBindingService();
-            svc.Bind(new List<PlanBindingChange> { new() { ItemCode = "M-1", PlanID = plan.ID } });
+            svc.Bind(new List<PlanBindingChange> { new() { ItemCode = "M-1", PlanId = plan.Id } });
 
             // 绑定后「按料号查默认方案」必须立刻可用（服务内部清了实体缓存）
             var found = InspectPlan.FindDefaultPublished("M-1");
             Assert.NotNull(found);
-            Assert.Equal(plan.ID, found.ID);
+            Assert.Equal(plan.Id, found.Id);
 
-            svc.Bind(new List<PlanBindingChange> { new() { ItemCode = "M-1", PlanID = 0 } });
+            svc.Bind(new List<PlanBindingChange> { new() { ItemCode = "M-1", PlanId = 0 } });
             Assert.Null(InspectPlan.FindDefaultPublished("M-1"));
         }
         finally
@@ -167,19 +167,19 @@ public class PlanBindingTests
             var v2 = SeedPlan("P-A", 2, "Draft");
             var other = SeedPlan("P-B", 1, "Published");
 
-            SeedItem("M-1", v1.ID);
-            SeedItem("M-2", v1.ID);
-            SeedItem("M-3", other.ID);
+            SeedItem("M-1", v1.Id);
+            SeedItem("M-2", v1.Id);
+            SeedItem("M-3", other.Id);
 
             var svc = new PlanBindingService();
-            svc.Publish(v2.ID);
+            svc.Publish(v2.Id);
 
-            var moved = svc.Rebind(v1.ID, v2.ID);
+            var moved = svc.Rebind(v1.Id, v2.Id);
 
             Assert.Equal(2, moved);
-            Assert.Equal(v2.ID, ItemMaster.FindByItemCode("M-1").DefaultPlanID);
-            Assert.Equal(v2.ID, ItemMaster.FindByItemCode("M-2").DefaultPlanID);
-            Assert.Equal(other.ID, ItemMaster.FindByItemCode("M-3").DefaultPlanID);
+            Assert.Equal(v2.Id, ItemMaster.FindByItemCode("M-1").DefaultPlanId);
+            Assert.Equal(v2.Id, ItemMaster.FindByItemCode("M-2").DefaultPlanId);
+            Assert.Equal(other.Id, ItemMaster.FindByItemCode("M-3").DefaultPlanId);
 
             // 换版后按料号取方案拿到的是 v2，说明「版本随料号指针整体切换」
             var found = InspectPlan.FindDefaultPublished("M-1");
@@ -200,14 +200,14 @@ public class PlanBindingTests
         {
             var v1 = SeedPlan("P-A", 1, "Published");
             var v2 = SeedPlan("P-A", 2, "Draft");
-            SeedItem("M-1", v1.ID);
+            SeedItem("M-1", v1.Id);
 
             var svc = new PlanBindingService();
 
-            Assert.Contains("请先发布再换版", Assert.Throws<IqcBusinessException>(() => svc.Rebind(v1.ID, v2.ID)).Message);
-            Assert.Equal(v1.ID, ItemMaster.FindByItemCode("M-1").DefaultPlanID);
+            Assert.Contains("请先发布再换版", Assert.Throws<IqcBusinessException>(() => svc.Rebind(v1.Id, v2.Id)).Message);
+            Assert.Equal(v1.Id, ItemMaster.FindByItemCode("M-1").DefaultPlanId);
             // 同一版本互换了无意义，直接拒绝
-            Assert.Throws<IqcBusinessException>(() => svc.Rebind(v1.ID, v1.ID));
+            Assert.Throws<IqcBusinessException>(() => svc.Rebind(v1.Id, v1.Id));
         }
         finally
         {
@@ -223,15 +223,15 @@ public class PlanBindingTests
         {
             var v1 = SeedPlan("P-A", 1, "Published");
             var v2 = SeedPlan("P-A", 2, "Draft");
-            SeedItem("M-1", v1.ID);
-            SeedItem("M-2", v1.ID);
-            SeedItem("M-3", v2.ID);   // 指向草稿：属于「不可用」绑定，建单会挂起
+            SeedItem("M-1", v1.Id);
+            SeedItem("M-2", v1.Id);
+            SeedItem("M-3", v2.Id);   // 指向草稿：属于「不可用」绑定，建单会挂起
 
             var svc = new PlanBindingService();
             var counts = svc.CountBindings();
 
-            Assert.Equal(2, counts[v1.ID]);
-            Assert.Equal(1, counts[v2.ID]);
+            Assert.Equal(2, counts[v1.Id]);
+            Assert.Equal(1, counts[v2.Id]);
             Assert.Equal(3, svc.GetItems().Count);
             Assert.Equal(2, svc.GetPlans().Count(e => e.PlanCode == "P-A"));
         }

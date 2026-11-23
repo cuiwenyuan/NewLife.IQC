@@ -47,7 +47,7 @@ public class SamplingServiceTests
     #endregion
 
     #region 检验项标准快照构造
-    [Fact(DisplayName = "标准快照：由方案明细映射且未落库（OrderID=0）")]
+    [Fact(DisplayName = "标准快照：由方案明细映射且未落库（OrderId=0）")]
     public void OrderItemSnapshot_FromPlan()
     {
         var plan = new InspectPlanItem
@@ -70,7 +70,7 @@ public class SamplingServiceTests
         };
 
         var oi = SamplingService.CreateOrderItemFromPlan(plan, "长度", 3, SamplingService.SourceFromPlan);
-        Assert.Equal(0, oi.OrderID); // 未落库
+        Assert.Equal(0, oi.OrderId); // 未落库
         Assert.Equal("D001", oi.InspectItemCode);
         Assert.Equal("长度", oi.ItemName);
         Assert.Equal("Dimension", oi.Category);

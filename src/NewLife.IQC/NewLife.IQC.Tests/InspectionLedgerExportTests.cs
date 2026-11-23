@@ -40,7 +40,7 @@ public class InspectionLedgerExportTests
             IsLocked = true,
         };
         order.Insert();
-        return order.ID;
+        return order.Id;
     }
 
     [Fact(DisplayName = "台账查询：导出口径与列表查询一致，DateTo 含当日")]
@@ -58,8 +58,8 @@ public class InspectionLedgerExportTests
 
         Assert.Equal(1, listTotal);
         Assert.Equal(listTotal, exportTotal);
-        Assert.Equal(new[] { expected }, list.Select(e => e.ID));
-        Assert.Equal(new[] { expected }, export.Select(e => e.ID));
+        Assert.Equal(new[] { expected }, list.Select(e => e.Id));
+        Assert.Equal(new[] { expected }, export.Select(e => e.Id));
     }
 
     [Fact(DisplayName = "台账查询：maxRows 只截断行，不影响真实总数")]
@@ -74,8 +74,8 @@ public class InspectionLedgerExportTests
 
         Assert.Equal(3, total);
         Assert.Equal(2, rows.Count);
-        Assert.Equal(latest, rows.First().ID);
-        Assert.Equal(2, rows.Select(e => e.ID).Distinct().Count());
+        Assert.Equal(latest, rows.First().Id);
+        Assert.Equal(2, rows.Select(e => e.Id).Distinct().Count());
     }
 
     [Fact(DisplayName = "台账端点：无匹配筛选返回 404")]

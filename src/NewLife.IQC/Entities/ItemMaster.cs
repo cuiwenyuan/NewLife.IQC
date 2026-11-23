@@ -19,18 +19,18 @@ namespace NewLife.IQC.Entities;
 [Description("物料主数据")]
 [BindIndex("IU_IQC_ItemMaster_ItemCode", true, "ItemCode")]
 [BindIndex("IX_IQC_ItemMaster_ItemName", false, "ItemName")]
-[BindIndex("IX_IQC_ItemMaster_DefaultPlanID", false, "DefaultPlanID")]
+[BindIndex("IX_IQC_ItemMaster_DefaultPlanId", false, "DefaultPlanId")]
 [BindTable("IQC_ItemMaster", Description = "物料主数据", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class ItemMaster
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String _ItemCode;
     /// <summary>料号（唯一键）</summary>
@@ -72,13 +72,13 @@ public partial class ItemMaster
     [BindColumn("DefaultSupplierCode", "默认供应商编码", "")]
     public String DefaultSupplierCode { get => _DefaultSupplierCode; set { if (OnPropertyChanging("DefaultSupplierCode", value)) { _DefaultSupplierCode = value; OnPropertyChanged("DefaultSupplierCode"); } } }
 
-    private Int32 _DefaultPlanID;
-    /// <summary>默认检验方案ID（指向 IQC_InspectPlan.ID，锁定方案版本；为空表示未配置）</summary>
-    [DisplayName("默认检验方案ID（指向IQC_InspectPlan")]
-    [Description("默认检验方案ID（指向 IQC_InspectPlan.ID，锁定方案版本；为空表示未配置）")]
+    private Int32 _DefaultPlanId;
+    /// <summary>默认检验方案Id（指向 IQC_InspectPlan.Id，锁定方案版本；为空表示未配置）</summary>
+    [DisplayName("默认检验方案Id（指向IQC_InspectPlan")]
+    [Description("默认检验方案Id（指向 IQC_InspectPlan.Id，锁定方案版本；为空表示未配置）")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("DefaultPlanID", "默认检验方案ID（指向 IQC_InspectPlan.ID，锁定方案版本；为空表示未配置）", "")]
-    public Int32 DefaultPlanID { get => _DefaultPlanID; set { if (OnPropertyChanging("DefaultPlanID", value)) { _DefaultPlanID = value; OnPropertyChanged("DefaultPlanID"); } } }
+    [BindColumn("DefaultPlanId", "默认检验方案Id（指向 IQC_InspectPlan.Id，锁定方案版本；为空表示未配置）", "")]
+    public Int32 DefaultPlanId { get => _DefaultPlanId; set { if (OnPropertyChanging("DefaultPlanId", value)) { _DefaultPlanId = value; OnPropertyChanged("DefaultPlanId"); } } }
 
     private Boolean _Enable;
     /// <summary>是否启用</summary>
@@ -185,13 +185,13 @@ public partial class ItemMaster
     {
         get => name switch
         {
-            "ID" => _ID,
+            "Id" => _Id,
             "ItemCode" => _ItemCode,
             "ItemName" => _ItemName,
             "Specification" => _Specification,
             "Unit" => _Unit,
             "DefaultSupplierCode" => _DefaultSupplierCode,
-            "DefaultPlanID" => _DefaultPlanID,
+            "DefaultPlanId" => _DefaultPlanId,
             "Enable" => _Enable,
             "SortCode" => _SortCode,
             "Deleted" => _Deleted,
@@ -210,13 +210,13 @@ public partial class ItemMaster
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
                 case "ItemCode": _ItemCode = Convert.ToString(value); break;
                 case "ItemName": _ItemName = Convert.ToString(value); break;
                 case "Specification": _Specification = Convert.ToString(value); break;
                 case "Unit": _Unit = Convert.ToString(value); break;
                 case "DefaultSupplierCode": _DefaultSupplierCode = Convert.ToString(value); break;
-                case "DefaultPlanID": _DefaultPlanID = value.ToInt(); break;
+                case "DefaultPlanId": _DefaultPlanId = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
                 case "Deleted": _Deleted = Convert.ToByte(value); break;
@@ -242,17 +242,17 @@ public partial class ItemMaster
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static ItemMaster FindByID(Int32 id)
+    public static ItemMaster FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
     /// <summary>根据料号（唯一键）查找</summary>
@@ -281,17 +281,17 @@ public partial class ItemMaster
         return FindAll(_.ItemName == itemName);
     }
 
-    /// <summary>根据默认检验方案ID（指向IQC_InspectPlan查找</summary>
-    /// <param name="defaultPlanId">默认检验方案ID（指向IQC_InspectPlan</param>
+    /// <summary>根据默认检验方案Id（指向IQC_InspectPlan查找</summary>
+    /// <param name="defaultPlanId">默认检验方案Id（指向IQC_InspectPlan</param>
     /// <returns>实体列表</returns>
-    public static IList<ItemMaster> FindAllByDefaultPlanID(Int32 defaultPlanId)
+    public static IList<ItemMaster> FindAllByDefaultPlanId(Int32 defaultPlanId)
     {
         if (defaultPlanId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.DefaultPlanID == defaultPlanId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.DefaultPlanId == defaultPlanId);
 
-        return FindAll(_.DefaultPlanID == defaultPlanId);
+        return FindAll(_.DefaultPlanId == defaultPlanId);
     }
     #endregion
 
@@ -299,7 +299,7 @@ public partial class ItemMaster
     /// <summary>高级查询</summary>
     /// <param name="itemCode">料号（唯一键）</param>
     /// <param name="itemName">物料名称</param>
-    /// <param name="defaultPlanId">默认检验方案ID（指向 IQC_InspectPlan.ID，锁定方案版本；为空表示未配置）</param>
+    /// <param name="defaultPlanId">默认检验方案Id（指向 IQC_InspectPlan.Id，锁定方案版本；为空表示未配置）</param>
     /// <param name="enable">是否启用</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
@@ -312,7 +312,7 @@ public partial class ItemMaster
 
         if (!itemCode.IsNullOrEmpty()) exp &= _.ItemCode == itemCode;
         if (!itemName.IsNullOrEmpty()) exp &= _.ItemName == itemName;
-        if (defaultPlanId >= 0) exp &= _.DefaultPlanID == defaultPlanId;
+        if (defaultPlanId >= 0) exp &= _.DefaultPlanId == defaultPlanId;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -326,7 +326,7 @@ public partial class ItemMaster
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>料号（唯一键）</summary>
         public static readonly Field ItemCode = FindByName("ItemCode");
@@ -343,8 +343,8 @@ public partial class ItemMaster
         /// <summary>默认供应商编码</summary>
         public static readonly Field DefaultSupplierCode = FindByName("DefaultSupplierCode");
 
-        /// <summary>默认检验方案ID（指向 IQC_InspectPlan.ID，锁定方案版本；为空表示未配置）</summary>
-        public static readonly Field DefaultPlanID = FindByName("DefaultPlanID");
+        /// <summary>默认检验方案Id（指向 IQC_InspectPlan.Id，锁定方案版本；为空表示未配置）</summary>
+        public static readonly Field DefaultPlanId = FindByName("DefaultPlanId");
 
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
@@ -389,7 +389,7 @@ public partial class ItemMaster
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>料号（唯一键）</summary>
         public const String ItemCode = "ItemCode";
@@ -406,8 +406,8 @@ public partial class ItemMaster
         /// <summary>默认供应商编码</summary>
         public const String DefaultSupplierCode = "DefaultSupplierCode";
 
-        /// <summary>默认检验方案ID（指向 IQC_InspectPlan.ID，锁定方案版本；为空表示未配置）</summary>
-        public const String DefaultPlanID = "DefaultPlanID";
+        /// <summary>默认检验方案Id（指向 IQC_InspectPlan.Id，锁定方案版本；为空表示未配置）</summary>
+        public const String DefaultPlanId = "DefaultPlanId";
 
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";

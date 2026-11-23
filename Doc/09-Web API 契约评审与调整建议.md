@@ -23,14 +23,14 @@
 | `/api/inspection-order/{id}/disposition` | POST | 审核/处置（含批准人，锁定 FR-06/FR-07） | ✅ 可用（P1-3） |
 | `/api/inspection-order` | GET | 检验单列表查询（四维筛选 + 分页，倒序） | ✅ 可用（P2-1） |
 | `/api/inspection-order/draft` | POST | 中途存草稿（落库不判定，Status=Draft） | ✅ 可用（P2-2） |
-| `/api/report` | POST | 生成检验报告（按 OrderID 汇总，不持久化） | ✅ 可用（P2-3） |
+| `/api/report` | POST | 生成检验报告（按 OrderId 汇总，不持久化） | ✅ 可用（P2-3） |
 | `/api/report/{orderId}` | GET | 获取检验报告 | ✅ 可用（P2-3） |
 | `/api/inspection-order/{id}` | GET | 草稿续录/详情回填（`InspectionOrderSubmitDto`） | ✅ 可用（P3-①） |
 | `/api/inspection-order/{id}` | DELETE | 删除草稿（仅 Draft 可删，已提交/处置 409） | ✅ 可用（P3-①） |
 | `/api/report/send` | POST | 推送检验报告（FR-08，渠道/接收人回执，不持久化） | ✅ 可用（P3-②） |
 
 统一错误体：`{ code:int, message:string }`；业务异常 400，其他 500，重复 RC 行 409。
-- **不合格描述契约（2026-11-23 接通）**：`PieceValueDto.description`（可空，≤500 字）由录入页「不合格处理」区按件填写，随 `POST /api/inspection-order` 与 `POST /api/inspection-order/draft` 提交；后端按「检验项 + 第几件」落 `DefectRecord`（唯一索引 `OrderID+ItemID+PieceNo`），空值不落库。`GET /api/inspection-order/{id}` 在 `pieces[].description` 原样回填，供草稿续录/继续检验编辑。前端只带当前仍判不合格的件，改合格后残留描述不落库。此前该 textarea 无 `v-model`、DTO 无字段、后端无写入，属于三处未接通的半成品。
+- **不合格描述契约（2026-11-23 接通）**：`PieceValueDto.description`（可空，≤500 字）由录入页「不合格处理」区按件填写，随 `POST /api/inspection-order` 与 `POST /api/inspection-order/draft` 提交；后端按「检验项 + 第几件」落 `DefectRecord`（唯一索引 `OrderId+ItemId+PieceNo`），空值不落库。`GET /api/inspection-order/{id}` 在 `pieces[].description` 原样回填，供草稿续录/继续检验编辑。前端只带当前仍判不合格的件，改合格后残留描述不落库。此前该 textarea 无 `v-model`、DTO 无字段、后端无写入，属于三处未接通的半成品。
 - **提交/草稿必填契约**：`POST /api/inspection-order` 与 `POST /api/inspection-order/draft` 的 `RCNumber` 必填（空/空白 → 400「收货单号 RC 不能为空」）。原因：`RCNumber + RCLineNo + InspectCount` 为唯一索引，空 RC 曾穿透到数据库撞键报 500（2026-11-18 实测踩坑）。前端录入页同步在「生成检验单」及提交/存草稿前拦截。只读查询/作废/主数据同步等端点的 RC 为可选条件，不受此约束。
 
 ---
@@ -107,11 +107,11 @@ else
 ### 2.3 缺陷照片上传端点缺失 ✅ 已实施 2026-08-08
 
 **状态**：P1-2 已实施。新增 `DefectPhotoController`（`POST/GET /api/defect-photo` + `GET /api/defect-photo/{id}/file`）。
-- 上传 `multipart`：`OrderNo` + `ItemName` + `PieceNo` + `File`；经 `ItemName` 解析 `ItemID`（与提交时一致），同件多张以 `SeqInPiece` 递增；落盘 `App_Data/DefectPhotos/{orderId}/{itemId}/`，库内存相对路径。
+- 上传 `multipart`：`OrderNo` + `ItemName` + `PieceNo` + `File`；经 `ItemName` 解析 `ItemId`（与提交时一致），同件多张以 `SeqInPiece` 递增；落盘 `App_Data/DefectPhotos/{orderId}/{itemId}/`，库内存相对路径。
 - 取图：`GET /api/defect-photo/{id}/file` 返回字节（按扩展名映射 MIME），缩略图 `src` 直接指向该 URL。
 - 前端：`InspectionEntry.vue` 提交成功后对每条不合格项提供「＋上传」入口（`onPhotoSelected` → `uploadDefectPhoto`）。
 - 测试：`ApiControllerTests.DefectPhoto_Upload_List_And_Serve`（上传 + 列表 + 取图字节 + 扩展名/大小校验）。
-- 说明：照片在**提交后**上传（需已存在的 `orderNo`；录入阶段不合格项在提交后才有对应 `ItemID`），与原型"录入时即拍"略有差异——因 `DefectPhoto` 关联 `ItemID`，而 `ItemID` 提交时才生成。如需录入中即拍，需引入"暂存草稿/临时键"，属后续增强。
+- 说明：照片在**提交后**上传（需已存在的 `orderNo`；录入阶段不合格项在提交后才有对应 `ItemId`），与原型"录入时即拍"略有差异——因 `DefectPhoto` 关联 `ItemId`，而 `ItemId` 提交时才生成。如需录入中即拍，需引入"暂存草稿/临时键"，属后续增强。
 
 ---
 

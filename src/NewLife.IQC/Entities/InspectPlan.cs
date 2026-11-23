@@ -13,22 +13,22 @@ using XCode.DataAccessLayer;
 
 namespace NewLife.IQC.Entities;
 
-/// <summary>检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanID 引用，一个模板可服务多个料号)</summary>
+/// <summary>检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanId 引用，一个模板可服务多个料号)</summary>
 [Serializable]
 [DataObject]
-[Description("检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanID 引用，一个模板可服务多个料号)")]
+[Description("检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanId 引用，一个模板可服务多个料号)")]
 [BindIndex("IX_IQC_InspectPlan_PlanCode", false, "PlanCode")]
-[BindTable("IQC_InspectPlan", Description = "检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanID 引用，一个模板可服务多个料号)", ConnName = "Default", DbType = DatabaseType.None)]
+[BindTable("IQC_InspectPlan", Description = "检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanId 引用，一个模板可服务多个料号)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectPlan
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String _PlanCode;
     /// <summary>方案编码</summary>
@@ -191,7 +191,7 @@ public partial class InspectPlan
     {
         get => name switch
         {
-            "ID" => _ID,
+            "Id" => _Id,
             "PlanCode" => _PlanCode,
             "ItemCode" => _ItemCode,
             "Version" => _Version,
@@ -217,7 +217,7 @@ public partial class InspectPlan
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
                 case "PlanCode": _PlanCode = Convert.ToString(value); break;
                 case "ItemCode": _ItemCode = Convert.ToString(value); break;
                 case "Version": _Version = value.ToInt(); break;
@@ -250,17 +250,17 @@ public partial class InspectPlan
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static InspectPlan FindByID(Int32 id)
+    public static InspectPlan FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
     /// <summary>根据方案编码查找</summary>
@@ -306,7 +306,7 @@ public partial class InspectPlan
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>方案编码</summary>
         public static readonly Field PlanCode = FindByName("PlanCode");
@@ -372,7 +372,7 @@ public partial class InspectPlan
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>方案编码</summary>
         public const String PlanCode = "PlanCode";

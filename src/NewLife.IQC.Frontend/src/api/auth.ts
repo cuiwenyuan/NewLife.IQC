@@ -109,7 +109,7 @@ function normalizeUser(payload: any): AuthUserInfo {
 const mvcHttp = axios.create({ baseURL: '', timeout: 30000, withCredentials: true });
 
 // 客户端凭据来自魔方后台「Cube 区域 → 应用」（OAuthApp）：需 Enable=1 且 Scopes 含 password。
-const CLIENT_ID = import.meta.env.VITE_IQC_CLIENT_ID || 'iqc-spa';
+const CLIENT_Id = import.meta.env.VITE_IQC_CLIENT_Id || 'iqc-spa';
 const CLIENT_SECRET = import.meta.env.VITE_IQC_CLIENT_SECRET || 'IQC-SPA-DEV-SECRET';
 
 /** 用 JWT 换服务端会话 Cookie（Cookie 在 302 响应头里下发）。 */
@@ -128,7 +128,7 @@ const mvcStrategy: AuthStrategy = {
 
   async login(username: string, password: string): Promise<AuthLoginResult> {
     const body = new URLSearchParams({
-      client_id: CLIENT_ID,
+      client_id: CLIENT_Id,
       client_secret: CLIENT_SECRET,
       username,
       password,
@@ -214,8 +214,8 @@ const webApiStrategy: AuthStrategy = {
   },
 
   async fetchInfo(token: string): Promise<AuthUserInfo> {
-    // 实测返回 data: { id, name, displayName, roleID, roleName, roleNames, departmentID, ... }
-    // 注意 WebAPI 版只给 departmentID，**不给 departmentName** —— 故前端无法按部门名判供应商；
+    // 实测返回 data: { id, name, displayName, roleId, roleName, roleNames, departmentId, ... }
+    // 注意 WebAPI 版只给 departmentId，**不给 departmentName** —— 故前端无法按部门名判供应商；
     // 供应商隔离以后端为准（后端从 User 实体直接取 DepartmentName，不受影响）。
     const { data } = await webApiHttp.get('/Auth/Info', {
       headers: { Authorization: `Bearer ${token}` },

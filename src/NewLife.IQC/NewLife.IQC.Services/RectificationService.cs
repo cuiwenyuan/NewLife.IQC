@@ -47,11 +47,11 @@ public class RectificationService
     /// <summary>整改录入内容（新增与更新共用）。</summary>
     public class RectificationInput
     {
-        /// <summary>记录 ID；0 表示新增。</summary>
-        public Int32 ID { get; set; }
+        /// <summary>记录 Id；0 表示新增。</summary>
+        public Int32 Id { get; set; }
 
-        /// <summary>检验单 ID（必填）。</summary>
-        public Int32 OrderID { get; set; }
+        /// <summary>检验单 Id（必填）。</summary>
+        public Int32 OrderId { get; set; }
 
         /// <summary>原因分析。</summary>
         public String Cause { get; set; }
@@ -70,16 +70,16 @@ public class RectificationService
     }
 
     /// <summary>取某张检验单的整改记录（按创建时间倒序，最近的在最前）。</summary>
-    /// <param name="orderId">检验单 ID。</param>
+    /// <param name="orderId">检验单 Id。</param>
     /// <returns>整改记录列表；无记录返回空列表。</returns>
     public IList<Rectification> ListByOrder(Int32 orderId)
     {
         if (orderId <= 0) return [];
 
-        return Rectification.FindAllByOrderID(orderId)
+        return Rectification.FindAllByOrderId(orderId)
             .Where(e => e.Deleted == 0)
             .OrderByDescending(e => e.CreateTime)
-            .ThenByDescending(e => e.ID)
+            .ThenByDescending(e => e.Id)
             .ToList();
     }
 
@@ -91,7 +91,7 @@ public class RectificationService
     /// <returns>未闭环整改，按创建时间倒序；无则空列表。</returns>
     /// <remarks>
     /// 按 RC 行而不是按单号查，是因为「下批验证」天然跨单：上一批的整改要在这批的复检单上验证，
-    /// 此时两张单的 <c>OrderID</c> 不同、<c>RCNumber+RCLineNo</c> 相同。
+    /// 此时两张单的 <c>OrderId</c> 不同、<c>RCNumber+RCLineNo</c> 相同。
     /// </remarks>
     public IList<Rectification> ListPendingByRCLine(String rcNumber, Int32 rcLineNo)
     {
@@ -100,7 +100,7 @@ public class RectificationService
         return Rectification.FindAllByRCNumberAndRCLineNo(rcNumber.Trim(), rcLineNo)
             .Where(e => e.Deleted == 0 && e.Status != StatusClosed)
             .OrderByDescending(e => e.CreateTime)
-            .ThenByDescending(e => e.ID)
+            .ThenByDescending(e => e.Id)
             .ToList();
     }
 
@@ -111,10 +111,10 @@ public class RectificationService
     public Rectification Save(RectificationInput input)
     {
         if (input == null) throw new IqcBusinessException("整改内容不能为空");
-        if (input.OrderID <= 0) throw new IqcBusinessException("整改记录必须关联检验单");
+        if (input.OrderId <= 0) throw new IqcBusinessException("整改记录必须关联检验单");
 
-        var order = InspectionOrder.FindByID(input.OrderID)
-            ?? throw new IqcBusinessException($"检验单 {input.OrderID} 不存在");
+        var order = InspectionOrder.FindById(input.OrderId)
+            ?? throw new IqcBusinessException($"检验单 {input.OrderId} 不存在");
 
         // 只有不合格（拒收 / 让步接收）才需要整改；合格单挂整改只会污染台账
         if (order.Disposition != StatisticsService.DispositionReject && order.Disposition != StatisticsService.DispositionConcession)
@@ -126,13 +126,13 @@ public class RectificationService
         var owner = CheckText(input.Owner, "责任人", false, MaxOwnerLength);
 
         Rectification entity;
-        if (input.ID > 0)
+        if (input.Id > 0)
         {
-            entity = Rectification.FindByID(input.ID)
-                ?? throw new IqcBusinessException($"整改记录 {input.ID} 不存在");
+            entity = Rectification.FindById(input.Id)
+                ?? throw new IqcBusinessException($"整改记录 {input.Id} 不存在");
 
             // 不允许把整改挪到另一张单上：快照字段全是按单填的，挪单等于造假
-            if (entity.OrderID != order.ID)
+            if (entity.OrderId != order.Id)
                 throw new IqcBusinessException("整改记录不能跨检验单修改");
 
             // 闭环后不可改：要再跟踪就新建一条，历史留痕
@@ -143,7 +143,7 @@ public class RectificationService
         {
             entity = new Rectification
             {
-                OrderID = order.ID,
+                OrderId = order.Id,
                 Status = StatusOpen,
                 VerifyResult = VerifyPending
             };
@@ -162,13 +162,13 @@ public class RectificationService
         entity.Owner = owner;
         entity.DueDate = input.DueDate ?? default;
 
-        if (input.ID > 0) entity.Update(); else entity.Insert();
+        if (input.Id > 0) entity.Update(); else entity.Insert();
 
         return entity;
     }
 
     /// <summary>登记下批验证结论：通过则闭环，不通过继续跟踪。</summary>
-    /// <param name="id">整改记录 ID。</param>
+    /// <param name="id">整改记录 Id。</param>
     /// <param name="verifyBatchNo">验证批号（哪一批货验证的，必填）。</param>
     /// <param name="result">结论：Pass / Fail。</param>
     /// <param name="remark">验证说明（可选）。</param>
@@ -176,7 +176,7 @@ public class RectificationService
     /// <exception cref="IqcBusinessException">记录不存在、已闭环、结论或批号不合法。</exception>
     public Rectification Verify(Int32 id, String verifyBatchNo, String result, String remark)
     {
-        var entity = Rectification.FindByID(id)
+        var entity = Rectification.FindById(id)
             ?? throw new IqcBusinessException($"整改记录 {id} 不存在");
 
         if (entity.Status == StatusClosed)

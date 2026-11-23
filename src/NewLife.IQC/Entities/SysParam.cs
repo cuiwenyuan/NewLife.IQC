@@ -22,13 +22,13 @@ namespace NewLife.IQC.Entities;
 public partial class SysParam
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
     private String _ParamKey;
     /// <summary>参数键</summary>
@@ -167,7 +167,7 @@ public partial class SysParam
     {
         get => name switch
         {
-            "ID" => _ID,
+            "Id" => _Id,
             "ParamKey" => _ParamKey,
             "ParamValue" => _ParamValue,
             "ParamName" => _ParamName,
@@ -190,7 +190,7 @@ public partial class SysParam
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
                 case "ParamKey": _ParamKey = Convert.ToString(value); break;
                 case "ParamValue": _ParamValue = Convert.ToString(value); break;
                 case "ParamName": _ParamName = Convert.ToString(value); break;
@@ -220,17 +220,17 @@ public partial class SysParam
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static SysParam FindByID(Int32 id)
+    public static SysParam FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
     /// <summary>根据参数键查找</summary>
@@ -274,7 +274,7 @@ public partial class SysParam
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
         /// <summary>参数键</summary>
         public static readonly Field ParamKey = FindByName("ParamKey");
@@ -331,7 +331,7 @@ public partial class SysParam
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
         /// <summary>参数键</summary>
         public const String ParamKey = "ParamKey";

@@ -22,7 +22,7 @@ namespace NewLife.IQC.Tests;
 /// </remarks>
 public class ConcessionBoundaryTests
 {
-    /// <summary>提交一张必然判为拒收的单（单项、单件、不合格），返回检验单 ID。</summary>
+    /// <summary>提交一张必然判为拒收的单（单项、单件、不合格），返回检验单 Id。</summary>
     private static Int32 CreateRejectOrder(String rc)
     {
         var submit = new InspectionOrderSubmitDto
@@ -50,7 +50,7 @@ public class ConcessionBoundaryTests
         };
 
         var ok = Assert.IsType<OkObjectResult>(new InspectionOrderController().Post(submit).Result);
-        return Assert.IsType<OrderSubmitResultDto>(ok.Value).OrderID;
+        return Assert.IsType<OrderSubmitResultDto>(ok.Value).OrderId;
     }
 
     [Fact(DisplayName = "让步边界：范围必填，缺范围返回 400 且不锁定")]
@@ -66,7 +66,7 @@ public class ConcessionBoundaryTests
 
             Assert.Contains("让步范围", Assert.IsType<ApiError>(bad.Value).Message);
             // 400 不应产生任何副作用
-            var order = InspectionOrder.FindByID(orderId);
+            var order = InspectionOrder.FindById(orderId);
             Assert.False(order.IsLocked);
             Assert.NotEqual("Completed", order.Status);
         }
@@ -103,14 +103,14 @@ public class ConcessionBoundaryTests
             Assert.True(disp.SupplierActionRequired);
 
             // 落库（去首尾空格）
-            var order = InspectionOrder.FindByID(orderId);
+            var order = InspectionOrder.FindById(orderId);
             Assert.Equal("PO-8801 共 120 件", order.ConcessionScope);
             Assert.True(order.IsolationRequired);
             Assert.Equal("全检外观", order.ExtraVerification);
             Assert.True(order.SupplierActionRequired);
 
             // 变更日志：四列都在留痕字段里，且范围的新值被记下来
-            var logs = ChangeLog.FindAll(ChangeLog._.ObjectID == orderId.ToString())
+            var logs = ChangeLog.FindAll(ChangeLog._.ObjectId == orderId.ToString())
                 .Where(l => l.ObjectType == ChangeLogService.ObjectInspectionOrder)
                 .ToList();
             Assert.Contains(logs, l => l.FieldName == "ConcessionScope" && l.NewValue == "PO-8801 共 120 件");
@@ -157,7 +157,7 @@ public class ConcessionBoundaryTests
             var created = Assert.IsType<OrderSubmitResultDto>(Assert.IsType<OkObjectResult>(ctrl.Post(submit).Result).Value);
 
             // 即使前端误传了让步字段，接收也不该保留这些值
-            Assert.IsType<OkObjectResult>(ctrl.Review(created.OrderID, new DispositionReviewDto
+            Assert.IsType<OkObjectResult>(ctrl.Review(created.OrderId, new DispositionReviewDto
             {
                 Disposition = "Accept",
                 Approver = "QC",
@@ -167,7 +167,7 @@ public class ConcessionBoundaryTests
                 SupplierActionRequired = true
             }).Result);
 
-            var order = InspectionOrder.FindByID(created.OrderID);
+            var order = InspectionOrder.FindById(created.OrderId);
             Assert.True(String.IsNullOrEmpty(order.ConcessionScope));
             Assert.False(order.IsolationRequired);
             Assert.True(String.IsNullOrEmpty(order.ExtraVerification));

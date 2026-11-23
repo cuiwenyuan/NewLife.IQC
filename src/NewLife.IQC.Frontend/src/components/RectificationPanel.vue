@@ -83,7 +83,7 @@ const formVisible = ref(false);
 const saving = ref(false);
 const editing = ref(false);
 const form = ref<RectificationSaveDto>({
-  orderID: 0,
+  orderId: 0,
   cause: '',
   interimAction: '',
   longTermAction: '',
@@ -93,7 +93,7 @@ const form = ref<RectificationSaveDto>({
 
 function openCreate() {
   editing.value = false;
-  form.value = { orderID: props.orderId, cause: '', interimAction: '', longTermAction: '', owner: '', dueDate: '' };
+  form.value = { orderId: props.orderId, cause: '', interimAction: '', longTermAction: '', owner: '', dueDate: '' };
   formVisible.value = true;
 }
 
@@ -101,7 +101,7 @@ function openEdit(row: RectificationDto) {
   editing.value = true;
   form.value = {
     id: row.id,
-    orderID: row.orderID,
+    orderId: row.orderId,
     cause: row.cause,
     interimAction: row.interimAction ?? '',
     longTermAction: row.longTermAction ?? '',
@@ -126,7 +126,7 @@ async function submitForm() {
     await saveRectification({
       ...form.value,
       cause,
-      orderID: props.orderId,
+      orderId: props.orderId,
       interimAction: form.value.interimAction?.trim() || null,
       longTermAction: form.value.longTermAction?.trim() || null,
       owner: form.value.owner?.trim() || null,

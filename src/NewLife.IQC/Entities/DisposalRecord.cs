@@ -17,26 +17,26 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("不合格处置记录(二期，JSON 扩展)")]
-[BindIndex("IX_IQC_DisposalRecord_OrderID", false, "OrderID")]
+[BindIndex("IX_IQC_DisposalRecord_OrderId", false, "OrderId")]
 [BindTable("IQC_DisposalRecord", Description = "不合格处置记录(二期，JSON 扩展)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class DisposalRecord
 {
     #region 属性
-    private Int32 _ID;
+    private Int32 _Id;
     /// <summary>编号</summary>
     [DisplayName("编号")]
     [Description("编号")]
     [DataObjectField(true, true, false, 0)]
-    [BindColumn("ID", "编号", "")]
-    public Int32 ID { get => _ID; set { if (OnPropertyChanging("ID", value)) { _ID = value; OnPropertyChanged("ID"); } } }
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
-    private Int32 _OrderID;
-    /// <summary>检验单ID</summary>
-    [DisplayName("检验单ID")]
-    [Description("检验单ID")]
+    private Int32 _OrderId;
+    /// <summary>检验单Id</summary>
+    [DisplayName("检验单Id")]
+    [Description("检验单Id")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("OrderID", "检验单ID", "")]
-    public Int32 OrderID { get => _OrderID; set { if (OnPropertyChanging("OrderID", value)) { _OrderID = value; OnPropertyChanged("OrderID"); } } }
+    [BindColumn("OrderId", "检验单Id", "")]
+    public Int32 OrderId { get => _OrderId; set { if (OnPropertyChanging("OrderId", value)) { _OrderId = value; OnPropertyChanged("OrderId"); } } }
 
     private String _DispositionType;
     /// <summary>处置方式：Return/Concession/Sort/Rework/Scrap</summary>
@@ -167,8 +167,8 @@ public partial class DisposalRecord
     {
         get => name switch
         {
-            "ID" => _ID,
-            "OrderID" => _OrderID,
+            "Id" => _Id,
+            "OrderId" => _OrderId,
             "DispositionType" => _DispositionType,
             "Opinion" => _Opinion,
             "ExtJson" => _ExtJson,
@@ -190,8 +190,8 @@ public partial class DisposalRecord
         {
             switch (name)
             {
-                case "ID": _ID = value.ToInt(); break;
-                case "OrderID": _OrderID = value.ToInt(); break;
+                case "Id": _Id = value.ToInt(); break;
+                case "OrderId": _OrderId = value.ToInt(); break;
                 case "DispositionType": _DispositionType = Convert.ToString(value); break;
                 case "Opinion": _Opinion = Convert.ToString(value); break;
                 case "ExtJson": _ExtJson = Convert.ToString(value); break;
@@ -220,36 +220,36 @@ public partial class DisposalRecord
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static DisposalRecord FindByID(Int32 id)
+    public static DisposalRecord FindById(Int32 id)
     {
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ID == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
 
-        //return Find(_.ID == id);
+        //return Find(_.Id == id);
     }
 
-    /// <summary>根据检验单ID查找</summary>
-    /// <param name="orderId">检验单ID</param>
+    /// <summary>根据检验单Id查找</summary>
+    /// <param name="orderId">检验单Id</param>
     /// <returns>实体列表</returns>
-    public static IList<DisposalRecord> FindAllByOrderID(Int32 orderId)
+    public static IList<DisposalRecord> FindAllByOrderId(Int32 orderId)
     {
         if (orderId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderID == orderId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.OrderId == orderId);
 
-        return FindAll(_.OrderID == orderId);
+        return FindAll(_.OrderId == orderId);
     }
     #endregion
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="orderId">检验单ID</param>
+    /// <param name="orderId">检验单Id</param>
     /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
     /// <param name="end">最后更新时间结束</param>
@@ -260,7 +260,7 @@ public partial class DisposalRecord
     {
         var exp = new WhereExpression();
 
-        if (orderId >= 0) exp &= _.OrderID == orderId;
+        if (orderId >= 0) exp &= _.OrderId == orderId;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -274,10 +274,10 @@ public partial class DisposalRecord
     public partial class _
     {
         /// <summary>编号</summary>
-        public static readonly Field ID = FindByName("ID");
+        public static readonly Field Id = FindByName("Id");
 
-        /// <summary>检验单ID</summary>
-        public static readonly Field OrderID = FindByName("OrderID");
+        /// <summary>检验单Id</summary>
+        public static readonly Field OrderId = FindByName("OrderId");
 
         /// <summary>处置方式：Return/Concession/Sort/Rework/Scrap</summary>
         public static readonly Field DispositionType = FindByName("DispositionType");
@@ -331,10 +331,10 @@ public partial class DisposalRecord
     public partial class __
     {
         /// <summary>编号</summary>
-        public const String ID = "ID";
+        public const String Id = "Id";
 
-        /// <summary>检验单ID</summary>
-        public const String OrderID = "OrderID";
+        /// <summary>检验单Id</summary>
+        public const String OrderId = "OrderId";
 
         /// <summary>处置方式：Return/Concession/Sort/Rework/Scrap</summary>
         public const String DispositionType = "DispositionType";
