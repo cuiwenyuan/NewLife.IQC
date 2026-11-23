@@ -341,8 +341,10 @@ const syncing = ref(false);
 async function loadSyncStatus() {
   try {
     syncStatus.value = await getSyncStatus();
-  } catch {
+  } catch (e) {
+    // 只是顶部横幅的辅助信息，取不到不阻断录入（接口已静默，不弹全局红条）
     syncStatus.value = null;
+    console.warn('[entry] 同步状态获取失败，已跳过同步提示', e);
   }
 }
 

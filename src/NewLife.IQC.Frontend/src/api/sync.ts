@@ -42,8 +42,11 @@ export async function pullReceipts(since?: string): Promise<ReceiptSyncResult> {
   return resp.data;
 }
 
-/** 查询拉取同步状态（配置是否就绪 + 上次水位与摘要）。 */
+/**
+ * 查询拉取同步状态（配置是否就绪 + 上次水位与摘要）。
+ * 这是录入页顶部的辅助提示，取不到不影响录入：静默失败，不弹全局红条。
+ */
 export async function getSyncStatus(): Promise<SyncStatus> {
-  const resp = await http.get<SyncStatus>('/sync/status');
+  const resp = await http.get<SyncStatus>('/sync/status', { suppressErrorMessage: true });
   return resp.data;
 }

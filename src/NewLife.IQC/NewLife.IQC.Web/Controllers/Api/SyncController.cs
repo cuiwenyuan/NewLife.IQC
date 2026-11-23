@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using NewLife.Cube;
 using NewLife.IQC.Services.Integration;
 using NewLife.IQC.Web.Dtos;
@@ -35,16 +36,21 @@ public class SyncController : ControllerBase
 {
     private readonly ReceiptSyncService _receiptSync;
     private readonly MasterDataPullService _masterPull;
-    private readonly ReceiptSyncOptions _receiptOptions;
-    private readonly MasterDataPullOptions _masterOptions;
+    private readonly IOptionsMonitor<ReceiptSyncOptions> _receiptOptions;
+    private readonly IOptionsMonitor<MasterDataPullOptions> _masterOptions;
 
     /// <summary>实例化同步控制器。</summary>
     /// <param name="receiptSync">收货单拉取服务。</param>
     /// <param name="masterPull">主数据拉取服务。</param>
-    /// <param name="receiptOptions">收货单拉取配置。</param>
-    /// <param name="masterOptions">主数据拉取配置。</param>
+    /// <param name="receiptOptions">收货单拉取配置（IOptionsMonitor：随 appsettings 热更新，与各 Service 取值口径一致）。</param>
+    /// <param name="masterOptions">主数据拉取配置（同上）。</param>
+    /// <remarks>
+    /// 这里必须注入 <see cref="IOptionsMonitor{TOptions}"/> 而不是裸的 Options 类型：
+    /// Program.cs 只注册了 <c>Configure&lt;T&gt;()</c>，并未注册 T 本身；
+    /// 之前注入裸类型会让 DI 无法激活控制器，`GET /api/sync/status` 直接 500（2026-11-23 修复）。
+    /// </remarks>
     public SyncController(ReceiptSyncService receiptSync, MasterDataPullService masterPull,
-        ReceiptSyncOptions receiptOptions, MasterDataPullOptions masterOptions)
+        IOptionsMonitor<ReceiptSyncOptions> receiptOptions, IOptionsMonitor<MasterDataPullOptions> masterOptions)
     {
         _receiptSync = receiptSync;
         _masterPull = masterPull;
@@ -94,14 +100,16 @@ public class SyncController : ControllerBase
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult<SyncStatusDto> Status()
     {
+        var receipt = _receiptOptions.CurrentValue;
+        var master = _masterOptions.CurrentValue;
         return Ok(new SyncStatusDto
         {
-            ReceiptSyncEnabled = _receiptOptions.Enabled,
-            ReceiptSyncConfigured = _receiptOptions.IsConfigured,
+            ReceiptSyncEnabled = receipt.Enabled,
+            ReceiptSyncConfigured = receipt.IsConfigured,
             ReceiptLastSyncTime = IntegrationState.GetTime(IntegrationState.ReceiptLastSyncKey),
             ReceiptLastSummary = IntegrationState.Get(IntegrationState.ReceiptLastSummaryKey),
-            MasterDataPullEnabled = _masterOptions.Enabled,
-            MasterDataPullConfigured = _masterOptions.IsConfigured,
+            MasterDataPullEnabled = master.Enabled,
+            MasterDataPullConfigured = master.IsConfigured,
             SupplierLastSyncTime = IntegrationState.GetTime(IntegrationState.SupplierLastSyncKey),
             SupplierLastSummary = IntegrationState.Get(IntegrationState.SupplierLastSummaryKey),
             ItemMasterLastSyncTime = IntegrationState.GetTime(IntegrationState.ItemMasterLastSyncKey),
