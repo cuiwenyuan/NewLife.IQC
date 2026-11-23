@@ -59,6 +59,15 @@ public class InspectionOrderController : ControllerBase
         if (String.IsNullOrWhiteSpace(dto.RCNumber))
             return BadRequest(new ApiError { Code = 400, Message = "收货单号 RC 不能为空" });
 
+        // 缺陷类型编码长度前置校验：列宽 nvarchar(50)，超长到数据库会被截断或报错（落成 500）。
+        var longDefectCode = dto.Items
+            .Where(i => i.Pieces != null)
+            .SelectMany(i => i.Pieces)
+            .Select(p => p.DefectCode?.Trim())
+            .FirstOrDefault(c => !String.IsNullOrEmpty(c) && c.Length > 50);
+        if (longDefectCode != null)
+            return BadRequest(new ApiError { Code = 400, Message = $"缺陷类型编码最多 50 个字符：{longDefectCode}" });
+
         // 继续检验：对已存在的 Pending/InProgress 单就地提交，不新建、不删旧单。
         // 这类单由收货单/复检服务预建，已占用 RC 行；新建会撞唯一索引并留下孤儿单。
         InspectionOrder existingOrder = null;
@@ -383,6 +392,8 @@ public class InspectionOrderController : ControllerBase
                 ForbidConcession = itemDto.ForbidConcession,
                 DefaultSampleCount = itemDto.DefaultSampleCount,
                 ReferenceValue = itemDto.ReferenceValue,
+                // 关键项依据随单据快照落库（方案改版不影响已完成判定的依据追溯）
+                Basis = itemDto.Basis?.Trim(),
                 SampleCount = itemDto.SampleCount,
                 ItemResult = InspectionJudger.Pending,
                 OrderNo = 0
@@ -415,15 +426,19 @@ public class InspectionOrderController : ControllerBase
                 rec.Insert();
                 records.Add(rec);
 
-                // 不合格描述按「检验项 + 第几件」落 DefectRecord（唯一索引 OrderID+ItemID+PieceNo）。
+                // 缺陷类型编码 + 不合格描述同落一条 DefectRecord（唯一索引 OrderID+ItemID+PieceNo）。
+                // 两者都可不填：现场有时只能写字、有时只在下拉里选一个类型；任一有值即落库。
                 // 草稿续录由 RemoveChildren 先清旧描述再重建，不会撞唯一键。
-                if (!String.IsNullOrWhiteSpace(p.Description))
+                var defectCode = p.DefectCode?.Trim();
+                var description = p.Description?.Trim();
+                if (!String.IsNullOrEmpty(defectCode) || !String.IsNullOrEmpty(description))
                     new DefectRecord
                     {
                         OrderID = order.ID,
                         ItemID = oi.ID,
                         PieceNo = p.PieceNo,
-                        Description = p.Description.Trim()
+                        DefectCode = defectCode,
+                        Description = description
                     }.Insert();
             }
             saved.Add((oi, records));
@@ -570,9 +585,11 @@ public class InspectionOrderController : ControllerBase
     private static InspectionOrderSubmitDto BuildSubmitDto(InspectionOrder order)
     {
         var items = InspectOrderItem.FindAllByOrderID(order.ID).OrderBy(i => i.ID).ToList();
+        // 同一件只可能有一条缺陷记录（唯一索引 OrderID+ItemID+PieceNo），描述与类型都要回填，
+        // 否则续录时下拉会丢值、再提交就把缺陷归类洗掉了。
         var defects = DefectRecord.FindAll(DefectRecord._.OrderID == order.ID)
             .GroupBy(d => $"{d.ItemID}#{d.PieceNo}")
-            .ToDictionary(g => g.Key, g => g.First().Description);
+            .ToDictionary(g => g.Key, g => g.First());
         var dtoItems = new List<OrderItemSubmitDto>();
         foreach (var oi in items)
         {
@@ -596,6 +613,7 @@ public class InspectionOrderController : ControllerBase
                 ForbidConcession = oi.ForbidConcession,
                 DefaultSampleCount = oi.DefaultSampleCount,
                 ReferenceValue = oi.ReferenceValue,
+                Basis = oi.Basis,
                 SampleCount = oi.SampleCount,
                 Pieces = recs.Select(r => new PieceValueDto
                 {
@@ -604,7 +622,8 @@ public class InspectionOrderController : ControllerBase
                     MeasureValue = r.MeasureValue,
                     PassFail = r.PassFail,
                     IsNa = r.IsNa,
-                    Description = defects.TryGetValue($"{oi.ID}#{r.PieceNo}", out var desc) ? desc : null
+                    Description = defects.TryGetValue($"{oi.ID}#{r.PieceNo}", out var defect) ? defect.Description : null,
+                    DefectCode = defects.TryGetValue($"{oi.ID}#{r.PieceNo}", out var defectCode) ? defectCode.DefectCode : null
                 }).ToList()
             });
         }
@@ -674,11 +693,19 @@ public class InspectionOrderController : ControllerBase
         if (order.Disposition == DispAccept && disp == DispReject)
             return Conflict(new ApiError { Code = 409, Message = "判定为接收不可直接改为拒收，请走复检流程" });
 
-        // 让步接收：批准人必填 + 禁止让步项校验
+        // 让步接收：批准人必填 + 让步范围必填 + 禁止让步项校验
         if (disp == DispConcession)
         {
             if (String.IsNullOrWhiteSpace(dto.Approver))
                 return BadRequest(new ApiError { Code = 400, Message = "让步接收必须填写批准人" });
+            // 范围是让步能被追溯和被审计的前提：哪批货、多少件，事后必须查得到
+            if (String.IsNullOrWhiteSpace(dto.ConcessionScope))
+                return BadRequest(new ApiError { Code = 400, Message = "让步接收必须填写让步范围（订单号 / 数量）" });
+            if (dto.ConcessionScope.Trim().Length > 200)
+                return BadRequest(new ApiError { Code = 400, Message = "让步范围最多 200 个字符" });
+            if (dto.ExtraVerification != null && dto.ExtraVerification.Trim().Length > 200)
+                return BadRequest(new ApiError { Code = 400, Message = "额外验证要求最多 200 个字符" });
+
             var forbidden = InspectOrderItem.FindAllForbiddenConcessionFails(order.ID, InspectionJudger.Fail);
             if (forbidden.Count > 0)
                 return Conflict(new ApiError { Code = 409, Message = "存在禁止让步的强制不合格项，不可让步接收" });
@@ -690,6 +717,11 @@ public class InspectionOrderController : ControllerBase
         order.Disposition = disp;
         order.DispositionApprover = dto.Approver;
         order.DispositionDate = DateTime.Now;
+        // 四个边界字段只在让步时保留；接收/拒收一律清空，避免旧值残留让人误读成「这单还在特采」
+        order.ConcessionScope = disp == DispConcession ? dto.ConcessionScope?.Trim() : null;
+        order.IsolationRequired = disp == DispConcession && dto.IsolationRequired;
+        order.ExtraVerification = disp == DispConcession ? dto.ExtraVerification?.Trim() : null;
+        order.SupplierActionRequired = disp == DispConcession && dto.SupplierActionRequired;
         order.IsLocked = true;
         order.Status = "Completed";
         order.Update();
@@ -703,7 +735,11 @@ public class InspectionOrderController : ControllerBase
             Disposition = order.Disposition,
             Approver = order.DispositionApprover,
             DispositionDate = order.DispositionDate,
-            IsLocked = order.IsLocked
+            IsLocked = order.IsLocked,
+            ConcessionScope = order.ConcessionScope,
+            IsolationRequired = order.IsolationRequired,
+            ExtraVerification = order.ExtraVerification,
+            SupplierActionRequired = order.SupplierActionRequired
         });
     }
 

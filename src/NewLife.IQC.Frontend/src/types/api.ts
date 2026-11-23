@@ -30,6 +30,8 @@ export interface InspectPlanItemDto {
   forbidConcession: boolean;
   defaultSampleCount: number;
   referenceValue: string | null;
+  /** 关键项依据（图纸号 / 规范条款 / 客诉单；方案里维护）。 */
+  basis?: string | null;
 }
 
 export interface InspectPlanDto {
@@ -53,6 +55,18 @@ export interface PieceValueDto {
   isNa: boolean;
   /** 该件不合格描述（仅不合格处理区填写；空值不落库）。 */
   description?: string | null;
+  /** 该件缺陷类型编码（不合格处理区下拉选择，关联缺陷类型字典；可空，仅用于归类统计）。 */
+  defectCode?: string | null;
+}
+
+/** 缺陷类型字典项（GET /api/defect-dict）。 */
+export interface DefectDictItemDto {
+  /** 缺陷编码（自然键，落 DefectRecord.DefectCode）。 */
+  defectCode: string;
+  /** 缺陷名称（下拉显示文案）。 */
+  defectName: string;
+  /** 归属类别：Visual/Dimension/Function/Material（下拉分组依据）。 */
+  category: string;
 }
 
 export interface OrderItemSubmitDto {
@@ -73,6 +87,8 @@ export interface OrderItemSubmitDto {
   forbidConcession: boolean;
   defaultSampleCount: number;
   referenceValue: string | null;
+  /** 关键项依据（图纸号 / 规范条款 / 客诉单；随单据快照落库，方案改版不影响追溯）。 */
+  basis?: string | null;
   /** 该项实际抽检件数。 */
   sampleCount: number;
   pieces: PieceValueDto[];
@@ -215,6 +231,8 @@ export interface DefectPhotoDto {
   itemName: string | null;
   pieceNo: number;
   seqInPiece: number;
+  /** 照片类型：Defect 缺陷 / Package 包装 / Label 标签 / Batch 整批（上传时指定，默认 Defect）。 */
+  photoType?: string | null;
   fileName: string;
   filePath: string;
   /** 取图 URL：GET /api/defect-photo/{id}/file。 */
@@ -231,6 +249,14 @@ export interface DispositionReviewDto {
   disposition: DispositionKind;
   approver?: string | null;
   remark?: string | null;
+  /** 让步范围（订单号 / 数量）；让步接收时后端必填。 */
+  concessionScope?: string | null;
+  /** 让步件是否需隔离标识。 */
+  isolationRequired?: boolean;
+  /** 让步额外验证要求。 */
+  extraVerification?: string | null;
+  /** 是否要求供应商整改。 */
+  supplierActionRequired?: boolean;
 }
 
 export interface DispositionResultDto {
@@ -240,6 +266,11 @@ export interface DispositionResultDto {
   approver: string | null;
   dispositionDate: string;
   isLocked: boolean;
+  /** 让步范围（非让步为 null）。 */
+  concessionScope?: string | null;
+  isolationRequired?: boolean;
+  extraVerification?: string | null;
+  supplierActionRequired?: boolean;
 }
 
 /* ===================== 前端草稿态（本地状态，未落库） ===================== */
@@ -264,6 +295,8 @@ export interface DraftItem {
   forbidConcession: boolean;
   defaultSampleCount: number;
   referenceValue: string | null;
+  /** 关键项依据（图纸号 / 规范条款 / 客诉单）；非关键项通常为空。 */
+  basis: string | null;
   /** 外观/性能预设项勾选状态；尺寸项一旦添加即为 true。 */
   selected: boolean;
 }

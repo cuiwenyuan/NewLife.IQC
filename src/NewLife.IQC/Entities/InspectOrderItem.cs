@@ -158,6 +158,14 @@ public partial class InspectOrderItem
     [BindColumn("ForbidConcession", "禁止让步", "")]
     public Boolean ForbidConcession { get => _ForbidConcession; set { if (OnPropertyChanging("ForbidConcession", value)) { _ForbidConcession = value; OnPropertyChanged("ForbidConcession"); } } }
 
+    private String _Basis;
+    /// <summary>关键项依据(图纸号/规范条款/客诉单)</summary>
+    [DisplayName("关键项依据(图纸号_规范条款_客诉单)")]
+    [Description("关键项依据(图纸号/规范条款/客诉单)")]
+    [DataObjectField(false, false, true, 200)]
+    [BindColumn("Basis", "关键项依据(图纸号/规范条款/客诉单)", "")]
+    public String Basis { get => _Basis; set { if (OnPropertyChanging("Basis", value)) { _Basis = value; OnPropertyChanged("Basis"); } } }
+
     private Int32 _DefaultSampleCount;
     /// <summary>默认抽检数</summary>
     [DisplayName("默认抽检数")]
@@ -320,6 +328,7 @@ public partial class InspectOrderItem
             "Ac" => _Ac,
             "IsKeyItem" => _IsKeyItem,
             "ForbidConcession" => _ForbidConcession,
+            "Basis" => _Basis,
             "DefaultSampleCount" => _DefaultSampleCount,
             "ReferenceValue" => _ReferenceValue,
             "SampleCount" => _SampleCount,
@@ -337,6 +346,7 @@ public partial class InspectOrderItem
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
+            _ => base[name]
         };
         set
         {
@@ -359,6 +369,7 @@ public partial class InspectOrderItem
                 case "Ac": _Ac = value.ToInt(); break;
                 case "IsKeyItem": _IsKeyItem = value.ToBoolean(); break;
                 case "ForbidConcession": _ForbidConcession = value.ToBoolean(); break;
+                case "Basis": _Basis = Convert.ToString(value); break;
                 case "DefaultSampleCount": _DefaultSampleCount = value.ToInt(); break;
                 case "ReferenceValue": _ReferenceValue = Convert.ToString(value); break;
                 case "SampleCount": _SampleCount = value.ToInt(); break;
@@ -376,6 +387,7 @@ public partial class InspectOrderItem
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                default: base[name] = value; break;
             }
         }
     }
@@ -451,105 +463,108 @@ public partial class InspectOrderItem
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
+
         /// <summary>检验单ID</summary>
         public static readonly Field OrderID = FindByName("OrderID");
+
         /// <summary>检验项目编码(自由项可为空)</summary>
         public static readonly Field InspectItemCode = FindByName("InspectItemCode");
+
         /// <summary>项目名称</summary>
         public static readonly Field ItemName = FindByName("ItemName");
+
         /// <summary>检验类别</summary>
         public static readonly Field Category = FindByName("Category");
+
         /// <summary>来源：FromPlan/Custom</summary>
         public static readonly Field Source = FindByName("Source");
+
         /// <summary>检具</summary>
         public static readonly Field Equipment = FindByName("Equipment");
+
         /// <summary>标准值(快照)</summary>
         public static readonly Field StdValue = FindByName("StdValue");
+
         /// <summary>上限(快照)</summary>
         public static readonly Field UpperLimit = FindByName("UpperLimit");
+
         /// <summary>下限(快照)</summary>
         public static readonly Field LowerLimit = FindByName("LowerLimit");
+
         /// <summary>单位</summary>
         public static readonly Field Unit = FindByName("Unit");
+
         /// <summary>小数位数</summary>
         public static readonly Field DecimalPlaces = FindByName("DecimalPlaces");
+
         /// <summary>上限含边界</summary>
         public static readonly Field IncludeUpper = FindByName("IncludeUpper");
+
         /// <summary>下限含边界</summary>
         public static readonly Field IncludeLower = FindByName("IncludeLower");
+
         /// <summary>允收数</summary>
         public static readonly Field Ac = FindByName("Ac");
+
         /// <summary>关键项</summary>
         public static readonly Field IsKeyItem = FindByName("IsKeyItem");
+
         /// <summary>禁止让步</summary>
         public static readonly Field ForbidConcession = FindByName("ForbidConcession");
+
+        /// <summary>关键项依据(图纸号/规范条款/客诉单)</summary>
+        public static readonly Field Basis = FindByName("Basis");
+
         /// <summary>默认抽检数</summary>
         public static readonly Field DefaultSampleCount = FindByName("DefaultSampleCount");
+
         /// <summary>参考值</summary>
         public static readonly Field ReferenceValue = FindByName("ReferenceValue");
+
         /// <summary>该项实际抽检件数</summary>
         public static readonly Field SampleCount = FindByName("SampleCount");
+
         /// <summary>单项结论：Pass/Fail/NA/Pending</summary>
         public static readonly Field ItemResult = FindByName("ItemResult");
+
         /// <summary>排序</summary>
         public static readonly Field OrderNo = FindByName("OrderNo");
+
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
+
         /// <summary>排序编号</summary>
         public static readonly Field SortCode = FindByName("SortCode");
+
         /// <summary>是否删除</summary>
         public static readonly Field Deleted = FindByName("Deleted");
+
         /// <summary>是否启用（独立于Enable）</summary>
         public static readonly Field Enabled = FindByName("Enabled");
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
+
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
+
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
+
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
+
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
+
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
+
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -559,105 +574,108 @@ public partial class InspectOrderItem
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
+
         /// <summary>检验单ID</summary>
         public const String OrderID = "OrderID";
+
         /// <summary>检验项目编码(自由项可为空)</summary>
         public const String InspectItemCode = "InspectItemCode";
+
         /// <summary>项目名称</summary>
         public const String ItemName = "ItemName";
+
         /// <summary>检验类别</summary>
         public const String Category = "Category";
+
         /// <summary>来源：FromPlan/Custom</summary>
         public const String Source = "Source";
+
         /// <summary>检具</summary>
         public const String Equipment = "Equipment";
+
         /// <summary>标准值(快照)</summary>
         public const String StdValue = "StdValue";
+
         /// <summary>上限(快照)</summary>
         public const String UpperLimit = "UpperLimit";
+
         /// <summary>下限(快照)</summary>
         public const String LowerLimit = "LowerLimit";
+
         /// <summary>单位</summary>
         public const String Unit = "Unit";
+
         /// <summary>小数位数</summary>
         public const String DecimalPlaces = "DecimalPlaces";
+
         /// <summary>上限含边界</summary>
         public const String IncludeUpper = "IncludeUpper";
+
         /// <summary>下限含边界</summary>
         public const String IncludeLower = "IncludeLower";
+
         /// <summary>允收数</summary>
         public const String Ac = "Ac";
+
         /// <summary>关键项</summary>
         public const String IsKeyItem = "IsKeyItem";
+
         /// <summary>禁止让步</summary>
         public const String ForbidConcession = "ForbidConcession";
+
+        /// <summary>关键项依据(图纸号/规范条款/客诉单)</summary>
+        public const String Basis = "Basis";
+
         /// <summary>默认抽检数</summary>
         public const String DefaultSampleCount = "DefaultSampleCount";
+
         /// <summary>参考值</summary>
         public const String ReferenceValue = "ReferenceValue";
+
         /// <summary>该项实际抽检件数</summary>
         public const String SampleCount = "SampleCount";
+
         /// <summary>单项结论：Pass/Fail/NA/Pending</summary>
         public const String ItemResult = "ItemResult";
+
         /// <summary>排序</summary>
         public const String OrderNo = "OrderNo";
+
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
+
         /// <summary>排序编号</summary>
         public const String SortCode = "SortCode";
+
         /// <summary>是否删除</summary>
         public const String Deleted = "Deleted";
+
         /// <summary>是否启用（独立于Enable）</summary>
         public const String Enabled = "Enabled";
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
+
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
+
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
+
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
+
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
+
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
+
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     }
     #endregion
 }

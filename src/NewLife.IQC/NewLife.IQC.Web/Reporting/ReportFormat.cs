@@ -65,6 +65,24 @@ public static class ReportFormat
     public static String KeyItem(ReportLanguage language, Boolean isKey) => ReportText.Get(language, isKey ? "Yes" : "No");
 
     /// <summary>
+    /// 检验项目列的显示文本：关键项且填了依据时，折行追加「依据：xxx」。
+    /// </summary>
+    /// <param name="language">语言。</param>
+    /// <param name="item">报告单项。</param>
+    /// <returns>Excel 单元格 / PDF 表格里可换行显示的文本。</returns>
+    /// <remarks>
+    /// 刻意不新增列：台账导出固定 19 列、PDF 表宽也已排满，加列会把打印版式挤坏；
+    /// 依据本质是「关键项的补充说明」，与项目名同格最符合阅读顺序（Excel 已开自动换行，PDF 折行器也认 \n）。
+    /// </remarks>
+    public static String ItemName(ReportLanguage language, ReportItemDto item)
+    {
+        var name = item.ItemName ?? String.Empty;
+        if (!item.IsKeyItem || String.IsNullOrWhiteSpace(item.Basis)) return name;
+
+        return name + "\n" + ReportText.Format(language, "BasisLine", item.Basis.Trim());
+    }
+
+    /// <summary>
     /// 规格区间的可读表达（数值型优先按上下限与含否生成，其余回退标准值/参考值）。
     /// </summary>
     /// <param name="language">语言。</param>

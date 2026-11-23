@@ -127,6 +127,12 @@ public class OrderItemSubmitDto
     /// <summary>参考值（性能测试用）。</summary>
     public String ReferenceValue { get; set; }
 
+    /// <summary>
+    /// 关键项依据（图纸号 / 规范条款 / 客诉单）。
+    /// 从方案项带入并随单据快照落库：方案后续改版不影响已完成的判定依据追溯。
+    /// </summary>
+    public String Basis { get; set; }
+
     /// <summary>该项实际抽检件数。</summary>
     public Int32 SampleCount { get; set; }
 
@@ -162,6 +168,13 @@ public class PieceValueDto
     /// 空值不落库；详情回填时原样带出，供草稿续录继续编辑。
     /// </summary>
     public String Description { get; set; }
+
+    /// <summary>
+    /// 该件缺陷类型编码（关联 <see cref="NewLife.IQC.Entities.DefectDict"/>，可空）。
+    /// 与 <see cref="Description"/> 一起落 DefectRecord：编码用于归类统计（Pareto），
+    /// 文字用于现场描述，两者都不强制——现场常常只能写文字。
+    /// </summary>
+    public String DefectCode { get; set; }
 }
 
 /// <summary>

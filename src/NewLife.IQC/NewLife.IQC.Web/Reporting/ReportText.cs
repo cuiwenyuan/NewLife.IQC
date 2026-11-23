@@ -88,7 +88,8 @@ public static class ReportText
         ["Piece"] = "件",
         ["Confirm"] = "确认",
         ["PreparedBy"] = "编制",
-        ["ApprovedBy"] = "批准"
+        ["ApprovedBy"] = "批准",
+        ["BasisLine"] = "依据：{0}"
     };
 
     private static readonly Dictionary<String, String> _en = new()
@@ -154,7 +155,8 @@ public static class ReportText
         ["Piece"] = "pcs",
         ["Confirm"] = "Confirm",
         ["PreparedBy"] = "Prepared by",
-        ["ApprovedBy"] = "Approved by"
+        ["ApprovedBy"] = "Approved by",
+        ["BasisLine"] = "Ref: {0}"
     };
 
     /// <summary>解析语言参数（大小写不敏感，接受 zh / zh-CN / en / en-US）。</summary>

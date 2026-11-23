@@ -1323,6 +1323,17 @@
         </tr>
 
         <tr>
+            <td>Basis</td>
+            <td>关键项依据(图纸号_规范条款_客诉单)</td>
+            <td>String</td>
+            <td>200</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>关键项依据(图纸号/规范条款/客诉单)</td>
+        </tr>
+
+        <tr>
             <td>IsApplicable</td>
             <td>本物料是否适用(物料级N_A)</td>
             <td>Boolean</td>
@@ -2276,6 +2287,50 @@
         </tr>
 
         <tr>
+            <td>ConcessionScope</td>
+            <td>让步范围(订单号_数量</td>
+            <td>String</td>
+            <td>200</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>让步范围(订单号/数量，让步接收专填)</td>
+        </tr>
+
+        <tr>
+            <td>IsolationRequired</td>
+            <td>让步件是否需隔离标识</td>
+            <td>Boolean</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>ExtraVerification</td>
+            <td>让步额外验证要求</td>
+            <td>String</td>
+            <td>200</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>SupplierActionRequired</td>
+            <td>是否要求供应商整改</td>
+            <td>Boolean</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
             <td>IsLocked</td>
             <td>是否锁定(完成后true)</td>
             <td>Boolean</td>
@@ -2642,6 +2697,17 @@
             <td></td>
             <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>Basis</td>
+            <td>关键项依据(图纸号_规范条款_客诉单)</td>
+            <td>String</td>
+            <td>200</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>关键项依据(图纸号/规范条款/客诉单)</td>
         </tr>
 
         <tr>
@@ -3070,6 +3136,188 @@
     </tbody>
 </table>
 <br></br>
+<h3>缺陷类型字典(不合格归类与Pareto统计)（IQC_DefectDict）</h3>
+<table>
+    <thead>
+        <tr>
+            <th>名称</th>
+            <th>显示名</th>
+            <th>类型</th>
+            <th>长度</th>
+            <th>精度</th>
+            <th>主键</th>
+            <th>允许空</th>
+            <th>备注</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>DefectCode</td>
+            <td>缺陷编码（自然键）</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td title="主键">PK</td>
+            <td></td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>DefectName</td>
+            <td>缺陷名称</td>
+            <td>String</td>
+            <td>100</td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>Category</td>
+            <td>归属类别</td>
+            <td>String</td>
+            <td>20</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>：Visual/Dimension/Function/Material</td>
+        </tr>
+
+        <tr>
+            <td>Enable</td>
+            <td>是否启用</td>
+            <td>Boolean</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>SortCode</td>
+            <td>排序编号</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（独立于Enable）</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateUserId</td>
+            <td>创建人编码(0=系统_接口)</td>
+            <td>Int32</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>创建人编码(0=系统/接口)</td>
+        </tr>
+
+        <tr>
+            <td>CreateUserName</td>
+            <td>创建人名称</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateTime</td>
+            <td>创建时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateIP</td>
+            <td>创建IP</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>UpdateUserId</td>
+            <td>最后更新人编码(0=系统_接口)</td>
+            <td>Int32</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>最后更新人编码(0=系统/接口)</td>
+        </tr>
+
+        <tr>
+            <td>UpdateUserName</td>
+            <td>最后更新人名称</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>UpdateTime</td>
+            <td>最后更新时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>UpdateIP</td>
+            <td>最后更新IP</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+    </tbody>
+</table>
+<br></br>
 <h3>不合格描述(按检验项+第几件维度)（IQC_DefectRecord）</h3>
 <table>
     <thead>
@@ -3126,6 +3374,17 @@
             <td></td>
             <td></td>
             <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>DefectCode</td>
+            <td>缺陷类型编码(关联缺陷字典)</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td></td>
             <td></td>
         </tr>
 
@@ -3342,6 +3601,17 @@
             <td></td>
             <td>N</td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>PhotoType</td>
+            <td>照片类型</td>
+            <td>String</td>
+            <td>20</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>：Defect缺陷/Package包装/Label标签/Batch整批</td>
         </tr>
 
         <tr>

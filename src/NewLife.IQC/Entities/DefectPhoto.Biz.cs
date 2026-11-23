@@ -132,12 +132,14 @@ public partial class DefectPhoto : Entity<DefectPhoto>
     /// <param name="orderID">检验单编号</param>
     /// <param name="itemIDs">检验项编号集合，为空表示不过滤</param>
     /// <param name="pieceNo">件号，为空表示不过滤</param>
+    /// <param name="photoType">照片类型（Defect/Package/Label/Batch），为空表示不过滤</param>
     /// <returns>照片列表，无匹配时返回空列表</returns>
-    public static IList<DefectPhoto> Search(Int32 orderID, IList<Int32> itemIDs, Int32? pieceNo)
+    public static IList<DefectPhoto> Search(Int32 orderID, IList<Int32> itemIDs, Int32? pieceNo, String photoType = null)
     {
         var exp = _.OrderID == orderID;
         if (itemIDs != null && itemIDs.Count > 0) exp &= _.ItemID.In(itemIDs);
         if (pieceNo.HasValue) exp &= _.PieceNo == pieceNo.Value;
+        if (!photoType.IsNullOrEmpty()) exp &= _.PhotoType == photoType;
 
         return FindAll(exp).OrderBy(p => p.PieceNo).ThenBy(p => p.SeqInPiece).ToList();
     }

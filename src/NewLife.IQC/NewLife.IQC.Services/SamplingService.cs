@@ -105,6 +105,7 @@ public static class SamplingService
             ForbidConcession = planItem.ForbidConcession,
             DefaultSampleCount = planItem.DefaultSampleCount,
             ReferenceValue = planItem.ReferenceValue,
+            Basis = planItem.Basis,
             SampleCount = sampleCount,
             ItemResult = InspectionJudger.Pending,
             OrderNo = 0

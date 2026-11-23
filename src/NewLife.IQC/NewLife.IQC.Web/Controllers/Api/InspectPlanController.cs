@@ -67,7 +67,8 @@ public class InspectPlanController : ControllerBase
                     IsKeyItem = i.IsKeyItem,
                     ForbidConcession = i.ForbidConcession,
                     DefaultSampleCount = i.DefaultSampleCount,
-                    ReferenceValue = i.ReferenceValue
+                    ReferenceValue = i.ReferenceValue,
+                    Basis = i.Basis
                 };
             }).ToList()
         };

@@ -1,0 +1,30 @@
+using System.ComponentModel;
+using NewLife.Cube;
+using NewLife.IQC.Entities;
+
+namespace NewLife.IQC.Web.Areas.Basics.Controllers;
+
+/// <summary>
+/// 缺陷类型字典 Cube 后台维护（不合格归类与 Pareto 统计的取数口径）。
+/// </summary>
+/// <remarks>
+/// <para>
+/// 录入页「不合格处理」区的下拉读这张表（<c>GET /api/defect-dict</c>），检验员没有后台账号，
+/// 因此由质量主管在此维护，新增类型后无需发版。停用（Enable=false）只影响下拉可选性，
+/// 历史单据上的 <c>DefectCode</c> 不动。
+/// </para>
+/// <para>
+/// 初始 16 条常见类型由 <c>Doc/sql/19-defect-dict-and-concession-scope.sql</c> 预置。
+/// </para>
+/// </remarks>
+[BasicsArea]
+[Menu(67, true, Icon = "fa-exclamation-triangle")]
+[DisplayName("缺陷类型字典")]
+public class DefectDictController : EntityController<DefectDict>
+{
+    static DefectDictController()
+    {
+        // 列表页只保留业务字段，隐藏创建/更新/备注等扩展列（Cube 约定优于配置）
+        ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
+    }
+}

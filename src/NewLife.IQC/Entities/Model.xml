@@ -188,6 +188,7 @@
         <Column Name="Ac" DataType="Int32" Description="允收不良数(默认0)" />
         <Column Name="IsKeyItem" DataType="Boolean" Description="是否关键项" />
         <Column Name="ForbidConcession" DataType="Boolean" Description="禁止让步接收" />
+        <Column Name="Basis" DataType="String" Length="200" Description="关键项依据(图纸号/规范条款/客诉单)" />
         <Column Name="IsApplicable" DataType="Boolean" Description="本物料是否适用(物料级N/A)" />
         <Column Name="DefaultSampleCount" DataType="Int32" Description="默认抽检数" />
         <Column Name="Equipment" DataType="String" Description="检具" />
@@ -294,6 +295,10 @@
         <Column Name="Disposition" DataType="String" Length="20" Description="结论：Accept/Reject/Concession/Pending" />
         <Column Name="DispositionApprover" DataType="String" Description="处置批准人(拒收/特采必填)" />
         <Column Name="DispositionDate" DataType="DateTime" Description="处置日期" />
+        <Column Name="ConcessionScope" DataType="String" Length="200" Description="让步范围(订单号/数量，让步接收专填)" />
+        <Column Name="IsolationRequired" DataType="Boolean" Description="让步件是否需隔离标识" />
+        <Column Name="ExtraVerification" DataType="String" Length="200" Description="让步额外验证要求" />
+        <Column Name="SupplierActionRequired" DataType="Boolean" Description="是否要求供应商整改" />
         <Column Name="IsLocked" DataType="Boolean" Description="是否锁定(完成后true)" />
         <Column Name="SubmitTime" DataType="DateTime" Description="提交时间" />
         <Column Name="OriginalOrderNo" DataType="String" Description="原检验单号(复检单指向原单)" />
@@ -335,6 +340,7 @@
         <Column Name="Ac" DataType="Int32" Description="允收数" />
         <Column Name="IsKeyItem" DataType="Boolean" Description="关键项" />
         <Column Name="ForbidConcession" DataType="Boolean" Description="禁止让步" />
+        <Column Name="Basis" DataType="String" Length="200" Description="关键项依据(图纸号/规范条款/客诉单)" />
         <Column Name="DefaultSampleCount" DataType="Int32" Description="默认抽检数" />
         <Column Name="ReferenceValue" DataType="String" Length="100" Description="参考值" />
         <Column Name="SampleCount" DataType="Int32" Description="该项实际抽检件数" />
@@ -385,12 +391,35 @@
         <Index Columns="OrderID" />
       </Indexes>
     </Table>
+    <Table Name="DefectDict" TableName="IQC_DefectDict" Description="缺陷类型字典(不合格归类与 Pareto 统计)">
+      <Columns>
+        <Column Name="DefectCode" DataType="String" PrimaryKey="True" Description="缺陷编码（自然键）" />
+        <Column Name="DefectName" DataType="String" Length="100" Nullable="False" Description="缺陷名称" />
+        <Column Name="Category" DataType="String" Length="20" Description="归属类别：Visual/Dimension/Function/Material" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
+      </Columns>
+      <Indexes>
+        <Index Columns="Category" />
+      </Indexes>
+    </Table>
     <Table Name="DefectRecord" TableName="IQC_DefectRecord" Description="不合格描述(按 检验项+第几件 维度)">
       <Columns>
         <Column Name="ID" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="OrderID" DataType="Int32" Description="检验单ID" />
         <Column Name="ItemID" DataType="Int32" Description="检验项ID" />
         <Column Name="PieceNo" DataType="Int32" Description="第几件" />
+        <Column Name="DefectCode" DataType="String" Description="缺陷类型编码(关联缺陷字典)" />
         <Column Name="Description" DataType="String" Length="500" Description="不合格描述" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
@@ -416,6 +445,7 @@
         <Column Name="ItemID" DataType="Int32" Description="检验项ID" />
         <Column Name="PieceNo" DataType="Int32" Description="第几件" />
         <Column Name="SeqInPiece" DataType="Int32" Description="同一件内第几张" />
+        <Column Name="PhotoType" DataType="String" Length="20" DefaultValue="'Defect'" Description="照片类型：Defect缺陷/Package包装/Label标签/Batch整批" />
         <Column Name="FileName" DataType="String" Length="200" Description="文件名" />
         <Column Name="FilePath" DataType="String" Length="500" Description="相对路径(落本地磁盘)" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />

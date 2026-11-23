@@ -21,6 +21,12 @@ public class DefectPhotoUploadDto
     /// <summary>缺陷描述（可选）。</summary>
     public String Description { get; set; }
 
+    /// <summary>
+    /// 照片类型：Defect 缺陷 / Package 包装 / Label 标签 / Batch 整批（可空，空按 Defect 处理）。
+    /// 现场一张单里既有「坏在哪」，也有「外箱破了」「标签贴错」的证据，混在一起后续没法按问题分层统计。
+    /// </summary>
+    public String PhotoType { get; set; }
+
     /// <summary>图片文件（jpg/png/gif/webp/bmp，≤ 10MB）。</summary>
     public IFormFile File { get; set; }
 }
@@ -44,6 +50,9 @@ public class DefectPhotoDto
 
     /// <summary>同一件内第几张（从 1 递增）。</summary>
     public Int32 SeqInPiece { get; set; }
+
+    /// <summary>照片类型：Defect/Package/Label/Batch。</summary>
+    public String PhotoType { get; set; }
 
     /// <summary>原始文件名。</summary>
     public String FileName { get; set; }

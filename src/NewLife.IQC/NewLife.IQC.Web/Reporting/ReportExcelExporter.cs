@@ -157,7 +157,8 @@ public static class ReportExcelExporter
                 var line = row;
                 sheet.Cell(line, 1).Value = no++;
                 sheet.Cell(line, 2).Value = item.InspectItemCode;
-                sheet.Cell(line, 3).Value = item.ItemName;
+                // 项目名单元格：关键项带依据时折行显示（不新增列，保持台账与报告列数稳定）
+                sheet.Cell(line, 3).Value = ReportFormat.ItemName(language, item);
                 sheet.Cell(line, 4).Value = ReportFormat.Category(language, item.Category);
                 sheet.Cell(line, 5).Value = ReportFormat.Spec(language, item);
                 sheet.Cell(line, 6).Value = item.Equipment;

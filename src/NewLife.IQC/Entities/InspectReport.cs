@@ -230,6 +230,7 @@ public partial class InspectReport
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
+            _ => base[name]
         };
         set
         {
@@ -257,6 +258,7 @@ public partial class InspectReport
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                default: base[name] = value; break;
             }
         }
     }
@@ -343,69 +345,69 @@ public partial class InspectReport
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
+
         /// <summary>检验单ID</summary>
         public static readonly Field OrderID = FindByName("OrderID");
+
         /// <summary>报告编号</summary>
         public static readonly Field ReportNo = FindByName("ReportNo");
+
         /// <summary>收货单号</summary>
         public static readonly Field RCNumber = FindByName("RCNumber");
+
         /// <summary>收货单行号</summary>
         public static readonly Field RCLineNo = FindByName("RCLineNo");
+
         /// <summary>采购订单号</summary>
         public static readonly Field PONumber = FindByName("PONumber");
+
         /// <summary>采购订单行号</summary>
         public static readonly Field POLineNo = FindByName("POLineNo");
+
         /// <summary>到货序次</summary>
         public static readonly Field SequenceNo = FindByName("SequenceNo");
+
         /// <summary>PDF路径</summary>
         public static readonly Field FilePathPdf = FindByName("FilePathPdf");
+
         /// <summary>Excel路径</summary>
         public static readonly Field FilePathExcel = FindByName("FilePathExcel");
+
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
+
         /// <summary>排序编号</summary>
         public static readonly Field SortCode = FindByName("SortCode");
+
         /// <summary>是否删除</summary>
         public static readonly Field Deleted = FindByName("Deleted");
+
         /// <summary>是否启用（独立于Enable）</summary>
         public static readonly Field Enabled = FindByName("Enabled");
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
+
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
+
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
+
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
+
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
+
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
+
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -415,69 +417,69 @@ public partial class InspectReport
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
+
         /// <summary>检验单ID</summary>
         public const String OrderID = "OrderID";
+
         /// <summary>报告编号</summary>
         public const String ReportNo = "ReportNo";
+
         /// <summary>收货单号</summary>
         public const String RCNumber = "RCNumber";
+
         /// <summary>收货单行号</summary>
         public const String RCLineNo = "RCLineNo";
+
         /// <summary>采购订单号</summary>
         public const String PONumber = "PONumber";
+
         /// <summary>采购订单行号</summary>
         public const String POLineNo = "POLineNo";
+
         /// <summary>到货序次</summary>
         public const String SequenceNo = "SequenceNo";
+
         /// <summary>PDF路径</summary>
         public const String FilePathPdf = "FilePathPdf";
+
         /// <summary>Excel路径</summary>
         public const String FilePathExcel = "FilePathExcel";
+
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
+
         /// <summary>排序编号</summary>
         public const String SortCode = "SortCode";
+
         /// <summary>是否删除</summary>
         public const String Deleted = "Deleted";
+
         /// <summary>是否启用（独立于Enable）</summary>
         public const String Enabled = "Enabled";
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
+
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
+
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
+
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
+
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
+
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
+
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     }
     #endregion
 }

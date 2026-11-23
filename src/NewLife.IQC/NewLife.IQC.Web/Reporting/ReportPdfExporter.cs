@@ -265,7 +265,7 @@ public static class ReportPdfExporter
                 {
                     (no++).ToString(),
                     item.InspectItemCode,
-                    item.ItemName,
+                    ReportFormat.ItemName(_language, item),
                     ReportFormat.Category(_language, item.Category),
                     ReportFormat.Spec(_language, item),
                     item.Equipment,

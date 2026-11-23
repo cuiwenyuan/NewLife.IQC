@@ -54,6 +54,14 @@ public partial class DefectRecord
     [BindColumn("PieceNo", "第几件", "")]
     public Int32 PieceNo { get => _PieceNo; set { if (OnPropertyChanging("PieceNo", value)) { _PieceNo = value; OnPropertyChanged("PieceNo"); } } }
 
+    private String _DefectCode;
+    /// <summary>缺陷类型编码(关联缺陷字典)</summary>
+    [DisplayName("缺陷类型编码(关联缺陷字典)")]
+    [Description("缺陷类型编码(关联缺陷字典)")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("DefectCode", "缺陷类型编码(关联缺陷字典)", "")]
+    public String DefectCode { get => _DefectCode; set { if (OnPropertyChanging("DefectCode", value)) { _DefectCode = value; OnPropertyChanged("DefectCode"); } } }
+
     private String _Description;
     /// <summary>不合格描述</summary>
     [DisplayName("不合格描述")]
@@ -171,6 +179,7 @@ public partial class DefectRecord
             "OrderID" => _OrderID,
             "ItemID" => _ItemID,
             "PieceNo" => _PieceNo,
+            "DefectCode" => _DefectCode,
             "Description" => _Description,
             "Enable" => _Enable,
             "SortCode" => _SortCode,
@@ -184,6 +193,7 @@ public partial class DefectRecord
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
+            _ => base[name]
         };
         set
         {
@@ -193,6 +203,7 @@ public partial class DefectRecord
                 case "OrderID": _OrderID = value.ToInt(); break;
                 case "ItemID": _ItemID = value.ToInt(); break;
                 case "PieceNo": _PieceNo = value.ToInt(); break;
+                case "DefectCode": _DefectCode = Convert.ToString(value); break;
                 case "Description": _Description = Convert.ToString(value); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
@@ -206,6 +217,7 @@ public partial class DefectRecord
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                default: base[name] = value; break;
             }
         }
     }
@@ -309,54 +321,57 @@ public partial class DefectRecord
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
+
         /// <summary>检验单ID</summary>
         public static readonly Field OrderID = FindByName("OrderID");
+
         /// <summary>检验项ID</summary>
         public static readonly Field ItemID = FindByName("ItemID");
+
         /// <summary>第几件</summary>
         public static readonly Field PieceNo = FindByName("PieceNo");
+
+        /// <summary>缺陷类型编码(关联缺陷字典)</summary>
+        public static readonly Field DefectCode = FindByName("DefectCode");
+
         /// <summary>不合格描述</summary>
         public static readonly Field Description = FindByName("Description");
+
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
+
         /// <summary>排序编号</summary>
         public static readonly Field SortCode = FindByName("SortCode");
+
         /// <summary>是否删除</summary>
         public static readonly Field Deleted = FindByName("Deleted");
+
         /// <summary>是否启用（独立于Enable）</summary>
         public static readonly Field Enabled = FindByName("Enabled");
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
+
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
+
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
+
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
+
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
+
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
+
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -366,54 +381,57 @@ public partial class DefectRecord
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
+
         /// <summary>检验单ID</summary>
         public const String OrderID = "OrderID";
+
         /// <summary>检验项ID</summary>
         public const String ItemID = "ItemID";
+
         /// <summary>第几件</summary>
         public const String PieceNo = "PieceNo";
+
+        /// <summary>缺陷类型编码(关联缺陷字典)</summary>
+        public const String DefectCode = "DefectCode";
+
         /// <summary>不合格描述</summary>
         public const String Description = "Description";
+
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
+
         /// <summary>排序编号</summary>
         public const String SortCode = "SortCode";
+
         /// <summary>是否删除</summary>
         public const String Deleted = "Deleted";
+
         /// <summary>是否启用（独立于Enable）</summary>
         public const String Enabled = "Enabled";
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
+
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
+
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
+
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
+
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
+
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
+
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     }
     #endregion
 }

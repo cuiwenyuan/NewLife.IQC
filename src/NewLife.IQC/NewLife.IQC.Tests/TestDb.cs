@@ -8,7 +8,7 @@ namespace NewLife.IQC.Tests;
 
 /// <summary>
 /// 测试用 SQLite 库夹具：每个测试使用唯一连接名，规避 XCode 跨测试缓存 "Default" DAL 导致新库无表。
-/// 同时把 Model.xml 中全部 19 个实体的全局 + 线程级连接名双写到该唯一连接名（Doc/07 §XCode 12 关键事实）。
+/// 同时把 Model.xml 中全部 20 个实体的全局 + 线程级连接名双写到该唯一连接名（Doc/07 §XCode 12 关键事实）。
 /// </summary>
 public static class TestDb
 {
@@ -23,7 +23,7 @@ public static class TestDb
         // 文件型 SQLite；Pooling=false 释放句柄便于清理
         DAL.AddConnStr(connName, $"Data Source={dbPath};Pooling=false;", null, null);
 
-        // Model.xml 中 19 个实体全部双写：Table.ConnName 决定建表连接，Meta.ConnName 决定查询连接。
+        // Model.xml 中 20 个实体全部双写：Table.ConnName 决定建表连接，Meta.ConnName 决定查询连接。
         // 漏写任一实体，会在跨测试切换连接名后命中旧库的空表（偶发且极难定位）。
         // 新增实体（Model.xml 变更后重新生成）必须同步在此补一行。
         Supplier.Meta.Table.ConnName = connName; Supplier.Meta.ConnName = connName;
@@ -45,6 +45,7 @@ public static class TestDb
         ChangeLog.Meta.Table.ConnName = connName; ChangeLog.Meta.ConnName = connName;
         ApiLog.Meta.Table.ConnName = connName; ApiLog.Meta.ConnName = connName;
         DisposalRecord.Meta.Table.ConnName = connName; DisposalRecord.Meta.ConnName = connName;
+        DefectDict.Meta.Table.ConnName = connName; DefectDict.Meta.ConnName = connName;
         return dbPath;
     }
 

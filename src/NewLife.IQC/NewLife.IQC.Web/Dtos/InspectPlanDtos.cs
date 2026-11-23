@@ -74,4 +74,7 @@ public class InspectPlanItemDto
 
     /// <summary>参考值（性能测试用）。</summary>
     public String ReferenceValue { get; set; }
+
+    /// <summary>关键项依据（图纸号 / 规范条款 / 客诉单，方案里维护）。</summary>
+    public String Basis { get; set; }
 }

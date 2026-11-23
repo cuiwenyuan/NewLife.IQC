@@ -184,6 +184,38 @@ public partial class InspectionOrder
     [BindColumn("DispositionDate", "处置日期", "")]
     public DateTime DispositionDate { get => _DispositionDate; set { if (OnPropertyChanging("DispositionDate", value)) { _DispositionDate = value; OnPropertyChanged("DispositionDate"); } } }
 
+    private String _ConcessionScope;
+    /// <summary>让步范围(订单号/数量，让步接收专填)</summary>
+    [DisplayName("让步范围(订单号_数量")]
+    [Description("让步范围(订单号/数量，让步接收专填)")]
+    [DataObjectField(false, false, true, 200)]
+    [BindColumn("ConcessionScope", "让步范围(订单号/数量，让步接收专填)", "")]
+    public String ConcessionScope { get => _ConcessionScope; set { if (OnPropertyChanging("ConcessionScope", value)) { _ConcessionScope = value; OnPropertyChanged("ConcessionScope"); } } }
+
+    private Boolean _IsolationRequired;
+    /// <summary>让步件是否需隔离标识</summary>
+    [DisplayName("让步件是否需隔离标识")]
+    [Description("让步件是否需隔离标识")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("IsolationRequired", "让步件是否需隔离标识", "")]
+    public Boolean IsolationRequired { get => _IsolationRequired; set { if (OnPropertyChanging("IsolationRequired", value)) { _IsolationRequired = value; OnPropertyChanged("IsolationRequired"); } } }
+
+    private String _ExtraVerification;
+    /// <summary>让步额外验证要求</summary>
+    [DisplayName("让步额外验证要求")]
+    [Description("让步额外验证要求")]
+    [DataObjectField(false, false, true, 200)]
+    [BindColumn("ExtraVerification", "让步额外验证要求", "")]
+    public String ExtraVerification { get => _ExtraVerification; set { if (OnPropertyChanging("ExtraVerification", value)) { _ExtraVerification = value; OnPropertyChanged("ExtraVerification"); } } }
+
+    private Boolean _SupplierActionRequired;
+    /// <summary>是否要求供应商整改</summary>
+    [DisplayName("是否要求供应商整改")]
+    [Description("是否要求供应商整改")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("SupplierActionRequired", "是否要求供应商整改", "")]
+    public Boolean SupplierActionRequired { get => _SupplierActionRequired; set { if (OnPropertyChanging("SupplierActionRequired", value)) { _SupplierActionRequired = value; OnPropertyChanged("SupplierActionRequired"); } } }
+
     private Boolean _IsLocked;
     /// <summary>是否锁定(完成后true)</summary>
     [DisplayName("是否锁定(完成后true)")]
@@ -333,6 +365,10 @@ public partial class InspectionOrder
             "Disposition" => _Disposition,
             "DispositionApprover" => _DispositionApprover,
             "DispositionDate" => _DispositionDate,
+            "ConcessionScope" => _ConcessionScope,
+            "IsolationRequired" => _IsolationRequired,
+            "ExtraVerification" => _ExtraVerification,
+            "SupplierActionRequired" => _SupplierActionRequired,
             "IsLocked" => _IsLocked,
             "SubmitTime" => _SubmitTime,
             "OriginalOrderNo" => _OriginalOrderNo,
@@ -348,6 +384,7 @@ public partial class InspectionOrder
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
+            _ => base[name]
         };
         set
         {
@@ -373,6 +410,10 @@ public partial class InspectionOrder
                 case "Disposition": _Disposition = Convert.ToString(value); break;
                 case "DispositionApprover": _DispositionApprover = Convert.ToString(value); break;
                 case "DispositionDate": _DispositionDate = value.ToDateTime(); break;
+                case "ConcessionScope": _ConcessionScope = Convert.ToString(value); break;
+                case "IsolationRequired": _IsolationRequired = value.ToBoolean(); break;
+                case "ExtraVerification": _ExtraVerification = Convert.ToString(value); break;
+                case "SupplierActionRequired": _SupplierActionRequired = value.ToBoolean(); break;
                 case "IsLocked": _IsLocked = value.ToBoolean(); break;
                 case "SubmitTime": _SubmitTime = value.ToDateTime(); break;
                 case "OriginalOrderNo": _OriginalOrderNo = Convert.ToString(value); break;
@@ -388,6 +429,7 @@ public partial class InspectionOrder
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                default: base[name] = value; break;
             }
         }
     }
@@ -492,6 +534,8 @@ public partial class InspectionOrder
     /// <param name="inspectCount">检验次数(同RC Line复检递增)</param>
     /// <param name="supplierCode">供应商编码</param>
     /// <param name="status">状态：Pending/InProgress/Review/Completed/Voided</param>
+    /// <param name="isolationRequired">让步件是否需隔离标识</param>
+    /// <param name="supplierActionRequired">是否要求供应商整改</param>
     /// <param name="isLocked">是否锁定(完成后true)</param>
     /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
@@ -499,7 +543,7 @@ public partial class InspectionOrder
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectionOrder> Search(String rCNumber, Int32 rCLineNo, Int32 inspectCount, String supplierCode, String status, Boolean? isLocked, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<InspectionOrder> Search(String rCNumber, Int32 rCLineNo, Int32 inspectCount, String supplierCode, String status, Boolean? isolationRequired, Boolean? supplierActionRequired, Boolean? isLocked, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
@@ -508,6 +552,8 @@ public partial class InspectionOrder
         if (inspectCount >= 0) exp &= _.InspectCount == inspectCount;
         if (!supplierCode.IsNullOrEmpty()) exp &= _.SupplierCode == supplierCode;
         if (!status.IsNullOrEmpty()) exp &= _.Status == status;
+        if (isolationRequired != null) exp &= _.IsolationRequired == isolationRequired;
+        if (supplierActionRequired != null) exp &= _.SupplierActionRequired == supplierActionRequired;
         if (isLocked != null) exp &= _.IsLocked == isLocked;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
@@ -523,108 +569,120 @@ public partial class InspectionOrder
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
+
         /// <summary>检验单号(业务)</summary>
         public static readonly Field OrderNo = FindByName("OrderNo");
+
         /// <summary>收货单号</summary>
         public static readonly Field RCNumber = FindByName("RCNumber");
+
         /// <summary>收货单行号</summary>
         public static readonly Field RCLineNo = FindByName("RCLineNo");
+
         /// <summary>采购订单号</summary>
         public static readonly Field PONumber = FindByName("PONumber");
+
         /// <summary>采购订单行号</summary>
         public static readonly Field POLineNo = FindByName("POLineNo");
+
         /// <summary>到货序次</summary>
         public static readonly Field SequenceNo = FindByName("SequenceNo");
+
         /// <summary>检验次数(同RC Line复检递增)</summary>
         public static readonly Field InspectCount = FindByName("InspectCount");
+
         /// <summary>料号</summary>
         public static readonly Field ItemCode = FindByName("ItemCode");
+
         /// <summary>供应商编码</summary>
         public static readonly Field SupplierCode = FindByName("SupplierCode");
+
         /// <summary>方案版本ID(快照引用)</summary>
         public static readonly Field PlanID = FindByName("PlanID");
+
         /// <summary>方案版本号</summary>
         public static readonly Field PlanVersion = FindByName("PlanVersion");
+
         /// <summary>抽样模式：Category/Unified</summary>
         public static readonly Field SampleMode = FindByName("SampleMode");
+
         /// <summary>外观抽检数</summary>
         public static readonly Field SampleCountVisual = FindByName("SampleCountVisual");
+
         /// <summary>尺寸抽检数</summary>
         public static readonly Field SampleCountDimension = FindByName("SampleCountDimension");
+
         /// <summary>性能抽检数</summary>
         public static readonly Field SampleCountFunction = FindByName("SampleCountFunction");
+
         /// <summary>状态：Pending/InProgress/Review/Completed/Voided</summary>
         public static readonly Field Status = FindByName("Status");
+
         /// <summary>结论：Accept/Reject/Concession/Pending</summary>
         public static readonly Field Disposition = FindByName("Disposition");
+
         /// <summary>处置批准人(拒收/特采必填)</summary>
         public static readonly Field DispositionApprover = FindByName("DispositionApprover");
+
         /// <summary>处置日期</summary>
         public static readonly Field DispositionDate = FindByName("DispositionDate");
+
+        /// <summary>让步范围(订单号/数量，让步接收专填)</summary>
+        public static readonly Field ConcessionScope = FindByName("ConcessionScope");
+
+        /// <summary>让步件是否需隔离标识</summary>
+        public static readonly Field IsolationRequired = FindByName("IsolationRequired");
+
+        /// <summary>让步额外验证要求</summary>
+        public static readonly Field ExtraVerification = FindByName("ExtraVerification");
+
+        /// <summary>是否要求供应商整改</summary>
+        public static readonly Field SupplierActionRequired = FindByName("SupplierActionRequired");
+
         /// <summary>是否锁定(完成后true)</summary>
         public static readonly Field IsLocked = FindByName("IsLocked");
+
         /// <summary>提交时间</summary>
         public static readonly Field SubmitTime = FindByName("SubmitTime");
+
         /// <summary>原检验单号(复检单指向原单)</summary>
         public static readonly Field OriginalOrderNo = FindByName("OriginalOrderNo");
+
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
+
         /// <summary>排序编号</summary>
         public static readonly Field SortCode = FindByName("SortCode");
+
         /// <summary>是否删除</summary>
         public static readonly Field Deleted = FindByName("Deleted");
+
         /// <summary>是否启用（独立于Enable）</summary>
         public static readonly Field Enabled = FindByName("Enabled");
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
+
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
+
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
+
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
+
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
+
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
+
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -634,108 +692,120 @@ public partial class InspectionOrder
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
+
         /// <summary>检验单号(业务)</summary>
         public const String OrderNo = "OrderNo";
+
         /// <summary>收货单号</summary>
         public const String RCNumber = "RCNumber";
+
         /// <summary>收货单行号</summary>
         public const String RCLineNo = "RCLineNo";
+
         /// <summary>采购订单号</summary>
         public const String PONumber = "PONumber";
+
         /// <summary>采购订单行号</summary>
         public const String POLineNo = "POLineNo";
+
         /// <summary>到货序次</summary>
         public const String SequenceNo = "SequenceNo";
+
         /// <summary>检验次数(同RC Line复检递增)</summary>
         public const String InspectCount = "InspectCount";
+
         /// <summary>料号</summary>
         public const String ItemCode = "ItemCode";
+
         /// <summary>供应商编码</summary>
         public const String SupplierCode = "SupplierCode";
+
         /// <summary>方案版本ID(快照引用)</summary>
         public const String PlanID = "PlanID";
+
         /// <summary>方案版本号</summary>
         public const String PlanVersion = "PlanVersion";
+
         /// <summary>抽样模式：Category/Unified</summary>
         public const String SampleMode = "SampleMode";
+
         /// <summary>外观抽检数</summary>
         public const String SampleCountVisual = "SampleCountVisual";
+
         /// <summary>尺寸抽检数</summary>
         public const String SampleCountDimension = "SampleCountDimension";
+
         /// <summary>性能抽检数</summary>
         public const String SampleCountFunction = "SampleCountFunction";
+
         /// <summary>状态：Pending/InProgress/Review/Completed/Voided</summary>
         public const String Status = "Status";
+
         /// <summary>结论：Accept/Reject/Concession/Pending</summary>
         public const String Disposition = "Disposition";
+
         /// <summary>处置批准人(拒收/特采必填)</summary>
         public const String DispositionApprover = "DispositionApprover";
+
         /// <summary>处置日期</summary>
         public const String DispositionDate = "DispositionDate";
+
+        /// <summary>让步范围(订单号/数量，让步接收专填)</summary>
+        public const String ConcessionScope = "ConcessionScope";
+
+        /// <summary>让步件是否需隔离标识</summary>
+        public const String IsolationRequired = "IsolationRequired";
+
+        /// <summary>让步额外验证要求</summary>
+        public const String ExtraVerification = "ExtraVerification";
+
+        /// <summary>是否要求供应商整改</summary>
+        public const String SupplierActionRequired = "SupplierActionRequired";
+
         /// <summary>是否锁定(完成后true)</summary>
         public const String IsLocked = "IsLocked";
+
         /// <summary>提交时间</summary>
         public const String SubmitTime = "SubmitTime";
+
         /// <summary>原检验单号(复检单指向原单)</summary>
         public const String OriginalOrderNo = "OriginalOrderNo";
+
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
+
         /// <summary>排序编号</summary>
         public const String SortCode = "SortCode";
+
         /// <summary>是否删除</summary>
         public const String Deleted = "Deleted";
+
         /// <summary>是否启用（独立于Enable）</summary>
         public const String Enabled = "Enabled";
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
+
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
+
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
+
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
+
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
+
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
+
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     }
     #endregion
 }

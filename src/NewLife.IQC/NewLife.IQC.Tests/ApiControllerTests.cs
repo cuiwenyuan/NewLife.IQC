@@ -647,6 +647,8 @@ public class ApiControllerTests
             Assert.Equal("外观检查", dto.ItemName);
             Assert.Equal(1, dto.PieceNo);
             Assert.Equal(1, dto.SeqInPiece);
+            // 未指定类型时落默认值 Defect（与 DB 默认一致），前端老版本不传也不会留空
+            Assert.Equal("Defect", dto.PhotoType);
             Assert.StartsWith("/api/defect-photo/", dto.Url);
 
             // 列表
@@ -704,8 +706,16 @@ public class ApiControllerTests
             var noApprover = Assert.IsType<BadRequestObjectResult>(ctrl.Review(orderId, new DispositionReviewDto { Disposition = "Concession" }).Result);
             Assert.Equal(400, noApprover.StatusCode);
 
-            // 让步接收且填批准人 → 200 + 锁定
-            var ok = Assert.IsType<OkObjectResult>(ctrl.Review(orderId, new DispositionReviewDto { Disposition = "Concession", Approver = "QC经理" }).Result);
+            // 让步接收还差「让步范围」→ 400（C-5：没写范围的让步等于没有边界的特采）
+            var noScope = Assert.IsType<BadRequestObjectResult>(
+                ctrl.Review(orderId, new DispositionReviewDto { Disposition = "Concession", Approver = "QC经理" }).Result);
+            Assert.Contains("让步范围", Assert.IsType<ApiError>(noScope.Value).Message);
+
+            // 批准人 + 范围齐全 → 200 + 锁定
+            var ok = Assert.IsType<OkObjectResult>(ctrl.Review(orderId, new DispositionReviewDto
+            {
+                Disposition = "Concession", Approver = "QC经理", ConcessionScope = "PO-8801 共 120 件"
+            }).Result);
             var disp = Assert.IsType<DispositionResultDto>(ok.Value);
             Assert.Equal("Concession", disp.Disposition);
             Assert.True(disp.IsLocked);

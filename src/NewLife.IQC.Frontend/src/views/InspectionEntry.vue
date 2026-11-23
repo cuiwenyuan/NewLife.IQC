@@ -8,7 +8,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { uploadDefectPhoto } from '../api/defectPhoto';
 import { getSyncStatus, pullReceipts } from '../api/sync';
 import { lookupByRC } from '../api/receipt';
-import type { Category, DefectPhotoDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
+import type { Category, DefectDictItemDto, DefectPhotoDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 import type { SyncStatus } from '../api/sync';
 
 const store = useInspectionStore();
@@ -51,14 +51,36 @@ const {
   reviewResult,
   reviewed,
   remark,
+  concessionScope,
+  isolationRequired,
+  extraVerification,
+  supplierActionRequired,
   batchFail,
   ngEntries,
+  defectDict,
   fromReceipt,
   receiptLookup,
 } = storeToRefs(store);
 
 // 物料可搜索下拉：本地模糊过滤 itemMasters（GET /api/item-masters 全量缓存）
 const itemMasterOptions = itemMasters;
+
+// 缺陷类型下拉：按归属类别分组展示（类别仍是英文常量，页面显示中文标签；未知类别原样显示）
+const DEFECT_CATEGORY_LABEL: Record<string, string> = {
+  Visual: '外观',
+  Dimension: '尺寸',
+  Function: '性能',
+  Material: '资料/材质',
+};
+const defectGroups = computed(() => {
+  const map = new Map<string, DefectDictItemDto[]>();
+  for (const d of defectDict.value) {
+    const key = d.category || '其他';
+    if (!map.has(key)) map.set(key, []);
+    map.get(key)!.push(d);
+  }
+  return Array.from(map, ([label, list]) => ({ label: DEFECT_CATEGORY_LABEL[label] ?? label, items: list }));
+});
 
 // 阶段一表单校验规则：RC 号为必填（空值会撞数据库唯一索引 RCNumber+RCLineNo+InspectCount）
 const formRules = {
@@ -68,6 +90,7 @@ const formRules = {
 // ======== RC 快速带入：按 RC 查已落库收货单 → 列表选行带入抬头 ========
 // 这是录入页的主入口；下方手工表单作为未同步单据的兜底路径。
 const rcSearchInput = ref('');
+const rcInputRef = ref<any>(null);
 const receiptResult = ref<ReceiptLookupDto | null>(null);
 const rcSearching = ref(false);
 const rcSearched = ref(false);
@@ -99,7 +122,17 @@ async function searchReceipt() {
   rcSearched.value = true;
   try {
     receiptResult.value = await lookupByRC(rc);
-    if (receiptVoided.value) ElMessage.warning('该收货单已作废（Voided），不能带入建单');
+    if (receiptVoided.value) {
+      ElMessage.warning('该收货单已作废（Voided），不能带入建单');
+      return;
+    }
+
+    // 扫码枪快捷路径：一单只有一行且可带入时直接带入，省掉「选行」这一步点击。
+    // 只是填表，仍要人工点「生成检验单」，所以自动带入不会误建单。
+    const bringable = receiptResult.value.lines.filter((l) => !l.hasInspectionOrder);
+    if (!fromReceipt.value && bringable.length === 1) {
+      await selectReceiptLine(bringable[0]);
+    }
   } catch (e: any) {
     receiptResult.value = null;
     // 404 = 业务上没查到，lookupByRC 已关掉全局红条，这里给黄色提示
@@ -137,6 +170,16 @@ function clearReceiptSelection() {
   resetReceiptSearch();
 }
 
+/** 一键带入包装与标识检查模板（5 项），已存在同名项跳过。 */
+function onAddPackagingTemplate() {
+  const added = store.addPackagingTemplate();
+  if (added === 0) {
+    ElMessage.info('包装与标识检查项已在列表中，无需重复添加');
+    return;
+  }
+  ElMessage.success(`已带入 ${added} 项包装与标识检查（可逐项取消或改名）`);
+}
+
 /** 阶段二「重新选择」：回到阶段一并清空搜索/带入态。 */
 function onResetAll() {
   store.reset();
@@ -147,15 +190,28 @@ function onResetAll() {
   });
   photos.value = {};
   pendingPhotos.value = {};
+  photoTypes.value = {};
 }
 
 // 缺陷照片：按 `${itemName}#${pieceNo}` 维度缓存。录入阶段选文件即显示缩略图；
 // 此时尚无检验单号，先本地暂存（objectURL 预览），存草稿/提交拿到单号后自动上传并换成服务端 URL。
-type PendingPhoto = { file: File; dto: DefectPhotoDto; itemName: string; pieceNo: number };
+type PendingPhoto = { file: File; dto: DefectPhotoDto; itemName: string; pieceNo: number; photoType: string };
 const photos = ref<Record<string, DefectPhotoDto[]>>({});
 const pendingPhotos = ref<Record<string, PendingPhoto[]>>({});
 const uploadingKey = ref<string | null>(null);
 const photoKey = (itemName: string, pieceNo: number) => `${itemName}#${pieceNo}`;
+
+// 照片类型：现场一张单里既有坏件特写，也有「外箱破了」「标签贴错」的证据，
+// 混在一起后续没法按问题分层（C-3）。按件记住「下一张传什么类型」，默认缺陷本体。
+const PHOTO_TYPE_OPTIONS = [
+  { value: 'Defect', label: '缺陷' },
+  { value: 'Package', label: '包装' },
+  { value: 'Label', label: '标签' },
+  { value: 'Batch', label: '整批' },
+];
+const photoTypeLabels: Record<string, string> = Object.fromEntries(PHOTO_TYPE_OPTIONS.map((o) => [o.value, o.label]));
+const photoTypes = ref<Record<string, string>>({});
+const photoTypeOf = (key: string) => photoTypes.value[key] || 'Defect';
 
 /** 把本地暂存的照片传到已落库检验单；成功后用服务端 DTO 替换临时缩略图，失败留待重试。 */
 async function flushPendingPhotos(orderNo: string) {
@@ -173,6 +229,7 @@ async function flushPendingPhotos(orderNo: string) {
         fd.append('OrderNo', orderNo);
         fd.append('ItemName', item.itemName);
         fd.append('PieceNo', String(item.pieceNo));
+        fd.append('PhotoType', item.photoType);
         fd.append('File', item.file);
         const dto = await uploadDefectPhoto(fd);
         const list = photos.value[key] || [];
@@ -208,6 +265,7 @@ async function onPhotoSelected(itemName: string, pieceNo: number, ev: Event) {
       fd.append('OrderNo', orderNo);
       fd.append('ItemName', itemName);
       fd.append('PieceNo', String(pieceNo));
+      fd.append('PhotoType', photoTypeOf(key));
       fd.append('File', file);
       (photos.value[key] ??= []).push(await uploadDefectPhoto(fd));
       ElMessage.success('照片已上传');
@@ -221,12 +279,14 @@ async function onPhotoSelected(itemName: string, pieceNo: number, ev: Event) {
 
   // 录入阶段还没单号：本地暂存 + 缩略图预览
   const tempId = -(Date.now() + Math.floor(Math.random() * 1000));
+  const photoType = photoTypeOf(key);
   const dto: DefectPhotoDto = {
     id: tempId,
     orderNo: orderNo || '',
     itemName,
     pieceNo,
     seqInPiece: (photos.value[key]?.length || 0) + 1,
+    photoType,
     fileName: file.name,
     filePath: '',
     url: URL.createObjectURL(file),
@@ -234,7 +294,7 @@ async function onPhotoSelected(itemName: string, pieceNo: number, ev: Event) {
     createTime: new Date().toISOString(),
   };
   (photos.value[key] ??= []).push(dto);
-  (pendingPhotos.value[key] ??= []).push({ file, dto, itemName, pieceNo });
+  (pendingPhotos.value[key] ??= []).push({ file, dto, itemName, pieceNo, photoType });
   ElMessage.info(orderNo ? '照片已暂存，将随本次保存上传' : '照片已暂存，提交或存草稿时自动上传');
 }
 
@@ -270,6 +330,10 @@ async function applyEntryQuery() {
 
 onMounted(async () => {
   await store.loadItemMasters();
+  // 扫码枪场景：进页面就把焦点放在 RC 输入框，扫完直接回车查询（省掉一次点击）
+  rcInputRef.value?.focus?.();
+  // 缺陷类型下拉是辅助能力：失败只影响下拉，不阻断录入（store 内已吞异常）
+  store.loadDefectDict();
   await applyEntryQuery();
   loadSyncStatus();
 });
@@ -470,14 +534,15 @@ watch(stage, () => {
       <div class="rc-panel">
         <div class="rc-search-bar">
           <el-input
+            ref="rcInputRef"
             v-model="rcSearchInput"
-            placeholder="输入收货单号 RC，如 RC-20260808-001"
-            style="width: 320px"
+            placeholder="扫一扫 / 输入收货单号 RC，如 RC-20260808-001"
+            style="width: 100%; max-width: 340px"
             clearable
             @keyup.enter="searchReceipt"
           />
           <el-button type="primary" :loading="rcSearching" @click="searchReceipt">查询收货单</el-button>
-          <span class="hint">查到后点「带入建单」，抬头字段自动锁定；无收货单可在下方手工填写。</span>
+          <span class="hint">支持扫码枪：扫完自动回车即查；查到后点「带入建单」，抬头字段自动锁定。</span>
         </div>
 
         <div v-if="receiptResult" class="rc-result">
@@ -550,7 +615,7 @@ watch(stage, () => {
 
         <template v-if="fromReceipt">
         <el-row :gutter="16">
-          <el-col :span="8">
+          <el-col :xs="24" :sm="8">
             <el-form-item label="物料">
               <el-select
                 v-model="itemCode"
@@ -571,29 +636,29 @@ watch(stage, () => {
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="8">
             <el-form-item label="供应商">
               <el-input v-model="supplierCode" :disabled="fromReceipt" placeholder="选择物料后自动带出，可修改" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="8">
             <el-form-item label="PO 行 / 序次">
               <el-input v-model="poLine" :disabled="fromReceipt" placeholder="PO / Line / Seq" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
-          <el-col :span="8">
+          <el-col :xs="24" :sm="8">
             <el-form-item label="收货单号 RC" prop="rcNumber">
               <el-input v-model="rcNumber" :disabled="fromReceipt" placeholder="必填，如 RC-20260808-001" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="8">
             <el-form-item label="RC 行号">
               <el-input-number v-model="rcLineNo" :disabled="fromReceipt" :min="1" :max="999" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="8">
             <el-form-item label="检验员">
               <span class="operator-name">{{ operatorName }}</span>
               <span class="hint">按登录账号自动留痕</span>
@@ -649,12 +714,23 @@ watch(stage, () => {
               style="width: 190px"
               :disabled="!it.selected"
             />
+            <el-input
+              v-if="it.isKeyItem"
+              v-model="it.basis"
+              placeholder="关键项依据（图纸号 / 规范条款）"
+              size="small"
+              style="width: 220px"
+              :disabled="!it.selected"
+            />
           </div>
         </div>
         <div class="add-row">
           <el-input v-model="addVisual" placeholder="＋ 自定义外观项，如：Logo 清晰度" style="width: 220px" />
           <el-input v-model="addVisualEquip" placeholder="检具" style="width: 120px" />
           <el-button @click="onAddCustom('Visual')">添加</el-button>
+          <el-tooltip content="外箱 / 封箱 / 标签一致 / 混料 / 防潮，共 5 项目视检查，一键带入后可逐项取消" placement="top">
+            <el-button plain @click="onAddPackagingTemplate">＋ 包装与标识检查模板</el-button>
+          </el-tooltip>
         </div>
       </div>
 
@@ -676,6 +752,13 @@ watch(stage, () => {
             <span class="nm">{{ it.itemName }}</span>
             <span class="std-txt">标准 {{ it.stdValue }} ({{ it.lowerLimit }} ~ {{ it.upperLimit }}) {{ it.unit }}</span>
             <span class="std-txt">检具：{{ it.equipment || '—' }}</span>
+            <el-input
+              v-if="it.isKeyItem"
+              v-model="it.basis"
+              placeholder="关键项依据（图纸号 / 规范条款）"
+              size="small"
+              style="width: 200px"
+            />
             <el-button text type="danger" @click="store.removeItem(it.uid)">✕ 删除</el-button>
           </div>
         </div>
@@ -694,6 +777,14 @@ watch(stage, () => {
               placeholder="检具（可选，如：扭力扳手）"
               size="small"
               style="width: 190px"
+              :disabled="!it.selected"
+            />
+            <el-input
+              v-if="it.isKeyItem"
+              v-model="it.basis"
+              placeholder="关键项依据（图纸号 / 规范条款）"
+              size="small"
+              style="width: 220px"
               :disabled="!it.selected"
             />
           </div>
@@ -748,9 +839,11 @@ watch(stage, () => {
                 >
                   <td class="item-name">
                     {{ it.itemName }}
+                    <span v-if="it.isKeyItem" class="key-flag">关键</span>
                     <div class="std-txt" v-if="cat === 'Dimension' && it.upperLimit != null">
                       标准 {{ it.stdValue }} ({{ it.lowerLimit }} ~ {{ it.upperLimit }}) {{ it.unit }}
                     </div>
+                    <div class="std-txt" v-if="it.basis">依据：{{ it.basis }}</div>
                     <div class="std-txt" v-if="it.equipment">检具：{{ it.equipment }}</div>
                   </td>
                   <td
@@ -804,6 +897,17 @@ watch(stage, () => {
       <div v-if="ngEntries.length" class="ng-list">
         <div v-for="(ng, idx) in ngEntries" :key="idx" class="ng-item">
           <div class="ng-title">{{ ng.itemName }} —— 第 {{ ng.pieceNo }} 件 不合格</div>
+          <el-select
+            v-model="store.defectCodes[ng.uid + '#' + ng.pieceNo]"
+            placeholder="缺陷类型（可选，用于不合格归类与统计）"
+            clearable
+            filterable
+            style="max-width: 320px; margin-bottom: 6px"
+          >
+            <el-option-group v-for="g in defectGroups" :key="g.label" :label="g.label">
+              <el-option v-for="d in g.items" :key="d.defectCode" :label="d.defectName" :value="d.defectCode" />
+            </el-option-group>
+          </el-select>
           <el-input
             v-model="store.defectDescriptions[ng.uid + '#' + ng.pieceNo]"
             type="textarea"
@@ -816,9 +920,18 @@ watch(stage, () => {
           <div class="photos">
             <div v-for="p in (photos[photoKey(ng.itemName, ng.pieceNo)] || [])" :key="p.id" class="thumb">
               <img :src="p.url" :alt="p.fileName" />
+              <span class="thumb-tag">{{ photoTypeLabels[p.photoType || 'Defect'] || p.photoType }}</span>
             </div>
+            <el-select
+              :model-value="photoTypeOf(photoKey(ng.itemName, ng.pieceNo))"
+              @update:model-value="(v: string) => (photoTypes[photoKey(ng.itemName, ng.pieceNo)] = v)"
+              size="small"
+              style="width: 96px"
+            >
+              <el-option v-for="t in PHOTO_TYPE_OPTIONS" :key="t.value" :label="t.label" :value="t.value" />
+            </el-select>
             <label class="photo add" :class="{ disabled: uploadingKey === photoKey(ng.itemName, ng.pieceNo) }">
-              {{ uploadingKey === photoKey(ng.itemName, ng.pieceNo) ? '上传中…' : '＋ 上传缺陷照片' }}
+              {{ uploadingKey === photoKey(ng.itemName, ng.pieceNo) ? '上传中…' : '＋ 上传照片' }}
               <input type="file" accept="image/*" hidden @change="onPhotoSelected(ng.itemName, ng.pieceNo, $event)" />
             </label>
           </div>
@@ -856,6 +969,23 @@ watch(stage, () => {
         <el-input v-model="remark" placeholder="审核备注（可选）" style="width: 240px" />
       </div>
 
+      <!-- 让步边界：让步接收时「怎么管」的书面约定（C-5），范围必填 -->
+      <div v-if="submitted && !reviewed && disposition === 'deviation'" class="concession-box">
+        <div class="concession-title">让步边界（让步接收必填，写清「怎么管」）</div>
+        <div class="concession-row">
+          <span class="concession-label required">让步范围</span>
+          <el-input v-model="concessionScope" placeholder="订单号 / 数量，如 PO-8801 共 120 件" maxlength="200" style="width: 320px" />
+        </div>
+        <div class="concession-row">
+          <span class="concession-label">额外验证</span>
+          <el-input v-model="extraVerification" placeholder="如：全检外观 / 加做 500V 耐压（可选）" maxlength="200" style="width: 320px" />
+        </div>
+        <div class="concession-row">
+          <el-checkbox v-model="isolationRequired">让步件需隔离标识（防止与合格品混放误发）</el-checkbox>
+          <el-checkbox v-model="supplierActionRequired">要求供应商整改</el-checkbox>
+        </div>
+      </div>
+
       <div class="actions">
         <el-button v-if="!submitted && !drafted" type="primary" :loading="submitting" @click="onSubmit">
           提交检验单（生成判定，待审核）
@@ -872,6 +1002,9 @@ watch(stage, () => {
         <span v-if="reviewed" class="locked-banner">
           ✓ 已处置并锁定：{{ reviewResult?.disposition }}
           <template v-if="reviewResult?.approver">（批准人：{{ reviewResult?.approver }}）</template>
+          <template v-if="reviewResult?.concessionScope">（让步范围：{{ reviewResult?.concessionScope }}）</template>
+          <template v-if="reviewResult?.isolationRequired">（需隔离标识）</template>
+          <template v-if="reviewResult?.supplierActionRequired">（要求供应商整改）</template>
         </span>
       </div>
 
@@ -883,7 +1016,16 @@ watch(stage, () => {
           <div class="photos">
             <div v-for="p in (photos[photoKey(ng.itemName, ng.pieceNo)] || [])" :key="p.id" class="thumb">
               <img :src="p.url" :alt="p.fileName" />
+              <span class="thumb-tag">{{ photoTypeLabels[p.photoType || 'Defect'] || p.photoType }}</span>
             </div>
+            <el-select
+              :model-value="photoTypeOf(photoKey(ng.itemName, ng.pieceNo))"
+              @update:model-value="(v: string) => (photoTypes[photoKey(ng.itemName, ng.pieceNo)] = v)"
+              size="small"
+              style="width: 96px"
+            >
+              <el-option v-for="t in PHOTO_TYPE_OPTIONS" :key="t.value" :label="t.label" :value="t.value" />
+            </el-select>
             <label class="photo add" :class="{ disabled: uploadingKey === photoKey(ng.itemName, ng.pieceNo) }">
               {{ uploadingKey === photoKey(ng.itemName, ng.pieceNo) ? '上传中…' : '＋ 上传' }}
               <input type="file" accept="image/*" hidden @change="onPhotoSelected(ng.itemName, ng.pieceNo, $event)" />
@@ -1187,6 +1329,18 @@ watch(stage, () => {
   font-size: 11px;
   color: #6b7280;
 }
+/* 关键项标记：尺寸网格里项目名后的红色小徽标，配合下方「依据：」一起读 */
+.key-flag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 14px;
+  color: #e24b4a;
+  border: 1px solid #e24b4a;
+  border-radius: 3px;
+  vertical-align: middle;
+}
 .empty {
   color: #6b7280;
   font-size: 12px;
@@ -1347,6 +1501,34 @@ watch(stage, () => {
   cursor: pointer;
   background: #eef2f7;
 }
+.concession-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed #e6a23c;
+  border-radius: 8px;
+  background: #fdf6ec;
+}
+.concession-title {
+  font-weight: 600;
+  color: #b88230;
+  margin-bottom: 6px;
+}
+.concession-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.concession-label {
+  width: 68px;
+  font-size: 12px;
+  color: #6b7280;
+}
+.concession-label.required::after {
+  content: ' *';
+  color: #e24b4a;
+}
 .photo-upload-zone { margin-top: 12px; }
 .ng-photo {
   border: 1px solid #e3e6eb;
@@ -1361,11 +1543,24 @@ watch(stage, () => {
   margin-bottom: 6px;
 }
 .thumb {
+  position: relative;
   width: 56px;
   height: 56px;
   border-radius: 6px;
   overflow: hidden;
   border: 1px solid #e3e6eb;
+}
+/* 类型角标：贴在图左下角，缩略图尺寸小故用极简底色，只为区分「这张是包装还是坏件」 */
+.thumb-tag {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 14px;
+  color: #fff;
+  background: rgba(24, 95, 165, .82);
+  border-top-right-radius: 4px;
 }
 .thumb img {
   width: 100%;
@@ -1411,5 +1606,45 @@ watch(stage, () => {
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 12px;
+}
+
+/* ---------- 窄屏（平板 / 手机 + 扫码枪现场）适配 ----------
+   现场常见「拿手持终端扫码后对着屏幕点录入」，宽度只有 360~768px：
+   表单行靠 el-col 的 xs=24 自动堆叠，这里补表格与操作区的可读性与点击尺寸。 */
+@media (max-width: 900px) {
+  .entry-page {
+    padding: 0 8px;
+  }
+  .steps {
+    padding: 8px;
+  }
+  .steps :deep(.el-step__description) {
+    display: none;
+  }
+  .card :deep(.el-card__header) {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .rc-search-bar,
+  .add-row,
+  .dim-form,
+  .mode-box,
+  .disposition {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  /* 扫码枪场景点击精度差：上传/操作按钮加大到 44px 以上的可点高度 */
+  .photo.add {
+    width: 64px;
+    height: 64px;
+  }
+  .thumb {
+    width: 64px;
+    height: 64px;
+  }
+  /* 表格横向滚动交给 .grid-scroll，这里只保证首列项目名不被压扁 */
+  .grid .item-name {
+    min-width: 140px;
+  }
 }
 </style>

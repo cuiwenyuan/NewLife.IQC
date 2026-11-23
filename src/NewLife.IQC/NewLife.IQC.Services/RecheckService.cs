@@ -107,6 +107,7 @@ public class RecheckService
                     ForbidConcession = src.ForbidConcession,
                     DefaultSampleCount = src.DefaultSampleCount,
                     ReferenceValue = src.ReferenceValue,
+                    Basis = src.Basis,
                     SampleCount = src.SampleCount,
                     ItemResult = InspectionJudger.Pending,
                     OrderNo = src.OrderNo

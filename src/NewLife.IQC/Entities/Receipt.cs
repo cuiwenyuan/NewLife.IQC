@@ -222,6 +222,7 @@ public partial class Receipt
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
+            _ => base[name]
         };
         set
         {
@@ -248,6 +249,7 @@ public partial class Receipt
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                default: base[name] = value; break;
             }
         }
     }
@@ -345,66 +347,66 @@ public partial class Receipt
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
+
         /// <summary>收货单号</summary>
         public static readonly Field RCNumber = FindByName("RCNumber");
+
         /// <summary>采购订单号</summary>
         public static readonly Field PONumber = FindByName("PONumber");
+
         /// <summary>供应商编码</summary>
         public static readonly Field SupplierCode = FindByName("SupplierCode");
+
         /// <summary>实收总数量</summary>
         public static readonly Field ReceivedQty = FindByName("ReceivedQty");
+
         /// <summary>收货日期</summary>
         public static readonly Field ReceiptDate = FindByName("ReceiptDate");
+
         /// <summary>状态：Pending/Voided</summary>
         public static readonly Field Status = FindByName("Status");
+
         /// <summary>外部单据标识(幂等键)</summary>
         public static readonly Field ExternalReceiptId = FindByName("ExternalReceiptId");
+
         /// <summary>来源：Api/Manual</summary>
         public static readonly Field Source = FindByName("Source");
+
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
+
         /// <summary>排序编号</summary>
         public static readonly Field SortCode = FindByName("SortCode");
+
         /// <summary>是否删除</summary>
         public static readonly Field Deleted = FindByName("Deleted");
+
         /// <summary>是否启用（独立于Enable）</summary>
         public static readonly Field Enabled = FindByName("Enabled");
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
+
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
+
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
+
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
+
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
+
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
+
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -414,66 +416,66 @@ public partial class Receipt
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
+
         /// <summary>收货单号</summary>
         public const String RCNumber = "RCNumber";
+
         /// <summary>采购订单号</summary>
         public const String PONumber = "PONumber";
+
         /// <summary>供应商编码</summary>
         public const String SupplierCode = "SupplierCode";
+
         /// <summary>实收总数量</summary>
         public const String ReceivedQty = "ReceivedQty";
+
         /// <summary>收货日期</summary>
         public const String ReceiptDate = "ReceiptDate";
+
         /// <summary>状态：Pending/Voided</summary>
         public const String Status = "Status";
+
         /// <summary>外部单据标识(幂等键)</summary>
         public const String ExternalReceiptId = "ExternalReceiptId";
+
         /// <summary>来源：Api/Manual</summary>
         public const String Source = "Source";
+
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
+
         /// <summary>排序编号</summary>
         public const String SortCode = "SortCode";
+
         /// <summary>是否删除</summary>
         public const String Deleted = "Deleted";
+
         /// <summary>是否启用（独立于Enable）</summary>
         public const String Enabled = "Enabled";
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
+
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
+
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
+
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
+
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
+
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
+
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     }
     #endregion
 }

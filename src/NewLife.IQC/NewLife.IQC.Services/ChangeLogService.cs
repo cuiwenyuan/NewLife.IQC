@@ -46,7 +46,9 @@ public class ChangeLogService
         [
             "Status", "Disposition", "DispositionApprover", "DispositionDate",
             "IsLocked", "ItemCode", "SupplierCode", "RCNumber", "RCLineNo", "InspectCount",
-            "PlanID", "PlanVersion", "SubmitTime"
+            "PlanID", "PlanVersion", "SubmitTime",
+            // 让步边界四列（C-5）：谁批的、批了哪批货、要不要隔离、要不要供应商整改，都要留痕
+            "ConcessionScope", "IsolationRequired", "ExtraVerification", "SupplierActionRequired"
         ],
         [ObjectInspectPlan] = ["PlanCode", "Version", "Status", "Enable", "Publisher"],
         [ObjectItemMaster] = ["ItemCode", "ItemName", "DefaultPlanID", "DefaultSupplierCode", "Enable"],

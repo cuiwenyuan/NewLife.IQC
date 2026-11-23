@@ -16,6 +16,21 @@ public class DispositionReviewDto
 
     /// <summary>审核备注（可选）。</summary>
     public String Remark { get; set; }
+
+    /// <summary>
+    /// 让步范围（订单号 / 数量）。让步接收必填。
+    /// 这四列是「让步接收之后怎么管」的书面约定，没有范围的让步等于没有边界的特采。
+    /// </summary>
+    public String ConcessionScope { get; set; }
+
+    /// <summary>让步件是否需要隔离标识（避免与合格品混放误发）。</summary>
+    public Boolean IsolationRequired { get; set; }
+
+    /// <summary>让步额外验证要求（如全检外观 / 加做功能测试）。</summary>
+    public String ExtraVerification { get; set; }
+
+    /// <summary>是否要求供应商提交整改（后续可挂 8D / CAPA）。</summary>
+    public Boolean SupplierActionRequired { get; set; }
 }
 
 /// <summary>处置结果（落库后回传）。</summary>
@@ -38,6 +53,18 @@ public class DispositionResultDto
 
     /// <summary>是否已锁定（锁定后不可再改）。</summary>
     public Boolean IsLocked { get; set; }
+
+    /// <summary>让步范围（非让步时为 null）。</summary>
+    public String ConcessionScope { get; set; }
+
+    /// <summary>让步件是否需隔离标识。</summary>
+    public Boolean IsolationRequired { get; set; }
+
+    /// <summary>让步额外验证要求。</summary>
+    public String ExtraVerification { get; set; }
+
+    /// <summary>是否要求供应商整改。</summary>
+    public Boolean SupplierActionRequired { get; set; }
 }
 
 /// <summary>复检单生成结果（FR-03 / §4.3）。</summary>

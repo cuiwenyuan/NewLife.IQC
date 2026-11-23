@@ -155,6 +155,9 @@ public class ReportItemDto
     /// <summary>是否关键项。</summary>
     public Boolean IsKeyItem { get; set; }
 
+    /// <summary>关键项依据（图纸号 / 规范条款 / 客诉单）；非关键项通常为空。</summary>
+    public String Basis { get; set; }
+
     /// <summary>是否禁止让步。</summary>
     public Boolean ForbidConcession { get; set; }
 

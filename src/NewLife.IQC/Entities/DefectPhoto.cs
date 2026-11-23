@@ -63,6 +63,14 @@ public partial class DefectPhoto
     [BindColumn("SeqInPiece", "同一件内第几张", "")]
     public Int32 SeqInPiece { get => _SeqInPiece; set { if (OnPropertyChanging("SeqInPiece", value)) { _SeqInPiece = value; OnPropertyChanged("SeqInPiece"); } } }
 
+    private String _PhotoType;
+    /// <summary>照片类型：Defect缺陷/Package包装/Label标签/Batch整批</summary>
+    [DisplayName("照片类型")]
+    [Description("照片类型：Defect缺陷/Package包装/Label标签/Batch整批")]
+    [DataObjectField(false, false, true, 20)]
+    [BindColumn("PhotoType", "照片类型：Defect缺陷/Package包装/Label标签/Batch整批", "", DefaultValue = "'Defect'")]
+    public String PhotoType { get => _PhotoType; set { if (OnPropertyChanging("PhotoType", value)) { _PhotoType = value; OnPropertyChanged("PhotoType"); } } }
+
     private String _FileName;
     /// <summary>文件名</summary>
     [DisplayName("文件名")]
@@ -189,6 +197,7 @@ public partial class DefectPhoto
             "ItemID" => _ItemID,
             "PieceNo" => _PieceNo,
             "SeqInPiece" => _SeqInPiece,
+            "PhotoType" => _PhotoType,
             "FileName" => _FileName,
             "FilePath" => _FilePath,
             "Enable" => _Enable,
@@ -203,6 +212,7 @@ public partial class DefectPhoto
             "UpdateUserName" => _UpdateUserName,
             "UpdateTime" => _UpdateTime,
             "UpdateIP" => _UpdateIP,
+            _ => base[name]
         };
         set
         {
@@ -213,6 +223,7 @@ public partial class DefectPhoto
                 case "ItemID": _ItemID = value.ToInt(); break;
                 case "PieceNo": _PieceNo = value.ToInt(); break;
                 case "SeqInPiece": _SeqInPiece = value.ToInt(); break;
+                case "PhotoType": _PhotoType = Convert.ToString(value); break;
                 case "FileName": _FileName = Convert.ToString(value); break;
                 case "FilePath": _FilePath = Convert.ToString(value); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
@@ -227,6 +238,7 @@ public partial class DefectPhoto
                 case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
                 case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                default: base[name] = value; break;
             }
         }
     }
@@ -300,60 +312,63 @@ public partial class DefectPhoto
     {
         /// <summary>编号</summary>
         public static readonly Field ID = FindByName("ID");
+
         /// <summary>检验单ID</summary>
         public static readonly Field OrderID = FindByName("OrderID");
+
         /// <summary>检验项ID</summary>
         public static readonly Field ItemID = FindByName("ItemID");
+
         /// <summary>第几件</summary>
         public static readonly Field PieceNo = FindByName("PieceNo");
+
         /// <summary>同一件内第几张</summary>
         public static readonly Field SeqInPiece = FindByName("SeqInPiece");
+
+        /// <summary>照片类型：Defect缺陷/Package包装/Label标签/Batch整批</summary>
+        public static readonly Field PhotoType = FindByName("PhotoType");
+
         /// <summary>文件名</summary>
         public static readonly Field FileName = FindByName("FileName");
+
         /// <summary>相对路径(落本地磁盘)</summary>
         public static readonly Field FilePath = FindByName("FilePath");
+
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
+
         /// <summary>排序编号</summary>
         public static readonly Field SortCode = FindByName("SortCode");
+
         /// <summary>是否删除</summary>
         public static readonly Field Deleted = FindByName("Deleted");
+
         /// <summary>是否启用（独立于Enable）</summary>
         public static readonly Field Enabled = FindByName("Enabled");
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public static readonly Field CreateUserId = FindByName("CreateUserId");
+
         /// <summary>创建人名称</summary>
         public static readonly Field CreateUserName = FindByName("CreateUserName");
+
         /// <summary>创建时间</summary>
         public static readonly Field CreateTime = FindByName("CreateTime");
+
         /// <summary>创建IP</summary>
         public static readonly Field CreateIP = FindByName("CreateIP");
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public static readonly Field UpdateUserId = FindByName("UpdateUserId");
+
         /// <summary>最后更新人名称</summary>
         public static readonly Field UpdateUserName = FindByName("UpdateUserName");
+
         /// <summary>最后更新时间</summary>
         public static readonly Field UpdateTime = FindByName("UpdateTime");
+
         /// <summary>最后更新IP</summary>
         public static readonly Field UpdateIP = FindByName("UpdateIP");
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
@@ -363,60 +378,63 @@ public partial class DefectPhoto
     {
         /// <summary>编号</summary>
         public const String ID = "ID";
+
         /// <summary>检验单ID</summary>
         public const String OrderID = "OrderID";
+
         /// <summary>检验项ID</summary>
         public const String ItemID = "ItemID";
+
         /// <summary>第几件</summary>
         public const String PieceNo = "PieceNo";
+
         /// <summary>同一件内第几张</summary>
         public const String SeqInPiece = "SeqInPiece";
+
+        /// <summary>照片类型：Defect缺陷/Package包装/Label标签/Batch整批</summary>
+        public const String PhotoType = "PhotoType";
+
         /// <summary>文件名</summary>
         public const String FileName = "FileName";
+
         /// <summary>相对路径(落本地磁盘)</summary>
         public const String FilePath = "FilePath";
+
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";
+
         /// <summary>排序编号</summary>
         public const String SortCode = "SortCode";
+
         /// <summary>是否删除</summary>
         public const String Deleted = "Deleted";
+
         /// <summary>是否启用（独立于Enable）</summary>
         public const String Enabled = "Enabled";
+
         /// <summary>创建人编码(0=系统/接口)</summary>
         public const String CreateUserId = "CreateUserId";
+
         /// <summary>创建人名称</summary>
         public const String CreateUserName = "CreateUserName";
+
         /// <summary>创建时间</summary>
         public const String CreateTime = "CreateTime";
+
         /// <summary>创建IP</summary>
         public const String CreateIP = "CreateIP";
+
         /// <summary>最后更新人编码(0=系统/接口)</summary>
         public const String UpdateUserId = "UpdateUserId";
+
         /// <summary>最后更新人名称</summary>
         public const String UpdateUserName = "UpdateUserName";
+
         /// <summary>最后更新时间</summary>
         public const String UpdateTime = "UpdateTime";
+
         /// <summary>最后更新IP</summary>
         public const String UpdateIP = "UpdateIP";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     }
     #endregion
 }

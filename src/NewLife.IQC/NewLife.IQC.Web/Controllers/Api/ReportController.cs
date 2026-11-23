@@ -311,6 +311,7 @@ public class ReportController : ControllerBase
                 Ac = it.Ac,
                 ItemResult = it.ItemResult,
                 IsKeyItem = it.IsKeyItem,
+                Basis = it.Basis,
                 ForbidConcession = it.ForbidConcession,
                 SampleCount = it.SampleCount,
                 FailCount = fail

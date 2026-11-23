@@ -19,10 +19,12 @@ import type {
   ReceiptLookupLineDto,
   SampleMode,
   DispositionResultDto,
+  DefectDictItemDto,
 } from '../types/api';
 import { getInspectPlan } from '../api/inspectPlan';
 import { getInspectionOrders, getInspectionOrder, saveDraft, submitInspectionOrder } from '../api/inspectionOrder';
 import { getItemMasters } from '../api/itemMasters';
+import { getDefectDict } from '../api/defectDict';
 import { reviewDisposition } from '../api/disposition';
 
 let uidSeq = 0;
@@ -30,6 +32,19 @@ const nextUid = () => `it_${++uidSeq}`;
 
 const DEFAULT_COUNTS: Record<Category, number> = { Visual: 5, Dimension: 3, Function: 1 };
 const MAX_COUNT = 10;
+
+/**
+ * 包装与标识检查模板（P1 C-1）：来料检验最常被漏掉、出了事又最贵的一组项。
+ * 现场往往「只量了尺寸忘了看箱子」，等仓库拆箱才发现外箱压瘪、标签贴错、混料。
+ * 固定 5 项、目视可判，一键带入后仍可逐项取消或改名。
+ */
+const PACKAGING_TEMPLATE: { name: string; referenceValue: string }[] = [
+  { name: '外箱完好（无压瘪/破损/水渍）', referenceValue: '箱体完整、无压瘪与受潮痕迹' },
+  { name: '封箱完好（胶带/打包带无破损）', referenceValue: '封口完整、无二次开箱痕迹' },
+  { name: '标签与实物一致（料号/批次/数量）', referenceValue: '标签信息与实物、送货单三者一致' },
+  { name: '无混料（箱内单一料号）', referenceValue: '箱内无其他料号混入' },
+  { name: '防潮防静电包装有效', referenceValue: '干燥剂/防静电袋完好有效' },
+];
 
 /** 数值型按公差实时判定（含边界开关）；未录值默认合格。 */
 function numericFail(item: DraftItem, cell: PieceCell): boolean {
@@ -70,9 +85,15 @@ export const useInspectionStore = defineStore('inspection', () => {
   const values = ref<Record<string, PieceCell[]>>({});
   // `${uid}#${pieceNo}` -> 不合格描述（逐件级；提交时随 pieces 落 DefectRecord）。
   const defectDescriptions = ref<Record<string, string>>({});
+  // `${uid}#${pieceNo}` -> 缺陷类型编码（同上，落 DefectRecord.DefectCode；可空，只用于归类统计）。
+  const defectCodes = ref<Record<string, string>>({});
 
   const loading = ref(false);
   const planLoaded = ref(false);
+
+  // ---- 缺陷类型字典（GET /api/defect-dict，不合格处理区的类型下拉） ----
+  const defectDict = ref<DefectDictItemDto[]>([]);
+  const defectDictLoaded = ref(false);
 
   // ---- 物料主数据（GET /api/item-masters，替换骨架期 Mock） ----
   const itemMasters = ref<ItemMasterSummaryDto[]>([]);
@@ -88,6 +109,19 @@ export const useInspectionStore = defineStore('inspection', () => {
   const disposition = ref<'accept' | 'reject' | 'deviation'>('accept');
   const approver = ref('');
   const remark = ref('');
+  // 让步接收边界（C-5）：范围必填，其余按需勾选；非让步时提交后由后端清空
+  const concessionScope = ref('');
+  const isolationRequired = ref(false);
+  const extraVerification = ref('');
+  const supplierActionRequired = ref(false);
+
+  /** 清空让步边界：换单/重开时必须清，否则上一单的范围会跟着下一单提交。 */
+  function resetConcessionFields() {
+    concessionScope.value = '';
+    isolationRequired.value = false;
+    extraVerification.value = '';
+    supplierActionRequired.value = false;
+  }
   const reviewing = ref(false);
   const reviewResult = ref<DispositionResultDto | null>(null);
   const reviewed = computed(() => reviewResult.value != null);
@@ -171,6 +205,18 @@ export const useInspectionStore = defineStore('inspection', () => {
     }
   }
 
+  /** 载入缺陷类型字典（进入阶段三时调用；失败只是下拉为空，不阻断录入）。 */
+  async function loadDefectDict() {
+    if (defectDictLoaded.value) return;
+    try {
+      defectDict.value = await getDefectDict();
+      defectDictLoaded.value = true;
+    } catch (e) {
+      defectDict.value = [];
+      console.warn('[entry] 缺陷类型字典获取失败，不合格处理区将只能填文字描述', e);
+    }
+  }
+
   function clampCount(n: number): number {
     if (Number.isNaN(n)) return 1;
     return Math.max(1, Math.min(MAX_COUNT, Math.floor(n)));
@@ -234,6 +280,7 @@ export const useInspectionStore = defineStore('inspection', () => {
         forbidConcession: p.forbidConcession,
         defaultSampleCount: p.defaultSampleCount,
         referenceValue: p.referenceValue,
+        basis: p.basis ?? null,
         selected: true, // 默认勾选（与原型一致）
       }));
       // 方案存在但没有适用项（明细被全部标记为不适用）时提示，仍允许手动自定义
@@ -285,6 +332,42 @@ export const useInspectionStore = defineStore('inspection', () => {
     if (it) it.selected = !it.selected;
   }
 
+  /**
+   * 一键带入包装与标识检查模板（5 项，外观类）。
+   * 已存在同名项则跳过，避免重复点击堆出一串同名项；返回实际新增条数。
+   */
+  function addPackagingTemplate(): number {
+    const existed = new Set(items.value.map((i) => i.itemName.trim()));
+    let added = 0;
+    for (const t of PACKAGING_TEMPLATE) {
+      if (existed.has(t.name)) continue;
+      items.value.push({
+        uid: nextUid(),
+        inspectItemCode: null,
+        itemName: t.name,
+        category: 'Visual',
+        source: 'Custom',
+        equipment: '目视',
+        stdValue: null,
+        upperLimit: null,
+        lowerLimit: null,
+        unit: null,
+        decimalPlaces: 0,
+        includeUpper: true,
+        includeLower: true,
+        ac: 0,
+        isKeyItem: false,
+        forbidConcession: false,
+        defaultSampleCount: pieceCount('Visual'),
+        referenceValue: t.referenceValue,
+        basis: null,
+        selected: true,
+      });
+      added++;
+    }
+    return added;
+  }
+
   function addCustomItem(category: Category, name: string, equipment: string | null) {
     items.value.push({
       uid: nextUid(),
@@ -305,6 +388,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       forbidConcession: false,
       defaultSampleCount: pieceCount(category),
       referenceValue: null,
+      basis: null,
       selected: true,
     });
   }
@@ -337,6 +421,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       forbidConcession: false,
       defaultSampleCount: pieceCount('Dimension'),
       referenceValue: null,
+      basis: null,
       selected: true,
     });
   }
@@ -449,6 +534,10 @@ export const useInspectionStore = defineStore('inspection', () => {
         description: ngEntries.value.some((n) => n.uid === item.uid && n.pieceNo === c.pieceNo)
           ? (defectDescriptions.value[`${item.uid}#${c.pieceNo}`]?.trim() || null)
           : null,
+        // 缺陷类型编码同理：合格件不带，避免把「已改判」的旧归类写进 DefectRecord
+        defectCode: ngEntries.value.some((n) => n.uid === item.uid && n.pieceNo === c.pieceNo)
+          ? (defectCodes.value[`${item.uid}#${c.pieceNo}`] || null)
+          : null,
       }));
       return {
         inspectItemCode: item.inspectItemCode,
@@ -468,6 +557,7 @@ export const useInspectionStore = defineStore('inspection', () => {
         forbidConcession: item.forbidConcession,
         defaultSampleCount: item.defaultSampleCount,
         referenceValue: item.referenceValue,
+        basis: item.basis?.trim() || null,
         sampleCount: cells.length,
         pieces,
       };
@@ -513,6 +603,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       // 系统判定结论回灌默认处置：Accept→确认接收，Reject→默认拒收（用户可改让步接收）
       disposition.value = res.disposition === 'Reject' ? 'reject' : 'accept';
       remark.value = '';
+      resetConcessionFields();
       reviewResult.value = null;
       ElMessage.success(`提交成功：${res.orderNo}（整批结论 ${res.disposition}，待审核）`);
     } catch (e: any) {
@@ -541,13 +632,24 @@ export const useInspectionStore = defineStore('inspection', () => {
       ElMessage.warning('让步接收必须填写批准人');
       return;
     }
+    // 范围是让步可追溯的前提：不写清哪批货、多少件，事后没人能核对特采边界
+    if (disposition.value === 'deviation' && !concessionScope.value.trim()) {
+      ElMessage.warning('让步接收必须填写让步范围（订单号 / 数量）');
+      return;
+    }
     reviewing.value = true;
     try {
       const kind = disposition.value === 'accept' ? 'Accept' : disposition.value === 'reject' ? 'Reject' : 'Concession';
+      const isConcession = kind === 'Concession';
       const res = await reviewDisposition(orderId, {
         disposition: kind,
         approver: approver.value || null,
         remark: remark.value || null,
+        // 非让步时四个边界字段一并置空，后端也会按处置结论再清一次（双保险）
+        concessionScope: isConcession ? concessionScope.value.trim() || null : null,
+        isolationRequired: isConcession ? isolationRequired.value : false,
+        extraVerification: isConcession ? extraVerification.value.trim() || null : null,
+        supplierActionRequired: isConcession ? supplierActionRequired.value : false,
       });
       reviewResult.value = res;
       ElMessage.success(`处置已锁定：${res.disposition}`);
@@ -660,6 +762,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       forbidConcession: it.forbidConcession,
       defaultSampleCount: it.defaultSampleCount,
       referenceValue: it.referenceValue,
+      basis: it.basis ?? null,
       selected: true,
     }));
     values.value = {};
@@ -676,6 +779,8 @@ export const useInspectionStore = defineStore('inspection', () => {
       // 不合格描述回填：用新生成的 uid 重建 key，续录时输入框能直接带出原文
       it.pieces.forEach((p) => {
         if (p.description) defectDescriptions.value[`${uid}#${p.pieceNo}`] = p.description;
+        // 缺陷类型也要回填，否则续录时下拉显示为空、再提交就把归类洗掉了
+        if (p.defectCode) defectCodes.value[`${uid}#${p.pieceNo}`] = p.defectCode;
       });
     });
     ensureGrid(); // 与抽检件数对齐，补全网格
@@ -685,6 +790,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     draftResult.value = null;
     result.value = null;
     reviewResult.value = null;
+    resetConcessionFields();
   }
 
   /** 查询检验单列表（P2-1），合并本次查询条件并回写分页状态。 */
@@ -712,6 +818,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     items.value = [];
     values.value = {};
     defectDescriptions.value = {};
+    defectCodes.value = {};
     plan.value = null;
     planLoaded.value = false;
     // 清空 RC 相关字段，避免「重新选择」后旧 RC 残留导致误提交/撞键
@@ -725,6 +832,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     continuingOrderId.value = null;
     sampleMode.value = 'Category';
     counts.value = { ...DEFAULT_COUNTS };
+    remark.value = '';
+    resetConcessionFields();
   }
 
   return {
@@ -740,6 +849,10 @@ export const useInspectionStore = defineStore('inspection', () => {
     items,
     values,
     defectDescriptions,
+    defectCodes,
+    defectDict,
+    defectDictLoaded,
+    loadDefectDict,
     loading,
     planLoaded,
     itemMasters,
@@ -754,6 +867,10 @@ export const useInspectionStore = defineStore('inspection', () => {
     reviewResult,
     reviewed,
     remark,
+    concessionScope,
+    isolationRequired,
+    extraVerification,
+    supplierActionRequired,
     drafting,
     draftResult,
     drafted,
@@ -775,6 +892,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     loadPlan,
     toggleItem,
     addCustomItem,
+    addPackagingTemplate,
     addDimensionItem,
     removeItem,
     ensureGrid,

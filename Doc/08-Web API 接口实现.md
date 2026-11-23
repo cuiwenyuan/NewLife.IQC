@@ -1,6 +1,7 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.34 ｜ 状态：已落地（代码 + 单测 **257** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**；**v2.23：`/history` 查询页接入批量导出 UI（跨页勾选、中英可选、单次 ≤50 份），后端端点未变**；**v2.24：补 Email（SMTP）发送渠道——`Iqc:Smtp` 配置 + `SmtpReportChannel` + DI 注册 + 报告页渠道下拉，默认关闭；新增 6 项单测**；**v2.25：`ApiLog.SearchPaged` 由全量取回内存切片改为数据库侧分页（`FindCount` + `FindAll(exp,"ID Desc",null,skip,size)`），新增 1 项分页断言**；**v2.26：反代真实 IP 改为 `Iqc:ForwardedHeaders` 配置（默认关 + 受信任代理白名单），§1 白名单说明与《18》对齐**
+> 版本：v2.35 ｜ 状态：已落地（代码 + 单测 **270** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**；**v2.23：`/history` 查询页接入批量导出 UI（跨页勾选、中英可选、单次 ≤50 份），后端端点未变**；**v2.24：补 Email（SMTP）发送渠道——`Iqc:Smtp` 配置 + `SmtpReportChannel` + DI 注册 + 报告页渠道下拉，默认关闭；新增 6 项单测**；**v2.25：`ApiLog.SearchPaged` 由全量取回内存切片改为数据库侧分页（`FindCount` + `FindAll(exp,"ID Desc",null,skip,size)`），新增 1 项分页断言**；**v2.26：反代真实 IP 改为 `Iqc:ForwardedHeaders` 配置（默认关 + 受信任代理白名单），§1 白名单说明与《18》对齐**
+> v2.35（2026-11-23，竞品驱动 P1 五项）：① **缺陷类型字典**（`DefectDict`，新表 + Cube 后台 Menu 67 + `GET /api/defect-dict` + `PieceValueDto.defectCode` 随 `DefectRecord.DefectCode` 落库与回填）；② **照片分类** `DefectPhoto.PhotoType`（`Defect/Package/Label/Batch`，空→`Defect`、非法→400，列表支持按类型过滤）；③ **关键项依据** `Basis`（方案项 → 单据快照 → 详情回填；报告不新增列，关键项在项目名单元格内折行「依据：xxx」）；④ **让步边界四字段**（`ConcessionScope` 必填 + `IsolationRequired` / `ExtraVerification` / `SupplierActionRequired`，落库并发变更日志，非让步一律清空）；⑤ **包装与标识检查模板**（纯前端 5 项一键带入）。数据模型走幂等增量脚本 `Doc/sql/19-defect-dict-and-concession-scope.sql`（**必须带 `-f 65001` 执行**，见 §7.3 踩坑）。新增 13 项单测，合计 270 项全通过。
 > v2.34（2026-11-23）：修复进入「检验录入」页即报 `500 服务器内部错误`——根因是 `SyncController` 构造函数注入裸的 `ReceiptSyncOptions` / `MasterDataPullOptions`，而 `Program.cs` 只注册 `Configure<T>()`（容器内只有 `IOptionsMonitor<T>`，没有 `T`），控制器无法激活，`GET /api/sync/status` 抛 `InvalidOperationException` 被兜成 500；改为注入 `IOptionsMonitor<T>` 并在动作内取 `.CurrentValue`。前端 `getSyncStatus` 加 `suppressErrorMessage`（同步状态只是录入页的辅助提示，失败不弹全局红条、不阻断录入）。新增 `DependencyInjectionTests` 反射守卫（禁止控制器注入裸 `*Options`，并断言确实扫到了构造函数参数），合计 257 项全通过。
 > v2.33（2026-11-23）：复检端点补前端出口与列表可见性——`GET /api/inspection-order` 的列表项新增 `InspectCount` / `OriginalOrderNo`（页面据此显示「次数」列并区分复检单）；检验查询页与报告页各加「发起复检」按钮，只对已锁定单开放，成功后直接跳 `/entry?orderId={新单}`。新增 1 项单测覆盖端点「同 RC 行已有未完成复检单 → 409 防并行两单」分支，合计 256 项全通过。
 > v2.32（2026-11-23）：`POST /api/inspection-order` 的 `UpdateOrderID` 就地提交范围从 `Pending`/`InProgress` 扩展到 **`Draft`**——草稿提交不再「删草稿 + 新建单」（会把 `DefectPhoto`、`DefectRecord` 等子表打成孤儿），而是复用原单号就地重建子表；重建前先按**检验项名称**缓存 `DefectPhoto`，重建后按名称找到新 `InspectOrderItem` 并回写 `ItemID` 重挂（因为检验项是删后重建、`ID` 必然变化，而 `ItemName` 稳定）。前端录入页相应支持**录入阶段直接选缺陷照片**：因 `POST /api/defect-photo` 要求已存在单号，选图时先本地暂存 `File` + `objectURL` 缩略图，存草稿/提交拿到 `orderNo` 后自动 `flushPendingPhotos()` 批量上传，失败的照片留在待传队列可重试。新增 1 项单测，合计 255 项全通过。
@@ -66,6 +67,7 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/workbench/summary`                   | GET      | `WorkbenchController`   | 工作台汇总数字：待检 / 检验中 / 草稿 / 待审核 / 本周不合格 / 待发送报告（C1） |
 | `/api/stats/overview`                      | GET      | `StatisticsController`  | 统计分析概览：总体指标 + 时间趋势 + 供应商 / 物料排行（B4 / FR-10） |
 | `/api/defect-photo`                      | POST/GET | `DefectPhotoController` | 缺陷照片上传 / 列表（逐件级，可多张）                                          |
+| `/api/defect-dict`                       | GET      | `DefectDictApiController` | 启用的缺陷类型列表（录入页不合格处理区下拉；只读，维护在 Cube 后台）                          |
 | `/api/defect-photo/{id}/file`            | GET      | `DefectPhotoController` | 取照片字节（供缩略图/原图）                                                |
 | `/api/inspection-order`                  | POST     | `InspectionOrderController` | 提交检验单（含逐件值），服务端判定并落库；带 `UpdateOrderID` 时对已有草稿/待检验/检验中单就地提交（保留单号与照片） |
 | `/api/inspection-order`                  | GET      | `InspectionOrderController` | 检验单列表查询（四维筛选 + 分页，按创建时间倒序）                                    |
@@ -652,6 +654,34 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToS
 
 ---
 
+## 3.1.5 GET /api/defect-dict（缺陷类型字典，2026-11-23）
+
+录入页「不合格处理」区缺陷类型下拉的取数端点。字典本身在魔方后台维护（`/Basics/DefectDict`，Menu 67「缺陷类型字典」），业务侧只读。
+
+### 请求
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `category` | string | 否 | 只看某类别：`Visual` / `Dimension` / `Function` / `Material`（大小写不敏感） |
+
+### 处理
+
+1. 取 `DefectDict` 全表，过滤 `Enable=true` 且 `Deleted=0`（停用项不再下发，但历史单据上的 `DefectCode` 保留原值不动）；
+2. 按 `Category → SortCode → DefectCode` 排序；
+3. 始终返回数组，无数据返回 `[]`（不返回 404，前端下拉为空即可）。
+
+### 响应（200）
+
+```json
+[{ "defectCode": "SCR", "defectName": "划伤", "category": "Visual" }]
+```
+
+**权限**：`IqcPermission.EnterResult`（检验员即可读）。
+
+**初始数据**：16 条常见类型（BRK/DEF/DIRT/RUST/SCR/DENT/BURR/CHIP/COLOR/PRINT/DAMP/PACK/MIX/DIM/FUNC/DOC）由 `Doc/sql/19-defect-dict-and-concession-scope.sql` 的 `MERGE` 预置，幂等不覆盖已改名数据。
+
+---
+
 ## 3.2 POST /api/defect-photo（P1-2）
 
 缺陷照片上传 / 查询（对应 Doc/04「逐件级 + 可多张」与 Doc/09 §2.3）。关联维度 = 检验单 + 检验项 + 第几件（与 `DefectPhoto` 实体一致）。
@@ -664,6 +694,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToS
 | `ItemName`    | string    | 是  | 检验项名称（解析 ItemID，须与提交时一致）                       |
 | `PieceNo`     | int       | 是  | 第几件（≥1）                                        |
 | `Description` | string    | 否  | 缺陷描述（本版仅落库 `DefectPhoto.FileName` 等，描述字段后续可扩展） |
+| `PhotoType`   | string    | 否  | 照片类型 `Defect`/`Package`/`Label`/`Batch`；空 → `Defect`，非法 → 400 |
 | `File`        | IFormFile | 是  | 图片（jpg/png/gif/webp/bmp，≤10MB）                 |
 
 ### 处理
@@ -678,7 +709,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToS
 
 ### 列表 / 取图
 
-- `GET /api/defect-photo?orderNo=&itemName=&pieceNo=` → 该单照片列表（按件号升序）。
+- `GET /api/defect-photo?orderNo=&itemName=&pieceNo=&photoType=` → 该单照片列表（按件号升序；`photoType` 为空不过滤）。
 - `GET /api/defect-photo/{id}/file` → 照片字节（404 若记录或文件缺失）。
 
 ### 状态码
@@ -686,7 +717,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToS
 | 码   | 场景                    |
 | --- | --------------------- |
 | 200 | 上传成功 / 列表成功 / 取图成功    |
-| 400 | 缺参、扩展名不符、超 10MB、单项不存在 |
+| 400 | 缺参、扩展名不符、超 10MB、单项不存在、照片类型不在词表内 |
 | 404 | 检验单不存在 / 照片或文件缺失      |
 
 > 前端用途（提交后）：`InspectionEntry.vue` 在提交成功后，对每条不合格项（`ngEntries`）提供「＋上传」入口，`onPhotoSelected` 以 `FormData` 调用 `uploadDefectPhoto`，缩略图 `src` 指向返回 `url`。
@@ -709,8 +740,10 @@ InspectionOrderSubmitDto
         ├── InspectItemCode / ItemName / Category / Source / Equipment
         ├── 标准快照：StdValue / UpperLimit / LowerLimit / Unit / DecimalPlaces
         │             / IncludeUpper / IncludeLower / Ac / IsKeyItem / ForbidConcession
+        ├── Basis（关键项依据：图纸号 / 规范条款 / 客诉单，随单据冻结）
         ├── SampleCount
-        └── Pieces: PieceValueDto[]  { PieceNo, ValueType, MeasureValue?, PassFail, IsNa }
+        └── Pieces: PieceValueDto[]  { PieceNo, ValueType, MeasureValue?, PassFail, IsNa,
+                                        Description?, DefectCode? }
 ```
 
 ### 处理流程
@@ -724,6 +757,7 @@ InspectionOrderSubmitDto
 7. 新建分支插入 `InspectionOrder`（`Status="InProgress"`、`Disposition="Pending"`、单号由 `SamplingService.GenerateOrderNo()` 生成）；**继续检验分支就地更新原单字段、清空子表后重建**，保留原单号、创建时间与 `InspectCount`。
 8. 逐项插入 `InspectOrderItem`（含标准快照）+ 逐件插入 `InspectRecord`（应用下方 D-01 规则）。
 9. 每项调 `InspectionJudger.JudgeItem(...)` 回写 `ItemResult`，累积 L2 结果。
+    > 逐件不合格明细（v2.35）：`Pieces[].DefectCode` + `Description` **任一有值**就落一条 `DefectRecord`（唯一索引 `OrderID+ItemID+PieceNo`），只选类型、只写文字都允许；`DefectCode` 超 50 字符在事务前 400。
 10. 调 `InspectionJudger.JudgeBatch(l2)` 回写 `Disposition`，`Status` 置 `Review`（待人工审核/处置，审核端点才转 `Completed`）。
 11. `Commit()`；异常 `Rollback()`。
 
@@ -762,7 +796,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 | 码   | 场景                    |
 | --- | --------------------- |
 | 200 | 提交成功，返回三级判定结果         |
-| 400 | 无检验项；收货单号 RC 为空/空白       |
+| 400 | 无检验项；收货单号 RC 为空/空白；缺陷类型编码超 50 字符 |
 | 409 | 同一 RC 行已存在检验单（需走复检流程） |
 
 ---
@@ -774,21 +808,34 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 **请求体 `DispositionReviewDto`**：
 
 ```json
-{ "disposition": "Concession", "approver": "QC经理", "remark": "尺寸超差但不影响装配" }
+{
+  "disposition": "Concession",
+  "approver": "QC经理",
+  "remark": "尺寸超差但不影响装配",
+  "concessionScope": "PO-8801 共 120 件",
+  "isolationRequired": true,
+  "extraVerification": "全检外观",
+  "supplierActionRequired": true
+}
 ```
 
 - `disposition`：`Accept` / `Reject` / `Concession`（让步接收）。非法值 → 400。
 - `approver`：让步接收必填；拒收建议填写。
 - `remark`：可选备注。
+- `concessionScope`（让步范围：订单号 / 数量）：**让步接收必填**，≤200 字符。四列的口径是「让步之后怎么管」——批了哪批货、要不要隔离、还要验什么、要不要供应商整改；不写范围的让步等于没有边界的特采（C-5）。
+- `isolationRequired` / `supplierActionRequired`：布尔勾选。
+- `extraVerification`：额外验证要求，≤200 字符。
 
-**响应 `DispositionResultDto`**：回传 `disposition / approver / dispositionDate / isLocked=true`。
+**响应 `DispositionResultDto`**：回传 `disposition / approver / dispositionDate / isLocked=true` 与四个让步边界字段（非让步时为 null / false）。
+
+> **非让步清空**：`Accept`/`Reject` 时后端强制把四列清成 `null`/`false`，前端也一并置空——防止上一轮特采的范围残留到接收单上被误读。四列均已进 `ChangeLogService` 的留痕字段表，审核时逐字段写变更日志。
 
 **状态码**：
 
 | 码   | 场景                                        |
 | --- | ----------------------------------------- |
 | 200 | 处置成功并锁定                                   |
-| 400 | 结论为空 / 非法值 / 让步接收未填批准人                    |
+| 400 | 结论为空 / 非法值 / 让步接收未填批准人 / 让步未填范围 / 范围或额外验证超 200 字符 |
 | 404 | 检验单不存在                                    |
 | 409 | 已锁定（再处置）/ 拒收改接收（须复检）/ 存在禁止让步的强制不合格项却选让步接收 |
 
@@ -1295,12 +1342,24 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 - 用 `dotnet xxx.dll` 启动时进程名是 `dotnet`，按名 kill 不掉；改用 apphost `bin/Debug/net8.0/NewLife.IQC.Web.exe` 启动，便于 `Stop-Process -Name NewLife.IQC.Web`。
 - 残留宿主进程会锁 `bin` 下 DLL 导致 MSB3021/MSB3027 构建失败，重编译前先确认已停服。
 
+### 7.7 `sqlcmd` 执行含中文的 UTF-8 脚本必须带 `-f 65001`（2026-11-23）
+
+`Doc/sql/**` 下脚本都是**无 BOM 的 UTF-8**，而 `sqlcmd` 15 默认按 ANSI(GBK) 读文件：中文注释/字面量被错误解码后，整批语句会**静默不执行**——`-b` 返回 0、`EXIT=0`，但库里一列都没加，极易误判成「已迁移」。表现与排查结论：
+
+| 现象 | 结论 |
+|---|---|
+| `sqlcmd -i xxx.sql -b` 返回 0，但 `sys.columns` 查不到新列 | 编码没对上，脚本被当注释吞了 |
+| 把脚本里非 ASCII 字符替换成 `?` 后同一命令立刻生效（中文名也变成 `????`） | 印证是编码问题，**不要**用这招当解法 |
+| 加 `-f 65001` 后正常执行、幂等重跑 `(0 rows affected)` | 正解 |
+
+另外 Git Bash 下**不要**给 `sqlcmd -i` 传 Windows 绝对路径（`C://tmp//x.sql`），该版本会报 `Error occurred while opening or operating on file C:`；先 `cd` 到目录用相对路径，或把脚本放进工程目录再执行。
+
 ---
 
 ## 8. 测试覆盖
 
 
-### 单元/集成测试（xUnit，**257/257** 通过）
+### 单元/集成测试（xUnit，**270/270** 通过）
 
 `NewLife.IQC.Tests/ApiControllerTests.cs` 直接调用控制器动作方法（不启 TestServer），事务与判定走真实服务层，每个测试用唯一连接名的临时 SQLite 库。引擎层另由 `JudgerTests.cs` 覆盖。
 
@@ -1315,6 +1374,10 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 缺陷照片：上传 + 列表 + 取图字节（multipart，逐件级）                                                                                                                           | P1-2                      |
 | 收货建单：生成检验单且外部单号幂等                                                                                                                                            | 幂等键、自动建单                  |
 | 引擎：性能型直接采用录入判定（与目视同权）                                                                                                                                        | P0-1 引擎层回归                |
+| 缺陷字典：只下发启用项 / 按类别过滤 / 提交带 DefectCode 落库并回填 / 只选类型不写描述也落库 / 编码超 50 字符 400（`DefectDictTests` 5 项）                                                              | C-2 字典口径                  |
+| 照片分类：类型落库（大小写归一）/ 按类型过滤 / 非法类型 400 且不落库不落文件（`DefectPhotoTypeTests` 2 项）                                                                                     | C-3 照片分类                  |
+| 关键项依据：方案接口下发 / 提交落 `InspectOrderItem.Basis` 并回填 / 报告项目列折行追加（中英）（`BasisTests` 3 项）                                                                                    | C-4 依据追溯                  |
+| 让步边界：缺范围 400 且不锁定 / 四字段落库并写变更日志 / 改为接收时清空（`ConcessionBoundaryTests` 3 项）                                                                                        | C-5 让步边界                  |
 | 检验单查询：物料/供应商筛选 + 无匹配 + 分页（PageSize=2→Items=2/Total=3/TotalPages=2）                                                                                           | P2-1 四维筛选 + 手写分页          |
 | 存草稿：含 1 件不合格视觉件 → 200 + Status=Draft；库内 ItemResult=Pending、PassFail=Fail 保留、不判定                                                                              | P2-2 draft 端点             |
 | 报告：提交 Reject 单 → Post/Get 均返回 Disposition=Reject、ItemCount=1、FailItemCount=1、Items[0].FailCount=1；Get(99999)→404                                             | P2-3 报告端点                 |

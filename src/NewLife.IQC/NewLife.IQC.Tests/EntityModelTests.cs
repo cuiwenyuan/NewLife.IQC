@@ -24,7 +24,7 @@ public class EntityModelTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(19, types.Count);
+        Assert.Equal(20, types.Count);
 
         foreach (var type in types)
         {
