@@ -11,6 +11,13 @@ declare module 'axios' {
      * 属正常分支而非异常，弹红条会让用户误以为系统出错。
      */
     suppress404Message?: boolean;
+
+    /**
+     * 为 true 时跳过统一错误提示，由调用方自行解析并提示。
+     * 适用场景：responseType='blob' 的下载请求——错误体也是 Blob，
+     * 拦截器拿不到后端 ApiError.message，交给调用方读取更准确。
+     */
+    suppressErrorMessage?: boolean;
   }
 }
 
@@ -59,7 +66,7 @@ http.interceptors.response.use(
     }
     // 404 若被调用方标记为 suppress404Message（业务性"没找到"，非异常），则不弹红条。
     const silent404 = status === 404 && error.config?.suppress404Message;
-    if (status !== 409 && status !== 401 && !silent404) {
+    if (status !== 409 && status !== 401 && !silent404 && !error.config?.suppressErrorMessage) {
       // 409（重复 RC 行）属业务预期，由调用方自行提示，避免重复打扰。
       ElMessage.error(`[${status ?? 'ERR'}] ${message}`);
     }

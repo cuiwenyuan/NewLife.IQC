@@ -203,17 +203,52 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     public static IList<InspectionOrder> Search(String itemCode, String supplierCode, String disposition,
         DateTime? dateFrom, DateTime? dateTo, Int32 pageIndex, Int32 pageSize, out Int32 total, String status = null)
     {
+        var exp = BuildSearchExpression(itemCode, supplierCode, disposition, dateFrom, dateTo, status);
+
+        var all = FindAll(exp);
+        total = all.Count;
+        return all.OrderByDescending(o => o.CreateTime).Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
+    }
+
+    /// <summary>按与 <see cref="Search"/> 完全相同的筛选语义取台账导出行（不分页，受 maxRows 限制）。</summary>
+    /// <param name="itemCode">物料编码，为空不过滤</param>
+    /// <param name="supplierCode">供应商编码，为空不过滤</param>
+    /// <param name="disposition">处置结论，为空不过滤</param>
+    /// <param name="dateFrom">创建时间起（含），为空不过滤</param>
+    /// <param name="dateTo">创建时间止（含当日），为空不过滤</param>
+    /// <param name="status">单据状态精确匹配，为空不过滤</param>
+    /// <param name="maxRows">最多取多少行，由调用方按内存上限传入</param>
+    /// <param name="total">符合条件的总行数（不受 maxRows 限制，供调用方拦截超大导出）</param>
+    /// <returns>按创建时间倒序的导出行；无匹配返回空列表</returns>
+    /// <remarks>
+    /// 只取前 maxRows 行、且总数交给 <c>FindCount</c>，避免像列表查询那样把整张表读进内存。
+    /// 筛选条件抽成 <see cref="BuildSearchExpression"/>，确保「页面筛出什么、台账就导出什么」。
+    /// </remarks>
+    public static IList<InspectionOrder> SearchForExport(String itemCode, String supplierCode, String disposition,
+        DateTime? dateFrom, DateTime? dateTo, String status, Int32 maxRows, out Int32 total)
+    {
+        var exp = BuildSearchExpression(itemCode, supplierCode, disposition, dateFrom, dateTo, status);
+
+        total = (Int32)FindCount(exp, null, null, 0, 0);
+        if (total <= 0 || maxRows <= 0) return [];
+
+        return FindAll(exp, "CreateTime Desc", null, 0, Math.Min(total, maxRows)) ?? [];
+    }
+
+    /// <summary>列表查询与台账导出共用的筛选表达式，避免两处口径漂移。</summary>
+    private static WhereExpression BuildSearchExpression(String itemCode, String supplierCode, String disposition,
+        DateTime? dateFrom, DateTime? dateTo, String status)
+    {
         var exp = new WhereExpression();
         if (!String.IsNullOrWhiteSpace(itemCode)) exp &= _.ItemCode.Contains(itemCode);
         if (!String.IsNullOrWhiteSpace(supplierCode)) exp &= _.SupplierCode.Contains(supplierCode);
         if (!String.IsNullOrWhiteSpace(disposition)) exp &= _.Disposition == disposition;
         if (dateFrom.HasValue) exp &= _.CreateTime >= dateFrom.Value;
+        // DateTo 含当日：页面传的是日期，后端换算到当天 23:59:59.9999999
         if (dateTo.HasValue) exp &= _.CreateTime <= dateTo.Value.Date.AddDays(1).AddTicks(-1);
         if (!String.IsNullOrWhiteSpace(status)) exp &= _.Status == status.Trim();
 
-        var all = FindAll(exp);
-        total = all.Count;
-        return all.OrderByDescending(o => o.CreateTime).Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
+        return exp;
     }
 
     /// <summary>对外部系统的检验结果查询（FR-09 API-04）：按 PO 行 / 检验单号 / 收货单号过滤，只读。</summary>

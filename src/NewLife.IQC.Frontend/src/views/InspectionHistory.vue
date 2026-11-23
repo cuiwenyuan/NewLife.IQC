@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useInspectionStore } from '../stores/inspection';
-import { deleteDraft } from '../api/inspectionOrder';
+import { deleteDraft, exportInspectionLedger } from '../api/inspectionOrder';
 import { exportReportBatch, type ReportExportFormat } from '../api/report';
 import type { InspectionOrderListItemDto, InspectionOrderQueryDto } from '../types/api';
 
@@ -39,6 +39,21 @@ const tableRef = ref<{ clearSelection: () => void } | null>(null);
 const selectedRows = ref<InspectionOrderListItemDto[]>([]);
 const lang = ref<'zh-CN' | 'en-US'>('zh-CN');
 const exporting = ref<ReportExportFormat | null>(null);
+const exportingLedger = ref(false);
+
+/** 查询与台账导出共用同一套筛选条件，避免「页面筛 A、台账导 B」。分页参数导出时后端忽略。 */
+function buildQuery(): InspectionOrderQueryDto {
+  return {
+    itemCode: form.value.itemCode || null,
+    supplierCode: form.value.supplierCode || null,
+    status: form.value.status || null,
+    disposition: form.value.disposition || null,
+    dateFrom: form.value.dateFrom || null,
+    dateTo: form.value.dateTo || null,
+    pageIndex: 1,
+    pageSize: form.value.pageSize,
+  };
+}
 
 function clearSelection() {
   tableRef.value?.clearSelection();
@@ -77,20 +92,26 @@ async function batchExport(format: ReportExportFormat) {
   }
 }
 
+/** 台账导出：只看当前筛选条件，与勾选无关；后端限 5000 行，超出给出明确提示。 */
+async function exportLedger() {
+  exportingLedger.value = true;
+  try {
+    await exportInspectionLedger(buildQuery());
+    ElMessage.success('检验台账已导出（xlsx）');
+  } catch (e: any) {
+    const message = e?.message || '导出台账失败';
+    if (e?.status === 404) ElMessage.warning(message);
+    else ElMessage.error(message);
+  } finally {
+    exportingLedger.value = false;
+  }
+}
+
 function search() {
   // 换筛选条件后旧勾选已不在视野里，留着容易误导出，统一清空；
   // 单纯翻页不清（表格开了 reserve-selection，勾选可跨页累计）。
   clearSelection();
-  store.loadOrders({
-    itemCode: form.value.itemCode || null,
-    supplierCode: form.value.supplierCode || null,
-    status: form.value.status || null,
-    disposition: form.value.disposition || null,
-    dateFrom: form.value.dateFrom || null,
-    dateTo: form.value.dateTo || null,
-    pageIndex: 1,
-    pageSize: form.value.pageSize,
-  });
+  store.loadOrders(buildQuery());
 }
 
 /** 一键只看未完成的续录草稿。 */
@@ -241,6 +262,8 @@ onMounted(() => {
         <el-form-item>
           <el-button type="primary" @click="search">查询</el-button>
           <el-button @click="showDraftsOnly">只看未完成草稿</el-button>
+          <el-button :loading="exportingLedger" @click="exportLedger">导出台账</el-button>
+          <span class="hint" style="margin-left:6px">按当前筛选导出 · 最多 5000 行</span>
         </el-form-item>
       </el-form>
     </el-card>

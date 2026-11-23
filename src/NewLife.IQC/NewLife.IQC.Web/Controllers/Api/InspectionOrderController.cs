@@ -8,6 +8,7 @@ using XCode;
 using NewLife.IQC.Services;
 using NewLife.IQC.Web.Dtos;
 using NewLife.IQC.Web.Filters;
+using NewLife.IQC.Web.Reporting;
 
 using NewLife.Cube;
 using NewLife.IQC.Web.Security;
@@ -31,6 +32,10 @@ namespace NewLife.IQC.Web.Controllers.Api;
 public class InspectionOrderController : ControllerBase
 {
     private const Int32 MaxSampleCount = 10;
+
+    /// <summary>台账导出单次上限：xlsx 在内存里生成，必须限量防止大请求打满进程内存。</summary>
+    private const Int32 MaxLedgerExportRows = 5000;
+
     private const String DispAccept = "Accept";
     private const String DispReject = "Reject";
     private const String DispConcession = "Concession";
@@ -412,6 +417,46 @@ public class InspectionOrderController : ControllerBase
             Items = items
         };
         return Ok(result);
+    }
+
+    /// <summary>
+    /// 检验台账导出（GET /api/inspection-order/export）：按与列表查询**完全相同**的筛选条件
+    /// 导出一张 xlsx 台账，供内部二次筛选与趋势分析（不是报告交付件，没有水印与签核）。
+    /// </summary>
+    /// <param name="q">与 <see cref="Get(InspectionOrderQueryDto)"/> 相同的筛选条件；分页参数被忽略。</param>
+    /// <returns>xlsx 文件；无匹配 404，超过 5000 行 400。</returns>
+    /// <remarks>
+    /// 用 <see cref="InspectionOrder.SearchForExport"/> 只取有限行（总数另由 FindCount 算），
+    /// 不能复用列表的 <see cref="InspectionOrder.Search"/> —— 后者为兼容 XCode/SQLite 的分页坑会先取回整张表。
+    /// </remarks>
+    [HttpGet("export")]
+    [IqcPermission(IqcPermission.ViewReport)]
+    public ActionResult ExportLedger([FromQuery] InspectionOrderQueryDto q) => ExportLedgerCore(q, MaxLedgerExportRows);
+
+    /// <summary>
+    /// 台账导出的可测核心：把行数上限作为参数传入，单测用小上限即可覆盖 400 分支，
+    /// 不必真的造 5001 行。<see cref="NonActionAttribute"/> 保证 MVC 不会把它注册成路由。
+    /// </summary>
+    [NonAction]
+    public ActionResult ExportLedgerCore(InspectionOrderQueryDto q, Int32 maxRows)
+    {
+        q ??= new InspectionOrderQueryDto();
+
+        var list = InspectionOrder.SearchForExport(q.ItemCode, q.SupplierCode, q.Disposition,
+            q.DateFrom, q.DateTo, q.Status, maxRows, out var total);
+
+        if (total == 0)
+            return NotFound(new ApiError { Code = 404, Message = "没有符合当前筛选条件的检验单" });
+        if (total > maxRows)
+            return BadRequest(new ApiError
+            {
+                Code = 400,
+                Message = $"筛选结果共 {total} 条，超过单次上限 {maxRows} 条，请缩小日期或筛选范围后重试"
+            });
+
+        var bytes = InspectionLedgerExporter.Build(list);
+        var name = $"IQC-检验台账-{DateTime.Now:yyyyMMddHHmmss}.xlsx";
+        return File(bytes, ReportFormatKind.ContentType(ReportFormatKind.Excel), name);
     }
 
     /// <summary>

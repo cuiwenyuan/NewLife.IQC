@@ -1,4 +1,5 @@
 import http from './http';
+import { downloadBlob, readBlobErrorMessage, resolveDownloadFileName } from './blobDownload';
 import type {
   DraftResultDto,
   InspectionOrderListItemDto,
@@ -43,4 +44,27 @@ export async function getInspectionOrder(
 /** DELETE /api/inspection-order/{id} —— 删除草稿（仅 Status=Draft 可删）。 */
 export async function deleteDraft(id: number): Promise<void> {
   await http.delete(`/inspection-order/${id}`);
+}
+
+/**
+ * GET /api/inspection-order/export —— 按当前筛选导出多单 Excel 台账。
+ * 与报告导出不同：台账是内部数据表（无水印，不含签核），单次上限 5000 行由后端约束。
+ * 错误体也是 Blob，这里解出后端 ApiError.message 再交给调用方提示。
+ */
+export async function exportInspectionLedger(query: InspectionOrderQueryDto = {}): Promise<void> {
+  try {
+    const resp = await http.get('/inspection-order/export', {
+      params: query,
+      responseType: 'blob',
+      suppressErrorMessage: true,
+    });
+    const fileName = resolveDownloadFileName(resp.headers['content-disposition'], 'IQC-检验台账.xlsx');
+    downloadBlob(resp.data as Blob, fileName);
+  } catch (error: any) {
+    const status = error?.response?.status as number | undefined;
+    const message = await readBlobErrorMessage(error?.response?.data, `导出台账失败（${status ?? 'ERR'}）`);
+    const err = new Error(message) as Error & { status?: number };
+    err.status = status;
+    throw err;
+  }
 }
