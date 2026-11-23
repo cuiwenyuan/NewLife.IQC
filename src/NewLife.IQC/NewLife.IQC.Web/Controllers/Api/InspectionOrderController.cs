@@ -177,13 +177,14 @@ public class InspectionOrderController : ControllerBase
 
     /// <summary>
     /// 中途存草稿（POST /api/inspection-order/draft）：保存检验单/项/逐件记录，但跳过三级判定，
-    /// 状态置 Draft，供后续续录/提交。草稿不做 RC 行重复校验（中间态，最终提交时再校验）。
+    /// 状态置 Draft，供后续续录/提交。新建草稿同样校验 RC 行唯一性——数据库有唯一索引
+    /// (RCNumber,RCLineNo,InspectCount)，不提前拦截会让重复草稿插入落到 500；命中时给 409 可读提示。
     /// </summary>
     /// <param name="dto">
     /// 与提交相同的检验单内容。续录场景须带 <see cref="InspectionOrderSubmitDto.DraftID"/>，
     /// 服务端据此**就地更新**原草稿；不带动新建一张草稿。
     /// </param>
-    /// <returns>草稿结果（OrderID/OrderNo/Status）；草稿不存在 404；已提交不可改回草稿 409。</returns>
+    /// <returns>草稿结果（OrderID/OrderNo/Status）；草稿不存在 404；已提交不可改回草稿 / RC 行被占用 409。</returns>
     [HttpPost("draft")]
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult<DraftResultDto> Draft([FromBody] InspectionOrderSubmitDto dto)
@@ -209,6 +210,22 @@ public class InspectionOrderController : ControllerBase
                     Code = 409,
                     Message = $"检验单 {existing.OrderNo} 已是 {existing.Status} 状态，不能改回草稿；如需继续录入请新建检验单"
                 });
+        }
+
+        // 新建草稿同样要查重（与 Post 端点同口径）：数据库唯一索引
+        // IU_IQC_InspectionOrder_RCNumber_RCLineNo_InspectCount 不允许同 RC 行同检验次数有两张单，
+        // 不提前拦截就会在 Insert 阶段抛异常、被过滤器打成 500。
+        // 必须放在 BeginTransaction 之前，避免提前 return 留下悬挂事务。
+        if (existing == null)
+        {
+            var taken = InspectionOrder.FindByRCAndLine(dto.RCNumber.Trim(), dto.RCLineNo, 0);
+            if (taken != null)
+            {
+                var message = taken.Status == "Draft"
+                    ? $"收货单 {dto.RCNumber} 第 {dto.RCLineNo} 行已有草稿 {taken.OrderNo}，请到「检验查询」继续录入（续录会就地更新原草稿）"
+                    : $"收货单 {dto.RCNumber} 第 {dto.RCLineNo} 行已存在检验单 {taken.OrderNo}，如需重检请走复检流程";
+                return Conflict(new ApiError { Code = 409, Message = message });
+            }
         }
 
         var dal = InspectionOrder.Meta.Session.Dal;

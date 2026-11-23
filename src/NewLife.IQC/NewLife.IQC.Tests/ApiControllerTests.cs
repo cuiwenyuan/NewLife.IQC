@@ -940,6 +940,56 @@ public class ApiControllerTests
         }
     }
 
+    [Fact(DisplayName = "API·新建草稿：同 RC 行被占用返回 409 可读提示，不再落 500")]
+    public void InspectionOrder_Draft_NewDraft_RCAlreadyTaken_ReturnsConflict()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var ctrl = new InspectionOrderController();
+
+            InspectionOrderSubmitDto BuildDto(String rcNumber) => new()
+            {
+                ItemCode = "M001", SupplierCode = "S001", RCNumber = rcNumber, RCLineNo = 1,
+                SampleMode = SamplingService.ModeUnified,
+                Items = new List<OrderItemSubmitDto>
+                {
+                    new OrderItemSubmitDto
+                    {
+                        InspectItemCode = "V001", ItemName = "外观", Category = InspectionJudger.CategoryVisual,
+                        Source = SamplingService.SourceCustom, SampleCount = 1, Ac = 0,
+                        Pieces = new List<PieceValueDto>
+                        {
+                            new PieceValueDto { PieceNo = 1, ValueType = InspectionJudger.ValueTypeVisual, PassFail = InspectionJudger.Pass }
+                        }
+                    }
+                }
+            };
+
+            // ① 正式检验单已占用该 RC 行：再存草稿应 409 并提示走复检，而不是撞唯一索引落 500
+            var submitted = Assert.IsType<OkObjectResult>(ctrl.Post(BuildDto("RC-TAKEN")).Result);
+            var submittedNo = Assert.IsType<OrderSubmitResultDto>(submitted.Value).OrderNo;
+            var conflict = Assert.IsType<ConflictObjectResult>(ctrl.Draft(BuildDto("RC-TAKEN")).Result);
+            var err = Assert.IsType<ApiError>(conflict.Value);
+            Assert.Contains(submittedNo, err.Message);
+            Assert.Contains("复检", err.Message);
+            Assert.Single(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-TAKEN").ToList());
+
+            // ② 草稿已占用该 RC 行：再新建草稿应 409 并提示去检验查询续录（带 DraftID 才就地更新）
+            var firstDraft = Assert.IsType<OkObjectResult>(ctrl.Draft(BuildDto("RC-DRAFT")).Result);
+            var draftNo = Assert.IsType<DraftResultDto>(firstDraft.Value).OrderNo;
+            var conflict2 = Assert.IsType<ConflictObjectResult>(ctrl.Draft(BuildDto("RC-DRAFT")).Result);
+            var err2 = Assert.IsType<ApiError>(conflict2.Value);
+            Assert.Contains(draftNo, err2.Message);
+            Assert.Contains("检验查询", err2.Message);
+            Assert.Single(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-DRAFT").ToList());
+        }
+        finally
+        {
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
     [Fact(DisplayName = "API·报告：按检验单生成结构化报告（POST + GET）")]
     public void Report_Generate_ReturnsSummary()
     {
