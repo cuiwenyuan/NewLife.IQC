@@ -122,7 +122,9 @@ public class SyncAgentTests
 
         var lineKeys = doc.RootElement.GetProperty("lines")[0].EnumerateObject().Select(e => e.Name).OrderBy(e => e).ToArray();
         Assert.Equal(
-            new[] { "itemCode", "orderQty", "poLineNo", "poNumber", "rcLineNo", "receivedQty", "sequenceNo" }.OrderBy(e => e).ToArray(),
+            // productionBatchNo 为 C-9 新增的可选字段：取数 SQL 不带该列时值为 null，
+            // 但 JsonOptions 不忽略 null，所以仍会出现在报文里（服务端按可空接收，不影响建单）。
+            new[] { "itemCode", "orderQty", "poLineNo", "poNumber", "productionBatchNo", "rcLineNo", "receivedQty", "sequenceNo" }.OrderBy(e => e).ToArray(),
             lineKeys);
 
         // RCLineNo 必须是 rcLineNo：.NET 的 camelCase 策略会把连续大写前缀整体降格，

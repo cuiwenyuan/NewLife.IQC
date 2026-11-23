@@ -66,6 +66,7 @@ public class ReceiptSubmitDto
                     POLineNo = line.POLineNo,
                     SequenceNo = line.SequenceNo,
                     ItemCode = line.ItemCode,
+                    ProductionBatchNo = line.ProductionBatchNo,
                     OrderQty = line.OrderQty,
                     ReceivedQty = line.ReceivedQty
                 });
@@ -95,6 +96,9 @@ public class ReceiptLineDto
 
     /// <summary>物料编码。</summary>
     public String ItemCode { get; set; }
+
+    /// <summary>生产批号（可选，供应商生产批次；用于跨 RC 追溯同一生产批）。</summary>
+    public String ProductionBatchNo { get; set; }
 
     /// <summary>订单行数量。</summary>
     public Int32 OrderQty { get; set; }
@@ -168,6 +172,9 @@ public class ReceiptLookupLineDto
 
     /// <summary>物料名称（主数据查得到时带出，否则为空）。</summary>
     public String ItemName { get; set; }
+
+    /// <summary>生产批号（收货行带入检验单抬头；无则前端可手填）。</summary>
+    public String ProductionBatchNo { get; set; }
 
     /// <summary>订单行数量。</summary>
     public Int32 OrderQty { get; set; }

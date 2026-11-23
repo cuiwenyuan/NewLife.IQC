@@ -31,6 +31,8 @@ namespace NewLife.IQC.Web.Controllers.Api;
 [Route("api/inspection-order")]
 public class InspectionOrderController : ControllerBase
 {
+    /// <summary>生产批号长度上限（与 <c>InspectionOrder.ProductionBatchNo</c> 列宽一致）。</summary>
+    private const Int32 MaxProductionBatchNoLength = 50;
     private const Int32 MaxSampleCount = 10;
 
     /// <summary>台账导出单次上限：xlsx 在内存里生成，必须限量防止大请求打满进程内存。</summary>
@@ -58,6 +60,10 @@ public class InspectionOrderController : ControllerBase
         // 空值曾穿透到数据库撞唯一键报 500（空 RC 单天生只能存在一张），此处提前拦截为 400。
         if (String.IsNullOrWhiteSpace(dto.RCNumber))
             return BadRequest(new ApiError { Code = 400, Message = "收货单号 RC 不能为空" });
+
+        // 生产批号列宽 nvarchar(50)：超长会被数据库截断或报错（落成 500），提前拦成可读的 400
+        if (!String.IsNullOrWhiteSpace(dto.ProductionBatchNo) && dto.ProductionBatchNo.Trim().Length > MaxProductionBatchNoLength)
+            return BadRequest(new ApiError { Code = 400, Message = $"生产批号最多 {MaxProductionBatchNoLength} 个字符" });
 
         // 缺陷类型编码长度前置校验：列宽 nvarchar(50)，超长到数据库会被截断或报错（落成 500）。
         var longDefectCode = dto.Items
@@ -230,6 +236,10 @@ public class InspectionOrderController : ControllerBase
         if (String.IsNullOrWhiteSpace(dto.RCNumber))
             return BadRequest(new ApiError { Code = 400, Message = "收货单号 RC 不能为空" });
 
+        // 生产批号列宽 nvarchar(50)：超长会被数据库截断或报错（落成 500），提前拦成可读的 400
+        if (!String.IsNullOrWhiteSpace(dto.ProductionBatchNo) && dto.ProductionBatchNo.Trim().Length > MaxProductionBatchNoLength)
+            return BadRequest(new ApiError { Code = 400, Message = $"生产批号最多 {MaxProductionBatchNoLength} 个字符" });
+
         // 续录更新：校验放在事务外，避免 BeginTransaction 后 return 留下悬挂事务
         InspectionOrder existing = null;
         if (dto.DraftID is > 0)
@@ -312,6 +322,9 @@ public class InspectionOrderController : ControllerBase
         order.RCLineNo = dto.RCLineNo;
         order.ItemCode = dto.ItemCode;
         order.SupplierCode = dto.SupplierCode;
+        // 生产批号可为空（ERP 未下发 + 检验员没填），有值才覆盖：
+        // 续录时前端未带该字段的话不能把原值抹掉（与 PlanID 的处理同理）。
+        if (!String.IsNullOrWhiteSpace(dto.ProductionBatchNo)) order.ProductionBatchNo = dto.ProductionBatchNo.Trim();
         order.SampleMode = dto.SampleMode;
         order.SampleCountVisual = clamped.Visual;
         order.SampleCountDimension = clamped.Dimension;
@@ -461,13 +474,14 @@ public class InspectionOrderController : ControllerBase
         var pageSize = q.PageSize < 1 ? 20 : Math.Min(q.PageSize, 200);
 
         var paged = InspectionOrder.Search(q.ItemCode, q.SupplierCode, q.Disposition,
-            q.DateFrom, q.DateTo, pageIndex, pageSize, out var total, q.Status);
+            q.DateFrom, q.DateTo, pageIndex, pageSize, out var total, q.Status, q.ProductionBatchNo);
         var items = paged.Select(o => new InspectionOrderListItemDto
                         {
                             ID = o.ID,
                             OrderNo = o.OrderNo,
                             ItemCode = o.ItemCode,
                             SupplierCode = o.SupplierCode,
+                            ProductionBatchNo = o.ProductionBatchNo,
                             Status = o.Status,
                             Disposition = o.Disposition,
                             IsLocked = o.IsLocked,
@@ -515,7 +529,7 @@ public class InspectionOrderController : ControllerBase
         q ??= new InspectionOrderQueryDto();
 
         var list = InspectionOrder.SearchForExport(q.ItemCode, q.SupplierCode, q.Disposition,
-            q.DateFrom, q.DateTo, q.Status, maxRows, out var total);
+            q.DateFrom, q.DateTo, q.Status, maxRows, out var total, q.ProductionBatchNo);
 
         if (total == 0)
             return NotFound(new ApiError { Code = 404, Message = "没有符合当前筛选条件的检验单" });
@@ -638,6 +652,7 @@ public class InspectionOrderController : ControllerBase
             SupplierCode = order.SupplierCode,
             RCNumber = order.RCNumber,
             RCLineNo = order.RCLineNo,
+            ProductionBatchNo = order.ProductionBatchNo,
             SampleMode = order.SampleMode,
             SampleCountVisual = order.SampleCountVisual,
             SampleCountDimension = order.SampleCountDimension,

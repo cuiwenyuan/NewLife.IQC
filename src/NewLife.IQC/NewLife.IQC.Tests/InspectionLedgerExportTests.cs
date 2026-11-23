@@ -127,15 +127,17 @@ public class InspectionLedgerExportTests
         Assert.Equal("检验台账", sheet.Name);
         Assert.Equal("检验单号", sheet.Cell(1, 1).GetString());
         Assert.Equal("料号", sheet.Cell(1, 2).GetString());
-        Assert.Equal("整批结论", sheet.Cell(1, 11).GetString());
+        // 生产批号（C-9）插在供应商之后，后续列整体右移一位
+        Assert.Equal("生产批号", sheet.Cell(1, 4).GetString());
+        Assert.Equal("整批结论", sheet.Cell(1, 12).GetString());
         Assert.Equal(3, sheet.LastRowUsed().RowNumber());
 
         var orderNos = new[] { sheet.Cell(2, 1).GetString(), sheet.Cell(3, 1).GetString() };
         Assert.Contains("LEDGER-X1", orderNos);
         Assert.Contains("LEDGER-X2", orderNos);
-        Assert.All(new[] { sheet.Cell(2, 10).GetString(), sheet.Cell(3, 10).GetString() }, s => Assert.Equal("已完成", s));
-        Assert.Contains(sheet.Cell(2, 11).GetString(), new[] { "接受", "拒收" });
-        Assert.Equal("是", sheet.Cell(2, 19).GetString());
+        Assert.All(new[] { sheet.Cell(2, 11).GetString(), sheet.Cell(3, 11).GetString() }, s => Assert.Equal("已完成", s));
+        Assert.Contains(sheet.Cell(2, 12).GetString(), new[] { "接受", "拒收" });
+        Assert.Equal("是", sheet.Cell(2, 20).GetString());
         Assert.DoesNotContain("水印", String.Join("|", sheet.CellsUsed().Select(c => c.GetString())));
     }
 }

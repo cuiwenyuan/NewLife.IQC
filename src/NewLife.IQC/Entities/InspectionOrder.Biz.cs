@@ -201,9 +201,10 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     /// XCode 12.3 的 FindAll(exp, PageParameter, null) 重载在本项目 SQLite 隔离测试环境下 TotalCount 恒为 0，
     /// 分页契约无法保持，故保留手写分页（见架构设计「设计决策」表，2026-11-16）。</remarks>
     public static IList<InspectionOrder> Search(String itemCode, String supplierCode, String disposition,
-        DateTime? dateFrom, DateTime? dateTo, Int32 pageIndex, Int32 pageSize, out Int32 total, String status = null)
+        DateTime? dateFrom, DateTime? dateTo, Int32 pageIndex, Int32 pageSize, out Int32 total, String status = null,
+        String productionBatchNo = null)
     {
-        var exp = BuildSearchExpression(itemCode, supplierCode, disposition, dateFrom, dateTo, status);
+        var exp = BuildSearchExpression(itemCode, supplierCode, disposition, dateFrom, dateTo, status, productionBatchNo);
 
         var all = FindAll(exp);
         total = all.Count;
@@ -225,9 +226,10 @@ public partial class InspectionOrder : Entity<InspectionOrder>
     /// 筛选条件抽成 <see cref="BuildSearchExpression"/>，确保「页面筛出什么、台账就导出什么」。
     /// </remarks>
     public static IList<InspectionOrder> SearchForExport(String itemCode, String supplierCode, String disposition,
-        DateTime? dateFrom, DateTime? dateTo, String status, Int32 maxRows, out Int32 total)
+        DateTime? dateFrom, DateTime? dateTo, String status, Int32 maxRows, out Int32 total,
+        String productionBatchNo = null)
     {
-        var exp = BuildSearchExpression(itemCode, supplierCode, disposition, dateFrom, dateTo, status);
+        var exp = BuildSearchExpression(itemCode, supplierCode, disposition, dateFrom, dateTo, status, productionBatchNo);
 
         total = (Int32)FindCount(exp, null, null, 0, 0);
         if (total <= 0 || maxRows <= 0) return [];
@@ -237,11 +239,13 @@ public partial class InspectionOrder : Entity<InspectionOrder>
 
     /// <summary>列表查询与台账导出共用的筛选表达式，避免两处口径漂移。</summary>
     private static WhereExpression BuildSearchExpression(String itemCode, String supplierCode, String disposition,
-        DateTime? dateFrom, DateTime? dateTo, String status)
+        DateTime? dateFrom, DateTime? dateTo, String status, String productionBatchNo = null)
     {
         var exp = new WhereExpression();
         if (!String.IsNullOrWhiteSpace(itemCode)) exp &= _.ItemCode.Contains(itemCode);
         if (!String.IsNullOrWhiteSpace(supplierCode)) exp &= _.SupplierCode.Contains(supplierCode);
+        // 生产批号模糊匹配：ERP 里的批号格式不统一（大小写/前后缀），精确匹配会筛不到
+        if (!String.IsNullOrWhiteSpace(productionBatchNo)) exp &= _.ProductionBatchNo.Contains(productionBatchNo.Trim());
         if (!String.IsNullOrWhiteSpace(disposition)) exp &= _.Disposition == disposition;
         if (dateFrom.HasValue) exp &= _.CreateTime >= dateFrom.Value;
         // DateTo 含当日：页面传的是日期，后端换算到当天 23:59:59.9999999

@@ -74,6 +74,8 @@ export const useInspectionStore = defineStore('inspection', () => {
   const poLine = ref('');
   const rcNumber = ref('');
   const rcLineNo = ref(1);
+  // 生产批号（C-9）：收货行带入或手填，用于跨 RC 追溯同一生产批
+  const productionBatchNo = ref('');
 
   const sampleMode = ref<SampleMode>('Category');
   const counts = ref<Record<Category, number>>({ ...DEFAULT_COUNTS });
@@ -302,6 +304,8 @@ export const useInspectionStore = defineStore('inspection', () => {
   function clearReceiptSelection() {
     fromReceipt.value = false;
     receiptLookup.value = null;
+    // 批号是随行带入的，解锁后必须一起清，否则会挂到下一张单上
+    productionBatchNo.value = '';
   }
 
   /**
@@ -318,6 +322,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     supplierCode.value = receipt.supplierCode || '';
     rcNumber.value = receipt.rcNumber;
     rcLineNo.value = line.rcLineNo;
+    // 生产批号随行带入；收货行没带时留空，检验员可在抬头手填
+    productionBatchNo.value = line.productionBatchNo || '';
     poLine.value = [line.poNumber, line.poLineNo, line.sequenceNo]
       .filter((v) => v !== null && v !== undefined && v !== '')
       .join(' / ');
@@ -570,6 +576,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       // 否则静默转 null 会绕过校验、落库撞唯一索引 (RCNumber,RCLineNo,InspectCount)。
       rcNumber: rcNumber.value.trim(),
       rcLineNo: rcLineNo.value,
+      productionBatchNo: productionBatchNo.value.trim() || null,
       sampleMode: sampleMode.value,
       sampleCountVisual: counts.value.Visual,
       sampleCountDimension: counts.value.Dimension,
@@ -731,6 +738,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     supplierCode.value = dto.supplierCode ?? '';
     rcNumber.value = dto.rcNumber ?? '';
     rcLineNo.value = dto.rcLineNo;
+    // 必须放在 clearReceiptSelection() 之后：那一步会把随行带入的批号清空
+    productionBatchNo.value = dto.productionBatchNo ?? '';
     // 历史空 RC 单（必填规则上线前建立）回填时提示补填，否则提交会被后端 400 拒绝
     if (!rcNumber.value.trim()) {
       ElMessage.warning('该检验单未填收货单号 RC，提交前请先补填');
@@ -824,6 +833,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     // 清空 RC 相关字段，避免「重新选择」后旧 RC 残留导致误提交/撞键
     rcNumber.value = '';
     rcLineNo.value = 1;
+    productionBatchNo.value = '';
     result.value = null;
     submitted.value = false;
     draftResult.value = null;
@@ -843,6 +853,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     poLine,
     rcNumber,
     rcLineNo,
+    productionBatchNo,
     sampleMode,
     counts,
     plan,

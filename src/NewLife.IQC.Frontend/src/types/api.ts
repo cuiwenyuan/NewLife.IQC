@@ -112,6 +112,8 @@ export interface InspectionOrderSubmitDto {
   /** 收货单号，必填（空值会撞数据库唯一索引 RCNumber+RCLineNo+InspectCount）。 */
   rcNumber: string;
   rcLineNo: number;
+  /** 生产批号（可选，≤50 字符）：收货行带入或手工填，用于跨 RC 追溯同一生产批。 */
+  productionBatchNo?: string | null;
   sampleMode: SampleMode;
   sampleCountVisual: number;
   sampleCountDimension: number;
@@ -187,6 +189,8 @@ export interface ReceiptLookupLineDto {
   sequenceNo: number;
   itemCode: string;
   itemName: string | null;
+  /** 生产批号（带入检验单抬头；为空时录入页可手填）。 */
+  productionBatchNo: string | null;
   orderQty: number;
   receivedQty: number;
   inspectCount: number;
@@ -332,6 +336,8 @@ export interface InspectionOrderQueryDto {
   itemCode?: string | null;
   /** 供应商编码模糊匹配。 */
   supplierCode?: string | null;
+  /** 生产批号模糊匹配（跨 RC 追溯同一生产批）。 */
+  productionBatchNo?: string | null;
   /** 创建时间起（含），ISO 日期字符串 2026-08-08。 */
   dateFrom?: string | null;
   /** 创建时间止（含当日）。 */
@@ -364,6 +370,8 @@ export interface InspectionOrderListItemDto {
   orderNo: string;
   itemCode: string;
   supplierCode: string | null;
+  /** 生产批号（同批到货拆多个 RC 行时用于聚合追溯）。 */
+  productionBatchNo: string | null;
   status: string;
   disposition: string;
   isLocked: boolean;

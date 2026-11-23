@@ -30,6 +30,7 @@ const {
   poLine,
   rcNumber,
   rcLineNo,
+  productionBatchNo,
   sampleMode,
   counts,
   items,
@@ -648,17 +649,23 @@ watch(stage, () => {
           </el-col>
         </el-row>
         <el-row :gutter="16">
-          <el-col :xs="24" :sm="8">
+          <el-col :xs="24" :sm="6">
             <el-form-item label="收货单号 RC" prop="rcNumber">
               <el-input v-model="rcNumber" :disabled="fromReceipt" placeholder="必填，如 RC-20260808-001" />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="8">
+          <el-col :xs="24" :sm="6">
             <el-form-item label="RC 行号">
               <el-input-number v-model="rcLineNo" :disabled="fromReceipt" :min="1" :max="999" />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="8">
+          <el-col :xs="24" :sm="6">
+            <el-form-item label="生产批号">
+              <!-- 不随带入锁定：ERP 没下发批号时检验员必须能补填，否则同批到货无法跨 RC 追溯 -->
+              <el-input v-model="productionBatchNo" maxlength="50" show-word-limit placeholder="选填，如 L20261123A" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="6">
             <el-form-item label="检验员">
               <span class="operator-name">{{ operatorName }}</span>
               <span class="hint">按登录账号自动留痕</span>

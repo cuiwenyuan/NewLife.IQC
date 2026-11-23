@@ -205,8 +205,16 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 | `poLineNo` | string | | 采购订单行号 |
 | `sequenceNo` | int | | 到货序次；同一 RC 行分批到货时递增 |
 | `itemCode` | string | ✅ | 物料编码。**必须有已发布的默认检验方案** |
+| `productionBatchNo` | string | | **生产批号（2026-11-23 新增，可空，≤50 字符）**。见下方说明 |
 | `orderQty` | int | | 订单行数量 |
 | `receivedQty` | int | | 本行实收数量 |
+
+> **关于 `productionBatchNo`（C-9）**
+>
+> - 用途：供应商的生产批次号。同一生产批可能拆成多个 RC 行到货，IQC 侧靠它把检验记录**跨 RC 聚合**（检验查询页按批号模糊筛、台账按批号列排序）。
+> - 可选：**不传不影响建单**，ERP 侧未升级也能照常对接；不传时检验单该字段为空，检验员可在录入页手填（该输入框不受「收货行锁定」限制，正是为了这个情况）。
+> - 长度：超过 50 字符 → 该行视为无效，整批 400（不要指望服务端截断）。
+> - 落点：`ReceiptLine.ProductionBatchNo`（收货行）+ `InspectionOrder.ProductionBatchNo`（检验单抬头快照）。
 
 ### 6.2 请求示例
 
@@ -246,6 +254,7 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 4. **抽样**：默认 5/3/1（外观/尺寸/性能），上限 10 件，由 IQC 系统参数控制。
 5. **一行一张单**：`rcLineNo` + `sequenceNo` 决定检验单归属；复检由 IQC 侧触发（`inspectCount` 递增），不通过本接口。
 6. `source` 不传时置为 `Api`，便于与拉取模式（`Sync`）、人工录入（`Manual`）区分。
+7. `productionBatchNo` 原样快照到检验单抬头（去首尾空格）；同一 RC 行多次复检的每张单都带同一个批号。
 
 ### 6.5 错误
 
@@ -446,6 +455,8 @@ public class ReceiptSyncLine
     public String POLineNo { get; set; }
     public Int32 SequenceNo { get; set; }
     public String ItemCode { get; set; }
+    /// <summary>生产批号（可选，≤50 字符，2026-11-23 新增）。见下方说明。</summary>
+    public String ProductionBatchNo { get; set; }
     public Int32 OrderQty { get; set; }
     public Int32 ReceivedQty { get; set; }
 }
@@ -776,6 +787,11 @@ Agent **只做搬运与映射**，不承载业务判定：抽样、判定、方�
   }
 }
 ```
+
+> **生产批号（C-9）**：`ReceiptSql` 里把 ERP 的批号列起别名为 `ProductionBatchNo` 即可自动上送，
+> 例如 `SELECT ..., LOT_NO AS ProductionBatchNo FROM RCV_LINE ...`。
+> 取数映射是按列名反射匹配的——**SQL 不返回该列不会报错**，只是批号为空；
+> 列名拼错同样会被静默忽略，所以改完 SQL 先跑 `-sync` 一次性模式看一眼实际报文。
 
 ### 13.6 上线前检查
 

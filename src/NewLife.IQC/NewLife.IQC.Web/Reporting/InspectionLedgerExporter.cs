@@ -20,7 +20,7 @@ public static class InspectionLedgerExporter
 {
     private static readonly String[] _headers =
     [
-        "检验单号", "料号", "供应商", "收货单号", "收货行", "PO 号", "PO 行", "到货序次",
+        "检验单号", "料号", "供应商", "生产批号", "收货单号", "收货行", "PO 号", "PO 行", "到货序次",
         "检验次数", "状态", "整批结论", "处置批准人", "处置日期", "检验员",
         "创建时间", "提交时间", "最后更新人", "更新时间", "锁定"
     ];
@@ -56,9 +56,9 @@ public static class InspectionLedgerExporter
 
         sheet.Columns().AdjustToContents(10, 32);
         sheet.Column(1).Width = 24;   // 单号最长，别被压窄
-        sheet.Column(15).Width = 20;  // 创建时间
-        sheet.Column(16).Width = 20;  // 提交时间
-        sheet.Column(18).Width = 20;  // 更新时间
+        sheet.Column(16).Width = 20;  // 创建时间
+        sheet.Column(17).Width = 20;  // 提交时间
+        sheet.Column(19).Width = 20;  // 更新时间
 
         using var ms = new MemoryStream();
         workbook.SaveAs(ms);
@@ -74,6 +74,7 @@ public static class InspectionLedgerExporter
             o.OrderNo,
             o.ItemCode,
             o.SupplierCode,
+            o.ProductionBatchNo,
             o.RCNumber,
             o.RCLineNo,
             o.PONumber,

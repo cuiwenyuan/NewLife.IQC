@@ -251,6 +251,7 @@
         <Column Name="POLineNo" DataType="String" Length="20" Description="采购订单行号" />
         <Column Name="SequenceNo" DataType="Int32" Description="到货序次" />
         <Column Name="ItemCode" DataType="String" Description="料号" />
+        <Column Name="ProductionBatchNo" DataType="String" Description="生产批号(供应商生产批次，随行带入检验单)" />
         <Column Name="PlanID" DataType="Int32" Description="冻结的方案版本ID" />
         <Column Name="OrderQty" DataType="Int32" Description="订单行数量" />
         <Column Name="ReceivedQty" DataType="Int32" Description="本行实收数量" />
@@ -285,6 +286,7 @@
         <Column Name="InspectCount" DataType="Int32" Description="检验次数(同RC Line复检递增)" />
         <Column Name="ItemCode" DataType="String" Description="料号" />
         <Column Name="SupplierCode" DataType="String" Description="供应商编码" />
+        <Column Name="ProductionBatchNo" DataType="String" Description="生产批号(供应商生产批次，跨 RC 追溯)" />
         <Column Name="PlanID" DataType="Int32" Description="方案版本ID(快照引用)" />
         <Column Name="PlanVersion" DataType="Int32" Description="方案版本号" />
         <Column Name="SampleMode" DataType="String" Length="20" Description="抽样模式：Category/Unified" />
@@ -319,6 +321,7 @@
         <Index Columns="RCNumber,RCLineNo,InspectCount" Unique="True" />
         <Index Columns="SupplierCode" />
         <Index Columns="Status" />
+        <Index Columns="ProductionBatchNo" />
       </Indexes>
     </Table>
     <Table Name="InspectOrderItem" TableName="IQC_InspectOrderItem" Description="检验单项(含标准快照与来源标记)">

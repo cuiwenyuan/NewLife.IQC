@@ -16,10 +16,12 @@ const api = vi.hoisted(() => ({
   reviewDisposition: vi.fn(),
 }));
 vi.mock('../api/defectDict', () => ({ getDefectDict: api.getDefectDict }));
+// applyReceiptLine 会顺带取该物料的检验方案，这里给个「未配置」分支即可，不影响批号断言
+vi.mock('../api/inspectPlan', () => ({ getInspectPlan: vi.fn().mockResolvedValue(null) }));
 vi.mock('../api/disposition', () => ({ reviewDisposition: api.reviewDisposition }));
 
 import { useInspectionStore } from '../stores/inspection';
-import type { DefectDictItemDto, OrderSubmitResultDto } from '../types/api';
+import type { DefectDictItemDto, OrderSubmitResultDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 
 /** 造一个「已提交、待审核」的结果，review() 只认 orderID。 */
 function submitResult(): OrderSubmitResultDto {
@@ -200,5 +202,79 @@ describe('检验录入 store：缺陷类型字典', () => {
     expect(api.getDefectDict).toHaveBeenCalledTimes(2);
     expect(store.defectDictLoaded).toBe(true);
     warn.mockRestore();
+  });
+});
+
+describe('检验录入 store：生产批号（C-9）', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  /** 造一行可带入的收货单（未建单、未作废）。 */
+  function receiptLine(productionBatchNo: string | null) {
+    const receipt: ReceiptLookupDto = {
+      rcNumber: 'RC-2026-0001',
+      poNumber: 'PO-1',
+      supplierCode: 'S001',
+      supplierName: '测试供应商',
+      receivedQty: 10,
+      receiptDate: '2026-11-22T09:00:00',
+      status: 'Pending',
+      lines: [],
+    };
+    const line: ReceiptLookupLineDto = {
+      rcLineNo: 1,
+      poNumber: 'PO-1',
+      poLineNo: '10',
+      sequenceNo: 1,
+      itemCode: 'M001',
+      itemName: '测试物料',
+      productionBatchNo,
+      orderQty: 10,
+      receivedQty: 10,
+      inspectCount: 0,
+      hasInspectionOrder: false,
+      existingOrderNo: null,
+      hasFrozenPlan: false,
+    };
+    return { receipt, line };
+  }
+
+  it('收货行带批号时随行带入，并随提交 DTO 上送', async () => {
+    const store = useInspectionStore();
+    const { receipt, line } = receiptLine('L20261122A');
+
+    const ok = await store.applyReceiptLine(line, receipt);
+
+    expect(ok).toBe(true);
+    expect(store.productionBatchNo).toBe('L20261122A');
+    expect(store.buildSubmitDto().productionBatchNo).toBe('L20261122A');
+  });
+
+  it('收货行没带批号时留空（不写 undefined），检验员可手填后再提交', async () => {
+    const store = useInspectionStore();
+    const { receipt, line } = receiptLine(null);
+
+    await store.applyReceiptLine(line, receipt);
+
+    expect(store.productionBatchNo).toBe('');
+    expect(store.buildSubmitDto().productionBatchNo).toBeNull();
+
+    store.productionBatchNo = '  L-MANUAL  ';
+    expect(store.buildSubmitDto().productionBatchNo).toBe('L-MANUAL'); // 提交前 trim
+  });
+
+  it('解除带入锁定与 reset 都会清空批号，避免挂到下一张单上', async () => {
+    const store = useInspectionStore();
+    const { receipt, line } = receiptLine('L20261122A');
+    await store.applyReceiptLine(line, receipt);
+
+    store.clearReceiptSelection();
+    expect(store.productionBatchNo).toBe('');
+
+    store.productionBatchNo = 'L-STALE';
+    store.reset();
+    expect(store.productionBatchNo).toBe('');
   });
 });

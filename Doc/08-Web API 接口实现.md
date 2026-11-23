@@ -1,6 +1,7 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.36 ｜ 状态：已落地（代码 + 单测 **276** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**；**v2.23：`/history` 查询页接入批量导出 UI（跨页勾选、中英可选、单次 ≤50 份），后端端点未变**；**v2.24：补 Email（SMTP）发送渠道——`Iqc:Smtp` 配置 + `SmtpReportChannel` + DI 注册 + 报告页渠道下拉，默认关闭；新增 6 项单测**；**v2.25：`ApiLog.SearchPaged` 由全量取回内存切片改为数据库侧分页（`FindCount` + `FindAll(exp,"ID Desc",null,skip,size)`），新增 1 项分页断言**；**v2.26：反代真实 IP 改为 `Iqc:ForwardedHeaders` 配置（默认关 + 受信任代理白名单），§1 白名单说明与《18》对齐**
+> 版本：v2.37 ｜ 状态：已落地（代码 + 单测 **282** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftID` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderID` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanID` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanID`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**；**v2.23：`/history` 查询页接入批量导出 UI（跨页勾选、中英可选、单次 ≤50 份），后端端点未变**；**v2.24：补 Email（SMTP）发送渠道——`Iqc:Smtp` 配置 + `SmtpReportChannel` + DI 注册 + 报告页渠道下拉，默认关闭；新增 6 项单测**；**v2.25：`ApiLog.SearchPaged` 由全量取回内存切片改为数据库侧分页（`FindCount` + `FindAll(exp,"ID Desc",null,skip,size)`），新增 1 项分页断言**；**v2.26：反代真实 IP 改为 `Iqc:ForwardedHeaders` 配置（默认关 + 受信任代理白名单），§1 白名单说明与《18》对齐**
+> v2.37（2026-11-23，C-9 生产批号）：`ReceiptLine.ProductionBatchNo` + `InspectionOrder.ProductionBatchNo`（列宽 50，均可空）+ 非唯一索引 `IX_IQC_InspectionOrder_ProductionBatchNo`；链路为 API-00/API-07 收货行（`ReceiptSyncLine.ProductionBatchNo`）→ 收货行落库 → 检验单抬头快照（`ReceiptService.BuildOrder`）→ 手工录入可补填（`InspectionOrderSubmitDto.ProductionBatchNo`；续录未带值时**不覆盖**库内原值）→ `GET /api/inspection-order?productionBatchNo=` 模糊筛（与台账导出共用 `BuildSearchExpression`）→ 台账新增「生产批号」列（19 → 20 列）。**向后兼容**：字段可空，ERP 未升级不带该字段时照常建单；超 50 字符前置 400。迁移脚本 `Doc/sql/20-production-batch-no.sql`（幂等，已在开发库执行验证）；新增 6 项单测（`ProductionBatchTests`），全量 **282/282** 通过
 > v2.36（2026-11-23，C-11 缺陷分析）：新增 `GET /api/stats/defect-pareto`（`StatisticsService.GetDefectAnalysis`）+ 4 个结果类型/DTO ——
 > 缺陷类型 Pareto（降序 + 单项占比 + **累计占比**）、按归属类别分布（字典缺失归 `Unknown`）、关键项不合格 Top N（按涉及批次数去重、带最近一条非空 `Basis`）；
 > 口径：只统计**已出结论**批次、单位是**不合格件记录**、**Pareto 分母只算已分类数**（`codedDefects`），未分类单列成 `uncodedDefects`/`uncodedRate` 作为数据质量信号，
@@ -15,7 +16,7 @@
 > v2.30（2026-11-23）：修复 `POST /api/inspection-order/draft` 新建草稿撞 RC 行唯一索引返回 500——事务外加 `FindByRCAndLine` 查重，命中返回 409 并按「已有草稿 / 已有正式单」给出不同可读提示（见 §4.3）；前端 `saveDraftOrder` 的 `catch` 补 409 黄色提示（409 被全局拦截器静默）。新增 1 项单测，合计 253 项全通过。
 > v2.29（2026-11-23）：录入页恢复「RC 搜索 → 列表选行带入」主入口（`GET /api/receipt/lookup` 重新成为前端主调用，详见 §5.1），带入后 RC / RC 行号 / 料号 / 供应商 / PO 行五个抬头字段锁定；前端删除「收货建单」菜单、路由与 `ReceiptView.vue`，后端 `POST /api/receipt` 与 `GET /api/receipt/lookup` 保留不变。纯前端变更，后端测试仍 252 项全通过。
 > v2.28（2026-11-23）：新增匿名 `GET /health`（存活）与 `GET /health/ready`（DB 就绪，失败 503）；新增可配置、默认关闭的文件日志归档 Worker（`Iqc:LogArchive`）。新增 7 项单测，合计 252 项全通过。
-> v2.27（2026-11-23）：新增 `GET /api/inspection-order/export` 检验台账导出——与列表查询共用 `BuildSearchExpression`，`FindCount` 算总数、`FindAll(..., skip=0, size≤5000)` 只取有限行，ClosedXML 生成 19 列可筛选 xlsx；无匹配 404、超限 400。新增 5 项单测，合计 245 项全通过。
+> v2.27（2026-11-23）：新增 `GET /api/inspection-order/export` 检验台账导出——与列表查询共用 `BuildSearchExpression`，`FindCount` 算总数、`FindAll(..., skip=0, size≤5000)` 只取有限行，ClosedXML 生成 20 列可筛选 xlsx；无匹配 404、超限 400。新增 5 项单测，合计 245 项全通过。
 > 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -767,6 +768,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.ID.ToS
 InspectionOrderSubmitDto
 ├── UpdateOrderID?（继续检验或草稿提交时带回原 Pending/InProgress/Draft 单 ID；就地提交，不新建）
 ├── ItemCode / SupplierCode / RCNumber（必填） / RCLineNo
+├── ProductionBatchNo?（生产批号，C-9：收货行带入或手填，≤50 字符；续录未带时不覆盖库内原值）
 ├── SampleMode: "Category" | "Unified"
 ├── SampleCountVisual / SampleCountDimension / SampleCountFunction
 └── Items: OrderItemSubmitDto[]
@@ -786,7 +788,8 @@ InspectionOrderSubmitDto
 3. **原单分支**：带 `UpdateOrderID` 时查该单，不存在 → 404，非 `Pending`/`InProgress`/`Draft` → 409；并按该单的 `InspectCount` 查重排除自身，防止把 RC 行改成其他单占用的行。**不带时才**按 `RCNumber + RCLineNo + InspectCount=0` 查重，已存在 → 409（提前拦住数据库唯一约束，给出可读提示）。`Draft` 分支（v2.32）在重建子表前把 `DefectPhoto` 按 `ItemName` 缓存，重建后回写新 `ItemID` 重挂，避免草稿提交把录入阶段上传的照片丢成孤儿。
 4. **件数钳制**：`SamplingService.ResolveSampleCounts(...)` 按双模式规则裁剪，上限 10。
 5. **方案快照（v2.16 新增）**：`ApplyOrderFields` 内调 `InspectPlan.FindDefaultPublished(dto.ItemCode)`，命中则写 `PlanID`/`PlanVersion`。手工录入没有收货单行做载体，不补这一步会丢失版本号（报告/追溯拿不到来源版本）；无可用方案时**保留原值不清零** —— 「未配方案、手工加检验项」合法，收货预建单继续检验也不能被抹掉。
-6. **开启事务**：`var dal = InspectionOrder.Meta.Session.Dal; dal.BeginTransaction(ReadCommitted);`
+6. **生产批号**（C-9）：长度 > 50 → 400；`ApplyOrderFields` 里**只在有值时才写**，避免续录时前端未回传就把预建单上的批号抹掉。
+7. **开启事务**：`var dal = InspectionOrder.Meta.Session.Dal; dal.BeginTransaction(ReadCommitted);`
 7. 新建分支插入 `InspectionOrder`（`Status="InProgress"`、`Disposition="Pending"`、单号由 `SamplingService.GenerateOrderNo()` 生成）；**继续检验分支就地更新原单字段、清空子表后重建**，保留原单号、创建时间与 `InspectCount`。
 8. 逐项插入 `InspectOrderItem`（含标准快照）+ 逐件插入 `InspectRecord`（应用下方 D-01 规则）。
 9. 每项调 `InspectionJudger.JudgeItem(...)` 回写 `ItemResult`，累积 L2 结果。
@@ -903,6 +906,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 | -------------- | ------ | -- | ------------------------------------------------------- |
 | `ItemCode` | string | 否  | 料号模糊匹配（`Contains`）                                    |
 | `SupplierCode` | string | 否  | 供应商编码模糊匹配                                               |
+| `ProductionBatchNo` | string | 否  | 生产批号模糊匹配（C-9：跨 RC 追溯同一生产批；台账导出共用同一条件） |
 | `Status`       | string | 否  | 单据状态精确匹配：`Pending` / `InProgress` / `Draft` / `Review` / `Completed` / `Voided`。传 `Draft` 即列出全部「做到一半」的续录草稿 |
 | `Disposition`  | string | 否  | 处置结论精确匹配：`Accept` / `Reject` / `Concession` / `Pending` |
 | `DateFrom`     | date   | 否  | 创建时间起（含）                                                |
@@ -912,7 +916,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ### 处理
 
-1. `WhereExpression` 拼接五个可选条件（空值跳过）。
+1. `WhereExpression` 拼接六个可选条件（空值跳过；`ProductionBatchNo` 用 `Contains` 而非等值——ERP 批号大小写/前后缀不统一，等值会筛不到）。
 2. `InspectionOrder.FindAll(exp)` 取全量后 LINQ `OrderByDescending(CreateTime).Skip((pageIndex-1)*pageSize).Take(pageSize)`（XCode 12 无 `PageParameter`，采用手写分页，见 Doc/09 §3 踩坑）。
 3. `SubmitTime` 未录入（`== default(DateTime)`）以 `null` 返回，前端显式区分草稿/已提交。
 
@@ -921,7 +925,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 ```json
 { "total": 3, "pageIndex": 1, "pageSize": 20, "totalPages": 1,
   "items": [ { "id": 5, "orderNo": "IQC-20260808-005", "itemCode": "M001",
-    "supplierCode": "S001", "status": "Review", "disposition": "Reject",
+    "supplierCode": "S001", "productionBatchNo": "L20261122A", "status": "Review", "disposition": "Reject",
     "isLocked": false, "creator": "QC1", "createTime": "2026-08-08T10:00:00",
     "submitTime": "2026-08-08T10:05:00" } ] }
 ```
@@ -951,7 +955,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 1. `InspectionOrder.SearchForExport` 与列表查询共用私有 `BuildSearchExpression`，杜绝「页面筛 A、台账导 B」；`DateTo` 同样含当日。
 2. `FindCount(exp, null, null, 0, 0)` 先算真实总数，`FindAll(exp, "CreateTime Desc", null, 0, Math.Min(total, 5000))` 只取有限行。不走 `PageParameter`——它在临时 SQLite 下 `TotalCount` 恒 0；也不走列表的 `FindAll(exp)` 全表取回。
-3. `InspectionLedgerExporter.Build` 用 ClosedXML 写 19 列（单号 / 料号 / 供应商 / RC / PO / 到货序次 / 检验次数 / 状态 / 整批结论 / 批准人 / 处置日期 / 检验员 / 创建 / 提交 / 更新 / 锁定…），冻结首行 + 自动筛选；时间列写真 `DateTime`，数量列写真 `Int32`，便于 Excel 内排序透视。
+3. `InspectionLedgerExporter.Build` 用 ClosedXML 写 20 列（单号 / 料号 / 供应商 / **生产批号** / RC / PO / 到货序次 / 检验次数 / 状态 / 整批结论 / 批准人 / 处置日期 / 检验员 / 创建 / 提交 / 更新 / 锁定…），冻结首行 + 自动筛选；时间列写真 `DateTime`，数量列写真 `Int32`，便于 Excel 内排序透视。
 4. 控制器有 `[NonAction] ExportLedgerCore(q, maxRows)` 测试缝：单测传小上限即可覆盖 400 分支，不必造 5001 行；MVC 不会把它注册成路由。
 
 ### 响应与状态码
@@ -1210,7 +1214,8 @@ ReceiptSubmitDto
 ├── ExternalReceiptId  ← 幂等键
 ├── Source（默认 "Api"）
 └── Lines: ReceiptLineDto[]
-        { RCLineNo, PONumber, POLineNo(string), SequenceNo, ItemCode, OrderQty, ReceivedQty }
+        { RCLineNo, PONumber, POLineNo(string), SequenceNo, ItemCode,
+          ProductionBatchNo?, OrderQty, ReceivedQty }   // ProductionBatchNo：C-9，可空，随行快照到检验单抬头
 ```
 
 > **`POLineNo` 是字符串**（与 `Model.xml` 一致），传数字会被模型绑定拒绝并返回字段级错误。
@@ -1392,7 +1397,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 ## 8. 测试覆盖
 
 
-### 单元/集成测试（xUnit，**276/276** 通过）
+### 单元/集成测试（xUnit，**282/282** 通过）
 
 `NewLife.IQC.Tests/ApiControllerTests.cs` 直接调用控制器动作方法（不启 TestServer），事务与判定走真实服务层，每个测试用唯一连接名的临时 SQLite 库。引擎层另由 `JudgerTests.cs` 覆盖。
 
@@ -1430,6 +1435,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 报告发送 29 项：收件人解析 7（主联系人优先/无主取最早/无联系人/显式邮箱/显式姓名命中与未命中/多收件人去重）、二次确认与日志 4、渠道 7（默认/大小写/未知/投递失败/抛异常/附件按需与跳过）、通知内容 3、端点 6 | B3 `ReportSendService`        |
 | 邮件渠道 6 项：渠道元数据、未启用拦截、缺配置/收件人/附件拦截、邮件构造与收件人去重、SMTP 异常吞成失败、渠道注册与大小写匹配 | A2 `SmtpReportChannel`       |
 | 台账导出 5 项：字段列数、筛选生效、无匹配 404、超 5000 行 400、与列表查询口径一致 | P2-6 `InspectionLedgerExporter` |
+| 生产批号：ERP 随行下发落收货行并带入抬头 / 未下发仍建单 / 手工提交落库并回填 / 超 50 字符 400 / 续录未带不抹原值 / 按批号跨 RC 模糊筛与台账口径一致（`ProductionBatchTests` 6 项）
 | 健康检查 4 项：存活端点匿名可达、就绪端点正常 200、DB 探针失败 503、不泄漏堆栈；日志归档 3 项：按日期名归档、超期打包、源文件删除幂等 | `HealthController` / `LogArchiver` |
 | 草稿 409 1 项：新建草稿撞 RC 行唯一索引返回 409 且提示可读 | RC 行唯一性 |
 | 不合格描述 1 项：提交落 `DefectRecord`、详情回填 `pieces[].description`、草稿续录不重复写 | `PieceValueDto.Description` |

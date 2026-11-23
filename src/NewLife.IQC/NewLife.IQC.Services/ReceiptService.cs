@@ -182,6 +182,7 @@ public class ReceiptService
                 POLineNo = line.POLineNo,
                 SequenceNo = line.SequenceNo,
                 ItemCode = line.ItemCode,
+                ProductionBatchNo = line.ProductionBatchNo?.Trim(),
                 OrderQty = line.OrderQty,
                 ReceivedQty = line.ReceivedQty,
                 InspectCount = 0
@@ -217,6 +218,8 @@ public class ReceiptService
             InspectCount = inspectCount,
             ItemCode = line.ItemCode,
             SupplierCode = receipt.SupplierCode,
+            // 生产批号随行快照：同批到货可能拆多个 RC 行，抬头上带着才能跨行追溯
+            ProductionBatchNo = line.ProductionBatchNo?.Trim(),
             PlanID = plan.ID,
             PlanVersion = plan.Version,
             SampleMode = SamplingService.ModeCategory,

@@ -23,6 +23,7 @@ const {
 const form = ref<InspectionOrderQueryDto>({
   itemCode: '',
   supplierCode: '',
+  productionBatchNo: '',
   status: '',
   disposition: '',
   dateFrom: '',
@@ -46,6 +47,7 @@ function buildQuery(): InspectionOrderQueryDto {
   return {
     itemCode: form.value.itemCode || null,
     supplierCode: form.value.supplierCode || null,
+    productionBatchNo: form.value.productionBatchNo || null,
     status: form.value.status || null,
     disposition: form.value.disposition || null,
     dateFrom: form.value.dateFrom || null,
@@ -281,6 +283,9 @@ onMounted(() => {
         <el-form-item label="供应商">
           <el-input v-model="form.supplierCode" placeholder="供应商编码（模糊）" clearable style="width:160px" />
         </el-form-item>
+        <el-form-item label="生产批号">
+          <el-input v-model="form.productionBatchNo" placeholder="跨 RC 追溯同一批" clearable style="width:160px" />
+        </el-form-item>
         <el-form-item label="处置">
           <el-select v-model="form.disposition" placeholder="全部" clearable style="width:150px">
             <el-option label="接收 Accept" value="Accept" />
@@ -335,6 +340,9 @@ onMounted(() => {
         <el-table-column prop="orderNo" label="检验单号" width="170" />
         <el-table-column prop="itemCode" label="物料" width="130" />
         <el-table-column prop="supplierCode" label="供应商" width="120" />
+        <el-table-column label="生产批号" width="130">
+          <template #default="{ row }">{{ row.productionBatchNo || '—' }}</template>
+        </el-table-column>
         <el-table-column label="状态" width="130">
           <template #default="{ row }">
             <el-tag :type="statusTagType(row.status)" effect="light">{{ statusText(row.status) }}</el-tag>

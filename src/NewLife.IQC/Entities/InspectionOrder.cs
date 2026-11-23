@@ -20,6 +20,7 @@ namespace NewLife.IQC.Entities;
 [BindIndex("IU_IQC_InspectionOrder_RCNumber_RCLineNo_InspectCount", true, "RCNumber,RCLineNo,InspectCount")]
 [BindIndex("IX_IQC_InspectionOrder_SupplierCode", false, "SupplierCode")]
 [BindIndex("IX_IQC_InspectionOrder_Status", false, "Status")]
+[BindIndex("IX_IQC_InspectionOrder_ProductionBatchNo", false, "ProductionBatchNo")]
 [BindTable("IQC_InspectionOrder", Description = "检验单(一 RC Line = 一检验单；复检 InspectCount+1)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectionOrder
 {
@@ -103,6 +104,14 @@ public partial class InspectionOrder
     [DataObjectField(false, false, true, 50)]
     [BindColumn("SupplierCode", "供应商编码", "")]
     public String SupplierCode { get => _SupplierCode; set { if (OnPropertyChanging("SupplierCode", value)) { _SupplierCode = value; OnPropertyChanged("SupplierCode"); } } }
+
+    private String _ProductionBatchNo;
+    /// <summary>生产批号(供应商生产批次，跨 RC 追溯)</summary>
+    [DisplayName("生产批号(供应商生产批次")]
+    [Description("生产批号(供应商生产批次，跨 RC 追溯)")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("ProductionBatchNo", "生产批号(供应商生产批次，跨 RC 追溯)", "")]
+    public String ProductionBatchNo { get => _ProductionBatchNo; set { if (OnPropertyChanging("ProductionBatchNo", value)) { _ProductionBatchNo = value; OnPropertyChanged("ProductionBatchNo"); } } }
 
     private Int32 _PlanID;
     /// <summary>方案版本ID(快照引用)</summary>
@@ -355,6 +364,7 @@ public partial class InspectionOrder
             "InspectCount" => _InspectCount,
             "ItemCode" => _ItemCode,
             "SupplierCode" => _SupplierCode,
+            "ProductionBatchNo" => _ProductionBatchNo,
             "PlanID" => _PlanID,
             "PlanVersion" => _PlanVersion,
             "SampleMode" => _SampleMode,
@@ -400,6 +410,7 @@ public partial class InspectionOrder
                 case "InspectCount": _InspectCount = value.ToInt(); break;
                 case "ItemCode": _ItemCode = Convert.ToString(value); break;
                 case "SupplierCode": _SupplierCode = Convert.ToString(value); break;
+                case "ProductionBatchNo": _ProductionBatchNo = Convert.ToString(value); break;
                 case "PlanID": _PlanID = value.ToInt(); break;
                 case "PlanVersion": _PlanVersion = value.ToInt(); break;
                 case "SampleMode": _SampleMode = Convert.ToString(value); break;
@@ -525,6 +536,19 @@ public partial class InspectionOrder
 
         return FindAll(_.Status == status);
     }
+
+    /// <summary>根据生产批号(供应商生产批次查找</summary>
+    /// <param name="productionBatchNo">生产批号(供应商生产批次</param>
+    /// <returns>实体列表</returns>
+    public static IList<InspectionOrder> FindAllByProductionBatchNo(String productionBatchNo)
+    {
+        if (productionBatchNo.IsNullOrEmpty()) return [];
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ProductionBatchNo.EqualIgnoreCase(productionBatchNo));
+
+        return FindAll(_.ProductionBatchNo == productionBatchNo);
+    }
     #endregion
 
     #region 高级查询
@@ -533,6 +557,7 @@ public partial class InspectionOrder
     /// <param name="rCLineNo">收货单行号</param>
     /// <param name="inspectCount">检验次数(同RC Line复检递增)</param>
     /// <param name="supplierCode">供应商编码</param>
+    /// <param name="productionBatchNo">生产批号(供应商生产批次，跨 RC 追溯)</param>
     /// <param name="status">状态：Pending/InProgress/Review/Completed/Voided</param>
     /// <param name="isolationRequired">让步件是否需隔离标识</param>
     /// <param name="supplierActionRequired">是否要求供应商整改</param>
@@ -543,7 +568,7 @@ public partial class InspectionOrder
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectionOrder> Search(String rCNumber, Int32 rCLineNo, Int32 inspectCount, String supplierCode, String status, Boolean? isolationRequired, Boolean? supplierActionRequired, Boolean? isLocked, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<InspectionOrder> Search(String rCNumber, Int32 rCLineNo, Int32 inspectCount, String supplierCode, String productionBatchNo, String status, Boolean? isolationRequired, Boolean? supplierActionRequired, Boolean? isLocked, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
@@ -551,6 +576,7 @@ public partial class InspectionOrder
         if (rCLineNo >= 0) exp &= _.RCLineNo == rCLineNo;
         if (inspectCount >= 0) exp &= _.InspectCount == inspectCount;
         if (!supplierCode.IsNullOrEmpty()) exp &= _.SupplierCode == supplierCode;
+        if (!productionBatchNo.IsNullOrEmpty()) exp &= _.ProductionBatchNo == productionBatchNo;
         if (!status.IsNullOrEmpty()) exp &= _.Status == status;
         if (isolationRequired != null) exp &= _.IsolationRequired == isolationRequired;
         if (supplierActionRequired != null) exp &= _.SupplierActionRequired == supplierActionRequired;
@@ -596,6 +622,9 @@ public partial class InspectionOrder
 
         /// <summary>供应商编码</summary>
         public static readonly Field SupplierCode = FindByName("SupplierCode");
+
+        /// <summary>生产批号(供应商生产批次，跨 RC 追溯)</summary>
+        public static readonly Field ProductionBatchNo = FindByName("ProductionBatchNo");
 
         /// <summary>方案版本ID(快照引用)</summary>
         public static readonly Field PlanID = FindByName("PlanID");
@@ -719,6 +748,9 @@ public partial class InspectionOrder
 
         /// <summary>供应商编码</summary>
         public const String SupplierCode = "SupplierCode";
+
+        /// <summary>生产批号(供应商生产批次，跨 RC 追溯)</summary>
+        public const String ProductionBatchNo = "ProductionBatchNo";
 
         /// <summary>方案版本ID(快照引用)</summary>
         public const String PlanID = "PlanID";

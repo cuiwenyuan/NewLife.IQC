@@ -56,6 +56,12 @@ public class ReceiptSyncLine
     /// <summary>物料编码（必填，须已配置已发布检验方案）。</summary>
     public String ItemCode { get; set; }
 
+    /// <summary>
+    /// 生产批号（供应商生产批次，可选）。
+    /// 用于跨多个 RC 行追溯同一生产批；不传时照常建单，只是这些单没有批号可追。
+    /// </summary>
+    public String ProductionBatchNo { get; set; }
+
     /// <summary>订单行数量。</summary>
     public Int32 OrderQty { get; set; }
 

@@ -28,6 +28,12 @@ public class InspectionOrderSubmitDto
     /// <summary>收货单行号。</summary>
     public Int32 RCLineNo { get; set; }
 
+    /// <summary>
+    /// 生产批号（可选，最多 50 字符）。
+    /// 从收货行带入，或在录入页手工填写；同一生产批可能对应多个 RC 行，追溯时按此字段聚合。
+    /// </summary>
+    public String ProductionBatchNo { get; set; }
+
     /// <summary>抽样模式：Category（分类）/ Unified（统一）。</summary>
     public String SampleMode { get; set; }
 
@@ -227,6 +233,9 @@ public class InspectionOrderQueryDto
     /// <summary>供应商编码（模糊匹配）。</summary>
     public String SupplierCode { get; set; }
 
+    /// <summary>生产批号（模糊匹配，用于跨 RC 追溯同一生产批）。</summary>
+    public String ProductionBatchNo { get; set; }
+
     /// <summary>创建时间起（含）。</summary>
     public DateTime? DateFrom { get; set; }
 
@@ -286,6 +295,9 @@ public class InspectionOrderListItemDto
 
     /// <summary>供应商编码。</summary>
     public String SupplierCode { get; set; }
+
+    /// <summary>生产批号（同批到货拆分多个 RC 行时用于聚合追溯）。</summary>
+    public String ProductionBatchNo { get; set; }
 
     /// <summary>状态：Pending/InProgress/Draft/Review/Completed/Voided。</summary>
     public String Status { get; set; }

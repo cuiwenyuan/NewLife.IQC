@@ -87,6 +87,14 @@ public partial class ReceiptLine
     [BindColumn("ItemCode", "料号", "")]
     public String ItemCode { get => _ItemCode; set { if (OnPropertyChanging("ItemCode", value)) { _ItemCode = value; OnPropertyChanged("ItemCode"); } } }
 
+    private String _ProductionBatchNo;
+    /// <summary>生产批号(供应商生产批次，随行带入检验单)</summary>
+    [DisplayName("生产批号(供应商生产批次")]
+    [Description("生产批号(供应商生产批次，随行带入检验单)")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("ProductionBatchNo", "生产批号(供应商生产批次，随行带入检验单)", "")]
+    public String ProductionBatchNo { get => _ProductionBatchNo; set { if (OnPropertyChanging("ProductionBatchNo", value)) { _ProductionBatchNo = value; OnPropertyChanged("ProductionBatchNo"); } } }
+
     private Int32 _PlanID;
     /// <summary>冻结的方案版本ID</summary>
     [DisplayName("冻结的方案版本ID")]
@@ -232,6 +240,7 @@ public partial class ReceiptLine
             "POLineNo" => _POLineNo,
             "SequenceNo" => _SequenceNo,
             "ItemCode" => _ItemCode,
+            "ProductionBatchNo" => _ProductionBatchNo,
             "PlanID" => _PlanID,
             "OrderQty" => _OrderQty,
             "ReceivedQty" => _ReceivedQty,
@@ -262,6 +271,7 @@ public partial class ReceiptLine
                 case "POLineNo": _POLineNo = Convert.ToString(value); break;
                 case "SequenceNo": _SequenceNo = value.ToInt(); break;
                 case "ItemCode": _ItemCode = Convert.ToString(value); break;
+                case "ProductionBatchNo": _ProductionBatchNo = Convert.ToString(value); break;
                 case "PlanID": _PlanID = value.ToInt(); break;
                 case "OrderQty": _OrderQty = value.ToInt(); break;
                 case "ReceivedQty": _ReceivedQty = value.ToInt(); break;
@@ -400,6 +410,9 @@ public partial class ReceiptLine
         /// <summary>料号</summary>
         public static readonly Field ItemCode = FindByName("ItemCode");
 
+        /// <summary>生产批号(供应商生产批次，随行带入检验单)</summary>
+        public static readonly Field ProductionBatchNo = FindByName("ProductionBatchNo");
+
         /// <summary>冻结的方案版本ID</summary>
         public static readonly Field PlanID = FindByName("PlanID");
 
@@ -477,6 +490,9 @@ public partial class ReceiptLine
 
         /// <summary>料号</summary>
         public const String ItemCode = "ItemCode";
+
+        /// <summary>生产批号(供应商生产批次，随行带入检验单)</summary>
+        public const String ProductionBatchNo = "ProductionBatchNo";
 
         /// <summary>冻结的方案版本ID</summary>
         public const String PlanID = "PlanID";

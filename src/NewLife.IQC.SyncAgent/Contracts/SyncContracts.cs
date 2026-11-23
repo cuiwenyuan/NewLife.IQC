@@ -56,6 +56,12 @@ public class ReceiptSyncLine
     /// <summary>料号（必填，IQC 侧须已配置已发布的默认检验方案）。</summary>
     public String ItemCode { get; set; }
 
+    /// <summary>
+    /// 生产批号（供应商生产批次，可选）。
+    /// 取数 SQL 里带上同名别名（ProductionBatchNo）就会自动上送；不带则跳过，不影响建单。
+    /// </summary>
+    public String ProductionBatchNo { get; set; }
+
     /// <summary>订单行数量。</summary>
     public Int32 OrderQty { get; set; }
 

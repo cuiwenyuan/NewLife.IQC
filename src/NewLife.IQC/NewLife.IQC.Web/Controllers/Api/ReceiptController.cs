@@ -73,6 +73,7 @@ public class ReceiptController : ControllerBase
                     SequenceNo = l.SequenceNo,
                     ItemCode = l.ItemCode,
                     ItemName = itemMaster?.ItemName,
+                    ProductionBatchNo = l.ProductionBatchNo,
                     OrderQty = l.OrderQty,
                     ReceivedQty = l.ReceivedQty,
                     InspectCount = l.InspectCount,
