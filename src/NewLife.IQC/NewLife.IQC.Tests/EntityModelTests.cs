@@ -72,6 +72,29 @@ public class EntityModelTests
         }
     }
 
+    [Fact(DisplayName = "字段序铁律：每表第一个列必须是 Id 主键（Model.xml 声明序 = 实体序 = 数据库 column_id 1）")]
+    public void AllTables_FirstColumn_MustBeId()
+    {
+        // 2026-11-24 用户手动把数据库里全部 IQC_ 表的 Id 列重排到 column_id=1，
+        // 代码侧三处顺序必须保持一致：Model.xml 列声明序（XCode 生成器依据）、生成实体属性序、库表列序。
+        // 这里钉住 Model.xml 声明序（实体序由 xcode 按它生成，库序由重排脚本对齐）。
+        var types = typeof(InspectionOrder).Assembly.GetTypes()
+            .Where(t => t.IsClass && !t.IsAbstract && typeof(IEntity).IsAssignableFrom(t))
+            .OrderBy(t => t.Name)
+            .ToList();
+
+        Assert.Equal(21, types.Count);
+
+        foreach (var type in types)
+        {
+            var table = EntityFactory.CreateFactory(type).Table;
+            var first = table.Fields.FirstOrDefault();
+            Assert.True(first != null, $"{type.Name} 应有字段");
+            Assert.Equal("Id", first.Name);
+            Assert.True(first.PrimaryKey, $"{type.Name} 第一个列应是 Id 主键");
+        }
+    }
+
     [Fact(DisplayName = "业务码唯一键：SupplierCode/InspectItemCode/DefectCode 必须有唯一索引")]
     public void NaturalKeyColumns_MustHaveUniqueIndex()
     {
