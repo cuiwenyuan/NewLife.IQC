@@ -10,6 +10,7 @@ import { getSyncStatus, pullReceipts } from '../api/sync';
 import { lookupByRC } from '../api/receipt';
 import { getPendingRectifications } from '../api/rectification';
 import { pendingRectificationHint } from '../utils/rectification';
+import { DIMENSION_TOLERANCES, DIMENSION_EQUIPMENTS, toleranceToDeviations } from '../utils/dimension';
 import type { Category, DefectDictItemDto, DefectPhotoDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 import type { SyncStatus } from '../api/sync';
 
@@ -392,6 +393,25 @@ const addFunction = ref('');
 const addFunctionEquip = ref('');
 // 尺寸测量项表单
 const dimForm = ref({ name: '', std: 0, up: 0.01, lo: 0.01, unit: 'mm', equip: '' });
+/** 常用公差下拉当前值（支持手工输入任意 `±x` 格式，allow-create）。 */
+const dimTolerance = ref('');
+
+/**
+ * 选中常用公差后按当前标准值换算上下偏差并回填表单。
+ * 手工输入无法解析的文本（如缺少 `±` 前缀）不覆盖原有偏差，避免误清。
+ */
+function onToleranceChange(label: string) {
+  const dev = toleranceToDeviations(label, Number(dimForm.value.std) || 0);
+  if (!dev) return;
+  dimForm.value.up = dev.upper;
+  dimForm.value.lo = dev.lower;
+}
+
+/** 标准值变化时，已选公差若可换算则同步刷新上下偏差（百分比公差依赖标准值）。 */
+watch(
+  () => dimForm.value.std,
+  () => { if (dimTolerance.value) onToleranceChange(dimTolerance.value); },
+);
 
 const MAX = 10;
 
@@ -437,6 +457,7 @@ function onAddDimension() {
     equipment: f.equip.trim() || null,
   });
   dimForm.value = { name: '', std: 0, up: 0.01, lo: 0.01, unit: 'mm', equip: '' };
+  dimTolerance.value = '';
 }
 
 /** 收货数据同步状态（配置是否就绪、上次同步时间）；查询失败不影响录入。 */
@@ -764,6 +785,7 @@ watch(stage, () => {
         <div class="chip-list">
           <div v-for="it in visualItems" :key="it.uid" class="chip-row" :class="{ off: !it.selected }">
             <span class="chip" :class="{ on: it.selected }" @click="onToggle(it.uid)">{{ it.itemName }}</span>
+            <span class="std-txt" v-if="it.referenceValue" style="max-width: 220px">{{ it.referenceValue }}</span>
             <el-input
               v-model="it.equipment"
               placeholder="检具（可选，如：放大镜）"
@@ -798,10 +820,32 @@ watch(stage, () => {
         <div class="dim-form">
           <el-input v-model="dimForm.name" placeholder="测量项名称，如：孔径 Ø" style="width: 160px" />
           <el-input-number v-model="dimForm.std" :precision="2" label="标准值" />
+          <el-select
+            v-model="dimTolerance"
+            placeholder="常用公差"
+            style="width: 110px"
+            clearable
+            filterable
+            allow-create
+            default-first-option
+            @change="onToleranceChange"
+          >
+            <el-option v-for="t in DIMENSION_TOLERANCES" :key="t.label" :label="t.label" :value="t.label" />
+          </el-select>
           <el-input-number v-model="dimForm.up" :precision="3" label="上偏差 +" />
           <el-input-number v-model="dimForm.lo" :precision="3" label="下偏差 −" />
           <el-input v-model="dimForm.unit" style="width: 70px" />
-          <el-input v-model="dimForm.equip" placeholder="检具" style="width: 120px" />
+          <el-select
+            v-model="dimForm.equip"
+            placeholder="检具"
+            style="width: 130px"
+            clearable
+            filterable
+            allow-create
+            default-first-option
+          >
+            <el-option v-for="eq in DIMENSION_EQUIPMENTS" :key="eq" :label="eq" :value="eq" />
+          </el-select>
           <el-button @click="onAddDimension">＋ 添加测量项</el-button>
         </div>
         <div v-if="dimensionItems.length" class="dim-list">
@@ -809,6 +853,7 @@ watch(stage, () => {
             <span class="nm">{{ it.itemName }}</span>
             <span class="std-txt">标准 {{ it.stdValue }} ({{ it.lowerLimit }} ~ {{ it.upperLimit }}) {{ it.unit }}</span>
             <span class="std-txt">检具：{{ it.equipment || '—' }}</span>
+            <span class="std-txt" v-if="it.referenceValue">接受标准：{{ it.referenceValue }}</span>
             <el-input
               v-if="it.isKeyItem"
               v-model="it.basis"
@@ -829,6 +874,7 @@ watch(stage, () => {
         <div class="chip-list">
           <div v-for="it in functionItems" :key="it.uid" class="chip-row" :class="{ off: !it.selected }">
             <span class="chip" :class="{ on: it.selected }" @click="onToggle(it.uid)">{{ it.itemName }}</span>
+            <span class="std-txt" v-if="it.referenceValue" style="max-width: 220px">{{ it.referenceValue }}</span>
             <el-input
               v-model="it.equipment"
               placeholder="检具（可选，如：扭力扳手）"
@@ -900,6 +946,7 @@ watch(stage, () => {
                     <div class="std-txt" v-if="cat === 'Dimension' && it.upperLimit != null">
                       标准 {{ it.stdValue }} ({{ it.lowerLimit }} ~ {{ it.upperLimit }}) {{ it.unit }}
                     </div>
+                    <div class="std-txt" v-if="it.referenceValue">接受标准：{{ it.referenceValue }}</div>
                     <div class="std-txt" v-if="it.basis">依据：{{ it.basis }}</div>
                     <div class="std-txt" v-if="it.equipment">检具：{{ it.equipment }}</div>
                   </td>
