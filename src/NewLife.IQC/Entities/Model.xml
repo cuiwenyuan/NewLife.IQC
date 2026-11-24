@@ -43,7 +43,8 @@
   <Tables>
     <Table Name="Supplier" TableName="IQC_Supplier" Description="供应商主数据">
       <Columns>
-        <Column Name="SupplierCode" DataType="String" PrimaryKey="True" Description="供应商编码（自然键）" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="SupplierCode" DataType="String" Nullable="False" Description="供应商编码（唯一键）" />
         <Column Name="Name" DataType="String" Master="True" Length="100" Nullable="False" Description="供应商名称(中文)" />
         <Column Name="EnglishName" DataType="String" Length="100" Description="英文名" />
         <Column Name="ShortName" DataType="String" Description="简称" />
@@ -61,6 +62,7 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
+        <Index Columns="SupplierCode" Unique="True" />
         <Index Columns="Name" />
       </Indexes>
     </Table>
@@ -119,7 +121,8 @@
     </Table>
     <Table Name="InspectItemDict" TableName="IQC_InspectItemDict" Description="检验项目字典(预设库)">
       <Columns>
-        <Column Name="InspectItemCode" DataType="String" PrimaryKey="True" Description="检验项目编码（自然键）" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="InspectItemCode" DataType="String" Nullable="False" Description="检验项目编码（唯一键）" />
         <Column Name="ItemName" DataType="String" Length="100" Nullable="False" Description="项目名称" />
         <Column Name="Category" DataType="String" Length="20" Description="检验类别：Visual/Dimension/Function" />
         <Column Name="Equipment" DataType="String" Description="检具/检验工具" />
@@ -140,6 +143,7 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
+        <Index Columns="InspectItemCode" Unique="True" />
         <Index Columns="Category" />
       </Indexes>
     </Table>
@@ -396,7 +400,8 @@
     </Table>
     <Table Name="DefectDict" TableName="IQC_DefectDict" Description="缺陷类型字典(不合格归类与 Pareto 统计)">
       <Columns>
-        <Column Name="DefectCode" DataType="String" PrimaryKey="True" Description="缺陷编码（自然键）" />
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="DefectCode" DataType="String" Nullable="False" Description="缺陷编码（唯一键）" />
         <Column Name="DefectName" DataType="String" Length="100" Nullable="False" Description="缺陷名称" />
         <Column Name="Category" DataType="String" Length="20" Description="归属类别：Visual/Dimension/Function/Material" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
@@ -413,6 +418,7 @@
         <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
       </Columns>
       <Indexes>
+        <Index Columns="DefectCode" Unique="True" />
         <Index Columns="Category" />
       </Indexes>
     </Table>

@@ -17,17 +17,26 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("供应商主数据")]
+[BindIndex("IU_IQC_Supplier_SupplierCode", true, "SupplierCode")]
 [BindIndex("IX_IQC_Supplier_Name", false, "Name")]
 [BindTable("IQC_Supplier", Description = "供应商主数据", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class Supplier
 {
     #region 属性
+    private Int32 _Id;
+    /// <summary>编号</summary>
+    [DisplayName("编号")]
+    [Description("编号")]
+    [DataObjectField(true, true, false, 0)]
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+
     private String _SupplierCode;
-    /// <summary>供应商编码（自然键）</summary>
-    [DisplayName("供应商编码（自然键）")]
-    [Description("供应商编码（自然键）")]
-    [DataObjectField(true, false, true, 50)]
-    [BindColumn("SupplierCode", "供应商编码（自然键）", "")]
+    /// <summary>供应商编码（唯一键）</summary>
+    [DisplayName("供应商编码（唯一键）")]
+    [Description("供应商编码（唯一键）")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("SupplierCode", "供应商编码（唯一键）", "")]
     public String SupplierCode { get => _SupplierCode; set { if (OnPropertyChanging("SupplierCode", value)) { _SupplierCode = value; OnPropertyChanged("SupplierCode"); } } }
 
     private String _Name;
@@ -159,6 +168,7 @@ public partial class Supplier
     {
         get => name switch
         {
+            "Id" => _Id,
             "SupplierCode" => _SupplierCode,
             "Name" => _Name,
             "EnglishName" => _EnglishName,
@@ -181,6 +191,7 @@ public partial class Supplier
         {
             switch (name)
             {
+                case "Id": _Id = value.ToInt(); break;
                 case "SupplierCode": _SupplierCode = Convert.ToString(value); break;
                 case "Name": _Name = Convert.ToString(value); break;
                 case "EnglishName": _EnglishName = Convert.ToString(value); break;
@@ -207,8 +218,24 @@ public partial class Supplier
     #endregion
 
     #region 扩展查询
-    /// <summary>根据供应商编码（自然键）查找</summary>
-    /// <param name="supplierCode">供应商编码（自然键）</param>
+    /// <summary>根据编号查找</summary>
+    /// <param name="id">编号</param>
+    /// <returns>实体对象</returns>
+    public static Supplier FindById(Int32 id)
+    {
+        if (id < 0) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+
+        // 单对象缓存
+        return Meta.SingleCache[id];
+
+        //return Find(_.Id == id);
+    }
+
+    /// <summary>根据供应商编码（唯一键）查找</summary>
+    /// <param name="supplierCode">供应商编码（唯一键）</param>
     /// <returns>实体对象</returns>
     public static Supplier FindBySupplierCode(String supplierCode)
     {
@@ -217,10 +244,7 @@ public partial class Supplier
         // 实体缓存
         if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.SupplierCode.EqualIgnoreCase(supplierCode));
 
-        // 单对象缓存
-        return Meta.SingleCache[supplierCode];
-
-        //return Find(_.SupplierCode == supplierCode);
+        return Find(_.SupplierCode == supplierCode);
     }
 
     /// <summary>根据供应商名称(中文)查找</summary>
@@ -239,16 +263,18 @@ public partial class Supplier
 
     #region 高级查询
     /// <summary>高级查询</summary>
+    /// <param name="supplierCode">供应商编码（唯一键）</param>
     /// <param name="enable">是否启用</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<Supplier> Search(Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<Supplier> Search(String supplierCode, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
+        if (!supplierCode.IsNullOrEmpty()) exp &= _.SupplierCode == supplierCode;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -261,7 +287,10 @@ public partial class Supplier
     /// <summary>取得供应商主数据字段信息的快捷方式</summary>
     public partial class _
     {
-        /// <summary>供应商编码（自然键）</summary>
+        /// <summary>编号</summary>
+        public static readonly Field Id = FindByName("Id");
+
+        /// <summary>供应商编码（唯一键）</summary>
         public static readonly Field SupplierCode = FindByName("SupplierCode");
 
         /// <summary>供应商名称(中文)</summary>
@@ -315,7 +344,10 @@ public partial class Supplier
     /// <summary>取得供应商主数据字段名称的快捷方式</summary>
     public partial class __
     {
-        /// <summary>供应商编码（自然键）</summary>
+        /// <summary>编号</summary>
+        public const String Id = "Id";
+
+        /// <summary>供应商编码（唯一键）</summary>
         public const String SupplierCode = "SupplierCode";
 
         /// <summary>供应商名称(中文)</summary>

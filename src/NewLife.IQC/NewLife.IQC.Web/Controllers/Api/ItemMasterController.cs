@@ -44,7 +44,7 @@ public class ItemMasterController : ControllerBase
             DefaultSupplierCode = m.DefaultSupplierCode,
             DefaultSupplierName = String.IsNullOrEmpty(m.DefaultSupplierCode)
                 ? null
-                : Supplier.FindByKey(m.DefaultSupplierCode)?.Name,
+                : Supplier.FindBySupplierCode(m.DefaultSupplierCode)?.Name,
             Enable = m.Enable
         }).ToList();
 

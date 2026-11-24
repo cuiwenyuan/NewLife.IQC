@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Reflection;
 using NewLife.IQC.Entities;
@@ -43,12 +44,50 @@ public class EntityModelTests
         Assert.Equal("IsLocked", field.Name);
     }
 
-    [Fact(DisplayName = "Supplier 以自然键 SupplierCode 为主键")]
-    public void Supplier_PrimaryKey_IsSupplierCode()
+    [Fact(DisplayName = "主键铁律：全部业务表主键必须是自增整数 Id（自然键一律降级为唯一索引）")]
+    public void AllEntities_PrimaryKey_MustBeIdentityId()
     {
-        var field = Supplier.Meta.Table.FindByName("SupplierCode");
-        Assert.NotNull(field);
-        Assert.Equal("SupplierCode", field.Name);
-        Assert.True(field.PrimaryKey, "SupplierCode 应声明为主键");
+        // 2026-11-24 铁律钉死：Cube 框架只为整数主键自动补列表排序，
+        // 自然键主键（Supplier/InspectItemDict/DefectDict 曾用业务码当主键）翻页到第二页
+        // 会报 XCode「requires a sort column」。业务规范：主键一律自增 Id，业务码做唯一键。
+        var types = typeof(InspectionOrder).Assembly.GetTypes()
+            .Where(t => t.IsClass && !t.IsAbstract && typeof(IEntity).IsAssignableFrom(t))
+            .OrderBy(t => t.Name)
+            .ToList();
+
+        Assert.Equal(21, types.Count);
+
+        foreach (var type in types)
+        {
+            // Meta 是 Entity<T> 的泛型嵌套类，typeof(T).GetProperty("Meta") 取不到；走实体工厂最直接
+            var table = EntityFactory.CreateFactory(type).Table;
+            Assert.True(table != null, $"{type.Name} 应有实体元数据");
+
+            var pk = table.PrimaryKeys?.FirstOrDefault();
+            Assert.True(pk != null, $"{type.Name} 必须有主键");
+            Assert.True(pk.IsIdentity, $"{type.Name} 主键必须是自增（Identity），实际 {pk.Name}");
+            Assert.True(pk.Type == typeof(Int32) || pk.Type == typeof(Int64),
+                $"{type.Name} 主键必须是整数类型，实际 {pk.Name}:{pk.Type.Name}");
+            Assert.Equal("Id", pk.Name);
+        }
+    }
+
+    [Fact(DisplayName = "业务码唯一键：SupplierCode/InspectItemCode/DefectCode 必须有唯一索引")]
+    public void NaturalKeyColumns_MustHaveUniqueIndex()
+    {
+        AssertUniqueIndex(Supplier.Meta.Table, "SupplierCode");
+        AssertUniqueIndex(InspectItemDict.Meta.Table, "InspectItemCode");
+        AssertUniqueIndex(DefectDict.Meta.Table, "DefectCode");
+
+        // ItemMaster 是既有先例（Id 主键 + ItemCode 唯一索引），一并在守卫范围内
+        AssertUniqueIndex(ItemMaster.Meta.Table, "ItemCode");
+    }
+
+    private static void AssertUniqueIndex(XCode.Configuration.TableItem table, String column)
+    {
+        // 索引定义挂在 DataTable（XCode.DataAccessLayer.IDataTable）上
+        var indexes = table.DataTable?.Indexes;
+        var hit = indexes?.Any(i => i.Unique && i.Columns is { Length: 1 } cols && cols[0].EqualIgnoreCase(column));
+        Assert.True(hit == true, $"{table.TableName} 必须有 {column} 单列唯一索引");
     }
 }

@@ -49,7 +49,7 @@ public class InspectPlanController : ControllerBase
             Version = plan.Version,
             Items = items.Select(i =>
             {
-                var dict = InspectItemDict.FindByKey(i.InspectItemCode);
+                var dict = InspectItemDict.FindByInspectItemCode(i.InspectItemCode);
                 return new InspectPlanItemDto
                 {
                     InspectItemCode = i.InspectItemCode,

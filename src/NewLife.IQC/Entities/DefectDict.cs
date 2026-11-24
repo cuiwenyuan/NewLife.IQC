@@ -17,17 +17,26 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("缺陷类型字典(不合格归类与 Pareto 统计)")]
+[BindIndex("IU_IQC_DefectDict_DefectCode", true, "DefectCode")]
 [BindIndex("IX_IQC_DefectDict_Category", false, "Category")]
 [BindTable("IQC_DefectDict", Description = "缺陷类型字典(不合格归类与 Pareto 统计)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class DefectDict
 {
     #region 属性
+    private Int32 _Id;
+    /// <summary>编号</summary>
+    [DisplayName("编号")]
+    [Description("编号")]
+    [DataObjectField(true, true, false, 0)]
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+
     private String _DefectCode;
-    /// <summary>缺陷编码（自然键）</summary>
-    [DisplayName("缺陷编码（自然键）")]
-    [Description("缺陷编码（自然键）")]
-    [DataObjectField(true, false, true, 50)]
-    [BindColumn("DefectCode", "缺陷编码（自然键）", "")]
+    /// <summary>缺陷编码（唯一键）</summary>
+    [DisplayName("缺陷编码（唯一键）")]
+    [Description("缺陷编码（唯一键）")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("DefectCode", "缺陷编码（唯一键）", "")]
     public String DefectCode { get => _DefectCode; set { if (OnPropertyChanging("DefectCode", value)) { _DefectCode = value; OnPropertyChanged("DefectCode"); } } }
 
     private String _DefectName;
@@ -151,6 +160,7 @@ public partial class DefectDict
     {
         get => name switch
         {
+            "Id" => _Id,
             "DefectCode" => _DefectCode,
             "DefectName" => _DefectName,
             "Category" => _Category,
@@ -172,6 +182,7 @@ public partial class DefectDict
         {
             switch (name)
             {
+                case "Id": _Id = value.ToInt(); break;
                 case "DefectCode": _DefectCode = Convert.ToString(value); break;
                 case "DefectName": _DefectName = Convert.ToString(value); break;
                 case "Category": _Category = Convert.ToString(value); break;
@@ -197,8 +208,24 @@ public partial class DefectDict
     #endregion
 
     #region 扩展查询
-    /// <summary>根据缺陷编码（自然键）查找</summary>
-    /// <param name="defectCode">缺陷编码（自然键）</param>
+    /// <summary>根据编号查找</summary>
+    /// <param name="id">编号</param>
+    /// <returns>实体对象</returns>
+    public static DefectDict FindById(Int32 id)
+    {
+        if (id < 0) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+
+        // 单对象缓存
+        return Meta.SingleCache[id];
+
+        //return Find(_.Id == id);
+    }
+
+    /// <summary>根据缺陷编码（唯一键）查找</summary>
+    /// <param name="defectCode">缺陷编码（唯一键）</param>
     /// <returns>实体对象</returns>
     public static DefectDict FindByDefectCode(String defectCode)
     {
@@ -207,10 +234,7 @@ public partial class DefectDict
         // 实体缓存
         if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.DefectCode.EqualIgnoreCase(defectCode));
 
-        // 单对象缓存
-        return Meta.SingleCache[defectCode];
-
-        //return Find(_.DefectCode == defectCode);
+        return Find(_.DefectCode == defectCode);
     }
 
     /// <summary>根据归属类别查找</summary>
@@ -229,6 +253,7 @@ public partial class DefectDict
 
     #region 高级查询
     /// <summary>高级查询</summary>
+    /// <param name="defectCode">缺陷编码（唯一键）</param>
     /// <param name="category">归属类别：Visual/Dimension/Function/Material</param>
     /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
@@ -236,10 +261,11 @@ public partial class DefectDict
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<DefectDict> Search(String category, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<DefectDict> Search(String defectCode, String category, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
+        if (!defectCode.IsNullOrEmpty()) exp &= _.DefectCode == defectCode;
         if (!category.IsNullOrEmpty()) exp &= _.Category == category;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
@@ -253,7 +279,10 @@ public partial class DefectDict
     /// <summary>取得缺陷类型字典(不合格归类与Pareto统计)字段信息的快捷方式</summary>
     public partial class _
     {
-        /// <summary>缺陷编码（自然键）</summary>
+        /// <summary>编号</summary>
+        public static readonly Field Id = FindByName("Id");
+
+        /// <summary>缺陷编码（唯一键）</summary>
         public static readonly Field DefectCode = FindByName("DefectCode");
 
         /// <summary>缺陷名称</summary>
@@ -304,7 +333,10 @@ public partial class DefectDict
     /// <summary>取得缺陷类型字典(不合格归类与Pareto统计)字段名称的快捷方式</summary>
     public partial class __
     {
-        /// <summary>缺陷编码（自然键）</summary>
+        /// <summary>编号</summary>
+        public const String Id = "Id";
+
+        /// <summary>缺陷编码（唯一键）</summary>
         public const String DefectCode = "DefectCode";
 
         /// <summary>缺陷名称</summary>

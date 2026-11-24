@@ -17,17 +17,26 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("检验项目字典(预设库)")]
+[BindIndex("IU_IQC_InspectItemDict_InspectItemCode", true, "InspectItemCode")]
 [BindIndex("IX_IQC_InspectItemDict_Category", false, "Category")]
 [BindTable("IQC_InspectItemDict", Description = "检验项目字典(预设库)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectItemDict
 {
     #region 属性
+    private Int32 _Id;
+    /// <summary>编号</summary>
+    [DisplayName("编号")]
+    [Description("编号")]
+    [DataObjectField(true, true, false, 0)]
+    [BindColumn("Id", "编号", "")]
+    public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
+
     private String _InspectItemCode;
-    /// <summary>检验项目编码（自然键）</summary>
-    [DisplayName("检验项目编码（自然键）")]
-    [Description("检验项目编码（自然键）")]
-    [DataObjectField(true, false, true, 50)]
-    [BindColumn("InspectItemCode", "检验项目编码（自然键）", "")]
+    /// <summary>检验项目编码（唯一键）</summary>
+    [DisplayName("检验项目编码（唯一键）")]
+    [Description("检验项目编码（唯一键）")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("InspectItemCode", "检验项目编码（唯一键）", "")]
     public String InspectItemCode { get => _InspectItemCode; set { if (OnPropertyChanging("InspectItemCode", value)) { _InspectItemCode = value; OnPropertyChanged("InspectItemCode"); } } }
 
     private String _ItemName;
@@ -183,6 +192,7 @@ public partial class InspectItemDict
     {
         get => name switch
         {
+            "Id" => _Id,
             "InspectItemCode" => _InspectItemCode,
             "ItemName" => _ItemName,
             "Category" => _Category,
@@ -208,6 +218,7 @@ public partial class InspectItemDict
         {
             switch (name)
             {
+                case "Id": _Id = value.ToInt(); break;
                 case "InspectItemCode": _InspectItemCode = Convert.ToString(value); break;
                 case "ItemName": _ItemName = Convert.ToString(value); break;
                 case "Category": _Category = Convert.ToString(value); break;
@@ -237,8 +248,24 @@ public partial class InspectItemDict
     #endregion
 
     #region 扩展查询
-    /// <summary>根据检验项目编码（自然键）查找</summary>
-    /// <param name="inspectItemCode">检验项目编码（自然键）</param>
+    /// <summary>根据编号查找</summary>
+    /// <param name="id">编号</param>
+    /// <returns>实体对象</returns>
+    public static InspectItemDict FindById(Int32 id)
+    {
+        if (id < 0) return null;
+
+        // 实体缓存
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
+
+        // 单对象缓存
+        return Meta.SingleCache[id];
+
+        //return Find(_.Id == id);
+    }
+
+    /// <summary>根据检验项目编码（唯一键）查找</summary>
+    /// <param name="inspectItemCode">检验项目编码（唯一键）</param>
     /// <returns>实体对象</returns>
     public static InspectItemDict FindByInspectItemCode(String inspectItemCode)
     {
@@ -247,10 +274,7 @@ public partial class InspectItemDict
         // 实体缓存
         if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.InspectItemCode.EqualIgnoreCase(inspectItemCode));
 
-        // 单对象缓存
-        return Meta.SingleCache[inspectItemCode];
-
-        //return Find(_.InspectItemCode == inspectItemCode);
+        return Find(_.InspectItemCode == inspectItemCode);
     }
 
     /// <summary>根据检验类别查找</summary>
@@ -269,6 +293,7 @@ public partial class InspectItemDict
 
     #region 高级查询
     /// <summary>高级查询</summary>
+    /// <param name="inspectItemCode">检验项目编码（唯一键）</param>
     /// <param name="category">检验类别：Visual/Dimension/Function</param>
     /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
@@ -276,10 +301,11 @@ public partial class InspectItemDict
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectItemDict> Search(String category, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<InspectItemDict> Search(String inspectItemCode, String category, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
+        if (!inspectItemCode.IsNullOrEmpty()) exp &= _.InspectItemCode == inspectItemCode;
         if (!category.IsNullOrEmpty()) exp &= _.Category == category;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
@@ -293,7 +319,10 @@ public partial class InspectItemDict
     /// <summary>取得检验项目字典(预设库)字段信息的快捷方式</summary>
     public partial class _
     {
-        /// <summary>检验项目编码（自然键）</summary>
+        /// <summary>编号</summary>
+        public static readonly Field Id = FindByName("Id");
+
+        /// <summary>检验项目编码（唯一键）</summary>
         public static readonly Field InspectItemCode = FindByName("InspectItemCode");
 
         /// <summary>项目名称</summary>
@@ -356,7 +385,10 @@ public partial class InspectItemDict
     /// <summary>取得检验项目字典(预设库)字段名称的快捷方式</summary>
     public partial class __
     {
-        /// <summary>检验项目编码（自然键）</summary>
+        /// <summary>编号</summary>
+        public const String Id = "Id";
+
+        /// <summary>检验项目编码（唯一键）</summary>
         public const String InspectItemCode = "InspectItemCode";
 
         /// <summary>项目名称</summary>

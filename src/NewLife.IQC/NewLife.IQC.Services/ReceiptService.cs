@@ -109,7 +109,7 @@ public class ReceiptService
                 {
                     if (pi.IsApplicable == false) continue;
 
-                    var dict = InspectItemDict.FindByKey(pi.InspectItemCode);
+                    var dict = InspectItemDict.FindByInspectItemCode(pi.InspectItemCode);
                     var itemName = dict?.ItemName ?? pi.InspectItemCode;
                     var sampleCount = ResolveItemSampleCount(pi, order);
 
