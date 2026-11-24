@@ -753,13 +753,13 @@ watch(stage, () => {
 
         <div v-if="sampleMode === 'Unified'" class="mode-box">
           <span>每类抽检件数</span>
-          <el-input-number :model-value="counts.Visual" :min="1" :max="MAX" @change="(v: number) => onCount('Visual', v)" />
+          <el-input-number :model-value="counts.Visual" :min="0" :max="MAX" @change="(v: number) => onCount('Visual', v)" />
           <span class="hint">将同时应用于 外观 / 尺寸 / 性能</span>
         </div>
         <div v-else class="mode-box cat">
-          <div class="cat-count"><b>外观</b><el-input-number :model-value="counts.Visual" :min="1" :max="MAX" @change="(v: number) => onCount('Visual', v)" /><span class="hint">默认 5</span></div>
-          <div class="cat-count"><b>尺寸</b><el-input-number :model-value="counts.Dimension" :min="1" :max="MAX" @change="(v: number) => onCount('Dimension', v)" /><span class="hint">默认 3</span></div>
-          <div class="cat-count"><b>性能</b><el-input-number :model-value="counts.Function" :min="1" :max="MAX" @change="(v: number) => onCount('Function', v)" /><span class="hint">默认 1</span></div>
+          <div class="cat-count"><b>外观</b><el-input-number :model-value="counts.Visual" :min="0" :max="MAX" @change="(v: number) => onCount('Visual', v)" /><span class="hint">默认 5</span></div>
+          <div class="cat-count"><b>尺寸</b><el-input-number :model-value="counts.Dimension" :min="0" :max="MAX" @change="(v: number) => onCount('Dimension', v)" /><span class="hint">默认 3</span></div>
+          <div class="cat-count"><b>性能</b><el-input-number :model-value="counts.Function" :min="0" :max="MAX" @change="(v: number) => onCount('Function', v)" /><span class="hint">默认 0（不检性能）</span></div>
         </div>
       </el-form>
       <div class="actions">
@@ -919,7 +919,8 @@ watch(stage, () => {
       </div>
 
       <template v-for="cat in (['Visual', 'Dimension', 'Function'] as Category[])" :key="cat">
-        <div v-if="(cat === 'Visual' ? visualItems : cat === 'Dimension' ? dimensionItems : functionItems).filter((i) => i.selected).length">
+        <!-- 件数 0 = 该类不检：整块隐藏（beginEntry 已自动取消该类勾选，双保险） -->
+        <div v-if="(cat === 'Visual' ? visualItems : cat === 'Dimension' ? dimensionItems : functionItems).filter((i) => i.selected).length && store.pieceCount(cat) > 0">
           <div class="sec-label">
             {{ cat === 'Visual' ? '外观检查' : cat === 'Dimension' ? '尺寸 / 测量' : '性能测试' }}
             <span class="tag">逐件 {{ store.pieceCount(cat) }} 件</span>
@@ -1608,6 +1609,19 @@ watch(stage, () => {
   font-size: 11px;
   cursor: pointer;
   background: #eef2f7;
+}
+/* 上传占位：宽度随文字自适应、单行不折（复用 .photo 会继承 56px 固定宽，文字被挤成竖排难看） */
+.photo.add {
+  width: auto;
+  padding: 0 14px;
+  white-space: nowrap;
+  border-style: dashed;
+  color: #409eff;
+  background: #f0f7ff;
+}
+.photo.add.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .concession-box {
   margin-top: 10px;

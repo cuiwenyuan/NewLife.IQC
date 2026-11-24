@@ -30,7 +30,8 @@ import { reviewDisposition } from '../api/disposition';
 let uidSeq = 0;
 const nextUid = () => `it_${++uidSeq}`;
 
-const DEFAULT_COUNTS: Record<Category, number> = { Visual: 5, Dimension: 3, Function: 1 };
+/** 默认抽检件数：性能默认 0（该类不检，需要时手动调件数并勾选项），后端 Clamp 亦支持 [0, maxLimit]。 */
+const DEFAULT_COUNTS: Record<Category, number> = { Visual: 5, Dimension: 3, Function: 0 };
 const MAX_COUNT = 10;
 
 /**
@@ -220,8 +221,9 @@ export const useInspectionStore = defineStore('inspection', () => {
   }
 
   function clampCount(n: number): number {
-    if (Number.isNaN(n)) return 1;
-    return Math.max(1, Math.min(MAX_COUNT, Math.floor(n)));
+    // 件数 0 合法（该类不检）：后端 SamplingService.Clamp 也是 [0, maxLimit]
+    if (Number.isNaN(n)) return 0;
+    return Math.max(0, Math.min(MAX_COUNT, Math.floor(n)));
   }
 
   function setMode(mode: SampleMode) {
@@ -475,9 +477,15 @@ export const useInspectionStore = defineStore('inspection', () => {
     stage.value = 2;
   }
 
-  /** 阶段二 → 阶段三：构建逐件网格。 */
+  /** 阶段二 → 阶段三：构建逐件网格。件数为 0 的类别视为「该类不检」，其选中项自动取消勾选（不落 0 件检验项）。 */
   function beginEntry() {
     ensureGrid();
+    for (const item of items.value) {
+      if (item.selected && pieceCount(item.category) === 0) {
+        item.selected = false;
+        delete values.value[item.uid];
+      }
+    }
     stage.value = 3;
   }
 
@@ -746,9 +754,10 @@ export const useInspectionStore = defineStore('inspection', () => {
     }
     sampleMode.value = (dto.sampleMode as SampleMode) || 'Category';
     counts.value = {
-      Visual: dto.sampleCountVisual || DEFAULT_COUNTS.Visual,
-      Dimension: dto.sampleCountDimension || DEFAULT_COUNTS.Dimension,
-      Function: dto.sampleCountFunction || DEFAULT_COUNTS.Function,
+      // 件数 0 合法（该类不检），必须用 ?? 而不是 ||——0 被 || 会错误恢复成默认值
+      Visual: dto.sampleCountVisual ?? DEFAULT_COUNTS.Visual,
+      Dimension: dto.sampleCountDimension ?? DEFAULT_COUNTS.Dimension,
+      Function: dto.sampleCountFunction ?? DEFAULT_COUNTS.Function,
     };
     plan.value = null;
     planLoaded.value = true;

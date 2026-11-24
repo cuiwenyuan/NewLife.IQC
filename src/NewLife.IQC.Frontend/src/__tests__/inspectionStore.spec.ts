@@ -278,3 +278,44 @@ describe('检验录入 store：生产批号（C-9）', () => {
     expect(store.productionBatchNo).toBe('');
   });
 });
+
+describe('检验录入 store：抽检件数（性能默认 0）', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it('性能默认件数为 0，外观/尺寸保持 5/3', () => {
+    const store = useInspectionStore();
+    expect(store.counts).toEqual({ Visual: 5, Dimension: 3, Function: 0 });
+  });
+
+  it('setCount 允许设为 0（该类不检），负数钳制为 0', () => {
+    const store = useInspectionStore();
+
+    store.setCount('Function', 0);
+    expect(store.counts.Function).toBe(0);
+
+    store.setCount('Function', -3);
+    expect(store.counts.Function).toBe(0);
+  });
+
+  it('进入阶段三时，件数为 0 的类别其选中项自动取消勾选（不落 0 件检验项）', () => {
+    const store = useInspectionStore();
+    store.stage = 2;
+
+    store.addCustomItem('Function', '扭力测试', null);
+    const fnItem = store.items.find((i) => i.category === 'Function')!;
+    expect(fnItem.selected).toBe(true);
+
+    store.setCount('Function', 0);
+    store.beginEntry();
+
+    expect(store.stage).toBe(3);
+    expect(fnItem.selected).toBe(false);
+    expect(store.values[fnItem.uid]).toBeUndefined();
+    // 外观/尺寸件数 > 0 不受影响
+    const visualItem = store.items.find((i) => i.category === 'Visual')!;
+    expect(visualItem?.selected ?? true).toBe(true);
+  });
+});
