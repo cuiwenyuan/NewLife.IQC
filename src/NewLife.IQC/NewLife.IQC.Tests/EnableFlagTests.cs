@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Linq;
 using NewLife.IQC.Entities;
+using NewLife.IQC.Entities.State;
 using XCode;
+using XCode.DataAccessLayer;
 using Xunit;
 
 namespace NewLife.IQC.Tests;
@@ -71,5 +73,49 @@ public class EnableFlagTests
             Assert.NotNull(property);
             Assert.Equal(typeof(Boolean), property.PropertyType);
         }
+    }
+
+    [Fact(DisplayName = "启停标志：新实体初始值默认启用（魔方新增表单显示 1，2026-11-24）")]
+    public void NewEntity_InitialValue_DefaultsToEnabled()
+    {
+        // 根因：EntityFactory.Create(true)（魔方新增表单的实体来源）不填 Model.xml 的 DefaultValue，
+        // 初始值是 CLR 默认 0；表单把 0 提交回去会被当作「显式赋值」，EnableStamp 不再兜底 → 落库 0。
+        // 修复：Entities/State/EntityDefaults.cs 给每个业务实体的无参构造补 Enable=true、Enabled=1。
+        var factory = EntityFactory.CreateFactory(typeof(InspectPlan));
+        var created = (InspectPlan)factory.Create(true);
+
+        Assert.Equal((Byte)1, created.Enabled);
+        Assert.True(created.Enable);
+
+        Assert.Equal((Byte)1, new Supplier().Enabled);
+        Assert.Equal((Byte)1, new InspectItemDict().Enabled);
+        Assert.True(new SysParam().Enable);
+    }
+
+    [Fact(DisplayName = "启停标志：新实体落库后 Enabled=1，显式停用仍被尊重")]
+    public void Insert_NewEntity_EnabledDefaultsToOne()
+    {
+        TestDb.NewDb();
+
+        // 模拟魔方表单提交：实体来自工厂（构造默认已启用），即便前台字段仍提交 0，也应能区分显式停用
+        var plan = (InspectPlan)EntityFactory.CreateFactory(typeof(InspectPlan)).Create(true);
+        plan.PlanCode = "PLAN-DEF-TEST";
+        plan.Status = "Published";
+        plan.Insert();
+
+        var loaded = InspectPlan.FindById(plan.Id);
+        Assert.NotNull(loaded);
+        Assert.Equal((Byte)1, loaded.Enabled);
+        Assert.True(loaded.Enable);
+
+        // 显式停用（表单或业务代码把 Enabled 改 0）不被默认值覆盖
+        var off = new ItemMaster { ItemCode = "M-EN0", ItemName = "通用标志停用", Enabled = 0 };
+        EnableStamp.Fill(off);
+        off.Insert();
+
+        var loadedOff = ItemMaster.FindByItemCode("M-EN0");
+        Assert.NotNull(loadedOff);
+        Assert.Equal((Byte)0, loadedOff.Enabled);
+        Assert.True(loadedOff.Enable); // Enable 与 Enabled 独立，互不改写
     }
 }
