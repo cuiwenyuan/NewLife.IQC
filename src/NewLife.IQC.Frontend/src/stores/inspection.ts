@@ -240,8 +240,23 @@ export const useInspectionStore = defineStore('inspection', () => {
     } else {
       counts.value[category] = v;
     }
-    // 件数变化：重算网格尺寸
+    // 件数变化：重算网格尺寸，并保持「0 件类别无选中项」联动
     if (stage.value >= 2) ensureGrid();
+    syncSelectionWithCounts();
+  }
+
+  /**
+   * 件数 0 = 该类不检：任何时刻保持「0 件类别的选中项自动取消勾选」。
+   * 在改件数（setCount）、新增项（三个 add 入口）、载入方案（loadPlan）、进入录入（beginEntry）后调用，
+   * 保证阶段二不会出现「已选 N 项却一件都不检」的矛盾状态，也不落 0 件检验项。
+   */
+  function syncSelectionWithCounts() {
+    for (const item of items.value) {
+      if (item.selected && pieceCount(item.category) === 0) {
+        item.selected = false;
+        delete values.value[item.uid];
+      }
+    }
   }
 
   /** 载入物料默认方案 → 预载默认勾选项（阶段一选物料时调用）。 */
@@ -291,6 +306,8 @@ export const useInspectionStore = defineStore('inspection', () => {
       if (dto.items.length === 0) {
         ElMessage.warning(`物料 ${code} 的默认方案 ${dto.planCode} v${dto.version} 没有适用的检验项，可手动添加`);
       }
+      // 件数 0 的类别（如性能默认 0）不勾选方案预载项——阶段二不出现「已选 3 项却不检」的矛盾状态
+      syncSelectionWithCounts();
     } catch (e: any) {
       plan.value = null;
       planLoaded.value = false;
@@ -338,6 +355,8 @@ export const useInspectionStore = defineStore('inspection', () => {
   function toggleItem(uid: string) {
     const it = items.value.find((i) => i.uid === uid);
     if (it) it.selected = !it.selected;
+    // 兜底：0 件类别的项不允许被勾选（正常情况下该类配置区已折叠，点不到芯片）
+    syncSelectionWithCounts();
   }
 
   /**
@@ -373,6 +392,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       });
       added++;
     }
+    syncSelectionWithCounts();
     return added;
   }
 
@@ -399,6 +419,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       basis: null,
       selected: true,
     });
+    syncSelectionWithCounts();
   }
 
   /** 尺寸测量项：名称 + 标准值 + 上/下偏差 + 单位 + 检具。 */
@@ -432,6 +453,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       basis: null,
       selected: true,
     });
+    syncSelectionWithCounts();
   }
 
   function removeItem(uid: string) {
@@ -477,15 +499,10 @@ export const useInspectionStore = defineStore('inspection', () => {
     stage.value = 2;
   }
 
-  /** 阶段二 → 阶段三：构建逐件网格。件数为 0 的类别视为「该类不检」，其选中项自动取消勾选（不落 0 件检验项）。 */
+  /** 阶段二 → 阶段三：构建逐件网格。0 件类别的勾选联动由 syncSelectionWithCounts 兜底（进入前再跑一次）。 */
   function beginEntry() {
+    syncSelectionWithCounts();
     ensureGrid();
-    for (const item of items.value) {
-      if (item.selected && pieceCount(item.category) === 0) {
-        item.selected = false;
-        delete values.value[item.uid];
-      }
-    }
     stage.value = 3;
   }
 

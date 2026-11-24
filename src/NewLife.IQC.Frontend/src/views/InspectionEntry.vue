@@ -778,7 +778,8 @@ watch(stage, () => {
         <el-button text type="primary" @click="onResetAll">重新选择</el-button>
       </template>
 
-      <!-- 外观 -->
+      <!-- 外观：件数 0 = 该类不检，配置区折叠成提示（件数在第①步调整） -->
+      <template v-if="store.pieceCount('Visual') > 0">
       <div class="sec-label">外观检查 Visual <span class="tag">已选 {{ visualItems.filter((i) => i.selected).length }} 项</span></div>
       <div class="cfg">
         <div class="cfg-tip">从预设库勾选适用项（本物料默认勾选已预载，可增减）；或自由新增。</div>
@@ -812,8 +813,11 @@ watch(stage, () => {
           </el-tooltip>
         </div>
       </div>
+      </template>
+      <div v-else class="cfg-off">外观件数为 0（该类不检）。如需检验外观，请点右上角「重新选择」回第①步把外观件数调到 1 以上。</div>
 
       <!-- 尺寸 -->
+      <template v-if="store.pieceCount('Dimension') > 0">
       <div class="sec-label">尺寸 / 测量 Dimensions <span class="tag">已配置 {{ dimensionItems.length }} 项</span></div>
       <div class="cfg">
         <div class="cfg-tip">尺寸项随图纸而定、无固定清单 —— 自由添加测量项（名称 / 标准值 / 公差 / 单位 / 检具）。</div>
@@ -866,8 +870,11 @@ watch(stage, () => {
         </div>
         <div v-else class="empty">尚未添加测量项。</div>
       </div>
+      </template>
+      <div v-else class="cfg-off">尺寸件数为 0（该类不检）。如需检验尺寸，请点右上角「重新选择」回第①步把尺寸件数调到 1 以上。</div>
 
       <!-- 性能 -->
+      <template v-if="store.pieceCount('Function') > 0">
       <div class="sec-label">性能测试 Function Test <span class="tag">已选 {{ functionItems.filter((i) => i.selected).length }} 项</span></div>
       <div class="cfg">
         <div class="cfg-tip">性能为多选项，按实际测几项勾几项；可自由新增（如记录扭力实测值）。</div>
@@ -898,6 +905,8 @@ watch(stage, () => {
           <el-button @click="onAddCustom('Function')">添加</el-button>
         </div>
       </div>
+      </template>
+      <div v-else class="cfg-off">性能件数为 0（该类不检）。如需检验性能，请点右上角「重新选择」回第①步把性能件数调到 1 以上。</div>
 
       <div class="actions">
         <el-button type="primary" @click="onBeginEntry">确认并开始录入 →</el-button>
@@ -1349,6 +1358,16 @@ watch(stage, () => {
   border-radius: 8px;
   padding: 10px;
   background: #fcfcfd;
+}
+/* 件数 0（该类不检）时的折叠提示条：占位说明去哪开启，避免「已选 N 项却不检」的困惑 */
+.cfg-off {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px dashed #d3d7de;
+  border-radius: 8px;
+  background: #fafbfc;
+  color: #6b7280;
+  font-size: 12px;
 }
 .cfg-tip {
   font-size: 12px;

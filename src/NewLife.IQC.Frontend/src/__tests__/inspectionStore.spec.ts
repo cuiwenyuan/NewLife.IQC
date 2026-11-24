@@ -304,6 +304,8 @@ describe('检验录入 store：抽检件数（性能默认 0）', () => {
     const store = useInspectionStore();
     store.stage = 2;
 
+    // 模拟要检性能的用户路径：先把件数调到 >0 再加项（默认 0 时加项不会选中）
+    store.setCount('Function', 2);
     store.addCustomItem('Function', '扭力测试', null);
     const fnItem = store.items.find((i) => i.category === 'Function')!;
     expect(fnItem.selected).toBe(true);
@@ -317,5 +319,29 @@ describe('检验录入 store：抽检件数（性能默认 0）', () => {
     // 外观/尺寸件数 > 0 不受影响
     const visualItem = store.items.find((i) => i.category === 'Visual')!;
     expect(visualItem?.selected ?? true).toBe(true);
+  });
+
+  it('件数改为 0 时立即取消该类已勾选项（不必等到进入阶段三）', () => {
+    const store = useInspectionStore();
+    store.stage = 2;
+
+    store.setCount('Function', 2);
+    store.addCustomItem('Function', '高压测试', null);
+    const fnItem = store.items.find((i) => i.category === 'Function')!;
+    expect(fnItem.selected).toBe(true);
+
+    store.setCount('Function', 0);
+    expect(fnItem.selected).toBe(false);
+    expect(store.values[fnItem.uid]).toBeUndefined();
+  });
+
+  it('件数为 0 时新增该类自定义项不会处于勾选状态', () => {
+    const store = useInspectionStore();
+    store.stage = 2;
+    store.setCount('Function', 0);
+
+    store.addCustomItem('Function', '扭力测试', null);
+    const fnItem = store.items.find((i) => i.itemName === '扭力测试')!;
+    expect(fnItem.selected).toBe(false);
   });
 });
