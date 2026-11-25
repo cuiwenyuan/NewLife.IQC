@@ -15,6 +15,12 @@ public class PlanBindingBoardDto
     /// <summary>料号及其当前绑定的方案版本。</summary>
     public List<ItemBindingDto> Items { get; set; } = [];
 
+    /// <summary>产品族及其默认模板。</summary>
+    public List<FamilyBindingDto> ProductFamilies { get; set; } = [];
+
+    /// <summary>规格族及其默认模板。</summary>
+    public List<FamilyBindingDto> SpecFamilies { get; set; } = [];
+
     /// <summary>服务端时间（页面展示「数据截至」）。</summary>
     public String ServerTime { get; set; }
 }
@@ -27,6 +33,9 @@ public class PlanOptionDto
 
     /// <summary>方案编码。</summary>
     public String PlanCode { get; set; }
+
+    /// <summary>模板类别：Visual / Function / Dimension。</summary>
+    public String Category { get; set; }
 
     /// <summary>版本号。</summary>
     public Int32 Version { get; set; }
@@ -62,20 +71,64 @@ public class ItemBindingDto
     /// <summary>物料名称。</summary>
     public String ItemName { get; set; }
 
-    /// <summary>当前绑定的方案版本 Id；0 表示未配置。</summary>
-    public Int32 DefaultPlanId { get; set; }
+    /// <summary>产品族 Id；0 表示未归属。</summary>
+    public Int32 ProductFamilyId { get; set; }
 
-    /// <summary>当前绑定标签，如 <c>P-LOCK v2</c>；未配置为空串。</summary>
+    /// <summary>规格族 Id；0 表示未归属。</summary>
+    public Int32 SpecFamilyId { get; set; }
+
+    /// <summary>外观模板槽位：版本 Id / 标签 / 可用性。</summary>
+    public SlotBindingDto Visual { get; set; } = new();
+
+    /// <summary>功能模板槽位。</summary>
+    public SlotBindingDto Function { get; set; } = new();
+
+    /// <summary>测量模板槽位。</summary>
+    public SlotBindingDto Dimension { get; set; } = new();
+
+    /// <summary>是否启用（停用料号仍列出，便于发现历史脏数据）。</summary>
+    public Boolean Enable { get; set; }
+}
+
+/// <summary>单个模板槽位的绑定现状。</summary>
+public class SlotBindingDto
+{
+    /// <summary>当前绑定方案版本 Id；0 表示未指定（回退族默认或该类不检）。</summary>
+    public Int32 PlanId { get; set; }
+
+    /// <summary>当前绑定标签，如 <c>PLAN-VIS v2</c>；未配置为空串。</summary>
     public String PlanLabel { get; set; }
 
     /// <summary>当前绑定方案的状态；未配置为空串。</summary>
     public String PlanStatus { get; set; }
 
-    /// <summary>当前绑定是否可用（已发布且启用）；未配置或失效为 false —— 这类料号建单会挂起告警。</summary>
+    /// <summary>是否可用（已发布且启用且类别匹配）。</summary>
     public Boolean PlanAvailable { get; set; }
+}
 
-    /// <summary>是否启用（停用料号仍列出，便于发现历史脏数据）。</summary>
-    public Boolean Enable { get; set; }
+/// <summary>族默认模板绑定现状。</summary>
+public class FamilyBindingDto
+{
+    /// <summary>族 Id。</summary>
+    public Int32 Id { get; set; }
+
+    /// <summary>族编码。</summary>
+    public String FamilyCode { get; set; }
+
+    /// <summary>族名称。</summary>
+    public String FamilyName { get; set; }
+
+    /// <summary>族类型：Product / Spec。</summary>
+    public String FamilyType { get; set; }
+
+    /// <summary>外观模板槽位（仅产品族）。</summary>
+    public SlotBindingDto Visual { get; set; } = new();
+
+    /// <summary>功能模板槽位（仅产品族）。</summary>
+    public SlotBindingDto Function { get; set; } = new();
+
+    /// <summary>测量模板槽位（仅规格族）。</summary>
+    public SlotBindingDto Dimension { get; set; } = new();
 }
 
 /// <summary>发布方案版本的请求体。</summary>
@@ -98,7 +151,26 @@ public class BindChangeDto
     /// <summary>料号。</summary>
     public String ItemCode { get; set; }
 
-    /// <summary>目标方案版本 Id；0 表示解绑。</summary>
+    /// <summary>模板类别：Visual / Function / Dimension。</summary>
+    public String Category { get; set; }
+
+    /// <summary>目标方案版本 Id；0 表示清空该槽位。</summary>
+    public Int32 PlanId { get; set; }
+}
+
+/// <summary>族默认模板绑定请求体。</summary>
+public class BindFamilyDefaultDto
+{
+    /// <summary>族类型：Product / Spec。</summary>
+    public String FamilyType { get; set; }
+
+    /// <summary>族 Id。</summary>
+    public Int32 FamilyId { get; set; }
+
+    /// <summary>模板类别：Visual / Function / Dimension。</summary>
+    public String Category { get; set; }
+
+    /// <summary>目标方案版本 Id；0 表示清空。</summary>
     public Int32 PlanId { get; set; }
 }
 

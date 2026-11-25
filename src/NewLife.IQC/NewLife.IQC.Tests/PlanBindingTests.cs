@@ -47,7 +47,7 @@ public class PlanBindingTests
         item.Insert();
         if (planId > 0)
         {
-            item.DefaultPlanId = planId;
+            item.DefaultVisualPlanId = planId;
             item.Update();
         }
 
@@ -122,8 +122,8 @@ public class PlanBindingTests
                 new() { ItemCode = "M-2", PlanId = draft.Id }
             }));
             Assert.Contains("只有已发布版本", ex.Message);
-            Assert.Equal(0, ItemMaster.FindByItemCode("M-1").DefaultPlanId);
-            Assert.Equal(0, ItemMaster.FindByItemCode("M-2").DefaultPlanId);
+            Assert.Equal(0, ItemMaster.FindByItemCode("M-1").DefaultVisualPlanId);
+            Assert.Equal(0, ItemMaster.FindByItemCode("M-2").DefaultVisualPlanId);
         }
         finally
         {
@@ -177,9 +177,9 @@ public class PlanBindingTests
             var moved = svc.Rebind(v1.Id, v2.Id);
 
             Assert.Equal(2, moved);
-            Assert.Equal(v2.Id, ItemMaster.FindByItemCode("M-1").DefaultPlanId);
-            Assert.Equal(v2.Id, ItemMaster.FindByItemCode("M-2").DefaultPlanId);
-            Assert.Equal(other.Id, ItemMaster.FindByItemCode("M-3").DefaultPlanId);
+            Assert.Equal(v2.Id, ItemMaster.FindByItemCode("M-1").DefaultVisualPlanId);
+            Assert.Equal(v2.Id, ItemMaster.FindByItemCode("M-2").DefaultVisualPlanId);
+            Assert.Equal(other.Id, ItemMaster.FindByItemCode("M-3").DefaultVisualPlanId);
 
             // 换版后按料号取方案拿到的是 v2，说明「版本随料号指针整体切换」
             var found = InspectPlan.FindDefaultPublished("M-1");
@@ -205,7 +205,7 @@ public class PlanBindingTests
             var svc = new PlanBindingService();
 
             Assert.Contains("请先发布再换版", Assert.Throws<IqcBusinessException>(() => svc.Rebind(v1.Id, v2.Id)).Message);
-            Assert.Equal(v1.Id, ItemMaster.FindByItemCode("M-1").DefaultPlanId);
+            Assert.Equal(v1.Id, ItemMaster.FindByItemCode("M-1").DefaultVisualPlanId);
             // 同一版本互换了无意义，直接拒绝
             Assert.Throws<IqcBusinessException>(() => svc.Rebind(v1.Id, v1.Id));
         }

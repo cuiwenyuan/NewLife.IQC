@@ -114,20 +114,44 @@ public partial class InspectionOrder
     public String ProductionBatchNo { get => _ProductionBatchNo; set { if (OnPropertyChanging("ProductionBatchNo", value)) { _ProductionBatchNo = value; OnPropertyChanged("ProductionBatchNo"); } } }
 
     private Int32 _PlanId;
-    /// <summary>方案版本Id(快照引用)</summary>
-    [DisplayName("方案版本Id(快照引用)")]
-    [Description("方案版本Id(快照引用)")]
+    /// <summary>方案版本Id(快照引用，取三模板中第一个，兼容旧字段)</summary>
+    [DisplayName("方案版本Id(快照引用")]
+    [Description("方案版本Id(快照引用，取三模板中第一个，兼容旧字段)")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("PlanId", "方案版本Id(快照引用)", "")]
+    [BindColumn("PlanId", "方案版本Id(快照引用，取三模板中第一个，兼容旧字段)", "")]
     public Int32 PlanId { get => _PlanId; set { if (OnPropertyChanging("PlanId", value)) { _PlanId = value; OnPropertyChanged("PlanId"); } } }
 
     private Int32 _PlanVersion;
-    /// <summary>方案版本号</summary>
-    [DisplayName("方案版本号")]
-    [Description("方案版本号")]
+    /// <summary>方案版本号(取三模板中第一个)</summary>
+    [DisplayName("方案版本号(取三模板中第一个)")]
+    [Description("方案版本号(取三模板中第一个)")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("PlanVersion", "方案版本号", "")]
+    [BindColumn("PlanVersion", "方案版本号(取三模板中第一个)", "")]
     public Int32 PlanVersion { get => _PlanVersion; set { if (OnPropertyChanging("PlanVersion", value)) { _PlanVersion = value; OnPropertyChanged("PlanVersion"); } } }
+
+    private Int32 _VisualPlanId;
+    /// <summary>外观模板版本Id(快照引用；0=该类不检)</summary>
+    [DisplayName("外观模板版本Id(快照引用")]
+    [Description("外观模板版本Id(快照引用；0=该类不检)")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("VisualPlanId", "外观模板版本Id(快照引用；0=该类不检)", "")]
+    public Int32 VisualPlanId { get => _VisualPlanId; set { if (OnPropertyChanging("VisualPlanId", value)) { _VisualPlanId = value; OnPropertyChanged("VisualPlanId"); } } }
+
+    private Int32 _FunctionPlanId;
+    /// <summary>功能模板版本Id(快照引用；0=该类不检)</summary>
+    [DisplayName("功能模板版本Id(快照引用")]
+    [Description("功能模板版本Id(快照引用；0=该类不检)")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("FunctionPlanId", "功能模板版本Id(快照引用；0=该类不检)", "")]
+    public Int32 FunctionPlanId { get => _FunctionPlanId; set { if (OnPropertyChanging("FunctionPlanId", value)) { _FunctionPlanId = value; OnPropertyChanged("FunctionPlanId"); } } }
+
+    private Int32 _DimensionPlanId;
+    /// <summary>测量模板版本Id(快照引用；0=该类不检)</summary>
+    [DisplayName("测量模板版本Id(快照引用")]
+    [Description("测量模板版本Id(快照引用；0=该类不检)")]
+    [DataObjectField(false, false, false, 0)]
+    [BindColumn("DimensionPlanId", "测量模板版本Id(快照引用；0=该类不检)", "")]
+    public Int32 DimensionPlanId { get => _DimensionPlanId; set { if (OnPropertyChanging("DimensionPlanId", value)) { _DimensionPlanId = value; OnPropertyChanged("DimensionPlanId"); } } }
 
     private String _SampleMode;
     /// <summary>抽样模式：Category/Unified</summary>
@@ -367,6 +391,9 @@ public partial class InspectionOrder
             "ProductionBatchNo" => _ProductionBatchNo,
             "PlanId" => _PlanId,
             "PlanVersion" => _PlanVersion,
+            "VisualPlanId" => _VisualPlanId,
+            "FunctionPlanId" => _FunctionPlanId,
+            "DimensionPlanId" => _DimensionPlanId,
             "SampleMode" => _SampleMode,
             "SampleCountVisual" => _SampleCountVisual,
             "SampleCountDimension" => _SampleCountDimension,
@@ -413,6 +440,9 @@ public partial class InspectionOrder
                 case "ProductionBatchNo": _ProductionBatchNo = Convert.ToString(value); break;
                 case "PlanId": _PlanId = value.ToInt(); break;
                 case "PlanVersion": _PlanVersion = value.ToInt(); break;
+                case "VisualPlanId": _VisualPlanId = value.ToInt(); break;
+                case "FunctionPlanId": _FunctionPlanId = value.ToInt(); break;
+                case "DimensionPlanId": _DimensionPlanId = value.ToInt(); break;
                 case "SampleMode": _SampleMode = Convert.ToString(value); break;
                 case "SampleCountVisual": _SampleCountVisual = value.ToInt(); break;
                 case "SampleCountDimension": _SampleCountDimension = value.ToInt(); break;
@@ -626,11 +656,20 @@ public partial class InspectionOrder
         /// <summary>生产批号(供应商生产批次，跨 RC 追溯)</summary>
         public static readonly Field ProductionBatchNo = FindByName("ProductionBatchNo");
 
-        /// <summary>方案版本Id(快照引用)</summary>
+        /// <summary>方案版本Id(快照引用，取三模板中第一个，兼容旧字段)</summary>
         public static readonly Field PlanId = FindByName("PlanId");
 
-        /// <summary>方案版本号</summary>
+        /// <summary>方案版本号(取三模板中第一个)</summary>
         public static readonly Field PlanVersion = FindByName("PlanVersion");
+
+        /// <summary>外观模板版本Id(快照引用；0=该类不检)</summary>
+        public static readonly Field VisualPlanId = FindByName("VisualPlanId");
+
+        /// <summary>功能模板版本Id(快照引用；0=该类不检)</summary>
+        public static readonly Field FunctionPlanId = FindByName("FunctionPlanId");
+
+        /// <summary>测量模板版本Id(快照引用；0=该类不检)</summary>
+        public static readonly Field DimensionPlanId = FindByName("DimensionPlanId");
 
         /// <summary>抽样模式：Category/Unified</summary>
         public static readonly Field SampleMode = FindByName("SampleMode");
@@ -752,11 +791,20 @@ public partial class InspectionOrder
         /// <summary>生产批号(供应商生产批次，跨 RC 追溯)</summary>
         public const String ProductionBatchNo = "ProductionBatchNo";
 
-        /// <summary>方案版本Id(快照引用)</summary>
+        /// <summary>方案版本Id(快照引用，取三模板中第一个，兼容旧字段)</summary>
         public const String PlanId = "PlanId";
 
-        /// <summary>方案版本号</summary>
+        /// <summary>方案版本号(取三模板中第一个)</summary>
         public const String PlanVersion = "PlanVersion";
+
+        /// <summary>外观模板版本Id(快照引用；0=该类不检)</summary>
+        public const String VisualPlanId = "VisualPlanId";
+
+        /// <summary>功能模板版本Id(快照引用；0=该类不检)</summary>
+        public const String FunctionPlanId = "FunctionPlanId";
+
+        /// <summary>测量模板版本Id(快照引用；0=该类不检)</summary>
+        public const String DimensionPlanId = "DimensionPlanId";
 
         /// <summary>抽样模式：Category/Unified</summary>
         public const String SampleMode = "SampleMode";

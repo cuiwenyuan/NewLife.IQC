@@ -33,6 +33,12 @@ public class ChangeLogService
     /// <summary>物料主数据（料号）。</summary>
     public const String ObjectItemMaster = "ItemMaster";
 
+    /// <summary>产品族（外观/功能模板默认绑定）。</summary>
+    public const String ObjectProductFamily = "ProductFamily";
+
+    /// <summary>规格族（测量模板默认绑定）。</summary>
+    public const String ObjectSpecFamily = "SpecFamily";
+
     /// <summary>供应商联系人。</summary>
     public const String ObjectSupplierContact = "SupplierContact";
 
@@ -46,12 +52,19 @@ public class ChangeLogService
         [
             "Status", "Disposition", "DispositionApprover", "DispositionDate",
             "IsLocked", "ItemCode", "SupplierCode", "RCNumber", "RCLineNo", "InspectCount",
-            "PlanId", "PlanVersion", "SubmitTime",
+            "PlanId", "PlanVersion", "VisualPlanId", "FunctionPlanId", "DimensionPlanId", "SubmitTime",
             // 让步边界四列（C-5）：谁批的、批了哪批货、要不要隔离、要不要供应商整改，都要留痕
             "ConcessionScope", "IsolationRequired", "ExtraVerification", "SupplierActionRequired"
         ],
-        [ObjectInspectPlan] = ["PlanCode", "Version", "Status", "Enable", "Publisher"],
-        [ObjectItemMaster] = ["ItemCode", "ItemName", "DefaultPlanId", "DefaultSupplierCode", "Enable"],
+        [ObjectInspectPlan] = ["PlanCode", "Category", "Version", "Status", "Enable", "Publisher"],
+        [ObjectItemMaster] =
+        [
+            "ItemCode", "ItemName", "ProductFamilyId", "SpecFamilyId",
+            "DefaultVisualPlanId", "DefaultFunctionPlanId", "DefaultDimensionPlanId",
+            "DefaultSupplierCode", "Enable"
+        ],
+        [ObjectProductFamily] = ["FamilyCode", "FamilyName", "DefaultVisualPlanId", "DefaultFunctionPlanId", "Enable"],
+        [ObjectSpecFamily] = ["FamilyCode", "FamilyName", "ProductFamilyId", "DefaultDimensionPlanId", "Enable"],
         [ObjectSupplierContact] = ["ContactName", "Email", "Phone", "IsPrimary", "Enable"]
     };
 
@@ -69,6 +82,8 @@ public class ChangeLogService
         "inspectionorder" => typeof(InspectionOrder),
         "inspectplan" => typeof(InspectPlan),
         "itemmaster" => typeof(ItemMaster),
+        "productfamily" => typeof(ProductFamily),
+        "specfamily" => typeof(SpecFamily),
         "suppliercontact" => typeof(SupplierContact),
         _ => null
     };

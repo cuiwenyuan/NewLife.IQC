@@ -6,8 +6,8 @@ namespace NewLife.IQC.Entities;
 /// <summary>物料主数据上的只读展示属性（不落库、不参与查询与写入）。</summary>
 /// <remarks>
 /// <para>
-/// 方案模板化后（Doc/01 §FR-03-02d）料号上只存方案版本行 Id，Cube 自动生成的列表页因此只有一串数字，
-/// 看不出指向哪一版。本属性按指针即时解析出「编码 v版本」（如 <c>P-MOTOR v2</c>）供后台列表展示。
+/// 分类模板化后（Doc/19）料号上是三个模板指针，并可由产品族/规格族默认补齐；Cube 自动生成的列表页只有一串数字，
+/// 看不出指向哪一版。本组属性按「料号例外 &gt; 族默认」解析出「编码 v版本」（如 <c>PLAN-VIS v2</c>）供后台列表展示。
 /// </para>
 /// <para>
 /// 为什么用只读计算属性而不是冗余列：标签是 <see cref="InspectPlan.PlanCode"/> 与 <see cref="InspectPlan.Version"/>
@@ -17,16 +17,20 @@ namespace NewLife.IQC.Entities;
 /// </remarks>
 public partial class ItemMaster
 {
-    /// <summary>默认检验方案标题（只读，按 <see cref="DefaultPlanId"/> 即时解析）。</summary>
-    /// <remarks>未配置方案时返回空串，指针指向已删除的方案时返回 <c>方案#Id</c>，便于发现脏数据。</remarks>
-    public String DefaultPlanTitle
-    {
-        get
-        {
-            if (DefaultPlanId <= 0) return String.Empty;
+    /// <summary>外观模板标题（只读，按料号例外或产品族默认即时解析）。</summary>
+    public String VisualPlanTitle => TitleOf(InspectPlan.ResolvePlanId(this, InspectPlan.CategoryVisual));
 
-            var plan = InspectPlan.FindById(DefaultPlanId);
-            return plan == null ? $"方案#{DefaultPlanId}" : plan.Title;
-        }
+    /// <summary>功能模板标题（只读，按料号例外或产品族默认即时解析）。</summary>
+    public String FunctionPlanTitle => TitleOf(InspectPlan.ResolvePlanId(this, InspectPlan.CategoryFunction));
+
+    /// <summary>测量模板标题（只读，按料号例外或规格族默认即时解析）。</summary>
+    public String DimensionPlanTitle => TitleOf(InspectPlan.ResolvePlanId(this, InspectPlan.CategoryDimension));
+
+    private String TitleOf(Int32 planId)
+    {
+        if (planId <= 0) return String.Empty;
+
+        var plan = InspectPlan.FindById(planId);
+        return plan == null ? $"方案#{planId}" : plan.Title;
     }
 }

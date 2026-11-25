@@ -16,9 +16,9 @@ namespace NewLife.IQC.Web.Controllers.Api;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 方案是模板库（Doc/01 §FR-03-02d）：一个方案版本可被多个料号引用，绑定关系落在
-/// <see cref="ItemMaster.DefaultPlanId"/> 上并锁定具体版本行。本组端点只做三件事——
-/// 发布版本、改绑定、按版本换绑，业务约束全部在 <see cref="PlanBindingService"/> 里。
+/// 方案是分类模板库（Doc/19）：外观/功能按产品族、测量按规格族复用，料号三槽位可例外覆盖，
+/// 所有指针锁定具体版本行。本组端点做四件事——发布版本、料号三槽位绑定、族默认绑定、按版本换绑，
+/// 业务约束全部在 <see cref="PlanBindingService"/> 里。
 /// </para>
 /// <para>
 /// 权限统一要求 <see cref="IqcPermission.ConfigurePlan"/>（QE / 主管）：这是主数据配置动作，检验员与供应商不应触达。
@@ -54,6 +54,7 @@ public class PlanBindingController : ControllerBase
             {
                 Id = p.Id,
                 PlanCode = p.PlanCode,
+                Category = p.Category,
                 Version = p.Version,
                 Status = p.Status,
                 StatusText = StatusText(p.Status),
@@ -63,21 +64,33 @@ public class PlanBindingController : ControllerBase
                 Publisher = p.Publisher,
                 UpdateTime = p.UpdateTime
             }).ToList(),
-            Items = items.Select(i =>
+            ProductFamilies = _service.GetProductFamilies().Select(f => new FamilyBindingDto
             {
-                var bound = i.DefaultPlanId > 0 && planMap.TryGetValue(i.DefaultPlanId, out var plan) ? plan : null;
-                return new ItemBindingDto
-                {
-                    ItemCode = i.ItemCode,
-                    ItemName = i.ItemName,
-                    DefaultPlanId = i.DefaultPlanId,
-                    // 标签统一取实体的 Title（编码 v版本），与后台列表、日志一个写法
-                    PlanLabel = bound == null ? String.Empty : bound.Title,
-                    PlanStatus = bound?.Status ?? String.Empty,
-                    // 停用/冻结/草稿的方案都算「不可用」：这类料号建单会挂起，页面要标红提示
-                    PlanAvailable = bound != null && bound.Status == PlanBindingService.StatusPublished && bound.Enable,
-                    Enable = i.Enable
-                };
+                Id = f.Id,
+                FamilyCode = f.FamilyCode,
+                FamilyName = f.FamilyName,
+                FamilyType = "Product",
+                Visual = Slot(f.DefaultVisualPlanId, planMap),
+                Function = Slot(f.DefaultFunctionPlanId, planMap)
+            }).ToList(),
+            SpecFamilies = _service.GetSpecFamilies().Select(f => new FamilyBindingDto
+            {
+                Id = f.Id,
+                FamilyCode = f.FamilyCode,
+                FamilyName = f.FamilyName,
+                FamilyType = "Spec",
+                Dimension = Slot(f.DefaultDimensionPlanId, planMap)
+            }).ToList(),
+            Items = items.Select(i => new ItemBindingDto
+            {
+                ItemCode = i.ItemCode,
+                ItemName = i.ItemName,
+                ProductFamilyId = i.ProductFamilyId,
+                SpecFamilyId = i.SpecFamilyId,
+                Visual = Slot(i.DefaultVisualPlanId, planMap),
+                Function = Slot(i.DefaultFunctionPlanId, planMap),
+                Dimension = Slot(i.DefaultDimensionPlanId, planMap),
+                Enable = i.Enable
             }).ToList()
         };
 
@@ -121,6 +134,7 @@ public class PlanBindingController : ControllerBase
         var changed = _service.Bind(dto.Bindings.Select(e => new PlanBindingChange
         {
             ItemCode = e.ItemCode,
+            Category = e.Category,
             PlanId = e.PlanId
         }));
 
@@ -131,8 +145,24 @@ public class PlanBindingController : ControllerBase
         });
     }
 
+    /// <summary>设置族默认模板（产品族：外观/功能；规格族：测量）。</summary>
+    [HttpPost("family-default")]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
+    public ActionResult<PlanBindingResultDto> BindFamilyDefault([FromBody] BindFamilyDefaultDto dto)
+    {
+        if (dto == null || dto.FamilyId <= 0)
+            return BadRequest(new ApiError { Code = 400, Message = "族 Id 不能为空" });
+
+        _service.BindFamilyDefault(dto.FamilyType, dto.FamilyId, dto.Category, dto.PlanId);
+        return Ok(new PlanBindingResultDto
+        {
+            Message = dto.PlanId > 0 ? "族默认模板已更新" : "族默认模板已清空",
+            Changed = 1
+        });
+    }
+
     /// <summary>
-    /// 把当前指向某版本的料号整体换绑到目标版本（方案升级的落地动作）。
+    /// 把当前指向某版本的料号与族默认整体换绑到目标版本（方案升级的落地动作）。
     /// </summary>
     /// <param name="dto">原版本与目标版本。</param>
     /// <returns>被换绑的料号数。</returns>
@@ -150,6 +180,19 @@ public class PlanBindingController : ControllerBase
             Message = count > 0 ? $"已换绑 {count} 个料号" : "没有料号引用原版本，未做变更",
             Changed = count
         });
+    }
+
+    /// <summary>把模板 Id 解析为页面可用的槽位 DTO。</summary>
+    private static SlotBindingDto Slot(Int32 planId, IDictionary<Int32, InspectPlan> planMap)
+    {
+        var plan = planId > 0 && planMap.TryGetValue(planId, out var found) ? found : null;
+        return new SlotBindingDto
+        {
+            PlanId = planId,
+            PlanLabel = plan?.Title ?? String.Empty,
+            PlanStatus = plan?.Status ?? String.Empty,
+            PlanAvailable = plan != null && plan.Status == PlanBindingService.StatusPublished && plan.Enable
+        };
     }
 
     /// <summary>状态原文转中文标签（页面对照展示）。</summary>

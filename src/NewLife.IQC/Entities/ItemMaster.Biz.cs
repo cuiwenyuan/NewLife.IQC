@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -101,6 +101,13 @@ public partial class ItemMaster : Entity<ItemMaster>
     #endregion
 
     #region 扩展属性
+    /// <summary>产品族Id（0=未归属</summary>
+    [XmlIgnore, IgnoreDataMember, ScriptIgnore]
+    public ProductFamily ProductFamily => Extends.Get(nameof(ProductFamily), k => ProductFamily.FindById(ProductFamilyId));
+
+    /// <summary>规格族Id（0=未归属</summary>
+    [XmlIgnore, IgnoreDataMember, ScriptIgnore]
+    public SpecFamily SpecFamily => Extends.Get(nameof(SpecFamily), k => SpecFamily.FindById(SpecFamilyId));
     #endregion
 
     #region 高级查询

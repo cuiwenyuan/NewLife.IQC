@@ -13,12 +13,12 @@ using XCode.DataAccessLayer;
 
 namespace NewLife.IQC.Entities;
 
-/// <summary>检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanId 引用，一个模板可服务多个料号)</summary>
+/// <summary>分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或族默认引用)</summary>
 [Serializable]
 [DataObject]
-[Description("检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanId 引用，一个模板可服务多个料号)")]
+[Description("分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或族默认引用)")]
 [BindIndex("IX_IQC_InspectPlan_PlanCode", false, "PlanCode")]
-[BindTable("IQC_InspectPlan", Description = "检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanId 引用，一个模板可服务多个料号)", ConnName = "Default", DbType = DatabaseType.None)]
+[BindTable("IQC_InspectPlan", Description = "分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或族默认引用)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectPlan
 {
     #region 属性
@@ -37,6 +37,14 @@ public partial class InspectPlan
     [DataObjectField(false, false, true, 50)]
     [BindColumn("PlanCode", "方案编码", "")]
     public String PlanCode { get => _PlanCode; set { if (OnPropertyChanging("PlanCode", value)) { _PlanCode = value; OnPropertyChanged("PlanCode"); } } }
+
+    private String _Category;
+    /// <summary>模板类别：Visual/Function/Dimension</summary>
+    [DisplayName("模板类别")]
+    [Description("模板类别：Visual/Function/Dimension")]
+    [DataObjectField(false, false, true, 20)]
+    [BindColumn("Category", "模板类别：Visual/Function/Dimension", "")]
+    public String Category { get => _Category; set { if (OnPropertyChanging("Category", value)) { _Category = value; OnPropertyChanged("Category"); } } }
 
     private String _ItemCode;
     /// <summary>来源料号(可空；方案已成模板库，不再作为匹配键)</summary>
@@ -193,6 +201,7 @@ public partial class InspectPlan
         {
             "Id" => _Id,
             "PlanCode" => _PlanCode,
+            "Category" => _Category,
             "ItemCode" => _ItemCode,
             "Version" => _Version,
             "Status" => _Status,
@@ -219,6 +228,7 @@ public partial class InspectPlan
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "PlanCode": _PlanCode = Convert.ToString(value); break;
+                case "Category": _Category = Convert.ToString(value); break;
                 case "ItemCode": _ItemCode = Convert.ToString(value); break;
                 case "Version": _Version = value.ToInt(); break;
                 case "Status": _Status = Convert.ToString(value); break;
@@ -302,7 +312,7 @@ public partial class InspectPlan
     #endregion
 
     #region 字段名
-    /// <summary>取得检验方案模板(版本化字段信息的快捷方式</summary>
+    /// <summary>取得分类检验方案模板(Visual_Function_Dimension字段信息的快捷方式</summary>
     public partial class _
     {
         /// <summary>编号</summary>
@@ -310,6 +320,9 @@ public partial class InspectPlan
 
         /// <summary>方案编码</summary>
         public static readonly Field PlanCode = FindByName("PlanCode");
+
+        /// <summary>模板类别：Visual/Function/Dimension</summary>
+        public static readonly Field Category = FindByName("Category");
 
         /// <summary>来源料号(可空；方案已成模板库，不再作为匹配键)</summary>
         public static readonly Field ItemCode = FindByName("ItemCode");
@@ -368,7 +381,7 @@ public partial class InspectPlan
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
 
-    /// <summary>取得检验方案模板(版本化字段名称的快捷方式</summary>
+    /// <summary>取得分类检验方案模板(Visual_Function_Dimension字段名称的快捷方式</summary>
     public partial class __
     {
         /// <summary>编号</summary>
@@ -376,6 +389,9 @@ public partial class InspectPlan
 
         /// <summary>方案编码</summary>
         public const String PlanCode = "PlanCode";
+
+        /// <summary>模板类别：Visual/Function/Dimension</summary>
+        public const String Category = "Category";
 
         /// <summary>来源料号(可空；方案已成模板库，不再作为匹配键)</summary>
         public const String ItemCode = "ItemCode";

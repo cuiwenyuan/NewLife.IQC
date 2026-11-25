@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Entities;
+using NewLife.IQC.Services;
 using NewLife.IQC.Web.Dtos;
 using NewLife.IQC.Web.Filters;
 
@@ -36,11 +37,24 @@ public class InspectPlanController : ControllerBase
         if (String.IsNullOrEmpty(itemCode))
             return BadRequest(new ApiError { Code = 400, Message = "料号(itemCode)不能为空" });
 
-        var plan = InspectPlan.FindDefaultPublished(itemCode);
-        if (plan == null)
-            return NotFound(new ApiError { Code = 404, Message = $"料号 {itemCode} 未指定可用的默认检验方案" });
+        EffectivePlanSet plans;
+        IList<InspectPlanItem> items;
+        try
+        {
+            var resolver = new PlanResolveService();
+            plans = resolver.FindEffectivePlans(itemCode);
+            items = resolver.FindEffectiveItems(itemCode);
+        }
+        catch (IqcBusinessException ex) when (ex.Message.Contains("未配置任何") || ex.Message.Contains("不存在"))
+        {
+            return NotFound(new ApiError { Code = 404, Message = ex.Message });
+        }
+        catch (IqcBusinessException ex)
+        {
+            return BadRequest(new ApiError { Code = 400, Message = ex.Message });
+        }
 
-        var items = InspectPlanItem.FindAllApplicable(plan.Id);
+        var plan = plans.Primary;
 
         var dto = new InspectPlanDto
         {

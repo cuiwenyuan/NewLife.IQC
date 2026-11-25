@@ -122,24 +122,69 @@ public partial class InspectPlan : Entity<InspectPlan>
 
     #region 业务操作
 
-    /// <summary>按料号查找其默认检验方案（方案版本由料号锁定）</summary>
-    /// <param name="itemCode">料号（物料编码）</param>
-    /// <returns>已发布的检验方案；料号未配置默认方案、或该方案未发布/已停用时返回 null</returns>
-    /// <remarks>
-    /// 2026-11-19 起方案改为「模板库」：一个方案可服务多个料号，绑定关系由 <see cref="ItemMaster.DefaultPlanId"/> 表达，
-    /// 不再从方案的 <c>ItemCode</c> 反查。锁 <c>PlanId</c> 而非 <c>PlanCode</c> 是刻意选择——方案升级是受控动作，
-    /// 不会因为改一处模板就全厂静默换标准；升级时把相关料号的 <c>DefaultPlanId</c> 批量指向新版本即可。
-    /// <para>Controller（方案查询）与 ReceiptService（收货建单）共用此查询，避免同源逻辑散落两处。</para>
-    /// </remarks>
+    #region 分类模板解析（2026-11-25，Doc/19）
+    /// <summary>外观模板类别。</summary>
+    public const String CategoryVisual = "Visual";
+
+    /// <summary>功能模板类别。</summary>
+    public const String CategoryFunction = "Function";
+
+    /// <summary>测量模板类别。</summary>
+    public const String CategoryDimension = "Dimension";
+
+    /// <summary>按料号与类别解析实际生效的模板 Id（料号例外 &gt; 族默认 &gt; 0 = 该类不检）。</summary>
+    /// <param name="item">物料主数据。</param>
+    /// <param name="category">模板类别，见 <see cref="CategoryVisual"/> 等常量。</param>
+    /// <returns>方案版本行 Id；0 表示该类不检。</returns>
+    /// <remarks>纯解析，不校验发布状态与类别匹配——校验由服务层统一做，确保错误信息能指明「哪一类、哪个族」。</remarks>
+    public static Int32 ResolvePlanId(ItemMaster item, String category)
+    {
+        if (item == null) return 0;
+
+        if (category == CategoryVisual)
+        {
+            if (item.DefaultVisualPlanId > 0) return item.DefaultVisualPlanId;
+            return ProductFamily.FindById(item.ProductFamilyId)?.DefaultVisualPlanId ?? 0;
+        }
+        if (category == CategoryFunction)
+        {
+            if (item.DefaultFunctionPlanId > 0) return item.DefaultFunctionPlanId;
+            return ProductFamily.FindById(item.ProductFamilyId)?.DefaultFunctionPlanId ?? 0;
+        }
+        if (category == CategoryDimension)
+        {
+            if (item.DefaultDimensionPlanId > 0) return item.DefaultDimensionPlanId;
+            return SpecFamily.FindById(item.SpecFamilyId)?.DefaultDimensionPlanId ?? 0;
+        }
+
+        return 0;
+    }
+
+    /// <summary>兼容入口：取料号三槽位中第一个已发布的模板（外观 → 测量 → 功能）。</summary>
+    /// <param name="itemCode">料号。</param>
+    /// <returns>第一个已发布模板；三类均未配置或不可用时返回 null。</returns>
+    /// <remarks>保留旧方法名仅为兼容既有调用与测试；新代码应使用 <c>PlanResolveService.FindEffectivePlans</c> 获取完整结果。</remarks>
     public static InspectPlan FindDefaultPublished(String itemCode)
     {
-        if (String.IsNullOrEmpty(itemCode)) return null;
+        var item = ItemMaster.FindByItemCode(itemCode);
+        if (item == null) return null;
 
-        var planId = ItemMaster.FindByItemCode(itemCode)?.DefaultPlanId ?? 0;
-        if (planId <= 0) return null;
-
-        // 方案可能被停用或退回草稿，此时按「未配置」处理，由调用方给出明确提示
-        return Find(_.Id == planId & _.Status == "Published" & _.Enable == true);
+        return FindEffectivePlan(item, CategoryVisual)
+            ?? FindEffectivePlan(item, CategoryDimension)
+            ?? FindEffectivePlan(item, CategoryFunction);
     }
+
+    /// <summary>按料号与类别取已发布的模板；未配置或不可用返回 null。</summary>
+    /// <param name="item">物料主数据。</param>
+    /// <param name="category">模板类别。</param>
+    /// <returns>已发布的对应类别方案，或 null。</returns>
+    public static InspectPlan FindEffectivePlan(ItemMaster item, String category)
+    {
+        var id = ResolvePlanId(item, category);
+        if (id <= 0) return null;
+
+        return Find(_.Id == id & _.Status == "Published" & _.Enable == true & _.Category == category);
+    }
+    #endregion
     #endregion
 }

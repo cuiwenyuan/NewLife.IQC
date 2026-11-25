@@ -188,7 +188,7 @@ public class ChangeLogTests
             Assert.Equal("system", statusLog.Operator);
 
             var itemLog = ChangeLog.FindAll(ChangeLog._.ObjectType == ChangeLogService.ObjectItemMaster).Single();
-            Assert.Equal("DefaultPlanId", itemLog.FieldName);
+            Assert.Equal("DefaultVisualPlanId", itemLog.FieldName);
             Assert.Equal("0", itemLog.OldValue);
             Assert.Equal(plan.Id.ToString(), itemLog.NewValue);
         }
@@ -248,7 +248,7 @@ public class ChangeLogTests
             var service = new ChangeLogService();
             for (var i = 1; i <= 25; i++)
                 service.Write(ChangeLogService.ObjectInspectionOrder, i.ToString(), "Status", "Review", "Completed");
-            service.Write(ChangeLogService.ObjectItemMaster, "M001", "DefaultPlanId", "0", "7");
+            service.Write(ChangeLogService.ObjectItemMaster, "M001", "DefaultVisualPlanId", "0", "7");
 
             var today = DateTime.Today;
             var page = service.SearchPaged(ChangeLogService.ObjectInspectionOrder, null, null, null,
@@ -264,7 +264,7 @@ public class ChangeLogTests
             Assert.Equal(1, count);
             Assert.Equal("3", byObject.Single().ObjectId);
 
-            var byField = service.SearchPaged(null, null, "DefaultPlanId", null, today, today.AddDays(1), 1, 10, out var fieldCount);
+            var byField = service.SearchPaged(null, null, "DefaultVisualPlanId", null, today, today.AddDays(1), 1, 10, out var fieldCount);
             Assert.Equal(1, fieldCount);
 
             // 越界页返回空，但总数照旧

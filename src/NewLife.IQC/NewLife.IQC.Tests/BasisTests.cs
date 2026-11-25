@@ -28,7 +28,7 @@ public class BasisTests
         TestDb.SeedPlanWithItems();
 
         var item = ItemMaster.FindByItemCode("M001");
-        var dimItem = InspectPlanItem.FindAllByPlanId(item.DefaultPlanId).First(i => i.InspectItemCode == "D001");
+        var dimItem = InspectPlanItem.FindAllByPlanId(item.DefaultVisualPlanId).First(i => i.InspectItemCode == "D001");
         dimItem.Basis = "图纸 A-102 / 第 5.2 条";
         dimItem.IsKeyItem = true;
         dimItem.Update();

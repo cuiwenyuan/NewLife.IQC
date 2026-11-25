@@ -1359,7 +1359,7 @@ public class ApiControllerTests
 
     #endregion
 
-    #region 方案版本由料号锁定（DefaultPlanId 指针语义）
+    #region 方案版本由料号三槽位锁定（分类模板指针语义）
 
     [Fact(DisplayName = "API·手工录入提交：方案快照按料号锁定的版本写入检验单")]
     public void InspectionOrder_Post_StampsPlanVersionByItem()
@@ -1374,7 +1374,7 @@ public class ApiControllerTests
             v1.Insert();
             var v2 = new InspectPlan { PlanCode = "P-LOCK", Version = 2, Status = "Published" };
             v2.Insert();
-            item.DefaultPlanId = v1.Id;
+            item.DefaultVisualPlanId = v1.Id;
             item.Update();
 
             var dto = BuildMinimalDto("RC-PLAN-1");

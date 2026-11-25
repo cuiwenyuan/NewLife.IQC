@@ -1,0 +1,20 @@
+using System.ComponentModel;
+using NewLife.Cube;
+using NewLife.IQC.Entities;
+
+namespace NewLife.IQC.Web.Areas.Basics.Controllers;
+
+/// <summary>规格族维护（同尺寸规格的料号共用测量模板，Doc/19）。</summary>
+/// <remarks>族本身的增删改走 Cube 自动生成页面；模板指针由「方案绑定」页统一维护，避免绕过发布校验。</remarks>
+[BasicsArea]
+[Menu(68, true, Icon = "fa-ruler-combined")]
+[DisplayName("规格族")]
+public class SpecFamilyController : EntityController<SpecFamily>
+{
+    static SpecFamilyController()
+    {
+        ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
+        AddFormFields.RemoveField(nameof(SpecFamily.DefaultDimensionPlanId));
+        EditFormFields.RemoveField(nameof(SpecFamily.DefaultDimensionPlanId));
+    }
+}

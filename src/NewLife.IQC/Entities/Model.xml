@@ -91,6 +91,56 @@
         <Index Columns="SupplierCode" />
       </Indexes>
     </Table>
+    <Table Name="ProductFamily" TableName="IQC_ProductFamily" Description="产品族(同类产品共用外观/功能模板)">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="FamilyCode" DataType="String" Nullable="False" Description="产品族编码（唯一键）" />
+        <Column Name="FamilyName" DataType="String" Length="100" Description="产品族名称" />
+        <Column Name="DefaultVisualPlanId" DataType="Int32" Description="默认外观模板Id（指向 IQC_InspectPlan.Id，0=该类不检）" />
+        <Column Name="DefaultFunctionPlanId" DataType="Int32" Description="默认功能模板Id（指向 IQC_InspectPlan.Id，0=该类不检）" />
+        <Column Name="Remark" DataType="String" Length="200" Description="备注" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
+      </Columns>
+      <Indexes>
+        <Index Columns="FamilyCode" Unique="True" />
+      </Indexes>
+    </Table>
+    <Table Name="SpecFamily" TableName="IQC_SpecFamily" Description="规格族(同尺寸规格的料号共用测量模板)">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="FamilyCode" DataType="String" Nullable="False" Description="规格族编码（唯一键）" />
+        <Column Name="FamilyName" DataType="String" Length="100" Description="规格族名称" />
+        <Column Name="ProductFamilyId" DataType="Int32" Description="所属产品族(仅归类，不参与模板解析)" />
+        <Column Name="DefaultDimensionPlanId" DataType="Int32" Description="默认测量模板Id（指向 IQC_InspectPlan.Id，0=该类不检）" />
+        <Column Name="Remark" DataType="String" Length="200" Description="备注" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
+      </Columns>
+      <Indexes>
+        <Index Columns="FamilyCode" Unique="True" />
+      </Indexes>
+    </Table>
     <Table Name="ItemMaster" TableName="IQC_ItemMaster" Description="物料主数据">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
@@ -99,7 +149,11 @@
         <Column Name="Specification" DataType="String" Length="100" Description="规格" />
         <Column Name="Unit" DataType="String" Length="10" Description="单位" />
         <Column Name="DefaultSupplierCode" DataType="String" Description="默认供应商编码" />
-        <Column Name="DefaultPlanId" DataType="Int32" Description="默认检验方案Id（指向 IQC_InspectPlan.Id，锁定方案版本；为空表示未配置）" />
+        <Column Name="ProductFamilyId" DataType="Int32" Description="产品族Id（0=未归属；外观/功能模板默认取产品族配置）" />
+        <Column Name="SpecFamilyId" DataType="Int32" Description="规格族Id（0=未归属；测量模板默认取规格族配置）" />
+        <Column Name="DefaultVisualPlanId" DataType="Int32" Description="外观模板例外指针（0=取产品族默认；锁定方案版本）" />
+        <Column Name="DefaultFunctionPlanId" DataType="Int32" Description="功能模板例外指针（0=取产品族默认；锁定方案版本）" />
+        <Column Name="DefaultDimensionPlanId" DataType="Int32" Description="测量模板例外指针（0=取规格族默认；锁定方案版本）" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
         <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
@@ -116,7 +170,8 @@
       <Indexes>
         <Index Columns="ItemCode" Unique="True" />
         <Index Columns="ItemName" />
-        <Index Columns="DefaultPlanId" />
+        <Index Columns="ProductFamilyId" />
+        <Index Columns="SpecFamilyId" />
       </Indexes>
     </Table>
     <Table Name="InspectItemDict" TableName="IQC_InspectItemDict" Description="检验项目字典(预设库)">
@@ -147,10 +202,11 @@
         <Index Columns="Category" />
       </Indexes>
     </Table>
-    <Table Name="InspectPlan" TableName="IQC_InspectPlan" Description="检验方案模板(版本化，发布后冻结只读；由 ItemMaster.DefaultPlanId 引用，一个模板可服务多个料号)">
+    <Table Name="InspectPlan" TableName="IQC_InspectPlan" Description="分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或族默认引用)">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="PlanCode" DataType="String" Description="方案编码" />
+        <Column Name="Category" DataType="String" Length="20" Description="模板类别：Visual/Function/Dimension" />
         <Column Name="ItemCode" DataType="String" Description="来源料号(可空；方案已成模板库，不再作为匹配键)" />
         <Column Name="Version" DataType="Int32" Description="版本号" />
         <Column Name="Status" DataType="String" Length="20" Description="状态：Draft/Published/Freezed" />
@@ -291,8 +347,11 @@
         <Column Name="ItemCode" DataType="String" Description="料号" />
         <Column Name="SupplierCode" DataType="String" Description="供应商编码" />
         <Column Name="ProductionBatchNo" DataType="String" Description="生产批号(供应商生产批次，跨 RC 追溯)" />
-        <Column Name="PlanId" DataType="Int32" Description="方案版本Id(快照引用)" />
-        <Column Name="PlanVersion" DataType="Int32" Description="方案版本号" />
+        <Column Name="PlanId" DataType="Int32" Description="方案版本Id(快照引用，取三模板中第一个，兼容旧字段)" />
+        <Column Name="PlanVersion" DataType="Int32" Description="方案版本号(取三模板中第一个)" />
+        <Column Name="VisualPlanId" DataType="Int32" Description="外观模板版本Id(快照引用；0=该类不检)" />
+        <Column Name="FunctionPlanId" DataType="Int32" Description="功能模板版本Id(快照引用；0=该类不检)" />
+        <Column Name="DimensionPlanId" DataType="Int32" Description="测量模板版本Id(快照引用；0=该类不检)" />
         <Column Name="SampleMode" DataType="String" Length="20" Description="抽样模式：Category/Unified" />
         <Column Name="SampleCountVisual" DataType="Int32" Description="外观抽检数" />
         <Column Name="SampleCountDimension" DataType="Int32" Description="尺寸抽检数" />

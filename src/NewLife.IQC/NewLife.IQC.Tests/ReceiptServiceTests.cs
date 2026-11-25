@@ -56,7 +56,7 @@ public class ReceiptServiceTests
         plan.Insert();
 
         // 方案已模板化：绑定关系改为料号指向方案（锁 PlanId）
-        item.DefaultPlanId = plan.Id;
+        item.DefaultVisualPlanId = plan.Id;
         item.Update();
 
         new InspectPlanItem
@@ -256,7 +256,7 @@ public class ReceiptServiceTests
             Assert.Null(InspectPlan.FindDefaultPublished("M-LOCK"));
 
             // 指向 v1 → 取 v1，而不是「同编码里版本号最大的 v2」
-            item.DefaultPlanId = v1.Id;
+            item.DefaultVisualPlanId = v1.Id;
             item.Update();
             var plan = InspectPlan.FindDefaultPublished("M-LOCK");
             Assert.NotNull(plan);
@@ -273,7 +273,7 @@ public class ReceiptServiceTests
             v1.Update();
             v2.Status = "Published";
             v2.Update();
-            item.DefaultPlanId = v2.Id;
+            item.DefaultVisualPlanId = v2.Id;
             item.Update();
             plan = InspectPlan.FindDefaultPublished("M-LOCK");
             Assert.NotNull(plan);
@@ -325,7 +325,7 @@ public class ReceiptServiceTests
             {
                 var item = new ItemMaster { ItemCode = code, ItemName = $"共用模板物料{code}", Enable = true };
                 item.Insert();
-                item.DefaultPlanId = plan.Id;
+                item.DefaultVisualPlanId = plan.Id;
                 item.Update();
             }
 

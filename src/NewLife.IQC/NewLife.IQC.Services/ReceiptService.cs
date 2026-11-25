@@ -91,20 +91,23 @@ public class ReceiptService
                 line.ReceiptId = receipt.Id;
                 line.RCNumber = receipt.RCNumber;
 
-                // 查料号在物料主数据上指定的默认检验方案（锁版本，须已发布）
-                var plan = InspectPlan.FindDefaultPublished(line.ItemCode);
-                if (plan == null)
-                    throw new IqcBusinessException($"料号 {line.ItemCode} 未指定可用的默认检验方案，无法生成检验单（请在「物料主数据」为其指定默认方案，并确认该方案已发布）");
+                // 分类模板解析：料号例外 > 族默认，三模板汇总成一张检验单（Doc/19）
+                var resolver = new PlanResolveService();
+                var plans = resolver.FindEffectivePlans(line.ItemCode);
+                var primaryPlan = plans.Primary;
 
-                line.PlanId = plan.Id;
+                line.PlanId = primaryPlan.Id;
 
-                var order = BuildOrder(receipt, line, plan);
+                var order = BuildOrder(receipt, line, primaryPlan);
+                order.VisualPlanId = plans.Visual?.Id ?? 0;
+                order.FunctionPlanId = plans.Function?.Id ?? 0;
+                order.DimensionPlanId = plans.Dimension?.Id ?? 0;
                 order.Insert();
                 line.InspectCount = order.InspectCount;
                 line.Insert();
 
-                // 物料级 N/A 排除后，生成检验项标准快照 + 逐件网格
-                var planItems = InspectPlanItem.FindAllByPlanId(plan.Id);
+                // 汇总后的适用明细 → 检验项标准快照 + 逐件网格
+                var planItems = resolver.FindEffectiveItems(line.ItemCode);
                 foreach (var pi in planItems)
                 {
                     if (pi.IsApplicable == false) continue;

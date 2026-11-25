@@ -21,9 +21,12 @@ namespace NewLife.IQC.Entities;
 
 public partial class Supplier { public Supplier() { Enable = true; Enabled = 1; } }
 public partial class SupplierContact { public SupplierContact() { Enable = true; Enabled = 1; } }
+public partial class ProductFamily { public ProductFamily() { Enable = true; Enabled = 1; } }
+public partial class SpecFamily { public SpecFamily() { Enable = true; Enabled = 1; } }
 public partial class ItemMaster { public ItemMaster() { Enable = true; Enabled = 1; } }
 public partial class InspectItemDict { public InspectItemDict() { Enable = true; Enabled = 1; } }
-public partial class InspectPlan { public InspectPlan() { Enable = true; Enabled = 1; } }
+// 分类模板：新建方案默认外观类（历史单/旧种子未带 Category 时按外观兼容）
+public partial class InspectPlan { public InspectPlan() { Enable = true; Enabled = 1; Category = "Visual"; } }
 public partial class InspectPlanItem { public InspectPlanItem() { Enable = true; Enabled = 1; } }
 public partial class Receipt { public Receipt() { Enable = true; Enabled = 1; } }
 public partial class ReceiptLine { public ReceiptLine() { Enable = true; Enabled = 1; } }

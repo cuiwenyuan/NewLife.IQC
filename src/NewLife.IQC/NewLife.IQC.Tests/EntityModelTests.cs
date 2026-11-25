@@ -25,7 +25,7 @@ public class EntityModelTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(21, types.Count);
+        Assert.Equal(23, types.Count);
 
         foreach (var type in types)
         {
@@ -55,7 +55,7 @@ public class EntityModelTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(21, types.Count);
+        Assert.Equal(23, types.Count);
 
         foreach (var type in types)
         {
@@ -83,7 +83,7 @@ public class EntityModelTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(21, types.Count);
+        Assert.Equal(23, types.Count);
 
         foreach (var type in types)
         {

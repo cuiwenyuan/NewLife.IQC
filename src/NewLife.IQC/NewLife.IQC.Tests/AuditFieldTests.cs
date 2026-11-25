@@ -146,7 +146,7 @@ public class AuditFieldTests
         Assert.Equal(0, user.UserId);
     }
 
-    [Fact(DisplayName = "审计字段：全部 21 张表都接了 OnInsert/OnUpdate 钩子")]
+    [Fact(DisplayName = "审计字段：全部 23 张表都接了 OnInsert/OnUpdate 钩子")]
     public void AllBusinessEntities_HaveAuditHooks()
     {
         // 新增实体后若忘记生成 *.Audit.cs，本断言会立刻失败，避免留痕悄悄缺表
@@ -155,7 +155,7 @@ public class AuditFieldTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(21, types.Count);
+        Assert.Equal(23, types.Count);
 
         foreach (var type in types)
         {
