@@ -1,0 +1,100 @@
+# 20 - 料号尺寸规格与 Excel 导入设计
+
+> 版本：v1.0 ｜ 日期：2026-11-25 ｜ 状态：**已实施**（用户确认四点决策后开工：长表 / 缺规格报错中断 / 测量项按类别不同 / 加 ChangeLog 不设生效日期）
+> 关联文档：《01》FR-03 检验方案、《03》数据模型（§3.2 方案与尺寸规格）、《04》§4.4 后台运维页、《12》开发进度、《18》迁移清单 27 号、《19》分类模板与族复用
+
+## 1. 背景与决策
+
+分类模板落地后（《19》），外观/功能模板按产品族复用、测量模板按规格族复用。但**测量项的标准值因料号而异**（长宽高内径等），3000 款原材料逐条在界面上设置不现实。用户确认四点：
+
+| # | 决策点 | 结论 |
+|---|---|---|
+| 1 | 数据形态 | **长表**：一料号一测量项一行，不搞 3000 列宽表 |
+| 2 | 缺规格处理 | **报错中断建单**，绝不静默用 0（0 在判定层表示「不设限」，会误判合格 → 质量事故） |
+| 3 | 测量项集合 | **不是固定 11 项**，由测量模板槽位决定，按类别不同 |
+| 4 | 变更留痕 | **加 ChangeLog**，不设生效日期（避免维护时间表复杂度） |
+
+## 2. 数据模型：ItemDimensionSpec（长表）
+
+新增业务表 `IQC_ItemDimensionSpec`（主键铁律：自增 `Id`；审计钩子 + 默认构造 + TestDb 注册，表数 23 → 24）。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| Id | int PK 自增 | 编号 |
+| ItemCode | nvarchar(50) | 料号，唯一键第一列 |
+| InspectItemCode | nvarchar(50) | 检验项目编码，唯一键第二列（**必须 Dimension 类别**） |
+| StdValue | decimal(18,4) | 标准值 |
+| UpperDeviation / LowerDeviation | decimal(18,4) | 上/下偏差（对称公差时 ±dev，非对称时 = 上下限 − 标准值） |
+| UpperLimit / LowerLimit | decimal(18,4) | 上下限（**判定层直接读这两列**；0 = 该侧不设限） |
+| Unit | nvarchar(10) | 单位 |
+| DecimalPlaces | int | 判定前四舍五入位数 |
+| IncludeUpper / IncludeLower | bit | 含/不含边界 |
+| Equipment | nvarchar(50) | 检具，空 = 取测量模板原值 |
+| ReferenceValue | nvarchar(100) | 接受标准，空 = 取模板原值 |
+| Enable / Enabled | bit / tinyint | 启停（停用规格按「缺规格」处理） |
+| SortCode / Deleted + 8 审计列 | — | Doc/14 统一审计字段 |
+
+**唯一索引** `IU_IQC_ItemDimensionSpec_ItemCode_InspectItemCode` 保证一料号一测量项一行；**普通索引** `IX_IQC_ItemDimensionSpec_ItemCode` 支撑 `FindAllByItemCode` 批量取数。
+
+迁移脚本：`Doc/sql/27-item-dimension-spec.sql`（幂等，开发库已执行 + 复跑验证，26 列 + 2 索引就位）。
+
+## 3. 建单合并逻辑（PlanResolveService）
+
+`FindEffectiveItems(itemCode)` 按《19》的「外观 → 测量 → 功能」汇总三份模板明细：
+
+1. 一次性 `ItemDimensionSpec.FindAllByItemCode(itemCode)` 建字典，避免 3000 料号 × N 项逐条查询；
+2. 仅对 `Category == Dimension` 的明细，用规格行的 `StdValue / UpperDeviation / LowerDeviation / UpperLimit / LowerLimit / Unit / DecimalPlaces / IncludeUpper / IncludeLower` 覆盖模板原值；`Equipment` / `ReferenceValue` 仅在规格行非空时覆盖（空表示沿用模板）；
+3. 规格行缺失或 `Enable == false` → 收集到 `missing`，全部明细扫完后抛 `IqcBusinessException`，列出缺项编码与名称；
+4. 不静默跳过、不填 0——缺一项也中断整单。
+
+测试：`DimensionSpecTests` 4 项（覆盖 / 缺项中断 / 不同类别不同槽位 / 停用按缺项处理）。
+
+## 4. Excel 长表导入
+
+### 4.1 分层
+
+| 层 | 文件 | 职责 |
+|---|---|---|
+| Services | `DimensionSpecImportService.cs` | 纯解析/校验/落库 + ChangeLog，不依赖 ClosedXML，可脱离 Excel 单测 |
+| Web/Reporting | `DimensionSpecExcel.cs` | 模板生成 + 单元格读写（ClosedXML 0.105，`XLCellValue` 按 `XLDataType` 分支取值） |
+| Web/API | `DimensionSpecController.cs` | `GET /api/dimension-spec/template` 下载模板、`POST /api/dimension-spec/import` 上传导入 |
+| Cube 后台 | `/Basics/DimensionSpecImport`（Menu 69） | 自包含 HTML：下载模板 / 上传 / 错误行反馈 |
+
+### 4.2 Excel 列（顺序即模板列序）
+
+料号 · 检验项目编码 · 标准值 · `公差(±绝对值/±%)` · 上限 · 下限 · 单位 · 小数位数 · 含上限 · 含下限 · 检具 · 接受标准 · 启用
+
+- **公差与上下限二选一**：公差写 `±0.02` 或 `±5%`（与前端 `utils/dimension.ts` 的 `toleranceToDeviations` 同口径——百分比按标准值换算、`round4` 到 4 位），对称偏差 `upperDev = dev / lowerDev = -dev`；非对称公差直接写上下限。
+- 两者都留空 → 该侧 0（不设限），判定层跳过该侧——填写说明里明确提示用户确认这是预期。
+- 小数位数默认 2（0~6）；含上限/含下限/启用空 = 是；检具/接受标准空 = 沿用模板。
+
+### 4.3 校验与落库（全有或全无）
+
+逐行校验，任一失败则**整批不落库**、返回全部错误行（行号 + 料号 + 项目编码 + 原因）：
+
+- 料号非空且存在、项目编码存在且为 Dimension 类别；
+- 文件内同料号同项目不得重复；
+- 标准值非负数字，公差格式合法（`±` 前缀），上限 ≥ 下限，小数位数 0~6；
+- 单次 ≤ 10000 行、文件 ≤ 10MB、仅 `.xlsx`。
+
+通过后单事务 upsert：按 `(ItemCode, InspectItemCode)` 查已有行，有则更新、无则插入；重复导入同一表不会产生重复行。写后清 `ItemDimensionSpec` 实体缓存（不清会表现为「导入成功但建单仍报缺规格」）。
+
+### 4.4 ChangeLog
+
+`ChangeLogService` 新增对象类型 `ItemDimensionSpec`，留痕字段覆盖 14 列（料号/项目码/标准值/偏差/上下限/单位/小数位/含边界/检具/接受标准/启用）。新建行写 `*` 事件「Excel 导入新增（第 N 行）」，更新行写字段级 diff。不设生效日期。
+
+## 5. 测试与验证
+
+- 后端新增 **12 项**：`DimensionSpecImportTests` 8 项（对称/百分比公差、整批回滚、幂等 upsert、非对称上下限、互斥、导入后建单、文件内重复）+ `DimensionSpecExcelTests` 4 项（模板结构、解析、错表提示、模板→导入往返）。
+- 全量后端 **322/322** 通过。
+- 前端无代码改动（后台导入页为自包含 HTML），前端 59/59 保持不变。
+
+## 6. 上线操作
+
+1. 开发/生产库按序执行迁移脚本 18 → … → 27（全部 `sqlcmd -f 65001`）；
+2. 重启宿主以加载新实体与控制器；
+3. Cube 角色管理给 QE / 主管角色勾 `IQC_ConfigurePlan`（导入端点要求该权限点）；
+4. 后台「尺寸规格导入」下载模板，按料号填测量项标准值后上传；
+5. 录入页建单验证：有规格的料号正常带出标准值，缺规格的料号报错中断并列出缺项。
+
+*文档 20 v1.0 结束。*

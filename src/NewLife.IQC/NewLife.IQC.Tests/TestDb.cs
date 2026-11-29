@@ -34,6 +34,7 @@ public static class TestDb
         InspectItemDict.Meta.Table.ConnName = connName; InspectItemDict.Meta.ConnName = connName;
         InspectPlan.Meta.Table.ConnName = connName; InspectPlan.Meta.ConnName = connName;
         InspectPlanItem.Meta.Table.ConnName = connName; InspectPlanItem.Meta.ConnName = connName;
+        ItemDimensionSpec.Meta.Table.ConnName = connName; ItemDimensionSpec.Meta.ConnName = connName;
         Receipt.Meta.Table.ConnName = connName; Receipt.Meta.ConnName = connName;
         ReceiptLine.Meta.Table.ConnName = connName; ReceiptLine.Meta.ConnName = connName;
         InspectionOrder.Meta.Table.ConnName = connName; InspectionOrder.Meta.ConnName = connName;
@@ -86,5 +87,26 @@ public static class TestDb
             IsApplicable = true,
             Ac = 0
         }.Insert();
+
+        // 测量项标准值来自料号规格表（Doc/20）；补种子让建单测试继续验证原有行为
+        SeedDimensionSpec("M001", "D001", 50m, 50.10m, 49.90m);
     }
+
+    /// <summary>给料号写一条尺寸规格（长表一行），供测量项标准值合并测试使用。</summary>
+    public static void SeedDimensionSpec(String itemCode, String inspectItemCode, Decimal std, Decimal upper, Decimal lower)
+        => new ItemDimensionSpec
+        {
+            ItemCode = itemCode,
+            InspectItemCode = inspectItemCode,
+            StdValue = std,
+            UpperDeviation = upper - std,
+            LowerDeviation = lower - std,
+            UpperLimit = upper,
+            LowerLimit = lower,
+            Unit = "mm",
+            DecimalPlaces = 2,
+            IncludeUpper = true,
+            IncludeLower = true,
+            Enable = true
+        }.Insert();
 }

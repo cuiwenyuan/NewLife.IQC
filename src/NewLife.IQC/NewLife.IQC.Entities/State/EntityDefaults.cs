@@ -28,6 +28,7 @@ public partial class InspectItemDict { public InspectItemDict() { Enable = true;
 // 分类模板：新建方案默认外观类（历史单/旧种子未带 Category 时按外观兼容）
 public partial class InspectPlan { public InspectPlan() { Enable = true; Enabled = 1; Category = "Visual"; } }
 public partial class InspectPlanItem { public InspectPlanItem() { Enable = true; Enabled = 1; } }
+public partial class ItemDimensionSpec { public ItemDimensionSpec() { Enable = true; Enabled = 1; } }
 public partial class Receipt { public Receipt() { Enable = true; Enabled = 1; } }
 public partial class ReceiptLine { public ReceiptLine() { Enable = true; Enabled = 1; } }
 public partial class InspectionOrder { public InspectionOrder() { Enable = true; Enabled = 1; } }

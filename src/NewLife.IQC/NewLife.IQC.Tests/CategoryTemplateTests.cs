@@ -50,6 +50,7 @@ public class CategoryTemplateTests
         spec.Insert();
         var item = new ItemMaster { ItemCode = itemCode, ItemName = "分类模板测试物料", ProductFamilyId = product.Id, SpecFamilyId = spec.Id, Enable = true };
         item.Insert();
+        TestDb.SeedDimensionSpec(itemCode, "D001", 50m, 50.10m, 49.90m);
         return (product, spec, item);
     }
     #endregion

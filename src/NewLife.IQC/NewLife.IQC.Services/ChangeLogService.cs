@@ -39,6 +39,9 @@ public class ChangeLogService
     /// <summary>规格族（测量模板默认绑定）。</summary>
     public const String ObjectSpecFamily = "SpecFamily";
 
+    /// <summary>料号尺寸规格（Excel 长表导入）。</summary>
+    public const String ObjectItemDimensionSpec = "ItemDimensionSpec";
+
     /// <summary>供应商联系人。</summary>
     public const String ObjectSupplierContact = "SupplierContact";
 
@@ -65,6 +68,12 @@ public class ChangeLogService
         ],
         [ObjectProductFamily] = ["FamilyCode", "FamilyName", "DefaultVisualPlanId", "DefaultFunctionPlanId", "Enable"],
         [ObjectSpecFamily] = ["FamilyCode", "FamilyName", "ProductFamilyId", "DefaultDimensionPlanId", "Enable"],
+        [ObjectItemDimensionSpec] =
+        [
+            "ItemCode", "InspectItemCode", "StdValue", "UpperDeviation", "LowerDeviation",
+            "UpperLimit", "LowerLimit", "Unit", "DecimalPlaces", "IncludeUpper", "IncludeLower",
+            "Equipment", "ReferenceValue", "Enable"
+        ],
         [ObjectSupplierContact] = ["ContactName", "Email", "Phone", "IsPrimary", "Enable"]
     };
 
@@ -84,6 +93,7 @@ public class ChangeLogService
         "itemmaster" => typeof(ItemMaster),
         "productfamily" => typeof(ProductFamily),
         "specfamily" => typeof(SpecFamily),
+        "itemdimensionspec" => typeof(ItemDimensionSpec),
         "suppliercontact" => typeof(SupplierContact),
         _ => null
     };

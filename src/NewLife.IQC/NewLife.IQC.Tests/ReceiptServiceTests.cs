@@ -29,6 +29,7 @@ public class ReceiptServiceTests
         ReceiptLine.Meta.Table.ConnName = connName; ReceiptLine.Meta.ConnName = connName;
         InspectPlan.Meta.Table.ConnName = connName; InspectPlan.Meta.ConnName = connName;
         InspectPlanItem.Meta.Table.ConnName = connName; InspectPlanItem.Meta.ConnName = connName;
+        ItemDimensionSpec.Meta.Table.ConnName = connName; ItemDimensionSpec.Meta.ConnName = connName;
         InspectItemDict.Meta.Table.ConnName = connName; InspectItemDict.Meta.ConnName = connName;
         InspectionOrder.Meta.Table.ConnName = connName; InspectionOrder.Meta.ConnName = connName;
         InspectOrderItem.Meta.Table.ConnName = connName; InspectOrderItem.Meta.ConnName = connName;
@@ -83,6 +84,8 @@ public class ReceiptServiceTests
             IsApplicable = true,
             Ac = 0
         }.Insert();
+
+        TestDb.SeedDimensionSpec("M001", "D001", 50m, 50.10m, 49.90m);
     }
     #endregion
 
@@ -320,13 +323,14 @@ public class ReceiptServiceTests
                 Ac = 0
             }.Insert();
 
-            // 两个料号共用同一份模板
+            // 两个料号共用同一份模板；尺寸标准值按料号各自在规格表里维护
             foreach (var code in new[] { "M-SHARED-1", "M-SHARED-2" })
             {
                 var item = new ItemMaster { ItemCode = code, ItemName = $"共用模板物料{code}", Enable = true };
                 item.Insert();
                 item.DefaultVisualPlanId = plan.Id;
                 item.Update();
+                TestDb.SeedDimensionSpec(code, "D001", 50m, 50.10m, 49.90m);
             }
 
             var receipt = new Receipt
