@@ -9,10 +9,13 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>NewLife.IQC.Web</RootNamespace>
     <AssemblyName>NewLife.IQC.Web</AssemblyName>
-    <Version>1.0.0</Version>
+    <!-- NewLife 正式版规则：主版本.子版本.年.月日（取发布当天日期） -->
+    <Version>1.0.2026.1130</Version>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <!-- 第三方包（含 XCode）自带大量 XML 注释警告，统一抑制，保持输出干净 -->
-    <NoWarn>$(NoWarn);CS1591;CS0809;CS0436;CS0414</NoWarn>
+    <!-- 本项目未开启文档生成；仅抑制第三方包引入的非文档警告，CS1591 不再抑制 -->
+    <NoWarn>$(NoWarn);CS0809;CS0436;CS0414</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

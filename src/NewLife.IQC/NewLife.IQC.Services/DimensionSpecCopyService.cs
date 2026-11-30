@@ -111,7 +111,7 @@ public class DimensionSpecCopyService
     public DimensionSpecCopyResult Copy(String sourceItemCode, String targetText,
         IList<String> selectedInspectItemCodes, DimensionSpecConflictStrategy strategy, Boolean copyDimensionPlan)
     {
-        var result = new DimensionSpecCopyResult
+        DimensionSpecCopyResult result = new()
         {
             SourceItemCode = sourceItemCode,
             Message = "复制完成",
@@ -177,7 +177,7 @@ public class DimensionSpecCopyService
         result.SelectedCount = picked.Count;
 
         // 目标料号存在性 + 是否与源相同
-        var targetItems = new List<ItemMaster>();
+        IList<ItemMaster> targetItems = new List<ItemMaster>();
         foreach (var code in targets)
         {
             if (code.EqualIgnoreCase(source.ItemCode))
@@ -205,7 +205,7 @@ public class DimensionSpecCopyService
 
         if (strategy == DimensionSpecConflictStrategy.Error)
         {
-            var conflicts = new List<String>();
+            IList<String> conflicts = new List<String>();
             foreach (var target in targetItems)
             {
                 foreach (var row in picked)
@@ -228,10 +228,10 @@ public class DimensionSpecCopyService
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
-            var changes = new ChangeLogService();
+            ChangeLogService changes = new();
             foreach (var target in targetItems)
             {
-                var detail = new DimensionSpecCopyTargetResult { ItemCode = target.ItemCode };
+                DimensionSpecCopyTargetResult detail = new() { ItemCode = target.ItemCode };
 
                 foreach (var row in picked)
                 {

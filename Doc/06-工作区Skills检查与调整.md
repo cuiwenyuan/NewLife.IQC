@@ -1,6 +1,8 @@
 # 工作区 Skills 检查与调整报告
 
-> 版本：v1.1（2026-11-16 补记：文中「开发=SQLite」为当时结论，现已全量默认 SQL Server）
+> 版本：v1.2（2026-11-30 加强历史基线标注）
+> **历史快照警告**：本文记录的是 2026-08 脚手架阶段状态；测试数 7/7、开发库 SQLite、表名=类名、19 张表、“下一阶段 Service 层”等均已失效。当前结论以 `Doc/12-开发进度与缺口清单.md` v1.72 与 `Doc/22-NewLife.Skills开发合规复审.md` v1.0 为准。
+> 2026-11-16 补记：文中「开发=SQLite」为当时结论，现已全量默认 SQL Server。
 
 - **日期**：2026-08（本轮）
 - **依据**：本工作区 `.workbuddy/skills/` 下的 NewLife Skill 子集
@@ -74,7 +76,7 @@
 
 ---
 
-## 3. 验证结果
+## 3. 验证结果（历史快照，已失效）
 
 ```bash
 cd src/NewLife.IQC
@@ -108,10 +110,10 @@ dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj
 
 ---
 
-## 5. 后续建议（非阻塞）
+## 5. 后续建议（历史快照，均已落地或改判）
 
 - `implementation-audit` / `dev-loop` / `doc-sync` / `doc-writer` 在本阶段价值有限（仅为脚手架 + 测试），待 Service 层代码落地后按这些 Skill 做实现审计与文档同步。
 - `project-architecture` 规划的 Service 层（`ReceiptService`/`SamplingService`/`InspectionJudger`/`ReportService`/`FileService`）为下一阶段核心交付，须继续遵循“UI→Service→Entity”依赖方向、实体充血行为就近、跨实体/外部调用入 Service。
 - 生产 SQL Server 表自动创建（XCode 自动迁移）尚未在真实 SQL Server 实例验证，待可连通实例后补一轮集成验证。
 
-*文档 06 v1.1 结束。*
+*文档 06 v1.2 结束。本文为历史快照，当前结论见《12》v1.72 与《22》v1.0。*

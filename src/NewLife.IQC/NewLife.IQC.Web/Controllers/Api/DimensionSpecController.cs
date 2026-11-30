@@ -60,7 +60,7 @@ public class DimensionSpecController : ControllerBase
         var groups = ItemDimensionSpec.FindAll().Where(e => e.Enable != false)
             .GroupBy(e => e.ItemCode, StringComparer.OrdinalIgnoreCase);
 
-        var list = new List<DimensionSpecSourceDto>();
+        IList<DimensionSpecSourceDto> list = new List<DimensionSpecSourceDto>();
         foreach (var g in groups)
         {
             items.TryGetValue(g.Key, out var item);
@@ -147,7 +147,7 @@ public class DimensionSpecController : ControllerBase
         var result = _copier.Copy(dto.SourceItemCode, dto.TargetItemCodes,
             dto.InspectItemCodes, strategy, dto.CopyDimensionPlan);
 
-        var response = new DimensionSpecCopyResultDto
+        DimensionSpecCopyResultDto response = new()
         {
             Success = result.Success,
             Message = result.Message,
@@ -181,7 +181,7 @@ public class DimensionSpecController : ControllerBase
         IList<DimensionSpecRow> rows;
         try
         {
-            using var ms = new MemoryStream();
+            using MemoryStream ms = new();
             file.CopyTo(ms);
             ms.Position = 0;
             rows = DimensionSpecExcel.Parse(ms);
@@ -195,7 +195,7 @@ public class DimensionSpecController : ControllerBase
         try
         {
             var result = _importer.Import(rows, CurrentUserAccessor.GetOperatorName(HttpContext));
-            var dto = new DimensionSpecImportResultDto
+            DimensionSpecImportResultDto dto = new()
             {
                 Success = result.Success,
                 TotalRows = result.TotalRows,

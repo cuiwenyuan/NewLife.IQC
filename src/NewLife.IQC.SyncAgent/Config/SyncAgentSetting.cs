@@ -5,7 +5,7 @@ namespace NewLife.IQC.SyncAgent.Config;
 
 /// <summary>同步代理配置。</summary>
 /// <remarks>
-/// 落盘于程序目录 <c>Config/SyncAgent.config</c>（XML），首次运行自动生成，一项一个节点，如
+/// 落盘于程序目录 <c>Config/SyncAgent.config</c>（XML，随构建输出提供默认文件），一项一个节点，如
 /// <c>&lt;Interval&gt;30&lt;/Interval&gt;</c>。文件可在运行中被修改，下一轮定时任务生效（无需重启服务）。
 /// <para>★ 配置文件不写注释（XmlConfigProvider 不会导出 XML 注释），各项含义见本类属性说明，
 /// 部署说明见项目 README.md。</para>

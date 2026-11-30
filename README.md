@@ -1,6 +1,8 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.48 ｜ 最后更新：2026-11-30 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 推送模式 + A6～A8 拉取模式（IQC 主动取 ERP/OA 收货单/供应商/物料，手动+定时） + 接口日志/重放 B1 + 报告导出 B2（**含水印 C4 + 查询页批量导出 UI**）+ 报告发送 B3（**+ Email/SMTP 渠道，参数见《13》§8.1**） + **统计分析 B4 + 工作台 C1 + 供应商联系人 C2 + 变更日志 C3** + **检验台账导出（多单一表 xlsx）** + **匿名健康探针 `/health` + `/health/ready`** + **可配置文件日志归档（默认关）** + **录入页 RC 搜索带入 + 阶段三逐件录入（支持录入阶段直接上传缺陷照片、存草稿后自动落库）** + **复检前端入口（查询页 / 报告页「发起复检」，次数 +1 新单）** + Cube 后台（MVC 版 + 基础数据区）+ 业务表统一审计字段（19 张表，含 DB 级 NOT NULL+DEFAULT）已落地 + **竞品驱动增强（C-1～C-5 缺陷字典/照片分类/关键项依据/让步边界/包装标识模板、C-9 生产批号、C-10 轻量整改、C-11 缺陷分析）**（24 张表，增量迁移脚本 `Doc/sql/18-*.sql`～`27-*.sql`；**ID 字段统一为 `Id`/`XxxId`**；**23 号预置 F152A1 模板的外观 19 项 + 性能测试 3 项、24 号预置尺寸/测量 11 项与通用默认方案 33 明细；25 号统一主键为自增 Id；录入页接常用公差/检具下拉并展示接受标准；性能抽检件数默认 0（该类不检），件数 0 时阶段二配置区折叠提示、勾选全入口联动取消、阶段三隐藏；26 号分类模板：外观/功能/测量三模板按产品族/规格族复用、料号三槽位例外覆盖、建单汇总检测冲突（详见《19》）；**27 号料号尺寸规格长表**：测量项标准值按料号提供，Excel 长表模板下载 + 批量导入（逐行校验、整批落库、错误行反馈、幂等 upsert、ChangeLog），**从料号复制**（项目可勾选 + 目标批量粘贴 + 覆盖/跳过/报错 + 连带测量模板）、单料号 Excel 导出，缺规格报错中断建单，详见《20》**） + **业务权限点受控（审核/删除/整改复用魔方菜单授权，11 条隐藏权限资源自动登记，前端按 `/api/auth/me` 显隐按钮）** + **主键铁律（全部业务表主键统一自增 Id，业务码唯一索引；Supplier/InspectItemDict/DefectDict 已由迁移脚本 25 号迁出自然键主键，反射测试守卫）** ｜ 单测 **330 项全通过** ｜ 前端单测 **59 项全通过**
+> 版本：v1.49 ｜ 最后更新：2026-11-30 ｜ 状态：全量默认 SQL Server + 魔方 MVC 版 OAuth2 认证（**业务层与宿主形态解耦，可切回 WebAPI 版**）+ 外部接口 A1～A5 推送模式 + A6～A8 拉取模式（IQC 主动取 ERP/OA 收货单/供应商/物料，手动+定时） + 接口日志/重放 B1 + 报告导出 B2（**含水印 C4 + 查询页批量导出 UI**）+ 报告发送 B3（**+ Email/SMTP 渠道，参数见《13》§8.1**） + **统计分析 B4 + 工作台 C1 + 供应商联系人 C2 + 变更日志 C3** + **检验台账导出（多单一表 xlsx）** + **匿名健康探针 `/health` + `/health/ready`** + **可配置文件日志归档（默认关）** + **录入页 RC 搜索带入 + 阶段三逐件录入（支持录入阶段直接上传缺陷照片、存草稿后自动落库）** + **复检前端入口（查询页 / 报告页「发起复检」，次数 +1 新单）** + Cube 后台（MVC 版 + 基础数据区）+ 业务表统一审计字段（19 张表，含 DB 级 NOT NULL+DEFAULT）已落地 + **竞品驱动增强（C-1～C-5 缺陷字典/照片分类/关键项依据/让步边界/包装标识模板、C-9 生产批号、C-10 轻量整改、C-11 缺陷分析）**（24 张表，增量迁移脚本 `Doc/sql/18-*.sql`～`27-*.sql`；**ID 字段统一为 `Id`/`XxxId`**；**23 号预置 F152A1 模板的外观 19 项 + 性能测试 3 项、24 号预置尺寸/测量 11 项与通用默认方案 33 明细；25 号统一主键为自增 Id；录入页接常用公差/检具下拉并展示接受标准；性能抽检件数默认 0（该类不检），件数 0 时阶段二配置区折叠提示、勾选全入口联动取消、阶段三隐藏；26 号分类模板：外观/功能/测量三模板按产品族/规格族复用、料号三槽位例外覆盖、建单汇总检测冲突（详见《19》）；**27 号料号尺寸规格长表**：测量项标准值按料号提供，Excel 长表模板下载 + 批量导入（逐行校验、整批落库、错误行反馈、幂等 upsert、ChangeLog），**从料号复制**（项目可勾选 + 目标批量粘贴 + 覆盖/跳过/报错 + 连带测量模板）、单料号 Excel 导出，缺规格报错中断建单，详见《20》**） + **业务权限点受控（审核/删除/整改复用魔方菜单授权，11 条隐藏权限资源自动登记，前端按 `/api/auth/me` 显隐按钮）** + **主键铁律（全部业务表主键统一自增 Id，业务码唯一索引；Supplier/InspectItemDict/DefectDict 已由迁移脚本 25 号迁出自然键主键，反射测试守卫）** ｜ 单测 **330 项全通过** ｜ 前端单测 **59 项全通过**
+
+> 程序集版本：`1.0.2026.1130`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；与本文件的文档版本号 v1.49 不同）。
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube.Core 6.16.2026.1030（魔方 MVC/Razor 版）** + NewLife.XCode 12.3.2026.1024（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包。
@@ -63,7 +65,7 @@ dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj
 
 > 📖 **前后端一起启动的完整步骤、端口约定、自检命令与排错清单见《[13-本地开发与调试指南](Doc/13-本地开发与调试指南.md)》；上线步骤、环境变量、密钥轮换与验收见《[18-生产部署清单](Doc/18-生产部署清单.md)》。**
 
-> 📖 **所有业务表（19 张，含接口/发送日志）的创建人/创建时间/最后更新人/最后更新时间等 8 个字段是统一规范，业务代码不要手写；这些列在数据库层面已 `NOT NULL` + `DEFAULT`，绕过实体层的写入也不会留空；另有统一启停标志 `Enable`（19 表，停用而非删除）、3 个通用标志字段（`SortCode`/`Deleted`/`Enabled`，与 `Enable` 独立不联动）+ 物理表名统一 `IQC_` 前缀（与魔方表区分，类名不变）。规则见《[14-业务表审计字段规范](Doc/14-业务表审计字段规范.md)》。**
+> 📖 **所有业务表（24 张，含接口/发送日志）的创建人/创建时间/最后更新人/最后更新时间等 8 个字段是统一规范，业务代码不要手写；这些列在数据库层面已 `NOT NULL` + `DEFAULT`，绕过实体层的写入也不会留空；另有统一启停标志 `Enable`（24 表，停用而非删除）、3 个通用标志字段（`SortCode`/`Deleted`/`Enabled`，与 `Enable` 独立不联动）+ 物理表名统一 `IQC_` 前缀（与魔方表区分，类名不变）。规则见《[14-业务表审计字段规范](Doc/14-业务表审计字段规范.md)》。**
 
 ```
 cd src/NewLife.IQC
@@ -90,15 +92,16 @@ dotnet build
   cd src/NewLife.IQC
   dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj
   ```
+  若宿主进程锁定 `bin`，按《12》改用 `dotnet build -o /c/tmp/iqctest --no-incremental` + `dotnet vstest`。
 - 前端单元测试（Vitest + jsdom，2026-11-23 新增）：
   ```bash
   cd src/NewLife.IQC.Frontend
-  npm run test          # 基线 54 项；配置见 vitest.config.ts（复用 vite 的 alias 与 vue 插件）
+  npm run test          # 基线 59 项；配置见 vitest.config.ts（复用 vite 的 alias 与 vue 插件）
   ```
   覆盖纯逻辑（统计图几何、下载文件名/错误体解析、整改展示判定、尺寸公差换算 `toleranceToDeviations`）与录入 store 的关键行为（包装模板去重、让步四字段清空与校验、字典只拉一次、生产批号带入与 trim）。
   **不含 .vue 渲染测试**——那需要为 Element Plus 打一堆 stub，当前性价比低，模板正确性仍靠 `vue-tsc` + 人工点。
 - 覆盖范围（对应 `testing-strategy`）：
-  - 实体元数据约定：表名与类名一致、`SupplierCode` 为主键、`IsXxx/HasXxx` 布尔命名（纯反射，不触库）；
+  - 实体元数据约定：物理表名统一 `IQC_` 前缀、主键铁律（自增 `Id`，业务码唯一索引）、`IsXxx/HasXxx` 布尔命名（纯反射，不触库）；
   - 环境连接串契约：`appsettings.{Environment}.json` 开发/生产均为 SQL Server，且 `ConnectionStrings:*` 与 `NewLife:Data:*` 双写一致（配置级契约测试）；
   - 集成 CRUD：每测试唯一连接的临时 SQLite 隔离库下 `Supplier` 插入并经主键回查（验证 XCode 实体映射与自动建表，与运行库解耦）。
 
@@ -107,7 +110,7 @@ dotnet build
   - 工作区活动子集 `.workbuddy/skills/`（`newlife-global-standards` / `project-architecture` / `testing-strategy` / `code-review` / `xml-comment-enrichment` 等）；
   - 机器级完整集 `C:\Users\Troy\WorkBuddy\NewLife.Skills.WorkBuddy`（`xcode-conventions` / `cube-conventions` / `xcode-data-modeling` 等）。
 - 数据模型以 `Entities/Model.xml` 为唯一事实源，实体类一律由 `xcode -gen` 生成，禁止手工修改 `*.cs`。
-- 设计文档位于 `Doc/`（`01-需求规格说明书` ~ `04-页面结构与交互设计`，`05` 为合规审计，`06` 为工作区 Skills 检查与调整，`18` 为生产部署清单）。
+- 设计文档位于 `Doc/`（`01-需求规格说明书` ~ `04-页面结构与交互设计`，`05` 为合规审计，`06` 为工作区 Skills 检查与调整，`18` 为生产部署清单，`19` 分类模板、`20` 料号尺寸规格、`21` 生产上线执行清单、`22` NewLife.Skills 合规复审）。
 - **对外对接**：《[17-外部系统对接手册](Doc/17-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
 - **编译命令**：`cd src/NewLife.IQC && dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj`
 - **测试命令**：`cd src/NewLife.IQC && dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj`

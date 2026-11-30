@@ -19,28 +19,51 @@ namespace NewLife.IQC.Entities;
 //
 // 规范见 Doc/03 §1.2、Doc/14 §2。
 
+/// <summary>初始化供应商实体默认启停值。</summary>
 public partial class Supplier { public Supplier() { Enable = true; Enabled = 1; } }
+/// <summary>初始化供应商联系人实体默认启停值。</summary>
 public partial class SupplierContact { public SupplierContact() { Enable = true; Enabled = 1; } }
+/// <summary>初始化产品族实体默认启停值。</summary>
 public partial class ProductFamily { public ProductFamily() { Enable = true; Enabled = 1; } }
+/// <summary>初始化规格族实体默认启停值。</summary>
 public partial class SpecFamily { public SpecFamily() { Enable = true; Enabled = 1; } }
+/// <summary>初始化物料主数据实体默认启停值。</summary>
 public partial class ItemMaster { public ItemMaster() { Enable = true; Enabled = 1; } }
+/// <summary>初始化检验项目字典实体默认启停值。</summary>
 public partial class InspectItemDict { public InspectItemDict() { Enable = true; Enabled = 1; } }
-// 分类模板：新建方案默认外观类（历史单/旧种子未带 Category 时按外观兼容）
+/// <summary>初始化检验方案实体默认启停值；新建方案默认外观类，兼容历史无 Category 数据。</summary>
 public partial class InspectPlan { public InspectPlan() { Enable = true; Enabled = 1; Category = "Visual"; } }
+/// <summary>初始化检验方案明细实体默认启停值。</summary>
 public partial class InspectPlanItem { public InspectPlanItem() { Enable = true; Enabled = 1; } }
+/// <summary>初始化料号尺寸规格实体默认启停值。</summary>
 public partial class ItemDimensionSpec { public ItemDimensionSpec() { Enable = true; Enabled = 1; } }
+/// <summary>初始化收货单实体默认启停值。</summary>
 public partial class Receipt { public Receipt() { Enable = true; Enabled = 1; } }
+/// <summary>初始化收货单行实体默认启停值。</summary>
 public partial class ReceiptLine { public ReceiptLine() { Enable = true; Enabled = 1; } }
+/// <summary>初始化检验单实体默认启停值。</summary>
 public partial class InspectionOrder { public InspectionOrder() { Enable = true; Enabled = 1; } }
+/// <summary>初始化检验单明细实体默认启停值。</summary>
 public partial class InspectOrderItem { public InspectOrderItem() { Enable = true; Enabled = 1; } }
+/// <summary>初始化检验记录实体默认启停值。</summary>
 public partial class InspectRecord { public InspectRecord() { Enable = true; Enabled = 1; } }
+/// <summary>初始化缺陷字典实体默认启停值。</summary>
 public partial class DefectDict { public DefectDict() { Enable = true; Enabled = 1; } }
+/// <summary>初始化缺陷记录实体默认启停值。</summary>
 public partial class DefectRecord { public DefectRecord() { Enable = true; Enabled = 1; } }
+/// <summary>初始化缺陷照片实体默认启停值。</summary>
 public partial class DefectPhoto { public DefectPhoto() { Enable = true; Enabled = 1; } }
+/// <summary>初始化检验报告实体默认启停值。</summary>
 public partial class InspectReport { public InspectReport() { Enable = true; Enabled = 1; } }
+/// <summary>初始化发送日志实体默认启停值。</summary>
 public partial class SendLog { public SendLog() { Enable = true; Enabled = 1; } }
+/// <summary>初始化系统参数实体默认启停值。</summary>
 public partial class SysParam { public SysParam() { Enable = true; Enabled = 1; } }
+/// <summary>初始化变更日志实体默认启停值。</summary>
 public partial class ChangeLog { public ChangeLog() { Enable = true; Enabled = 1; } }
+/// <summary>初始化接口日志实体默认启停值。</summary>
 public partial class ApiLog { public ApiLog() { Enable = true; Enabled = 1; } }
+/// <summary>初始化处置记录实体默认启停值。</summary>
 public partial class DisposalRecord { public DisposalRecord() { Enable = true; Enabled = 1; } }
+/// <summary>初始化整改记录实体默认启停值。</summary>
 public partial class Rectification { public Rectification() { Enable = true; Enabled = 1; } }

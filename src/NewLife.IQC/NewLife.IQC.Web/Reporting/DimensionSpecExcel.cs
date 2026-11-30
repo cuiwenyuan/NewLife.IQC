@@ -127,6 +127,10 @@ public static class DimensionSpecExcel
     private static String Number(Decimal value)
         => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>Double 转不变量文化字符串，与 Decimal 口径一致。</summary>
+    private static String Number(Double value)
+        => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>
     /// 解析上传的 xlsx 为待校验行。
     /// </summary>
@@ -204,7 +208,7 @@ public static class DimensionSpecExcel
         {
             XLDataType.Boolean => value.GetBoolean() ? "是" : "否",
             XLDataType.DateTime => value.GetDateTime().ToString("yyyy-MM-dd"),
-            XLDataType.Number => value.GetNumber().ToString("0.####", System.Globalization.CultureInfo.InvariantCulture),
+            XLDataType.Number => Number(value.GetNumber()),
             XLDataType.Text => value.GetText(),
             _ => value.ToString()
         };

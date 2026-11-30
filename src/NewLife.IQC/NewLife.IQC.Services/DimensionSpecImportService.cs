@@ -122,7 +122,7 @@ public class DimensionSpecImportService
     /// <returns>导入结果；<see cref="DimensionSpecImportResult.Errors"/> 非空表示未落库。</returns>
     public DimensionSpecImportResult Import(IEnumerable<DimensionSpecRow> rows, String operatorName = null)
     {
-        var result = new DimensionSpecImportResult();
+        DimensionSpecImportResult result = new();
         var list = rows?.Where(e => e != null && !String.IsNullOrWhiteSpace(e.ItemCode + e.InspectItemCode
             + e.StdValue + e.Tolerance + e.UpperLimit + e.LowerLimit)).ToList() ?? [];
 
@@ -146,7 +146,7 @@ public class DimensionSpecImportService
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
-            var changes = new ChangeLogService();
+            ChangeLogService changes = new();
             foreach (var (source, parsedRow, entity) in parsed)
             {
                 if (entity.Id > 0)
@@ -261,8 +261,8 @@ public class DimensionSpecImportService
     /// <summary>逐行校验并解析；错误写入 <paramref name="errors"/>，正确的返回待落库实体。</summary>
     private IList<(DimensionSpecRow Source, ParsedRow Parsed, ItemDimensionSpec Entity)> Parse(IList<DimensionSpecRow> rows, IList<DimensionSpecImportError> errors)
     {
-        var result = new List<(DimensionSpecRow, ParsedRow, ItemDimensionSpec)>();
-        var seen = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
+        IList<(DimensionSpecRow, ParsedRow, ItemDimensionSpec)> result = new List<(DimensionSpecRow, ParsedRow, ItemDimensionSpec)>();
+        HashSet<String> seen = new(StringComparer.OrdinalIgnoreCase);
         var items = ItemMaster.FindAll().ToDictionary(e => e.ItemCode, StringComparer.OrdinalIgnoreCase);
         var dict = InspectItemDict.FindAll().ToDictionary(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
         var existing = ItemDimensionSpec.FindAll().ToDictionary(
@@ -333,7 +333,7 @@ public class DimensionSpecImportService
             }
             else places = 2;
 
-            var parsed = new ParsedRow
+            ParsedRow parsed = new()
             {
                 Source = row,
                 ItemCode = itemCode,

@@ -1,6 +1,6 @@
 # NewLife.IQC 后端 · NewLife.Skills 规范合规审计
 
-> 版本：v1.1（2026-11-16 补记：环境切换结论已被「全量默认 SQL Server」取代，本文作为历史审计基线保留）
+> 版本：v1.2（2026-11-30 修正断链引用；2026-11-16 补记：环境切换结论已被「全量默认 SQL Server」取代，本文作为历史审计基线保留）
 > 审计时间：2026-08-08
 > 审计对象：当前后端脚手架（当时已落地「开发=SQLite / 生产=SQL Server」环境切换并验证可运行；2026-11-16 起全量默认 SQL Server，本文作为历史基线保留）
 > 规范基线：`C:\Users\Troy\WorkBuddy\NewLife.Skills.WorkBuddy` 下的 NewLife Skill 集
@@ -114,4 +114,4 @@
 - **待迭代**：3 项低优先级观察（`ForbidConcession` 命名、`<Relation>` 缺失、单目标）留待后续功能开发时顺手处理，不阻塞当前进度。
 - **下一步建议**：进入前端 Vue3 初始化 + 后端 `ReceiptService`/`InspectionJudger` Service 层落地（已在架构文档规划）。
 
-*文档 05 v1.1 结束。本文为历史审计基线；2026-11-16 全量合规复审结论见 `.tmp/全库合规审计报告.md`。*
+*文档 05 v1.2 结束。本文为历史审计基线；当前合规结论见 `Doc/12-开发进度与缺口清单.md` 与 `Doc/22-NewLife.Skills开发合规复审.md`。*
