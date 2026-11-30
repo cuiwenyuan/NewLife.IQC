@@ -22,7 +22,7 @@ cd "/c/Users/Troy/WorkBuddy/NewLife.IQC/src/NewLife.IQC.SyncAgent"
 # 1. 编译
 dotnet build
 
-# 2. 首次运行会生成 Config/SyncAgent.config，按注释填 IQC 地址、Token、ERP 连接串、三条 SQL
+# 2. 构建输出已包含 Config/SyncAgent.config，按下方配置表填 IQC 地址、Token、ERP 连接串、三条 SQL
 dotnet run -- -sync
 
 # 3. 用一条不依赖 ERP 的 SQL 先验通链路（把 SupplierSql 设成下面这样）
@@ -32,6 +32,8 @@ dotnet run -- -sync
 # 4. 安装为系统服务（Windows 需管理员）
 dotnet run -- -install
 ```
+
+程序集版本遵循 NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`，当前为 `1.0.2026.1130`。
 
 ## 命令
 
@@ -47,7 +49,7 @@ dotnet run -- -install
 
 ## 配置
 
-配置文件 `Config/SyncAgent.config`（XML，首次运行生成），改完下一轮即生效，不用重启。
+配置文件 `Config/SyncAgent.config`（XML，随构建输出提供默认文件，首次部署后按实际环境修改），改完下一轮即生效，不用重启。
 水位单独存 `Config/SyncState.config`。
 
 | 配置项 | 说明 |
@@ -60,9 +62,39 @@ dotnet run -- -install
 | `BatchSize` | 主数据单次推送条数，默认 200 |
 | `EnableSupplier` / `EnableItemMaster` / `EnableReceipt` | 分开关；**首次上线建议先只开主数据**，确认料号齐了再开收货单 |
 | `ManualOnly` | 打开后不自动跑，只响应 `s` / `-sync`，试运行期用 |
-| `ErpConnection` | ERP 数据库连接串 |
+| `ErpConnection` | ERP 数据库连接串（MSSQL），写法见下方专节 |
 | `SqlTimeout` | SQL 命令超时秒数，默认 60 |
 | `SupplierSql` / `ItemMasterSql` / `ReceiptSql` | 三条取数 SQL，见下 |
+
+### ErpConnection（MSSQL 连接串）
+
+`ErpConnection` 不是 C# 代码，就是 `Config/SyncAgent.config` 里的一个 XML 节点——`SqlErpSource` 把它整个交给 `Microsoft.Data.SqlClient.SqlConnection`。按 SQL Server 连接串写即可，两种认证二选一：
+
+```xml
+<!-- A. Windows 集成认证（推荐，与 IQC 库一致）；跨机器把 . 换成服务器名或 主机\实例 -->
+<ErpConnection>Data Source=.;Initial Catalog=你的ERP库名;Integrated Security=True;TrustServerCertificate=True;Connect Timeout=15</ErpConnection>
+
+<!-- B. SQL Server 账号（跨机器、无可用域账号时） -->
+<ErpConnection>Data Source=erp-sql;Initial Catalog=LN;User Id=iqc_reader;Password=你的密码;TrustServerCertificate=True;Connect Timeout=15</ErpConnection>
+```
+
+| 参数 | 作用 |
+| --- | --- |
+| `Data Source` | 服务器：本机用 `.`，命名实例用 `主机\实例` |
+| `Initial Catalog` | ERP 库名 |
+| `Integrated Security=True` | Windows 认证，此时不要写 `User Id/Password` |
+| `User Id` / `Password` | SQL 账号认证，与上一项二选一 |
+| `TrustServerCertificate=True` | **内网必加**：SqlClient 默认强制加密，无证书会握手失败 |
+| `Encrypt=False` | 老 SQL Server 只支持 TLS 1.0 时加，消除握手告警 |
+| `Connect Timeout` | 连接超时秒数（查询超时另由 `SqlTimeout` 控制） |
+
+★ 三个坑：
+
+1. **XML 转义**：密码里含 `&`、`<`、`>` 必须写成 `&amp;`、`&lt;`、`&gt;`，否则配置文件解析失败。
+2. **只读账号**：只授三条取数 SQL 涉及的表/视图的 `SELECT`（见下方部署检查清单）。
+3. **SQL 里不要拼时间**：`@since` 由 Agent 自动注入，连接串只管连库。
+
+填完用 `dotnet run -- -sync` 验通（退出码 0 且日志有取数记录）。
 
 ## 三条 SQL 的写法
 
@@ -132,7 +164,7 @@ WHERE h.UpdateTime >= @since OR l.UpdateTime >= @since
 ## 目录结构
 
 ```
-Config/            配置（SyncAgentSetting：业务配置；SyncState：水位）
+Config/            SyncAgent.config（随构建输出的默认业务配置）；SyncState.config（首次运行生成水位）
 Contracts/         独立 DTO，与服务端契约手工对齐，由测试守
 Erp/               取数：IErpSource 抽象 + SqlErpSource（SQL 驱动）
 Iqc/               IQC 接口客户端与失败分级异常
