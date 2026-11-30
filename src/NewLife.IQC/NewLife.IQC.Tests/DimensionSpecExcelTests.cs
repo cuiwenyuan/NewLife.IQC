@@ -54,6 +54,52 @@ public class DimensionSpecExcelTests
         Assert.Contains(DimensionSpecExcel.SheetName, ex.Message);
     }
 
+    [Fact(DisplayName = "规格导出：单料号长表可直接改料号列再导入（方案 D）")]
+    public void BuildForItem_RoundTripToAnotherItem()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            new ItemMaster { ItemCode = "M-SRC", ItemName = "源", Enable = true }.Insert();
+            new ItemMaster { ItemCode = "M-DST", ItemName = "目标", Enable = true }.Insert();
+            new InspectItemDict
+            {
+                InspectItemCode = "D-EXP", ItemName = "导出项", Category = InspectPlan.CategoryDimension, Enable = true
+            }.Insert();
+            new ItemDimensionSpec
+            {
+                ItemCode = "M-SRC", InspectItemCode = "D-EXP", StdValue = 12.5m,
+                UpperDeviation = 0.05m, LowerDeviation = -0.05m,
+                UpperLimit = 12.55m, LowerLimit = 12.45m, Unit = "mm", DecimalPlaces = 2,
+                IncludeUpper = true, IncludeLower = true, Enable = true
+            }.Insert();
+
+            var bytes = DimensionSpecExcel.BuildForItem("M-SRC", ItemDimensionSpec.FindAllByItemCode("M-SRC"));
+            using (var ms = new MemoryStream(bytes))
+            using (var wb = new XLWorkbook(ms))
+            {
+                var sheet = wb.Worksheet(DimensionSpecExcel.SheetName);
+                Assert.Equal("M-SRC", sheet.Cell(2, 1).GetString());
+                Assert.Equal("", sheet.Cell(2, 4).GetString()); // 公差列留空，避免与上下限冲突
+                sheet.Cell(2, 1).Value = "M-DST";
+                using var outMs = new MemoryStream();
+                wb.SaveAs(outMs);
+                bytes = outMs.ToArray();
+            }
+
+            using var stream = new MemoryStream(bytes);
+            var rows = DimensionSpecExcel.Parse(stream);
+            var result = new DimensionSpecImportService().Import(rows);
+            Assert.True(result.Success, String.Join("; ", result.Errors.Select(e => e.Message)));
+
+            var imported = ItemDimensionSpec.FindByItemCodeAndInspectItemCode("M-DST", "D-EXP");
+            Assert.Equal(12.5m, imported.StdValue);
+            Assert.Equal(12.55m, imported.UpperLimit);
+            Assert.Equal(12.45m, imported.LowerLimit);
+        }
+        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+    }
+
     [Fact(DisplayName = "规格往返：改模板首行料号后解析导入，落库值与公差换算一致")]
     public void RoundTrip_TemplateToImport()
     {

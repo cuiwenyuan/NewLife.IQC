@@ -1,6 +1,6 @@
 # 20 - 料号尺寸规格与 Excel 导入设计
 
-> 版本：v1.0 ｜ 日期：2026-11-25 ｜ 状态：**已实施**（用户确认四点决策后开工：长表 / 缺规格报错中断 / 测量项按类别不同 / 加 ChangeLog 不设生效日期）
+> 版本：v1.1 ｜ 日期：2026-11-30 ｜ 状态：**已实施**（用户确认四点决策后开工：长表 / 缺规格报错中断 / 测量项按类别不同 / 加 ChangeLog 不设生效日期；v1.1 新增「从料号复制」批量派生与「导出单料号规格」两种 UI 维护路径，见 §5）
 > 关联文档：《01》FR-03 检验方案、《03》数据模型（§3.2 方案与尺寸规格）、《04》§4.4 后台运维页、《12》开发进度、《18》迁移清单 27 号、《19》分类模板与族复用
 
 ## 1. 背景与决策
@@ -57,8 +57,8 @@
 |---|---|---|
 | Services | `DimensionSpecImportService.cs` | 纯解析/校验/落库 + ChangeLog，不依赖 ClosedXML，可脱离 Excel 单测 |
 | Web/Reporting | `DimensionSpecExcel.cs` | 模板生成 + 单元格读写（ClosedXML 0.105，`XLCellValue` 按 `XLDataType` 分支取值） |
-| Web/API | `DimensionSpecController.cs` | `GET /api/dimension-spec/template` 下载模板、`POST /api/dimension-spec/import` 上传导入 |
-| Cube 后台 | `/Basics/DimensionSpecImport`（Menu 69） | 自包含 HTML：下载模板 / 上传 / 错误行反馈 |
+| Web/API | `DimensionSpecController.cs` | 模板下载、上传导入、源料号/规格查询、复制、单料号导出（端点见 §5.4） |
+| Cube 后台 | `/Basics/DimensionSpecImport`（Menu 69） | 自包含 HTML：从料号复制 / 导出单料号 / 模板下载 / 上传导入 / 结果反馈 |
 
 ### 4.2 Excel 列（顺序即模板列序）
 
@@ -83,10 +83,47 @@
 
 `ChangeLogService` 新增对象类型 `ItemDimensionSpec`，留痕字段覆盖 14 列（料号/项目码/标准值/偏差/上下限/单位/小数位/含边界/检具/接受标准/启用）。新建行写 `*` 事件「Excel 导入新增（第 N 行）」，更新行写字段级 diff。不设生效日期。
 
-## 5. 测试与验证
+## 5. 从料号复制与单料号导出（v1.1）
 
-- 后端新增 **12 项**：`DimensionSpecImportTests` 8 项（对称/百分比公差、整批回滚、幂等 upsert、非对称上下限、互斥、导入后建单、文件内重复）+ `DimensionSpecExcelTests` 4 项（模板结构、解析、错表提示、模板→导入往返）。
-- 全量后端 **322/322** 通过。
+用户决策（2026-11-30）：**按 A+D 实施**——A 在 Cube 页面加「从料号复制」批量派生，D 加「导出单料号规格」供改料号后再导入。四点细化：
+
+| # | 决策 | 落地 |
+|---|---|---|
+| 1 | 复制粒度可勾选，默认全部 | 源规格行逐项 checkbox，默认全选；空选择=全部；选中项在源中不存在则报错 |
+| 2 | 目标已有规格给三种选择 | `Overwrite` 覆盖 / `Skip` 跳过（保留目标原值）/ `Error` 报错（整批取消） |
+| 3 | 连带复制测量模板 | 写源料号**实际生效**的测量模板 Id（`InspectPlan.ResolvePlanId`：料号例外 > 规格族默认）到目标 `DefaultDimensionPlanId` 例外槽位 |
+| 4 | 目标料号批量粘贴 | 文本框支持逗号/中文逗号/分号/中文分号/空格/换行/Tab 分隔，去重，单次 ≤500 |
+
+### 5.1 为什么复制"实际生效"模板而不是原始槽位
+
+源料号若走规格族默认，其 `DefaultDimensionPlanId = 0`；若把 0 复制到目标，目标会落到**自己的**规格族默认，得到不同模板。故取解析后的实际 Id 写入目标例外槽位，确保目标与源用同一份测量模板；源本身无模板（0）时不写，目标保持原样。
+
+### 5.2 服务层 `DimensionSpecCopyService`
+
+- 一次性校验（源存在、目标存在且非源、勾选项目合法、Error 策略冲突预检），失败整批不落库；
+- 单事务内逐目标 upsert，字段映射复用 `DimensionSpecImportService.CopyValues`，与 Excel 导入口径一致；
+- ChangeLog：新建写 `*` 事件、覆盖写字段级 diff、模板槽位变更按 `ItemMaster` 留痕；
+- 写后清 `ItemDimensionSpec` 与 `ItemMaster` 缓存（否则建单仍按旧模板/旧规格）；
+- 停用的源规格行不参与复制。
+
+### 5.3 单料号导出（方案 D）
+
+`DimensionSpecExcel.BuildForItem(itemCode, specs)` 导出与模板同列序的长表，公差列**留空**、上下限填实际值（避免与公差互斥校验冲突）。用户改「料号」列或标准值后走 §4 导入即可派生新料号——比逐条填表快。
+
+### 5.4 端点
+
+| 端点 | 方法 | 用途 |
+|---|---|---|
+| `/api/dimension-spec/sources` | GET | 已有规格的源料号列表（含规格数、测量模板标题） |
+| `/api/dimension-spec/rows?itemCode=` | GET | 源料号规格行，供页面勾选 |
+| `/api/dimension-spec/copy` | POST | `{ sourceItemCode, targetItemCodes, inspectItemCodes[], strategy, copyDimensionPlan }` |
+| `/api/dimension-spec/export?itemCode=` | GET | 单料号规格 xlsx |
+
+## 6. 测试与验证
+
+- 后端新增 **12 项**（v1.0）：`DimensionSpecImportTests` 8 项 + `DimensionSpecExcelTests` 4 项。
+- 后端新增 **8 项**（v1.1）：`DimensionSpecCopyTests` 7 项（多目标/勾选/跳过 vs 覆盖/报错回滚/模板连带/继承模板取实际 Id/停用行与目标解析）+ `DimensionSpecExcelTests` 1 项（导出→改料号→导入往返）。
+- 全量后端 **330/330** 通过；前端 59/59 保持（本次纯后台页面，无 SPA 改动）。
 - 前端无代码改动（后台导入页为自包含 HTML），前端 59/59 保持不变。
 
 ## 6. 上线操作
@@ -97,4 +134,4 @@
 4. 后台「尺寸规格导入」下载模板，按料号填测量项标准值后上传；
 5. 录入页建单验证：有规格的料号正常带出标准值，缺规格的料号报错中断并列出缺项。
 
-*文档 20 v1.0 结束。*
+*文档 20 v1.1 结束。*

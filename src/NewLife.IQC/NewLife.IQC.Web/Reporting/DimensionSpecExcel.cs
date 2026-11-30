@@ -78,6 +78,56 @@ public static class DimensionSpecExcel
     }
 
     /// <summary>
+    /// 导出指定料号的现有规格为长表（与模板同列序），供用户「导出→改料号/数值→再导入」快速派生新料号规格。
+    /// </summary>
+    /// <param name="itemCode">料号。</param>
+    /// <param name="specs">该料号的规格行。</param>
+    /// <returns>xlsx 字节（数据在第 2 行起，不含示例行）。</returns>
+    public static Byte[] BuildForItem(String itemCode, IEnumerable<Entities.ItemDimensionSpec> specs)
+    {
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add(SheetName);
+
+        for (var c = 0; c < _headers.Length; c++)
+        {
+            var cell = sheet.Cell(1, c + 1);
+            cell.Value = _headers[c];
+            cell.Style.Font.SetBold();
+            cell.Style.Fill.SetBackgroundColor(XLColor.FromArgb(0xEF, 0xEF, 0xEF));
+            cell.Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            cell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        }
+
+        var row = 2;
+        foreach (var s in specs ?? [])
+        {
+            // 已有规格直接写「上限/下限」，公差列留空——避免出现「填了公差又填上下限」被导入判为冲突
+            var values = new[]
+            {
+                itemCode, s.InspectItemCode,
+                Number(s.StdValue), "", Number(s.UpperLimit), Number(s.LowerLimit),
+                s.Unit ?? "", s.DecimalPlaces.ToString(),
+                s.IncludeUpper ? "是" : "否", s.IncludeLower ? "是" : "否",
+                s.Equipment ?? "", s.ReferenceValue ?? "", s.Enable ? "是" : "否"
+            };
+            for (var c = 0; c < values.Length; c++) sheet.Cell(row, c + 1).Value = values[c];
+            row++;
+        }
+
+        sheet.SheetView.FreezeRows(1);
+        if (row > 2) sheet.Range(1, 1, row - 1, _headers.Length).SetAutoFilter();
+        sheet.Columns().AdjustToContents(10, 22);
+
+        using var ms = new MemoryStream();
+        workbook.SaveAs(ms);
+        return ms.ToArray();
+    }
+
+    /// <summary>Decimal 转不变量文化字符串，避免区域小数点差异。</summary>
+    private static String Number(Decimal value)
+        => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
     /// 解析上传的 xlsx 为待校验行。
     /// </summary>
     /// <param name="stream">xlsx 文件流。</param>

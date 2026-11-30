@@ -180,29 +180,62 @@ public class DimensionSpecImportService
     }
 
     /// <summary>规格行的审计键，供 ChangeLog 定位。</summary>
-    private static String Key(String itemCode, String inspectItemCode) => itemCode + "|" + inspectItemCode;
+    public static String Key(String itemCode, String inspectItemCode) => itemCode + "|" + inspectItemCode;
+
+    /// <summary>
+    /// 复制规格的业务字段（不含 Id / 审计列）。导入与「从料号复制」共用，
+    /// 保证两条路径写出的值口径一致；新增业务字段时只改这里。
+    /// </summary>
+    /// <param name="target">目标实体。</param>
+    /// <param name="values">字段来源（可以是解析行，也可以是源规格行）。</param>
+    private static void CopyValues(ItemDimensionSpec target, ParsedRow values)
+    {
+        target.ItemCode = values.ItemCode;
+        target.InspectItemCode = values.InspectItemCode;
+        target.StdValue = values.StdValue;
+        target.UpperDeviation = values.UpperDeviation;
+        target.LowerDeviation = values.LowerDeviation;
+        target.UpperLimit = values.UpperLimit;
+        target.LowerLimit = values.LowerLimit;
+        target.Unit = values.Unit;
+        target.DecimalPlaces = values.DecimalPlaces;
+        target.IncludeUpper = values.IncludeUpper;
+        target.IncludeLower = values.IncludeLower;
+        target.Equipment = values.Equipment;
+        target.ReferenceValue = values.ReferenceValue;
+        target.Enable = values.Enable;
+        // 停用行用 Enable=false 表达；Enabled 是独立启停位，导入保持启用，避免误改
+        target.Enabled = 1;
+        target.Deleted = 0;
+    }
+
+    /// <summary>
+    /// 把一条源规格行的业务字段复制到目标料号（供「从料号复制」使用）。
+    /// </summary>
+    /// <param name="target">目标实体（可新建或已存在）。</param>
+    /// <param name="source">源规格行。</param>
+    /// <param name="targetItemCode">目标料号。</param>
+    public static void CopyValues(ItemDimensionSpec target, ItemDimensionSpec source, String targetItemCode)
+        => CopyValues(target, new ParsedRow
+        {
+            ItemCode = targetItemCode,
+            InspectItemCode = source.InspectItemCode,
+            StdValue = source.StdValue,
+            UpperDeviation = source.UpperDeviation,
+            LowerDeviation = source.LowerDeviation,
+            UpperLimit = source.UpperLimit,
+            LowerLimit = source.LowerLimit,
+            Unit = source.Unit,
+            DecimalPlaces = source.DecimalPlaces,
+            IncludeUpper = source.IncludeUpper,
+            IncludeLower = source.IncludeLower,
+            Equipment = source.Equipment,
+            ReferenceValue = source.ReferenceValue,
+            Enable = source.Enable
+        });
 
     /// <summary>把解析后的行写入实体（不含 Id / 审计列，交给拦截器与实体默认值）。</summary>
-    private static void CopyTo(ItemDimensionSpec entity, ParsedRow row)
-    {
-        entity.ItemCode = row.ItemCode;
-        entity.InspectItemCode = row.InspectItemCode;
-        entity.StdValue = row.StdValue;
-        entity.UpperDeviation = row.UpperDeviation;
-        entity.LowerDeviation = row.LowerDeviation;
-        entity.UpperLimit = row.UpperLimit;
-        entity.LowerLimit = row.LowerLimit;
-        entity.Unit = row.Unit;
-        entity.DecimalPlaces = row.DecimalPlaces;
-        entity.IncludeUpper = row.IncludeUpper;
-        entity.IncludeLower = row.IncludeLower;
-        entity.Equipment = row.Equipment;
-        entity.ReferenceValue = row.ReferenceValue;
-        entity.Enable = row.Enable;
-        // 停用行用 Enable=false 表达；Enabled 是独立启停位，导入保持启用，避免误改
-        entity.Enabled = 1;
-        entity.Deleted = 0;
-    }
+    private static void CopyTo(ItemDimensionSpec entity, ParsedRow row) => CopyValues(entity, row);
     #endregion
 
     #region 校验与解析
