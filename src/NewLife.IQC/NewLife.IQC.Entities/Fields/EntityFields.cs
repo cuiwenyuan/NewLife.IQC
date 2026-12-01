@@ -1,7 +1,5 @@
 using System;
-using XCode;
 using XCode.Configuration;
-using XCode.DataAccessLayer;
 
 namespace NewLife.IQC.Entities;
 
