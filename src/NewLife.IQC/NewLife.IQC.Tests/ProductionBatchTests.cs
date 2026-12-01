@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Contracts;
 using NewLife.IQC.Services;
+using NewLife.IQC.Services.Dtos;
 using NewLife.IQC.Services.Integration;
 using NewLife.IQC.Web.Controllers.Api;
 using NewLife.IQC.Web.Dtos;

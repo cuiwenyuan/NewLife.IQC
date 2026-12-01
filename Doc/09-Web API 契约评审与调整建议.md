@@ -72,7 +72,7 @@ else
 
 **现象（修复前）**：`InspectionJudger` 常量实际为**中文**——`ValueTypeVisual="目视"`、`ValueTypeNumeric="数值"`、`ValueTypeFunction="性能"`（见 `InspectionJudger.cs`）。而 `Category` 用的是**英文** `Visual/Dimension/Function`（DTO 注释一致）。前端最初按英文发送 `ValueType`，导致 1.1 的 `== "目视"` 比较恒为假、所有项都被当成数值分支。
 
-**采用的修复（轻量、无迁移）**：不强行改内部常量（避免动数据模型与已存数据），而是在 **API 边界**做归一化——`InspectionOrderController.NormalizeValueType` 接受英文 `Visual/Numeric/Function` 或内部中文 `目视/数值/性能`（含 `Category` 别名 `Dimension`），统一映射为 `InspectionJudger` 内部中文常量。契约层正式收**英文** `Visual/Numeric/Function`，存储/判定仍用内部常量，前后端解耦。详见《08》§4 D-01 说明。
+**采用的修复（轻量、无迁移）**：不强行改内部常量（避免动数据模型与已存数据），而是在 **API 边界**做归一化——`InspectionOrderSubmitService.NormalizeValueType` 接受英文 `Visual/Numeric/Function` 或内部中文 `目视/数值/性能`（含 `Category` 别名 `Dimension`），统一映射为 `InspectionJudger` 内部中文常量。契约层正式收**英文** `Visual/Numeric/Function`，存储/判定仍用内部常量，前后端解耦。详见《08》§4 D-01 说明。
 
 **当前对齐**：前端 `buildSubmitDto` 已改为发送英文 `ValueType`（Dimension→`Numeric`，Visual→`Visual`，Function→`Function`），后端归一化后落库为内部中文常量（见 `ApiControllerTests.InspectionOrder_Post_FunctionItem_FailIsHonored` 断言 `r.ValueType == "性能"`）。
 

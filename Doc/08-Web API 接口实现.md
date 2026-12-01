@@ -461,7 +461,7 @@ X-IQC-Token: {Token}
 2. 按该 Id 取方案行，且须 `Status="Published"` + `Enable=true`；方案被停用或退回 `Draft` 一律按「无可用方案」处理，**不静默降级到同编码的其他版本**；
 3. 取 `IsApplicable=true` 的明细（物料级 N/A 排除）。
 
-> `DefaultPlanId` 指向**具体版本行**，因此方案版本由料号锁定：改模板不影响在用标准，升级须把相关料号指针批量切到新版本（语义见《01》§FR-03-02d）。同一查询被 `ReceiptService`（收货建单）与 `InspectionOrderController`（手工录入提交补方案快照）复用。
+> `DefaultPlanId` 指向**具体版本行**，因此方案版本由料号锁定：改模板不影响在用标准，升级须把相关料号指针批量切到新版本（语义见《01》§FR-03-02d）。同一查询被 `ReceiptService`（收货建单）与 `InspectionOrderSubmitService`（手工录入提交补方案快照）复用。
 
 `ItemName` 优先取检验项目字典 `InspectItemDict.FindByKey(InspectItemCode)`，**字典缺失时回落为 InspectItemCode**（不报错，保证前端可用）。
 
@@ -725,7 +725,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToS
 | 埋点位置 | 留痕内容 |
 | --- | --- |
 | `InspectionOrderController.Review`（审核处置） | `Status` / `Disposition` / `DispositionApprover` / `DispositionDate` / `IsLocked` |
-| `InspectionOrderController.Post`（继续检验就地提交） | `Status` / `Disposition` / `ItemCode` / `SupplierCode` / `RCNumber` / `PlanId` / `PlanVersion` 等业务字段（新建单不记，「创建」由审计列表达） |
+| `InspectionOrderSubmitService.Submit`（继续检验就地提交） | `Status` / `Disposition` / `ItemCode` / `SupplierCode` / `RCNumber` / `PlanId` / `PlanVersion` 等业务字段（新建单不记，「创建」由审计列表达） |
 | `PlanBindingService.Publish` | `InspectPlan.Status`（`Draft → Published`）、`Publisher` |
 | `PlanBindingService.Bind` / `Rebind` | `ItemMaster.DefaultPlanId`（按料号逐条，含换版） |
 | `SupplierContactService.Save` / `Delete` | `ContactName` / `Email` / `Phone` / `IsPrimary` / `Enable`；删除额外记一条 `FieldName=*` 的整对象事件（旧值为摘要） |
@@ -2053,7 +2053,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 | 检查项 | 结果 |
 |---|---|
 | Web / Tests 编译（WebAPI 版） | 0 警告 0 错误，业务代码一行未改 |
-| 后端单测 | 330/330（切完补令牌桥测试后 335/335，再补契约唯一性守卫后 337/337） |
+| 后端单测 | 330/330（切完补令牌桥测试后 335/335，再补契约唯一性守卫后 337/337，抽完写入编排服务后 343/343） |
 | 宿主启动 | 正常连 SQL Server，日志 `Enabled SPA skin: Vue3 + Element Plus (Vue)` |
 
 **运行期 A/B（未登录）**
