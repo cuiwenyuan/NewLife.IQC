@@ -202,24 +202,8 @@ public class ChangeLogService
     /// <returns>当前页日志。</returns>
     public IList<ChangeLog> SearchPaged(String objectType, String objectId, String fieldName, String operatorName,
         DateTime start, DateTime end, Int32 pageIndex, Int32 pageSize, out Int32 total)
-    {
-        var exp = new WhereExpression();
-
-        if (!objectType.IsNullOrEmpty()) exp &= ChangeLog.Col.ObjectType == objectType;
-        if (!objectId.IsNullOrEmpty()) exp &= ChangeLog.Col.ObjectId == objectId;
-        if (!fieldName.IsNullOrEmpty()) exp &= ChangeLog.Col.FieldName == fieldName;
-        if (!operatorName.IsNullOrEmpty()) exp &= ChangeLog.Col.Operator.Contains(operatorName.Trim());
-        exp &= ChangeLog.Col.OperateTime >= start & ChangeLog.Col.OperateTime < end;
-
-        // 数据库侧分页（LIMIT/OFFSET，不用 PageParameter —— 它在临时 SQLite 下 TotalCount 恒 0）
-        total = (Int32)ChangeLog.FindCount(exp, null, null, 0, 0);
-        if (total == 0) return [];
-
-        var skip = (pageIndex - 1) * pageSize;
-        if (skip >= total) return [];
-
-        return ChangeLog.FindAll(exp, "Id Desc", null, skip, pageSize) ?? [];
-    }
+        // 条件组装在实体程序集内（ChangeLog.Finder），应用层不碰字段句柄，见 Doc/07 §1.1
+        => ChangeLog.Finder.SearchPaged(objectType, objectId, fieldName, operatorName, start, end, pageIndex, pageSize, out total);
 
     /// <summary>取某对象的变更历史（按时间倒序），用于详情页追溯。</summary>
     /// <param name="objectType">对象类型。</param>
@@ -230,9 +214,7 @@ public class ChangeLogService
     {
         if (objectType.IsNullOrEmpty() || objectId.IsNullOrEmpty()) return [];
 
-        var exp = ChangeLog.Col.ObjectType == objectType & ChangeLog.Col.ObjectId == objectId;
-
-        return ChangeLog.FindAll(exp, "Id Desc", null, 0, take <= 0 ? 50 : take) ?? [];
+        return ChangeLog.Finder.FindHistory(objectType, objectId, take);
     }
     #endregion
 

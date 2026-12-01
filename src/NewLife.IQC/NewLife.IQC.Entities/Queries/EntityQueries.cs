@@ -1,0 +1,250 @@
+#nullable disable
+using System;
+using System.Collections.Generic;
+using NewLife;
+using XCode;
+using XCode.DataAccessLayer;
+
+namespace NewLife.IQC.Entities;
+
+// ★ 数据层查询方法（2026-12-01，配合 NewLife.XCode 12.4 的 XC0001 规则）。
+//
+// 背景：XCode 12.4 新增分析器 XC0001「禁止在实体程序集之外使用实体字段句柄」，
+// 规则原话是「应用层请调用实体查询方法（Search/FindAllByXxx），字段名或排序请使用字符串」。
+// 也就是说，拼 WhereExpression 这件事按设计只该发生在实体程序集内。
+//
+// 本文件就是把原先散落在 Services 层的组合条件收进实体程序集，用嵌套的 Finder 类统一暴露：
+//   - Col    —— 字段句柄（给单元测试断言用，见 Fields/EntityFields.cs）
+//   - Finder —— 查询方法（给 Services / Web 用，应用层不再碰 Field）
+//
+// 为什么不直接用基类自带的 Entity<T>.Query（IQueryable，强类型 lambda）？
+//   1) 它的翻译器 LinqExpressionVisitor 只认 =、<>、>、>=、<、<=、AndAlso、OrElse、Not
+//      以及字段上的 Contains/StartsWith/EndsWith；日期运算、In 等会翻不出来；
+//   2) 更关键的是**翻不出来时它静默丢条件**：TranslateBinary 在 GetFieldItem 为空时返回 null，
+//      TranslateLogical 遇到单边 null 就直接返回另一侧。统计口径的「排除作废」「区间右开」
+//      一旦被丢掉，结果只会多算、不会报错，属于最难发现的一类缺陷；
+//   3) 因此这里用 Field 运算符显式拼 WhereExpression，形态与原 Services 代码逐字一致，
+//      编译期可查、语义可控。
+//
+// 维护约定：
+//   1) 本文件属手写区（生成器只覆盖根目录的 {Entity}.cs / {Entity}.Biz.cs），可放心手改；
+//   2) Finder 里的方法**一律直接查库、不读实体缓存**。生成器产出的 FindAllByXxx/FindByXxx
+//      在 Meta.Session.Count < MaxCacheCount 时会改读 Meta.Cache，而 SysParam（同步水位）等
+//      数据由 SyncAgent 另进程写入，读缓存会拿到旧值。需要缓存语义时请显式调用生成方法；
+//   3) 类名不能叫 Query —— 会遮蔽基类的 IQueryable Query 属性（CS0108），把人引向有缺陷的 LINQ 通道；
+//   4) 新增方法请在 EntityFieldsTests 里补守卫，避免 Finder 与生成方法命名打架。
+
+/// <summary>检验单的数据层查询（应用层拼条件的唯一入口）。</summary>
+public partial class InspectionOrder
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>取创建时间落在区间内的检验单，排除作废单。</summary>
+        /// <remarks>区间为左闭右开：<paramref name="start"/>（含）到 <paramref name="end"/> 次日零点（不含），
+        /// 与统计页按天归一的既有口径一致。</remarks>
+        /// <param name="start">起始日期（含）。</param>
+        /// <param name="end">截止日期（含当天，内部换算为次日零点）。</param>
+        /// <returns>区间内的非作废检验单。</returns>
+        public static IList<InspectionOrder> FindAllInRange(DateTime start, DateTime end)
+            => FindAll(_.CreateTime >= start
+                & _.CreateTime < end.AddDays(1)
+                & _.Status != "Voided");
+
+        /// <summary>统计某时间点之后判为拒收的批次数（排除作废）。</summary>
+        /// <param name="since">起始时间（含）。</param>
+        /// <returns>拒收批次数。</returns>
+        public static Int32 CountRejectedSince(DateTime since)
+            => (Int32)FindCount(_.Disposition == "Reject"
+                & _.CreateTime >= since
+                & _.Status != "Voided");
+
+        /// <summary>取所有已完成的检验单（工作台「待发送报告」口径）。</summary>
+        /// <returns>已完成的检验单。</returns>
+        public static IList<InspectionOrder> FindAllCompleted()
+            => FindAll(_.Status == "Completed");
+
+        /// <summary>按状态计数。</summary>
+        /// <param name="status">单状态。</param>
+        /// <returns>该状态的单据数量。</returns>
+        public static Int32 CountByStatus(String status)
+            => (Int32)FindCount(_.Status == status);
+    }
+}
+
+/// <summary>变更日志的数据层查询。</summary>
+public partial class ChangeLog
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>分页查询变更日志（按编号倒序）。</summary>
+        /// <remarks>数据库侧分页（LIMIT/OFFSET），不用 PageParameter —— 它在临时 SQLite 下 TotalCount 恒 0。</remarks>
+        /// <param name="objectType">对象类型（精确，可空）。</param>
+        /// <param name="objectId">对象 Id（精确，可空）。</param>
+        /// <param name="fieldName">字段名（精确，可空）。</param>
+        /// <param name="operatorName">操作人（模糊，可空）。</param>
+        /// <param name="start">操作时间起（含）。</param>
+        /// <param name="end">操作时间止（不含）。</param>
+        /// <param name="pageIndex">页码，从 1 开始。</param>
+        /// <param name="pageSize">页大小（调用方钳制上限）。</param>
+        /// <param name="total">符合条件的总行数。</param>
+        /// <returns>当前页日志。</returns>
+        public static IList<ChangeLog> SearchPaged(String objectType, String objectId, String fieldName, String operatorName,
+            DateTime start, DateTime end, Int32 pageIndex, Int32 pageSize, out Int32 total)
+        {
+            var exp = new WhereExpression();
+
+            if (!objectType.IsNullOrEmpty()) exp &= _.ObjectType == objectType;
+            if (!objectId.IsNullOrEmpty()) exp &= _.ObjectId == objectId;
+            if (!fieldName.IsNullOrEmpty()) exp &= _.FieldName == fieldName;
+            if (!operatorName.IsNullOrEmpty()) exp &= _.Operator.Contains(operatorName.Trim());
+            exp &= _.OperateTime >= start & _.OperateTime < end;
+
+            total = (Int32)FindCount(exp, null, null, 0, 0);
+            if (total == 0) return [];
+
+            var skip = (pageIndex - 1) * pageSize;
+            if (skip >= total) return [];
+
+            return FindAll(exp, "Id Desc", null, skip, pageSize) ?? [];
+        }
+
+        /// <summary>取某对象的变更历史（按编号倒序），用于详情页追溯。</summary>
+        /// <param name="objectType">对象类型。</param>
+        /// <param name="objectId">对象主键。</param>
+        /// <param name="take">最多取多少条，&lt;=0 按 50 处理。</param>
+        /// <returns>变更记录。</returns>
+        public static IList<ChangeLog> FindHistory(String objectType, String objectId, Int32 take)
+            => FindAll(_.ObjectType == objectType & _.ObjectId == objectId,
+                "Id Desc", null, 0, take <= 0 ? 50 : take) ?? [];
+    }
+}
+
+/// <summary>不合格描述的数据层查询。</summary>
+public partial class DefectRecord
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按检验单取不合格描述。</summary>
+        /// <remarks>与生成方法 <c>FindAllByOrderId</c> 的区别：本方法恒查库，不读实体缓存。</remarks>
+        /// <param name="orderId">检验单 Id。</param>
+        /// <returns>不合格描述列表。</returns>
+        public static IList<DefectRecord> FindAllByOrderId(Int32 orderId)
+            => FindAll(_.OrderId == orderId);
+
+        /// <summary>按多个检验单批量取不合格描述（统计用，调用方自行分批避免参数上限）。</summary>
+        /// <param name="orderIds">检验单 Id 集合。</param>
+        /// <returns>不合格描述列表。</returns>
+        public static IList<DefectRecord> FindAllByOrderIds(IList<Int32> orderIds)
+        {
+            if (orderIds == null || orderIds.Count == 0) return [];
+
+            return FindAll(_.OrderId.In(orderIds));
+        }
+    }
+}
+
+/// <summary>不合格照片的数据层查询。</summary>
+public partial class DefectPhoto
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按检验单取不合格照片。</summary>
+        /// <remarks>与生成方法 <c>FindAllByOrderId</c> 的区别：本方法恒查库，不读实体缓存。</remarks>
+        /// <param name="orderId">检验单 Id。</param>
+        /// <returns>照片列表。</returns>
+        public static IList<DefectPhoto> FindAllByOrderId(Int32 orderId)
+            => FindAll(_.OrderId == orderId);
+    }
+}
+
+/// <summary>检验项快照的数据层查询。</summary>
+public partial class InspectOrderItem
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按多个检验单批量取检验项（统计用，调用方自行分批避免参数上限）。</summary>
+        /// <param name="orderIds">检验单 Id 集合。</param>
+        /// <returns>检验项列表。</returns>
+        public static IList<InspectOrderItem> FindAllByOrderIds(IList<Int32> orderIds)
+        {
+            if (orderIds == null || orderIds.Count == 0) return [];
+
+            return FindAll(_.OrderId.In(orderIds));
+        }
+    }
+}
+
+/// <summary>系统参数的数据层查询。</summary>
+public partial class SysParam
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按键取值；不存在返回 <c>null</c>。</summary>
+        /// <remarks>同步水位由 SyncAgent 另进程写入，必须查库而不是读实体缓存，否则会拿到旧水位。</remarks>
+        /// <param name="key">参数键。</param>
+        /// <returns>参数实体。</returns>
+        public static SysParam FindByKey(String key)
+        {
+            if (key.IsNullOrEmpty()) return null;
+
+            return Find(_.ParamKey == key);
+        }
+    }
+}
+
+/// <summary>供应商主数据的数据层查询。</summary>
+public partial class Supplier
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按供应商编码查找（精确）。</summary>
+        /// <remarks>主数据由同步程序写入，必须查库；生成方法 <c>FindBySupplierCode</c> 会先命中实体缓存。</remarks>
+        /// <param name="code">供应商编码。</param>
+        /// <returns>供应商实体。</returns>
+        public static Supplier FindByCode(String code)
+        {
+            if (code.IsNullOrEmpty()) return null;
+
+            return Find(_.SupplierCode == code);
+        }
+    }
+}
+
+/// <summary>发送日志的数据层查询。</summary>
+public partial class SendLog
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>取所有发送成功的日志（工作台「待发送报告」口径）。</summary>
+        /// <returns>发送成功的日志。</returns>
+        public static IList<SendLog> FindAllSucceeded()
+            => FindAll(_.Status == "Success");
+    }
+}
+
+/// <summary>检验方案的数据层查询。</summary>
+public partial class InspectPlan
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>取同方案码、同类别、已发布的其他版本（发布新版本时要一并冻结）。</summary>
+        /// <param name="planCode">方案码。</param>
+        /// <param name="category">检验类别。</param>
+        /// <param name="excludeId">要排除的方案 Id（通常是本次发布的那个）。</param>
+        /// <returns>兄弟方案列表。</returns>
+        public static IList<InspectPlan> FindAllPublishedSiblings(String planCode, String category, Int32 excludeId)
+            => FindAll(_.PlanCode == planCode
+                & _.Category == category
+                & _.Status == "Published"
+                & _.Id != excludeId);
+    }
+}

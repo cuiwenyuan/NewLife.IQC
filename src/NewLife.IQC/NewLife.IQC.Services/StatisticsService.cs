@@ -68,9 +68,7 @@ public class StatisticsService
         var take = top <= 0 ? 10 : Math.Min(top, 50);
 
         // 一次取区间内的单（排除作废），后续全部在内存分组
-        var orders = InspectionOrder.FindAll(InspectionOrder.Col.CreateTime >= start
-            & InspectionOrder.Col.CreateTime < end.AddDays(1)
-            & InspectionOrder.Col.Status != "Voided");
+        var orders = InspectionOrder.Finder.FindAllInRange(start, end);
 
         // 只保留已出结论的批次
         var judged = orders
@@ -263,9 +261,7 @@ public class StatisticsService
         var take = top <= 0 ? 10 : Math.Min(top, 50);
 
         // 1. 区间内已出结论的批次（口径与 GetOverview 完全一致）
-        var judged = InspectionOrder.FindAll(InspectionOrder.Col.CreateTime >= start
-                & InspectionOrder.Col.CreateTime < end.AddDays(1)
-                & InspectionOrder.Col.Status != "Voided")
+        var judged = InspectionOrder.Finder.FindAllInRange(start, end)
             .Where(e => e.Disposition == DispositionAccept
                         || e.Disposition == DispositionReject
                         || e.Disposition == DispositionConcession)
@@ -284,7 +280,7 @@ public class StatisticsService
         // 2. 缺陷记录（按 OrderId 分批 IN，避免参数上限）
         var defects = new List<DefectRecord>();
         foreach (var chunk in Chunk(orderIds, BatchSize))
-            defects.AddRange(DefectRecord.FindAll(DefectRecord.Col.OrderId.In(chunk)));
+            defects.AddRange(DefectRecord.Finder.FindAllByOrderIds(chunk));
 
         result.TotalDefects = defects.Count;
         result.UncodedDefects = defects.Count(e => e.DefectCode.IsNullOrEmpty());
@@ -341,7 +337,7 @@ public class StatisticsService
         // 5. 关键项不合格 Top N：只看已出结论批次里的关键项，且该项整体判为不合格
         var keyItems = new List<InspectOrderItem>();
         foreach (var chunk in Chunk(orderIds, BatchSize))
-            keyItems.AddRange(InspectOrderItem.FindAll(InspectOrderItem.Col.OrderId.In(chunk)));
+            keyItems.AddRange(InspectOrderItem.Finder.FindAllByOrderIds(chunk));
 
         result.KeyItemFails = keyItems
             .Where(e => e.IsKeyItem && e.ItemResult == InspectionJudger.Fail)

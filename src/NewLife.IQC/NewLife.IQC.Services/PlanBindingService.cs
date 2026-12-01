@@ -111,10 +111,7 @@ public class PlanBindingService
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
-            var siblings = InspectPlan.FindAll(InspectPlan.Col.PlanCode == plan.PlanCode
-                & InspectPlan.Col.Category == plan.Category
-                & InspectPlan.Col.Status == StatusPublished
-                & InspectPlan.Col.Id != plan.Id);
+            var siblings = InspectPlan.Finder.FindAllPublishedSiblings(plan.PlanCode, plan.Category, plan.Id);
             var frozen = 0;
             foreach (var sibling in siblings)
             {

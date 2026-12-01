@@ -200,7 +200,7 @@ public class InspectionOrderController : ControllerBase
         var items = InspectOrderItem.FindAllByOrderId(order.Id).OrderBy(i => i.Id).ToList();
         // 同一件只可能有一条缺陷记录（唯一索引 OrderId+ItemId+PieceNo），描述与类型都要回填，
         // 否则续录时下拉会丢值、再提交就把缺陷归类洗掉了。
-        var defects = DefectRecord.FindAll(DefectRecord.Col.OrderId == order.Id)
+        var defects = DefectRecord.Finder.FindAllByOrderId(order.Id)
             .GroupBy(d => $"{d.ItemId}#{d.PieceNo}")
             .ToDictionary(g => g.Key, g => g.First());
         var dtoItems = new List<OrderItemSubmitDto>();

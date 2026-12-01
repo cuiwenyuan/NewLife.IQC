@@ -99,7 +99,7 @@ public class InspectionOrderSubmitService
                 order = existingOrder;
                 // 继续检验会改业务字段（料号/供应商/RC/方案快照），改前留快照，提交后 diff
                 beforeChange = ChangeLogService.Snapshot(order, ChangeLogService.ObjectInspectionOrder);
-                photosByItem = DefectPhoto.FindAll(DefectPhoto.Col.OrderId == order.Id).ToList()
+                photosByItem = DefectPhoto.Finder.FindAllByOrderId(order.Id).ToList()
                     .GroupBy(p => InspectOrderItem.FindById(p.ItemId)?.ItemName ?? String.Empty)
                     .ToDictionary(g => g.Key, g => g.ToList());
                 ApplyOrderFields(order, dto);
@@ -388,7 +388,7 @@ public class InspectionOrderSubmitService
     /// <param name="orderId">检验单 Id。</param>
     private static void RemoveChildren(Int32 orderId)
     {
-        foreach (var d in DefectRecord.FindAll(DefectRecord.Col.OrderId == orderId)) d.Delete();
+        foreach (var d in DefectRecord.Finder.FindAllByOrderId(orderId)) d.Delete();
 
         var items = InspectOrderItem.FindAllByOrderId(orderId);
         foreach (var oi in items)

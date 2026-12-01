@@ -27,7 +27,8 @@
     ★ 单一事实源就在本工程根目录：Model.xml -> `xcode Model.xml` -> 同目录生成 *.cs / *.Biz.cs。
       生成物与手写区同处一个工程目录，靠命名区分，不靠目录：
         - 生成物（勿手改）：{Entity}.cs / {Entity}.Biz.cs / Model.htm / Default.htm
-        - 手写区：Audit/（审计钩子）、State/（启停默认值）、Relations/（跨表关系）、SystemWebCompat.cs（System.Web 垫片）
+        - 手写区：Audit/（审计钩子）、State/（启停默认值）、Relations/（跨表关系）、
+                  Fields/（Col 测试断言句柄）、Queries/（Finder 数据层查询）、SystemWebCompat.cs（System.Web 垫片）
       生成物由 SDK 默认 glob（**/*.cs）自动编译，无需 <Compile Include> 外链。
   -->
   <ItemGroup>

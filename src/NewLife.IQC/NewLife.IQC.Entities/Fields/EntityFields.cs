@@ -5,31 +5,33 @@ using XCode.DataAccessLayer;
 
 namespace NewLife.IQC.Entities;
 
-// ★ 字段句柄注册表（2026-12-01，应对 NewLife.XCode 12.4 的 XC0001 分析器）。
+// ★ 字段句柄别名（2026-12-01，应对 NewLife.XCode 12.4 的 XC0001 分析器）。
 //
-// 背景：XCode 生成器在每个实体里生成嵌套类 `_`，把字段公开成 `public static readonly Field Xxx`，
-// 应用层过去的写法是 `InspectionOrder._.Status`。XCode 12.4 新增诊断 XC0001，判定
-// 「Entity._.Field 属于数据层字段句柄，只能在实体程序集内使用」，跨程序集使用即告警，
-// 建议应用层改用字符串字段名或实体查询方法。
+// 背景：XCode 生成器在每个实体里生成嵌套类 `_`，把字段公开成 `public static readonly Field Xxx`。
+// XCode 12.4 新增诊断 XC0001：`Entity._.Field` 属于数据层字段句柄，只能在实体程序集内使用；
+// 应用层请改用实体查询方法（Search/FindAllByXxx），字段名或排序用字符串。
 //
-// 为什么不采纳「改成字符串字段名」：本项目刻意把查询条件组装放在服务层（见《07》），
-// 日期区间、IN 批量、多字段与或这类组合条件没有等价的生成查询方法；改字符串会丢掉
-// 编译期检查，字段改名后静默失效。XC0001 是架构建议且无 CodeFix，逐处改写的收益
-// （消警告）远小于引入判定错误的代价。
+// 分工（两层，别混用）：
+//   - Queries/EntityQueries.cs 的 Finder —— 给 Services / Web 用：拼条件的逻辑收在实体程序集内；
+//   - 本文件的 Col                        —— 只给单元测试用：测试要「随便挑个字段查一下」断言落库结果，
+//                                            这类需求没有实体方法可表达，改字符串又会丢掉编译期检查。
 //
-// 本方案：在实体程序集内加一层 `Col`（字段句柄别名），应用层写 `InspectionOrder.Col.Status`。
-// 返回的就是 `_.Status` 同一个 Field 实例，SQL 语义零变化；字段名仍是编译期校验；
-// 对 `_` 的访问被收敛在实体程序集内部，符合 XC0001 的原意。决策记录见《08》§12.7。
+// 为什么不能改用生成方法：生成器只对索引字段产出 FindAllByXxx，且它们会先命中实体缓存
+// （Meta.Session.Count < MaxCacheCount 时读 Meta.Cache）；日期区间、IN 批量、多字段与或
+// 这类组合条件更没有等价方法。字符串字段名在字段改名后会静默失效，风险高于收益。
 //
-// ★ 维护约定：只登记「应用层实际用到」的字段，不追求覆盖全字段。新增查询需要新字段时，
-//   分析器会报 XC0001，到下面对应实体的 Col 里加一行即可。
-//   EntityFieldsTests 会反射校验每个属性与 Meta 字段同名非空，并扫描 Services/Tests/Web
-//   确认没有 `._.` 直连残留 —— 两道守卫保证这份清单不会腐烂。
+// 也不建议把 Finder 改叫 Query：会遮蔽基类的 IQueryable Query 属性（CS0108），
+// 把人引向那条会静默丢条件的 LINQ 通道（详见 Queries/EntityQueries.cs 顶部说明）。
+//
+// ★ 维护约定：只登记「测试实际用到」的字段，不追求覆盖全字段。测试需要新字段时，
+//   到下面对应实体的 Col 里加一行，并把 EntityFieldsTests.ExpectedFieldCount 同步 +1。
+//   EntityFieldsTests 会反射校验每个别名与 Meta 字段同名非空，并扫描 Services/Web 确认
+//   没有 `._.` 与 `.Col.` 残留 —— 三道守卫保证这份清单不会腐烂。
 
-/// <summary>ChangeLog 的字段句柄别名。</summary>
+/// <summary>ChangeLog 的字段句柄别名（测试专用）。</summary>
 public partial class ChangeLog
 {
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
+    /// <summary>字段句柄（等价于 <c>_</c>，仅供单元测试断言使用）。</summary>
     public static class Col
     {
         /// <summary>对象类型</summary>
@@ -38,28 +40,13 @@ public partial class ChangeLog
         public static Field ObjectId => _.ObjectId;
         /// <summary>字段名</summary>
         public static Field FieldName => _.FieldName;
-        /// <summary>操作人</summary>
-        public static Field Operator => _.Operator;
-        /// <summary>操作时间</summary>
-        public static Field OperateTime => _.OperateTime;
     }
 }
 
-/// <summary>DefectPhoto 的字段句柄别名。</summary>
-public partial class DefectPhoto
-{
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
-    public static class Col
-    {
-        /// <summary>检验单Id</summary>
-        public static Field OrderId => _.OrderId;
-    }
-}
-
-/// <summary>DefectRecord 的字段句柄别名。</summary>
+/// <summary>DefectRecord 的字段句柄别名（测试专用）。</summary>
 public partial class DefectRecord
 {
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
+    /// <summary>字段句柄（等价于 <c>_</c>，仅供单元测试断言使用）。</summary>
     public static class Col
     {
         /// <summary>检验单Id</summary>
@@ -67,10 +54,10 @@ public partial class DefectRecord
     }
 }
 
-/// <summary>InspectOrderItem 的字段句柄别名。</summary>
+/// <summary>InspectOrderItem 的字段句柄别名（测试专用）。</summary>
 public partial class InspectOrderItem
 {
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
+    /// <summary>字段句柄（等价于 <c>_</c>，仅供单元测试断言使用）。</summary>
     public static class Col
     {
         /// <summary>检验单Id</summary>
@@ -78,27 +65,10 @@ public partial class InspectOrderItem
     }
 }
 
-/// <summary>InspectPlan 的字段句柄别名。</summary>
-public partial class InspectPlan
-{
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
-    public static class Col
-    {
-        /// <summary>编号</summary>
-        public static Field Id => _.Id;
-        /// <summary>方案编码</summary>
-        public static Field PlanCode => _.PlanCode;
-        /// <summary>模板类别：Visual/Function/Dimension</summary>
-        public static Field Category => _.Category;
-        /// <summary>状态：Draft/Published/Freezed</summary>
-        public static Field Status => _.Status;
-    }
-}
-
-/// <summary>InspectRecord 的字段句柄别名。</summary>
+/// <summary>InspectRecord 的字段句柄别名（测试专用）。</summary>
 public partial class InspectRecord
 {
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
+    /// <summary>字段句柄（等价于 <c>_</c>，仅供单元测试断言使用）。</summary>
     public static class Col
     {
         /// <summary>检验单Id</summary>
@@ -108,10 +78,10 @@ public partial class InspectRecord
     }
 }
 
-/// <summary>InspectionOrder 的字段句柄别名。</summary>
+/// <summary>InspectionOrder 的字段句柄别名（测试专用）。</summary>
 public partial class InspectionOrder
 {
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
+    /// <summary>字段句柄（等价于 <c>_</c>，仅供单元测试断言使用）。</summary>
     public static class Col
     {
         /// <summary>检验单号(业务)</summary>
@@ -122,17 +92,13 @@ public partial class InspectionOrder
         public static Field RCLineNo => _.RCLineNo;
         /// <summary>状态：Pending/InProgress/Review/Completed/Voided</summary>
         public static Field Status => _.Status;
-        /// <summary>结论：Accept/Reject/Concession/Pending</summary>
-        public static Field Disposition => _.Disposition;
-        /// <summary>创建时间</summary>
-        public static Field CreateTime => _.CreateTime;
     }
 }
 
-/// <summary>ReceiptLine 的字段句柄别名。</summary>
+/// <summary>ReceiptLine 的字段句柄别名（测试专用）。</summary>
 public partial class ReceiptLine
 {
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
+    /// <summary>字段句柄（等价于 <c>_</c>，仅供单元测试断言使用）。</summary>
     public static class Col
     {
         /// <summary>收货单号</summary>
@@ -140,35 +106,13 @@ public partial class ReceiptLine
     }
 }
 
-/// <summary>SendLog 的字段句柄别名。</summary>
-public partial class SendLog
-{
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
-    public static class Col
-    {
-        /// <summary>状态：Success/Fail</summary>
-        public static Field Status => _.Status;
-    }
-}
-
-/// <summary>Supplier 的字段句柄别名。</summary>
+/// <summary>Supplier 的字段句柄别名（测试专用）。</summary>
 public partial class Supplier
 {
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
+    /// <summary>字段句柄（等价于 <c>_</c>，仅供单元测试断言使用）。</summary>
     public static class Col
     {
         /// <summary>供应商编码（唯一键）</summary>
         public static Field SupplierCode => _.SupplierCode;
-    }
-}
-
-/// <summary>SysParam 的字段句柄别名。</summary>
-public partial class SysParam
-{
-    /// <summary>字段句柄（等价于 <c>_</c>，供实体程序集之外的调用方组装查询条件）。</summary>
-    public static class Col
-    {
-        /// <summary>参数键</summary>
-        public static Field ParamKey => _.ParamKey;
     }
 }

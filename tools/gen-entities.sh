@@ -83,8 +83,9 @@ generated_changes() {
         rel="${line:3}"
         rel="${rel#"$ENTITY_DIR"/}"
         case "$rel" in
-            */*) continue ;;            # 子目录 = 手写区
-            SystemWebCompat.cs) continue ;;  # 顶层手写文件
+            */*) continue ;;            # 子目录 = 手写区（Fields/ Queries/ Audit/ State/ Relations/ Config/）
+            SystemWebCompat.cs) continue ;;  # 顶层手写文件（System.Web 垫片）
+            *.csproj) continue ;;       # 工程文件由人维护（包版本/注释），不是生成物
         esac
         printf '%s\n' "$line"
     done
