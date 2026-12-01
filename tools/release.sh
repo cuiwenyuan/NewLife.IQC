@@ -16,16 +16,18 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 
 CSPROJ="src/NewLife.IQC/NewLife.IQC.Web/NewLife.IQC.Web.csproj"
-BASE="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' "$CSPROJ" | head -1 | cut -d. -f1,2)"
-if [ -z "$BASE" ]; then
-    echo "无法从 $CSPROJ 读取主.次版本号" >&2
+# 版本号以 csproj 为唯一事实源：5 个工程已统一，发布前按 NewLife 规则改好即可。
+# 不在脚本里用 `date +%-m%-d` 拼日期——月日拼接在 12 月 1 日会得到 "121"（歧义），必须写 1201。
+FULL="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' "$CSPROJ" | head -1)"
+if [ -z "$FULL" ]; then
+    echo "无法从 $CSPROJ 读取版本号" >&2
     exit 1
 fi
 
 if [ $# -ge 1 ]; then
     VERSION="$1"
 else
-    VERSION="${BASE}.$(date +%Y).$(date +%-m%-d)"
+    VERSION="$FULL"
 fi
 
 case "$VERSION" in

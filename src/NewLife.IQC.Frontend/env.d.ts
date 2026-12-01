@@ -13,6 +13,12 @@ interface ImportMetaEnv {
   readonly VITE_IQC_CLIENT_Id?: string;
   /** 魔方 OAuth2 客户端密钥；开发期用占位值，正式环境须改为后台应用的 Secret。仅 mvc 模式使用。 */
   readonly VITE_IQC_CLIENT_SECRET?: string;
+  /**
+   * 令牌 Cookie（`iqc_at`）的 Domain。默认留空 = 当前站点，仅本域可用。
+   * 魔方后台部署在子域（如 `admin.iqc.example.com`）时填 `.iqc.example.com`，
+   * 业务域登录后子域的后台运维页才能读到该 Cookie（见《18》§4）。
+   */
+  readonly VITE_COOKIE_DOMAIN?: string;
 }
 
 interface ImportMeta {

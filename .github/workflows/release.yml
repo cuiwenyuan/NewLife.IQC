@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '版本号（如 1.0.2026.1130；留空 = 按当天自动生成）'
+        description: '版本号（如 1.0.2026.1201；留空 = 取 csproj 里的 <Version>）'
         required: false
         default: ''
 
@@ -52,8 +52,8 @@ jobs:
           elif [ -n "${{ inputs.version }}" ]; then
             VERSION="${{ inputs.version }}"
           else
-            BASE="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' src/NewLife.IQC/NewLife.IQC.Web/NewLife.IQC.Web.csproj | head -1 | cut -d. -f1,2)"
-            VERSION="${BASE}.$(date +%Y).$(date +%-m%-d)"
+            # 版本号以 csproj 为唯一事实源，不在工作流里拼日期（12 月 1 日拼出来是 "121"，应为 "1201"）
+            VERSION="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' src/NewLife.IQC/NewLife.IQC.Web/NewLife.IQC.Web.csproj | head -1)"
           fi
           case "$VERSION" in
             [0-9]*.[0-9]*.[0-9][0-9][0-9][0-9].[0-9]*) ;;

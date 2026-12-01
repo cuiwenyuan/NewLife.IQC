@@ -116,7 +116,7 @@ git tag v1.0.2026.1130
 git push origin v1.0.2026.1130
 ```
 
-CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh` 打包并发布 GitHub Release。版本号遵循 NewLife 正式版 `{主版本}.{子版本}.{年}.{月日}`；SDK 由仓库根 `global.json` 固定为 `8.0.424`。
+CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh` 打包并发布 GitHub Release。版本号遵循 NewLife 正式版 `{主版本}.{子版本}.{年}.{月日}`，**以 5 个 csproj 里统一的 `<Version>` 为唯一事实源**（打 tag 用 tag 名，手动触发留空则取 csproj；脚本不再自己拼日期——`%-m%-d` 在 12 月 1 日会拼出歧义的 `121`）；SDK 由仓库根 `global.json` 固定为 `8.0.424`。
 
 产物：
 

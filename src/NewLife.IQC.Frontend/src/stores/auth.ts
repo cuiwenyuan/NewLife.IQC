@@ -43,10 +43,13 @@ function readCachedUser(): AuthUserInfo | null {
  */
 function syncTokenCookie(value: string): void {
   if (authMode !== 'webapi') return;
+  // 后台（魔方皮肤）部署在子域时，Cookie 要挂到父域，否则子域的后台运维页读不到。
+  const domain = import.meta.env.VITE_COOKIE_DOMAIN;
+  const scope = `path=/; SameSite=Lax${domain ? `; Domain=${domain}` : ''}`;
   try {
     document.cookie = value
-      ? `${TOKEN_COOKIE}=${encodeURIComponent(value)}; path=/; SameSite=Lax`
-      : `${TOKEN_COOKIE}=; path=/; Max-Age=0; SameSite=Lax`;
+      ? `${TOKEN_COOKIE}=${encodeURIComponent(value)}; ${scope}`
+      : `${TOKEN_COOKIE}=; Max-Age=0; ${scope}`;
   } catch {
     // 隐私模式下 document.cookie 可能被禁用：后台页降级为需手动登录，不影响主流程。
   }
