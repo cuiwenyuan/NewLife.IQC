@@ -119,7 +119,7 @@
 
 ### 测试
 
-- 后端 343/343；前端 59/59；新功能测试齐全：
+- 后端 353/353；前端 59/59；新功能测试齐全：
   - 复制 7 项 `DimensionSpecCopyTests.cs`
   - 导入 7 方法 / 8 用例 `DimensionSpecImportTests.cs`
   - 模板/解析/导出 5 项 `DimensionSpecExcelTests.cs`

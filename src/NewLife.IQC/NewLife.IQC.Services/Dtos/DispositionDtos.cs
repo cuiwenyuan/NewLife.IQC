@@ -1,6 +1,9 @@
 using System;
 
-namespace NewLife.IQC.Web.Dtos;
+namespace NewLife.IQC.Services.Dtos;
+
+// 说明：处置/复检的入参出参 DTO 由服务层拥有（DispositionService / RecheckService 直接收发它们）。
+// 留在 NewLife.IQC.Web/Dtos 会让 Services 反向依赖 Web。JSON 形状与字段名未变，前端零影响。
 
 /// <summary>
 /// 处置/审核请求体（FR-06/FR-07，独立审核动作，对应 Doc/09 决策 A）。

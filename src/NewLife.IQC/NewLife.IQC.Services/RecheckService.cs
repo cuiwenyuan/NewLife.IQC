@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using NewLife.IQC.Entities;
+using NewLife.IQC.Services.Dtos;
 
 namespace NewLife.IQC.Services;
 
@@ -29,6 +30,46 @@ public class RecheckService
 
         /// <summary>原检验单。</summary>
         public InspectionOrder Original { get; set; }
+    }
+
+    /// <summary>
+    /// 发起复检（对外入口）：校验原单状态与并行复检约束后生成复检单。
+    /// </summary>
+    /// <param name="id">原检验单 Id。</param>
+    /// <returns>
+    /// 复检单摘要；原单不存在返回 <see cref="ServiceStatus.NotFound"/>，
+    /// 已作废 / 未完成 / 已有未完成复检单返回 <see cref="ServiceStatus.Conflict"/>。
+    /// </returns>
+    /// <remarks>
+    /// 与 <see cref="CreateFromOrder"/> 的分工：这里做「能不能复检」的判定并把异常语义转成结果对象，
+    /// 那里只管「怎么生成」。控制器因此不需要再写一遍状态校验。
+    /// </remarks>
+    public ServiceResult<RecheckResultDto> Recheck(Int32 id)
+    {
+        var original = InspectionOrder.FindById(id);
+        if (original == null)
+            return ServiceResult<RecheckResultDto>.NotFound($"检验单 {id} 不存在");
+
+        if (original.Status == "Voided")
+            return ServiceResult<RecheckResultDto>.Conflict("已作废的检验单不能复检");
+        if (!original.IsLocked)
+            return ServiceResult<RecheckResultDto>.Conflict("检验单尚未完成，请直接继续录入或提交，无需复检");
+
+        // 同一 RC Line 已有未完成的复检单时，禁止再开新复检，避免并行两单。
+        var pending = InspectionOrder.FindAllByRCNumberAndRCLineNo(original.RCNumber, original.RCLineNo)
+            .FirstOrDefault(o => !o.IsLocked && o.Status != "Voided" && o.InspectCount > original.InspectCount);
+        if (pending != null)
+            return ServiceResult<RecheckResultDto>.Conflict($"已存在未完成的复检单 {pending.OrderNo}，请先完成后再复检");
+
+        var result = CreateFromOrder(id);
+
+        return ServiceResult<RecheckResultDto>.Ok(new RecheckResultDto
+        {
+            OrderId = result.Order.Id,
+            OrderNo = result.Order.OrderNo,
+            InspectCount = result.Order.InspectCount,
+            OriginalOrderNo = result.Original.OrderNo
+        });
     }
 
     /// <summary>为指定检验单生成复检单。</summary>

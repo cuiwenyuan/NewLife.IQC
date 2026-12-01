@@ -21,9 +21,10 @@ namespace NewLife.IQC.Web.Controllers.Api;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 本控制器只做「路由 + 权限 + 入参出参与 HTTP 语义」，业务编排下沉到服务层：
-/// 写入链路（提交 / 存草稿 / 删草稿）在 <see cref="InspectionOrderSubmitService"/>，
-/// 判定逻辑在 <see cref="InspectionJudger"/>（单一事实源，前端不计算判定，FR-04）。
+/// 本控制器只做「路由 + 权限 + 入参出参与 HTTP 语义」，业务编排全部下沉到服务层：
+/// 写入链路在 <see cref="InspectionOrderSubmitService"/>，审核处置在 <see cref="DispositionService"/>，
+/// 复检在 <see cref="RecheckService"/>，判定逻辑在 <see cref="InspectionJudger"/>
+/// （单一事实源，前端不计算判定，FR-04）。
 /// </para>
 /// <para>
 /// 服务层用 <see cref="ServiceResult{T}"/> 表达「不合法 / 不存在 / 冲突」，
@@ -38,10 +39,6 @@ public class InspectionOrderController : ControllerBase
 {
     /// <summary>台账导出单次上限：xlsx 在内存里生成，必须限量防止大请求打满进程内存。</summary>
     private const Int32 MaxLedgerExportRows = 5000;
-
-    private const String DispAccept = "Accept";
-    private const String DispReject = "Reject";
-    private const String DispConcession = "Concession";
 
     #region 提交与草稿
     /// <summary>
@@ -87,7 +84,7 @@ public class InspectionOrderController : ControllerBase
     }
     #endregion
 
-    #region 查询与导出
+    #region 查看与导出
     /// <summary>
     /// 检验单查询：四维筛选（物料/供应商/日期/处置）+ 分页，按创建时间倒序。
     /// </summary>
@@ -276,76 +273,7 @@ public class InspectionOrderController : ControllerBase
     [HttpPost("{id}/disposition")]
     [IqcPermission(IqcPermission.ReviewDisposition)]
     public ActionResult<DispositionResultDto> Review(Int32 id, [FromBody] DispositionReviewDto dto)
-    {
-        if (dto == null || String.IsNullOrWhiteSpace(dto.Disposition))
-            return BadRequest(new ApiError { Code = 400, Message = "处置结论不能为空" });
-
-        var order = InspectionOrder.FindById(id);
-        if (order == null)
-            return NotFound(new ApiError { Code = 404, Message = $"检验单 {id} 不存在" });
-
-        if (order.IsLocked)
-            return Conflict(new ApiError { Code = 409, Message = $"检验单 {order.OrderNo} 已锁定处置，如需调整请走复检流程" });
-
-        var disp = dto.Disposition.Trim();
-        if (disp != DispAccept && disp != DispReject && disp != DispConcession)
-            return BadRequest(new ApiError { Code = 400, Message = "处置结论必须是 Accept / Reject / Concession 之一" });
-
-        // 反向覆盖须走复检：拒收不可直接改为接收，接收不可直接改为拒收
-        if (order.Disposition == DispReject && disp == DispAccept)
-            return Conflict(new ApiError { Code = 409, Message = "判定为拒收不可直接改为接收，请走复检流程" });
-        if (order.Disposition == DispAccept && disp == DispReject)
-            return Conflict(new ApiError { Code = 409, Message = "判定为接收不可直接改为拒收，请走复检流程" });
-
-        // 让步接收：批准人必填 + 让步范围必填 + 禁止让步项校验
-        if (disp == DispConcession)
-        {
-            if (String.IsNullOrWhiteSpace(dto.Approver))
-                return BadRequest(new ApiError { Code = 400, Message = "让步接收必须填写批准人" });
-            // 范围是让步能被追溯和被审计的前提：哪批货、多少件，事后必须查得到
-            if (String.IsNullOrWhiteSpace(dto.ConcessionScope))
-                return BadRequest(new ApiError { Code = 400, Message = "让步接收必须填写让步范围（订单号 / 数量）" });
-            if (dto.ConcessionScope.Trim().Length > 200)
-                return BadRequest(new ApiError { Code = 400, Message = "让步范围最多 200 个字符" });
-            if (dto.ExtraVerification != null && dto.ExtraVerification.Trim().Length > 200)
-                return BadRequest(new ApiError { Code = 400, Message = "额外验证要求最多 200 个字符" });
-
-            var forbidden = InspectOrderItem.FindAllForbiddenConcessionFails(order.Id, InspectionJudger.Fail);
-            if (forbidden.Count > 0)
-                return Conflict(new ApiError { Code = 409, Message = "存在禁止让步的强制不合格项，不可让步接收" });
-        }
-
-        // 审核是 FR-11 最需要追溯的动作：改前快照 → 改后 diff，字段级留痕
-        var before = ChangeLogService.Snapshot(order, ChangeLogService.ObjectInspectionOrder);
-
-        order.Disposition = disp;
-        order.DispositionApprover = dto.Approver;
-        order.DispositionDate = DateTime.Now;
-        // 四个边界字段只在让步时保留；接收/拒收一律清空，避免旧值残留让人误读成「这单还在特采」
-        order.ConcessionScope = disp == DispConcession ? dto.ConcessionScope?.Trim() : null;
-        order.IsolationRequired = disp == DispConcession && dto.IsolationRequired;
-        order.ExtraVerification = disp == DispConcession ? dto.ExtraVerification?.Trim() : null;
-        order.SupplierActionRequired = disp == DispConcession && dto.SupplierActionRequired;
-        order.IsLocked = true;
-        order.Status = "Completed";
-        order.Update();
-
-        new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToString(), before, order);
-
-        return Ok(new DispositionResultDto
-        {
-            OrderId = order.Id,
-            OrderNo = order.OrderNo,
-            Disposition = order.Disposition,
-            Approver = order.DispositionApprover,
-            DispositionDate = order.DispositionDate,
-            IsLocked = order.IsLocked,
-            ConcessionScope = order.ConcessionScope,
-            IsolationRequired = order.IsolationRequired,
-            ExtraVerification = order.ExtraVerification,
-            SupplierActionRequired = order.SupplierActionRequired
-        });
-    }
+        => Map(new DispositionService().Review(id, dto));
 
     /// <summary>
     /// 生成复检单（FR-03 / §4.3）：为已完成的检验单在同 RC Line 下创建 InspectCount+1 的新单，
@@ -355,34 +283,7 @@ public class InspectionOrderController : ControllerBase
     /// <returns>复检单摘要（新单号、检验次数、指向的原单号）；原单未完成或已作废返回 409。</returns>
     [HttpPost("{id}/recheck")]
     [IqcPermission(IqcPermission.SubmitOrder)]
-    public ActionResult<RecheckResultDto> Recheck(Int32 id)
-    {
-        var original = InspectionOrder.FindById(id);
-        if (original == null)
-            return NotFound(new ApiError { Code = 404, Message = $"检验单 {id} 不存在" });
-
-        if (original.Status == "Voided")
-            return Conflict(new ApiError { Code = 409, Message = "已作废的检验单不能复检" });
-        if (!original.IsLocked)
-            return Conflict(new ApiError { Code = 409, Message = "检验单尚未完成，请直接继续录入或提交，无需复检" });
-
-        // 同一 RC Line 已有未完成的复检单时，禁止再开新复检，避免并行两单。
-        var pending = InspectionOrder.FindAllByRCNumberAndRCLineNo(original.RCNumber, original.RCLineNo)
-            .FirstOrDefault(o => !o.IsLocked && o.Status != "Voided" && o.InspectCount > original.InspectCount);
-        if (pending != null)
-            return Conflict(new ApiError { Code = 409, Message = $"已存在未完成的复检单 {pending.OrderNo}，请先完成后再复检" });
-
-        // 操作人不需要在这里取：复检单的创建人/创建时间由实体 OnInsert 钩子从 AuditContext 统一留痕（Doc/14）。
-        var result = new RecheckService().CreateFromOrder(id);
-
-        return Ok(new RecheckResultDto
-        {
-            OrderId = result.Order.Id,
-            OrderNo = result.Order.OrderNo,
-            InspectCount = result.Order.InspectCount,
-            OriginalOrderNo = result.Original.OrderNo
-        });
-    }
+    public ActionResult<RecheckResultDto> Recheck(Int32 id) => Map(new RecheckService().Recheck(id));
     #endregion
 
     #region 结果映射

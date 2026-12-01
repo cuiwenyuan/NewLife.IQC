@@ -24,12 +24,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 单一事实源：XCode 生成的实体（Model.xml -> xcode -gen） -->
-    <Compile Include="..\Entities\*.cs" Link="Generated\%(Filename)%(Extension)" />
+    <!-- 单一事实源：XCode 生成的实体（..\EntityModel\Model.xml -> xcode -gen）。
+         目录名用 EntityModel 而非 Entities，与本工程目录 NewLife.IQC.Entities 区分：
+         EntityModel = 生成物（勿手改），本工程目录 = 手写 partial/Audit/State。 -->
+    <Compile Include="..\EntityModel\*.cs" Link="Generated\%(Filename)%(Extension)" />
     <!-- System.Web 兼容垫片（SystemWebCompat.cs）：生成 Biz 类无条件 using System.Web，.NET 8 不存在该命名空间，
          仅声明空命名空间以满足 using 解析（不手改生成文件）。位于本工程目录，由 SDK 默认 glob 自动编译。 -->
     <!-- 设计期模型随产物输出，便于排障与二次生成 -->
-    <None Include="..\Entities\Model.xml" Link="Model.xml">
+    <None Include="..\EntityModel\Model.xml" Link="Model.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
