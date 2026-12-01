@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NewLife;
 using NewLife.IQC.SyncAgent.Config;
-using NewLife.IQC.SyncAgent.Contracts;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.SyncAgent.Erp;
 using NewLife.IQC.SyncAgent.Iqc;
 using NewLife.Log;

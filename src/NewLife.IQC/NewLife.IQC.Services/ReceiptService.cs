@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using NewLife.IQC.Entities;
-using NewLife.IQC.Entities.Contracts;
+using NewLife.IQC.Contracts;
 
 namespace NewLife.IQC.Services;
 
@@ -36,9 +36,14 @@ public class ReceiptService
 
     #region 主流程
     /// <summary>
-    /// 收货建单结果。
+    /// 收货建单结果（服务端内部结果，携带实体）。
     /// </summary>
-    public class ReceiptGenResult
+    /// <remarks>
+    /// ★ 与对外契约 <see cref="NewLife.IQC.Contracts.ReceiptGenResult"/> 刻意区分：
+    /// 那个只有「是否重复 + 检验单号」，是不带 XCode 依赖的响应体；本类型含 <see cref="Receipt"/>
+    /// 与 <see cref="InspectionOrder"/> 实体，只在服务端内部流转。
+    /// </remarks>
+    public class ReceiptImportResult
     {
         /// <summary>是否为重复推送（幂等命中）。</summary>
         public Boolean IsDuplicate { get; set; }
@@ -60,7 +65,7 @@ public class ReceiptService
     /// </remarks>
     /// <exception cref="ArgumentException">收货单号为空或行集合为空。</exception>
     /// <exception cref="IqcBusinessException">某行物料缺少已发布检验方案。</exception>
-    public ReceiptGenResult GenerateFromReceipt(Receipt receipt, IList<ReceiptLine> lines)
+    public ReceiptImportResult GenerateFromReceipt(Receipt receipt, IList<ReceiptLine> lines)
     {
         if (String.IsNullOrEmpty(receipt.RCNumber))
             throw new ArgumentException("收货单号(RCNumber)不能为空", nameof(receipt));
@@ -72,10 +77,10 @@ public class ReceiptService
         {
             var dup = Receipt.FindByExternalReceiptId(receipt.ExternalReceiptId);
             if (dup != null)
-                return new ReceiptGenResult { IsDuplicate = true, Receipt = dup };
+                return new ReceiptImportResult { IsDuplicate = true, Receipt = dup };
         }
 
-        var result = new ReceiptGenResult { Receipt = receipt };
+        var result = new ReceiptImportResult { Receipt = receipt };
 
         // 跨实体事务：所有实体共享 Default 连接，取该连接的 DAL 开启事务（BeginTransaction 计数语义）
         var dal = Receipt.Meta.Session.Dal;
@@ -155,7 +160,7 @@ public class ReceiptService
     /// </remarks>
     /// <exception cref="ArgumentException">收货单号或行集合为空。</exception>
     /// <exception cref="IqcBusinessException">某行物料缺少已发布检验方案。</exception>
-    public ReceiptGenResult Import(ReceiptSyncItem item)
+    public ReceiptImportResult Import(ReceiptSyncItem item)
     {
         if (item == null) throw new ArgumentNullException(nameof(item));
         if (String.IsNullOrWhiteSpace(item.RCNumber))

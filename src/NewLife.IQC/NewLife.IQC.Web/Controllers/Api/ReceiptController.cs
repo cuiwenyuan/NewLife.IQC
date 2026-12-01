@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Web.Filters;
 
 using NewLife.Cube;
@@ -94,7 +95,7 @@ public class ReceiptController : ControllerBase
     /// <returns>建单结果（是否重复 + 检验单号集合）；入参缺失返回 400。</returns>
     [HttpPost]
     [IqcPermission(IqcPermission.CreateOrder)]
-    public ActionResult<ReceiptGenResultDto> Post([FromBody] ReceiptSubmitDto dto)
+    public ActionResult<ReceiptGenResult> Post([FromBody] ReceiptSubmitDto dto)
     {
         if (dto == null || String.IsNullOrEmpty(dto.RCNumber))
             return BadRequest(new ApiError { Code = 400, Message = "收货单号(RCNumber)不能为空" });
@@ -104,7 +105,7 @@ public class ReceiptController : ControllerBase
         // 映射与建单都下沉到服务层：API-07（本系统拉取）走同一个 Import，避免两条链路两套口径。
         var result = new ReceiptService(MaxSampleCount).Import(dto.ToSyncItem());
 
-        return Ok(new ReceiptGenResultDto
+        return Ok(new ReceiptGenResult
         {
             IsDuplicate = result.IsDuplicate,
             OrderNos = result.Orders.Select(o => o.OrderNo).ToList()

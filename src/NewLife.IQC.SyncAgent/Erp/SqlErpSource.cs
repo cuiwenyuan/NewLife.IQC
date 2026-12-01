@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using NewLife.IQC.SyncAgent.Config;
-using NewLife.IQC.SyncAgent.Contracts;
+using NewLife.IQC.Contracts;
 using NewLife.Log;
 
 namespace NewLife.IQC.SyncAgent.Erp;

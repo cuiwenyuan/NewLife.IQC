@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using NewLife.IQC.SyncAgent.Config;
-using NewLife.IQC.SyncAgent.Contracts;
+using NewLife.IQC.Contracts;
 
 namespace NewLife.IQC.SyncAgent.Iqc;
 

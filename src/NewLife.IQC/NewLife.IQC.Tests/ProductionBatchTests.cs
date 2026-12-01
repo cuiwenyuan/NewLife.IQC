@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Entities;
-using NewLife.IQC.Entities.Contracts;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Services;
 using NewLife.IQC.Services.Integration;
 using NewLife.IQC.Web.Controllers.Api;
@@ -108,7 +108,7 @@ public class ProductionBatchTests
             TestDb.SeedPlanWithItems();
 
             var result = Assert.IsType<OkObjectResult>(NewIntegrationController().Receipts(MakeReceipt("RC-B-001", "L20261122A")).Result);
-            var gen = Assert.IsType<ReceiptGenResultDto>(result.Value);
+            var gen = Assert.IsType<ReceiptGenResult>(result.Value);
             Assert.False(gen.IsDuplicate);
 
             var line = Assert.Single(ReceiptLine.FindAll(ReceiptLine._.RCNumber == "RC-B-001"));
@@ -133,7 +133,7 @@ public class ProductionBatchTests
             TestDb.SeedPlanWithItems();
 
             var result = Assert.IsType<OkObjectResult>(NewIntegrationController().Receipts(MakeReceipt("RC-B-002")).Result);
-            var gen = Assert.IsType<ReceiptGenResultDto>(result.Value);
+            var gen = Assert.IsType<ReceiptGenResult>(result.Value);
 
             Assert.False(gen.IsDuplicate);
             Assert.Single(gen.OrderNos);

@@ -165,7 +165,7 @@ WHERE h.UpdateTime >= @since OR l.UpdateTime >= @since
 
 ```
 Config/            SyncAgent.config（随构建输出的默认业务配置）；SyncState.config（首次运行生成水位）
-Contracts/         独立 DTO，与服务端契约手工对齐，由测试守
+Contracts/         已移除：报文契约统一到 ../NewLife.IQC/NewLife.IQC.Contracts（工程引用，同一份类型）
 Erp/               取数：IErpSource 抽象 + SqlErpSource（SQL 驱动）
 Iqc/               IQC 接口客户端与失败分级异常
 Sync/              水位与一轮同步的编排（ErpSyncRunner）

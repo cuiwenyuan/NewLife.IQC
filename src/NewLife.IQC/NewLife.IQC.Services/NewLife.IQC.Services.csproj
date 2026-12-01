@@ -20,6 +20,8 @@
   <ItemGroup>
     <PackageReference Include="NewLife.XCode" Version="12.3.2026.1024" />
     <ProjectReference Include="..\NewLife.IQC.Entities\NewLife.IQC.Entities.csproj" />
+    <!-- 对外接口契约（零依赖纯 POCO），与取数代理共用同一份定义，见 Doc/17 -->
+    <ProjectReference Include="..\NewLife.IQC.Contracts\NewLife.IQC.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

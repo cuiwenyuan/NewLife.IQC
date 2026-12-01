@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using NewLife.IQC.Entities.Contracts;
+using NewLife.IQC.Contracts;
 
 namespace NewLife.IQC.Web.Dtos;
 
@@ -108,16 +108,8 @@ public class ReceiptLineDto
 }
 
 /// <summary>
-/// 收货建单结果（对外暴露，去掉实体依赖）。
+/// 收货建单结果见 <see cref="ReceiptGenResult"/>（已收敛到 NewLife.IQC.Contracts，与取数代理共用）。
 /// </summary>
-public class ReceiptGenResultDto
-{
-    /// <summary>是否重复推送（幂等命中）。</summary>
-    public Boolean IsDuplicate { get; set; }
-
-    /// <summary>本次生成的检验单号集合（幂等命中时为空）。</summary>
-    public List<String> OrderNos { get; set; } = new List<String>();
-}
 
 /// <summary>
 /// 按 RC 号查询收货单的返回结果（录入页「RC 快速带入」用，GET /api/receipt/lookup）。

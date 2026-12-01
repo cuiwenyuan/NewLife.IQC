@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Entities;
-using NewLife.IQC.Entities.Contracts;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Services.Integration;
 using NewLife.IQC.Web.Controllers.Api;
 using NewLife.IQC.Web.Dtos;
@@ -107,7 +107,7 @@ public class IntegrationReceiptApiTests
             var ctrl = NewController();
 
             var first = Assert.IsType<OkObjectResult>(ctrl.Receipts(MakeItem("RC-API-002", "EXT-API-002")).Result);
-            var r1 = Assert.IsType<ReceiptGenResultDto>(first.Value);
+            var r1 = Assert.IsType<ReceiptGenResult>(first.Value);
             Assert.False(r1.IsDuplicate);
             Assert.Single(r1.OrderNos);
 
@@ -118,7 +118,7 @@ public class IntegrationReceiptApiTests
 
             // 同一 ExternalReceiptId 再推一次：不新建、不报错
             var second = Assert.IsType<OkObjectResult>(ctrl.Receipts(MakeItem("RC-API-002", "EXT-API-002")).Result);
-            var r2 = Assert.IsType<ReceiptGenResultDto>(second.Value);
+            var r2 = Assert.IsType<ReceiptGenResult>(second.Value);
             Assert.True(r2.IsDuplicate);
             Assert.Empty(r2.OrderNos);
         }

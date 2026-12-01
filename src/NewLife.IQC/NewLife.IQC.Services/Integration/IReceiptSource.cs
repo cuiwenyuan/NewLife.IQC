@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using NewLife.IQC.Entities.Contracts;
+using NewLife.IQC.Contracts;
 
 namespace NewLife.IQC.Services.Integration;
 

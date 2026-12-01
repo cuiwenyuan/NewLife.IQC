@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NewLife.IQC.Entities;
-using NewLife.IQC.Entities.Contracts;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Services;
 using Xunit;
 

@@ -8,7 +8,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using NewLife.IQC.SyncAgent.Config;
-using NewLife.IQC.SyncAgent.Contracts;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.SyncAgent.Erp;
 using NewLife.IQC.SyncAgent.Iqc;
 using NewLife.IQC.SyncAgent.Sync;
@@ -108,6 +108,8 @@ public class SyncAgentTests
     #endregion
 
     #region 契约快照
+    // 契约类型本身已与 IQC 服务端共用同一份定义（NewLife.IQC.Contracts），字段漂移会在编译期暴露，
+    // 这里保留快照是为了钉住「报文里的 JSON 名称」——类型统一了，序列化策略仍可能被改动（命名策略、忽略规则等）。
     [Fact(DisplayName = "取数代理_契约字段名_应与服务端接口文档一致")]
     public void 契约字段名_应与服务端接口文档一致()
     {

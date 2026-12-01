@@ -3,6 +3,7 @@ using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.Cube;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Web.Filters;
 using NewLife.IQC.Web.Security;
 using XCode.Membership;

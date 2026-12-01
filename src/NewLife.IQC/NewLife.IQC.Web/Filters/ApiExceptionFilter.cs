@@ -1,6 +1,7 @@
 using System;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Services;
 using NewLife.Log;
 
@@ -50,12 +51,5 @@ public class ApiExceptionFilter : IExceptionFilter
     }
 }
 
-/// <summary>API 统一错误响应体。</summary>
-public class ApiError
-{
-    /// <summary>错误码（与 HTTP 状态码一致）。</summary>
-    public Int32 Code { get; set; }
-
-    /// <summary>错误提示文案（业务异常可直接展示给用户）。</summary>
-    public String Message { get; set; }
-}
+// 错误响应体 ApiError 已收敛到 NewLife.IQC.Contracts（与取数代理共用同一份定义），
+// 本文件不再重复定义，避免服务端与 Agent 两侧字段漂移。

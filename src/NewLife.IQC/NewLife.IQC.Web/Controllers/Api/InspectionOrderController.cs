@@ -7,6 +7,7 @@ using NewLife.IQC.Entities;
 using XCode;
 using NewLife.IQC.Services;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Web.Filters;
 using NewLife.IQC.Web.Reporting;
 

@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NewLife.IQC.Entities;
-using NewLife.IQC.Entities.Contracts;
+using NewLife.IQC.Contracts;
 
 namespace NewLife.IQC.Services.Integration;
 

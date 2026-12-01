@@ -9,6 +9,7 @@ using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
 using NewLife.IQC.Web.Controllers.Api;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Web.Filters;
 using Xunit;
 
@@ -359,14 +360,14 @@ public class ApiControllerTests
 
             var first = ctrl.Post(dto);
             var ok1 = Assert.IsType<OkObjectResult>(first.Result);
-            var r1 = Assert.IsType<ReceiptGenResultDto>(ok1.Value);
+            var r1 = Assert.IsType<ReceiptGenResult>(ok1.Value);
             Assert.False(r1.IsDuplicate);
             Assert.Single(r1.OrderNos);
 
             // 重复推送（相同 ExternalReceiptId）→ 幂等命中
             var second = ctrl.Post(dto);
             var ok2 = Assert.IsType<OkObjectResult>(second.Result);
-            var r2 = Assert.IsType<ReceiptGenResultDto>(ok2.Value);
+            var r2 = Assert.IsType<ReceiptGenResult>(ok2.Value);
             Assert.True(r2.IsDuplicate);
             Assert.Empty(r2.OrderNos);
         }
@@ -444,7 +445,7 @@ public class ApiControllerTests
                     }
                 }
             }).Result);
-            var genDto = Assert.IsType<ReceiptGenResultDto>(gen.Value);
+            var genDto = Assert.IsType<ReceiptGenResult>(gen.Value);
 
             var ok = Assert.IsType<OkObjectResult>(ctrl.Lookup("RC-LK-001").Result);
             var dto = Assert.IsType<ReceiptLookupDto>(ok.Value);

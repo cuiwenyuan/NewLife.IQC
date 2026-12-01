@@ -1,6 +1,7 @@
 # 17 · 外部系统对接手册（ERP/OA → IQC 数据同步）
 
-> 版本：v1.1 ｜ 日期：2026-11-19 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
+> 版本：v1.2 ｜ 日期：2026-12-01 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
+> 增量（v1.2）：§12.1 补说明——本仓库内报文契约已统一到零依赖工程 `NewLife.IQC.Contracts`，服务端与取数代理引用同一份类型；下方 DTO 代码仅供**外部厂商**参考，仓库内部不要照抄
 > 关联：《01》FR-09 ·《04》接口契约 ·《08》§2.5（两种对接形态）·《09》契约评审
 > 代码基线：`POST /api/integrations/receipts`、`/suppliers`、`/item-masters`、`/receipts/cancel`、`GET /results`
 > 取数代理实现：`src/NewLife.IQC.SyncAgent`（附录 A 的设计已落地，见该目录 README）
@@ -428,6 +429,12 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 ### 12.1 契约 DTO
 
 与服务端契约一致的强类型（`System.Text.Json`，camelCase 输出）。
+
+> **★ 2026-12-01 起：本仓库内的取数代理不再抄一份 DTO。**
+> 全部报文契约已收敛到零依赖工程 `src/NewLife.IQC/NewLife.IQC.Contracts`（命名空间 `NewLife.IQC.Contracts`），
+> 服务端（Web / Services）与取数代理（SyncAgent）引用同一份类型，字段漂移会在编译期直接失败。
+> 由 `ContractSingleSourceTests` 守卫「不得再长出第二份定义」，契约归属理由见《07》§2 末尾。
+> 下面这段代码是**给外部厂商抄的**（他们不引本项目工程），仓库内部不要照抄。
 
 ```csharp
 using System;

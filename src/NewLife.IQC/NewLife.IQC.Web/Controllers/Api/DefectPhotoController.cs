@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Web.Filters;
 
 using NewLife.Cube;

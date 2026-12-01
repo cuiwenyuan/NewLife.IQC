@@ -46,6 +46,8 @@
     <!-- 分层：实体与业务服务均为独立类库，Web 仅作宿主 -->
     <ProjectReference Include="..\NewLife.IQC.Entities\NewLife.IQC.Entities.csproj" />
     <ProjectReference Include="..\NewLife.IQC.Services\NewLife.IQC.Services.csproj" />
+    <!-- 对外接口契约（零依赖纯 POCO）：控制器出入参与 ApiError 都来自这里，见 Doc/17 -->
+    <ProjectReference Include="..\NewLife.IQC.Contracts\NewLife.IQC.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

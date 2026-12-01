@@ -1,6 +1,6 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.52 ｜ 最后更新：2026-12-01 ｜ 状态：全量默认 SQL Server + **魔方 WebAPI 版（`NewLife.Cube` + 皮肤 `NewLife.Cube.Vue`）+ Bearer 令牌认证**（2026-12-01 由 MVC 版正式切换，实测见《08》§12.7；业务层与宿主形态解耦，必要时可切回 MVC 版）+ 外部接口 A1～A5 推送模式 + A6～A8 拉取模式（IQC 主动取 ERP/OA 收货单/供应商/物料，手动+定时） + 接口日志/重放 B1 + 报告导出 B2（**含水印 C4 + 查询页批量导出 UI**）+ 报告发送 B3（**+ Email/SMTP 渠道，参数见《13》§8.1**） + **统计分析 B4 + 工作台 C1 + 供应商联系人 C2 + 变更日志 C3** + **检验台账导出（多单一表 xlsx）** + **匿名健康探针 `/health` + `/health/ready`** + **可配置文件日志归档（默认关）** + **录入页 RC 搜索带入 + 阶段三逐件录入（支持录入阶段直接上传缺陷照片、存草稿后自动落库）** + **复检前端入口（查询页 / 报告页「发起复检」，次数 +1 新单）** + Cube 后台（MVC 版 + 基础数据区）+ 业务表统一审计字段（24 张表，含 DB 级 NOT NULL+DEFAULT）已落地 + **竞品驱动增强（C-1～C-5 缺陷字典/照片分类/关键项依据/让步边界/包装标识模板、C-9 生产批号、C-10 轻量整改、C-11 缺陷分析）**（24 张表，增量迁移脚本 `Doc/sql/18-*.sql`～`27-*.sql`；**ID 字段统一为 `Id`/`XxxId`**；**23 号预置 F152A1 模板的外观 19 项 + 性能测试 3 项、24 号预置尺寸/测量 11 项与通用默认方案 33 明细；25 号统一主键为自增 Id；录入页接常用公差/检具下拉并展示接受标准；性能抽检件数默认 0（该类不检），件数 0 时阶段二配置区折叠提示、勾选全入口联动取消、阶段三隐藏；26 号分类模板：外观/功能/测量三模板按产品族/规格族复用、料号三槽位例外覆盖、建单汇总检测冲突（详见《19》）；**27 号料号尺寸规格长表**：测量项标准值按料号提供，Excel 长表模板下载 + 批量导入（逐行校验、整批落库、错误行反馈、幂等 upsert、ChangeLog），**从料号复制**（项目可勾选 + 目标批量粘贴 + 覆盖/跳过/报错 + 连带测量模板）、单料号 Excel 导出，缺规格报错中断建单，详见《20》**） + **业务权限点受控（审核/删除/整改复用魔方菜单授权，11 条隐藏权限资源自动登记，前端按 `/api/auth/me` 显隐按钮）** + **主键铁律（全部业务表主键统一自增 Id，业务码唯一索引；Supplier/InspectItemDict/DefectDict 已由迁移脚本 25 号迁出自然键主键，反射测试守卫）** ｜ 单测 **335 项全通过** ｜ 前端单测 **59 项全通过**
+> 版本：v1.53 ｜ 最后更新：2026-12-01 ｜ 状态：全量默认 SQL Server + **魔方 WebAPI 版（`NewLife.Cube` + 皮肤 `NewLife.Cube.Vue`）+ Bearer 令牌认证**（2026-12-01 由 MVC 版正式切换，实测见《08》§12.7；业务层与宿主形态解耦，必要时可切回 MVC 版）+ 外部接口 A1～A5 推送模式 + A6～A8 拉取模式（IQC 主动取 ERP/OA 收货单/供应商/物料，手动+定时） + **接口契约统一到零依赖工程 `NewLife.IQC.Contracts`（服务端与取数代理共用一份定义，`ContractSingleSourceTests` 守卫）** + 接口日志/重放 B1 + 报告导出 B2（**含水印 C4 + 查询页批量导出 UI**）+ 报告发送 B3（**+ Email/SMTP 渠道，参数见《13》§8.1**） + **统计分析 B4 + 工作台 C1 + 供应商联系人 C2 + 变更日志 C3** + **检验台账导出（多单一表 xlsx）** + **匿名健康探针 `/health` + `/health/ready`** + **可配置文件日志归档（默认关）** + **录入页 RC 搜索带入 + 阶段三逐件录入（支持录入阶段直接上传缺陷照片、存草稿后自动落库）** + **复检前端入口（查询页 / 报告页「发起复检」，次数 +1 新单）** + Cube 后台（WebAPI 版 + Vue 皮肤 + 基础数据区）+ 业务表统一审计字段（24 张表，含 DB 级 NOT NULL+DEFAULT）已落地 + **竞品驱动增强（C-1～C-5 缺陷字典/照片分类/关键项依据/让步边界/包装标识模板、C-9 生产批号、C-10 轻量整改、C-11 缺陷分析）**（24 张表，增量迁移脚本 `Doc/sql/18-*.sql`～`27-*.sql`；**ID 字段统一为 `Id`/`XxxId`**；**23 号预置 F152A1 模板的外观 19 项 + 性能测试 3 项、24 号预置尺寸/测量 11 项与通用默认方案 33 明细；25 号统一主键为自增 Id；录入页接常用公差/检具下拉并展示接受标准；性能抽检件数默认 0（该类不检），件数 0 时阶段二配置区折叠提示、勾选全入口联动取消、阶段三隐藏；26 号分类模板：外观/功能/测量三模板按产品族/规格族复用、料号三槽位例外覆盖、建单汇总检测冲突（详见《19》）；**27 号料号尺寸规格长表**：测量项标准值按料号提供，Excel 长表模板下载 + 批量导入（逐行校验、整批落库、错误行反馈、幂等 upsert、ChangeLog），**从料号复制**（项目可勾选 + 目标批量粘贴 + 覆盖/跳过/报错 + 连带测量模板）、单料号 Excel 导出，缺规格报错中断建单，详见《20》**） + **业务权限点受控（审核/删除/整改复用魔方菜单授权，11 条隐藏权限资源自动登记，前端按 `/api/auth/me` 显隐按钮）** + **主键铁律（全部业务表主键统一自增 Id，业务码唯一索引；Supplier/InspectItemDict/DefectDict 已由迁移脚本 25 号迁出自然键主键，反射测试守卫）** ｜ 单测 **337 项全通过** ｜ 前端单测 **59 项全通过**
 
 > 程序集版本：`1.0.2026.1201`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；与本文件的文档版本号 v1.52 不同）。
 
@@ -32,8 +32,12 @@ src/NewLife.IQC/
 │  ├─ Model.htm              # 自动生成的数据字典
 │  └─ Model.xml              # ★ 数据模型单一事实源，任何表/字段变更先改这里
 ├─ NewLife.IQC.Entities/     # 实体工程（编译上行的生成产物 + 手写扩展）
-│  ├─ Audit/                 # ★ 审计字段填充层：AuditUser / AuditContext / AuditStamp + 17 个 {Entity}.Audit.cs
-│  └─ Contracts/             # 外部接口输入契约（被 Services 复用，避免反向依赖 Web）
+│  └─ Audit/                 # ★ 审计字段填充层：AuditUser / AuditContext / AuditStamp + 17 个 {Entity}.Audit.cs
+├─ NewLife.IQC.Contracts/    # ★ 对外接口契约（零依赖纯 POCO）：服务端与取数代理共用同一份定义
+│  ├─ ReceiptContracts.cs    #   收货链路 API-00/05/07：ReceiptSyncItem / Line / Page、ReceiptCancelRequest
+│  ├─ MasterDataContracts.cs #   主数据 API-02/03/08/09：SupplierSyncItem、ItemMasterSyncItem、分页返回
+│  ├─ SyncResults.cs         #   响应体：ReceiptGenResult / MasterDataSyncResult / SyncItemResult
+│  └─ ApiError.cs            #   统一错误响应体
 └─ NewLife.IQC.Web/          # Web 工程（入口 + Cube 后台）
    ├─ Program.cs
    ├─ Areas/Basics/               # ★ Cube 后台「基础数据」区：BasicsArea + Controllers/ 下 7 个 EntityController<T>
@@ -49,7 +53,7 @@ src/NewLife.IQC/
 
 src/NewLife.IQC.SyncAgent/       # ★ 取数代理（独立 Console 服务，部署在 ERP/OA 一侧）
 ├─ Config/                       # SyncAgentSetting（业务配置）+ SyncState（水位）
-├─ Contracts/                    # 独立 DTO，与服务端契约手工对齐（测试守）
+├─ Contracts/                    # 已移除：契约统一到 src/NewLife.IQC/NewLife.IQC.Contracts
 ├─ Erp/                          # IErpSource + SqlErpSource（SQL 驱动取数）
 ├─ Iqc/                          # IqcClient + 失败分级异常
 ├─ Sync/                         # ErpSyncRunner（一轮同步的编排）
@@ -138,4 +142,4 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 - **对外对接**：《[17-外部系统对接手册](Doc/17-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
 - **编译命令**：`cd src/NewLife.IQC && dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj`
 - **测试命令**：`cd src/NewLife.IQC && dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj`
-- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主）、`src/NewLife.IQC/Entities`（Model.xml 单一事实源）、`src/NewLife.IQC.Frontend`（Vue3 前端）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。
+- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主）、`src/NewLife.IQC/Entities`（Model.xml 单一事实源）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外接口契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC.Frontend`（Vue3 前端）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。

@@ -7,6 +7,7 @@ using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
 using NewLife.IQC.Web.Controllers.Api;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Web.Filters;
 using Xunit;
 

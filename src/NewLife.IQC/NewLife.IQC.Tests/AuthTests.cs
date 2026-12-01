@@ -6,6 +6,7 @@ using System.Reflection;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Web.Controllers.Api;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Web.Filters;
 using NewLife.IQC.Web.Security;
 using XCode.Membership;

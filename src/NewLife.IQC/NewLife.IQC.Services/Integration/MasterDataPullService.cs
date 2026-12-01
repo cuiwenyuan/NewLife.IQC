@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using NewLife.IQC.Contracts;
 
 namespace NewLife.IQC.Services.Integration;
 
@@ -111,7 +112,7 @@ public class MasterDataPullService
     private async Task<PullResult> PullCoreAsync<T>(String target, String lastKey, String summaryKey, String label,
         DateTime? since,
         Func<DateTime, Int32, Int32, CancellationToken, Task<(Int32 Total, IList<T> Items)>> pull,
-        Func<IEnumerable<T>, MasterDataSyncService.SyncResult> upsert,
+        Func<IEnumerable<T>, MasterDataSyncResult> upsert,
         CancellationToken cancellationToken)
     {
         var result = new PullResult { Target = target, Source = target == "Supplier" ? _supplier.Name : _itemMaster.Name };

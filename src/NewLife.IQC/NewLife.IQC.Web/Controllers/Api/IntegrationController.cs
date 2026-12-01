@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
-using NewLife.IQC.Entities.Contracts;
+using NewLife.IQC.Contracts;
 using NewLife.IQC.Services;
 using NewLife.IQC.Services.Integration;
 using NewLife.IQC.Web.Dtos;
@@ -47,7 +47,7 @@ public class IntegrationController : ControllerBase
     /// <param name="items">供应商同步行集合。</param>
     /// <returns>同步统计（新增/更新/跳过）与逐条明细。</returns>
     [HttpPost("suppliers")]
-    public ActionResult<MasterDataSyncService.SyncResult> Suppliers([FromBody] List<SupplierSyncItem> items)
+    public ActionResult<MasterDataSyncResult> Suppliers([FromBody] List<SupplierSyncItem> items)
     {
         if (items == null || items.Count == 0)
             return BadRequest(new { code = 400, message = "同步数据不能为空" });
@@ -59,7 +59,7 @@ public class IntegrationController : ControllerBase
     /// <param name="items">物料同步行集合。</param>
     /// <returns>同步统计（新增/更新/跳过）与逐条明细。</returns>
     [HttpPost("item-masters")]
-    public ActionResult<MasterDataSyncService.SyncResult> ItemMasters([FromBody] List<ItemMasterSyncItem> items)
+    public ActionResult<MasterDataSyncResult> ItemMasters([FromBody] List<ItemMasterSyncItem> items)
     {
         if (items == null || items.Count == 0)
             return BadRequest(new { code = 400, message = "同步数据不能为空" });
@@ -76,7 +76,7 @@ public class IntegrationController : ControllerBase
     /// 建单逻辑完全一致——都走 <see cref="ReceiptService.Import"/>，幂等键、方案冻结、抽样、事务不分叉。
     /// </remarks>
     [HttpPost("receipts")]
-    public ActionResult<ReceiptGenResultDto> Receipts([FromBody] ReceiptSyncItem item)
+    public ActionResult<ReceiptGenResult> Receipts([FromBody] ReceiptSyncItem item)
     {
         if (item == null || String.IsNullOrWhiteSpace(item.RCNumber))
             return BadRequest(new { code = 400, message = "收货单号(RCNumber)不能为空" });
@@ -87,7 +87,7 @@ public class IntegrationController : ControllerBase
         if (String.IsNullOrEmpty(item.Source)) item.Source = "Api";
 
         var result = new ReceiptService().Import(item);
-        return Ok(new ReceiptGenResultDto
+        return Ok(new ReceiptGenResult
         {
             IsDuplicate = result.IsDuplicate,
             OrderNos = result.Orders.Select(o => o.OrderNo).ToList()

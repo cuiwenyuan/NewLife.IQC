@@ -1,6 +1,6 @@
 # 22 · NewLife.Skills 开发合规复审
 
-> 版本：v1.1 ｜ 日期：2026-11-30（v1.1：复审发现的问题已按路线图处理；构建验证受安全策略限制仍未在本机执行）
+> 版本：v1.2 ｜ 日期：2026-12-01（v1.2：契约单一事实源闭环——重复的报文 DTO 收敛到 `NewLife.IQC.Contracts` 并加反射守卫；v1.1：复审发现的问题已按路线图处理）
 > 审计对象：`NewLife.IQC` 当前工作区（含本轮尚未提交的 SyncAgent 默认配置与版本统一改动）
 > 规范基线：`.workbuddy/skills/` 下 12 个 NewLife Skill；机器级完整集 `C:\Users\Troy\WorkBuddy\NewLife.Skills.WorkBuddy`
 > 结论：**核心代码工程合规性较好；复审发现的流程/文档同步与代码规范问题已逐项处理。唯一未闭环项是当前改动的实际构建/测试验证——受工具安全策略限制未在本机重跑。**
@@ -103,7 +103,8 @@
 ### 命名与分层
 
 - `DimensionSpecCopyService.cs:111-112,317`、`SyncAgentService.cs:24-27`：公共成员 PascalCase、私有字段 `_camel`。
-- `NewLife.IQC.Web.csproj:42-43` → `Services` → `Entities`，无反向 `using`；`SyncAgent.csproj` 仅 PackageReference，独立进程。
+- 依赖方向：`Web` → `Services` → `Entities`（实体工程无出向引用）；`Web/Services/SyncAgent` → `Contracts`（零依赖纯 POCO，无反向 `using`）；`SyncAgent.csproj` 只引契约与框架包，独立进程、不拖 XCode。
+- **单一事实源（2026-12-01 闭环）**：对外报文契约原先在 `NewLife.IQC.Entities/Contracts` 与 `NewLife.IQC.SyncAgent/Contracts` 各写一份，违反 `newlife-global-standards` #7；现已全部收敛到 `src/NewLife.IQC/NewLife.IQC.Contracts`，并由 `ContractSingleSourceTests` 两项守卫（唯一性 + 零重依赖）钉死。
 
 ### XML 注释内容
 
@@ -118,7 +119,7 @@
 
 ### 测试
 
-- 后端 330/330；前端 59/59；新功能测试齐全：
+- 后端 337/337；前端 59/59；新功能测试齐全：
   - 复制 7 项 `DimensionSpecCopyTests.cs`
   - 导入 7 方法 / 8 用例 `DimensionSpecImportTests.cs`
   - 模板/解析/导出 5 项 `DimensionSpecExcelTests.cs`

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- 规范：NewLife 项目默认 C# 14 现代语法（集合表达式 [] / ??= 等） -->
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>NewLife.IQC.Contracts</RootNamespace>
+    <AssemblyName>NewLife.IQC.Contracts</AssemblyName>
+    <!-- NewLife 正式版规则：主版本.子版本.年.月日 -->
+    <Version>1.0.2026.1201</Version>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
+    <!-- 对外契约须有 XML 注释：这个工程是服务端与取数代理的唯一事实源，注释即协议说明 -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS0809;CS0436;CS0414</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- ★ 本工程刻意保持「零包依赖、零工程引用」：
+         取数代理（NewLife.IQC.SyncAgent）部署在 ERP 服务器上，若为了复用契约而拖入
+         XCode + SQL Server 全套依赖，安装体积与版本约束都会失控。
+         只放纯 POCO 契约，不引用 XCode、不引用 ASP.NET Core，任何一侧都能安全引用。 -->
+  </ItemGroup>
+
+</Project>

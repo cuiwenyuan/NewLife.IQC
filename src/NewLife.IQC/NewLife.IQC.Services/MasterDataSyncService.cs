@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using NewLife.IQC.Entities;
-using NewLife.IQC.Entities.Contracts;
+using NewLife.IQC.Contracts;
 
 namespace NewLife.IQC.Services;
 
@@ -17,42 +17,13 @@ namespace NewLife.IQC.Services;
 /// </remarks>
 public class MasterDataSyncService
 {
-    /// <summary>批量 Upsert 结果。</summary>
-    public class SyncResult
-    {
-        /// <summary>新增条数。</summary>
-        public Int32 Inserted { get; set; }
-
-        /// <summary>更新条数。</summary>
-        public Int32 Updated { get; set; }
-
-        /// <summary>跳过条数（缺主键等无效行）。</summary>
-        public Int32 Skipped { get; set; }
-
-        /// <summary>逐条明细（编码 + 动作）。</summary>
-        public IList<SyncItemResult> Items { get; set; } = new List<SyncItemResult>();
-    }
-
-    /// <summary>单条同步明细。</summary>
-    public class SyncItemResult
-    {
-        /// <summary>自然键（供应商编码 / 物料编码）。</summary>
-        public String Code { get; set; }
-
-        /// <summary>动作：Insert / Update / Skip。</summary>
-        public String Action { get; set; }
-
-        /// <summary>说明（跳过原因等）。</summary>
-        public String Message { get; set; }
-    }
-
     /// <summary>批量同步供应商主数据。</summary>
     /// <param name="items">供应商同步行集合。</param>
     /// <returns>同步统计与逐条明细。</returns>
     /// <remarks>无效行（编码为空）计入 Skipped 并继续，不触发回滚；数据库写入异常整批回滚。</remarks>
-    public SyncResult SyncSuppliers(IEnumerable<SupplierSyncItem> items)
+    public MasterDataSyncResult SyncSuppliers(IEnumerable<SupplierSyncItem> items)
     {
-        var result = new SyncResult();
+        var result = new MasterDataSyncResult();
         if (items == null) return result;
 
         var dal = Supplier.Meta.Session.Dal;
@@ -111,9 +82,9 @@ public class MasterDataSyncService
     /// <param name="items">物料同步行集合。</param>
     /// <returns>同步统计与逐条明细。</returns>
     /// <remarks>DefaultSupplierCode 等本地质量字段不在同步范围（需求 FR-09 API-03 约定）；数据库写入异常整批回滚。</remarks>
-    public SyncResult SyncItemMasters(IEnumerable<ItemMasterSyncItem> items)
+    public MasterDataSyncResult SyncItemMasters(IEnumerable<ItemMasterSyncItem> items)
     {
-        var result = new SyncResult();
+        var result = new MasterDataSyncResult();
         if (items == null) return result;
 
         var dal = ItemMaster.Meta.Session.Dal;

@@ -28,6 +28,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 对外接口契约：与 IQC 服务端引用同一份定义，字段漂移不再靠测试兜底而是直接编译失败。
+         ★ 该工程刻意零依赖（不引 XCode / ASP.NET Core），Agent 装到 ERP 服务器不会因此多拖包。 -->
+    <ProjectReference Include="..\NewLife.IQC\NewLife.IQC.Contracts\NewLife.IQC.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- 默认配置随构建输出部署，不再依赖首次运行生成；部署后按实际环境修改即可，PreserveNewest 不会覆盖更新的现场配置 -->
     <None Update="Config/SyncAgent.config" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
