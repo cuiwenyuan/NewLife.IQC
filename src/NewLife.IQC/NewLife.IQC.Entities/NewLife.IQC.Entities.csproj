@@ -23,17 +23,16 @@
     <PackageReference Include="NewLife.XCode" Version="12.3.2026.1024" />
   </ItemGroup>
 
+  <!--
+    ★ 单一事实源就在本工程根目录：Model.xml -> `xcode Model.xml` -> 同目录生成 *.cs / *.Biz.cs。
+      生成物与手写区同处一个工程目录，靠命名区分，不靠目录：
+        - 生成物（勿手改）：{Entity}.cs / {Entity}.Biz.cs / Model.htm / Default.htm
+        - 手写区：Audit/（审计钩子）、State/（启停默认值）、Relations/（跨表关系）、SystemWebCompat.cs（System.Web 垫片）
+      生成物由 SDK 默认 glob（**/*.cs）自动编译，无需 <Compile Include> 外链。
+  -->
   <ItemGroup>
-    <!-- 单一事实源：XCode 生成的实体（..\EntityModel\Model.xml -> xcode -gen）。
-         目录名用 EntityModel 而非 Entities，与本工程目录 NewLife.IQC.Entities 区分：
-         EntityModel = 生成物（勿手改），本工程目录 = 手写 partial/Audit/State。 -->
-    <Compile Include="..\EntityModel\*.cs" Link="Generated\%(Filename)%(Extension)" />
-    <!-- System.Web 兼容垫片（SystemWebCompat.cs）：生成 Biz 类无条件 using System.Web，.NET 8 不存在该命名空间，
-         仅声明空命名空间以满足 using 解析（不手改生成文件）。位于本工程目录，由 SDK 默认 glob 自动编译。 -->
     <!-- 设计期模型随产物输出，便于排障与二次生成 -->
-    <None Include="..\EntityModel\Model.xml" Link="Model.xml">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
+    <None Update="Model.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

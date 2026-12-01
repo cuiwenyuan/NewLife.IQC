@@ -9,7 +9,7 @@
   `code-review` / `newlife-global-standards` / `xml-comment-enrichment` / `testing-strategy` /
   `project-architecture` / `development-conventions` / `development-process` / `project-init` 等。
 - **检查对象**：`src/NewLife.IQC/` 下全部手写/生成代码与配置
-  （`NewLife.IQC.Web/Program.cs`、`EntityModel/*.cs`、`appsettings*.json`、新增 `NewLife.IQC.Tests/*`）。
+  （`NewLife.IQC.Web/Program.cs`、`NewLife.IQC.Entities/*.cs`、`appsettings*.json`、新增 `NewLife.IQC.Tests/*`）。
 - **配套文档**：`Doc/05-NewLife.Skills合规审计.md`（机器级完整集审计）基础上，本轮按**工作区本地 Skills** 复检并补齐缺口。
 
 ---
@@ -59,7 +59,7 @@
 - 移除未使用的 `using System;`（唯一手写后端文件，编译期冗余即清理，避免后续误用）。
 
 #### S2. 补齐测试工程，闭环 `testing-strategy` 与 README 缺口
-- 新增 `NewLife.IQC.Tests/` 工程（xUnit 2.9.2 + `Microsoft.NET.Test.Sdk` 17.11.1 + `Microsoft.Data.Sqlite` 8.0.11），复用 `EntityModel/*.cs` 与 `SystemWebCompat.cs`（与 Web 同单一事实源模式）。
+- 新增 `NewLife.IQC.Tests/` 工程（xUnit 2.9.2 + `Microsoft.NET.Test.Sdk` 17.11.1 + `Microsoft.Data.Sqlite` 8.0.11），复用 `NewLife.IQC.Entities/*.cs` 与 `SystemWebCompat.cs`（与 Web 同单一事实源模式）。
 - 三类测试（7 用例）：
   1. `EntityModelTests` — 实体元数据约定（表名=类名、主键、IsXxx 命名），纯反射不触库（**单元测试**）。
   2. `ConfigSwitchTests` — 环境连接串契约（当时为「开发=SQLite / 生产=SQL Server」；2026-11-16 起开发/生产均为 SQL Server，SQLite 仅用于单测临时隔离库）（**配置级契约测试**）。
@@ -70,7 +70,7 @@
 
 - **命名/类型/风格**（`newlife-global-standards`）：实体类名 PascalCase、私有字段 `_camel`、局部 camel；`Avoid var` 仅用于复杂表达式掩盖关键类型处（如 `Program.cs` 的 `var environmentName` 为简单本地变量，可接受）。
 - **XML 注释**（`xml-comment-enrichment`）：生成实体公共成员含完整 `<summary>`（抽查 `ChangeLog.cs` 34 处、`ApiLog.cs` 34 处）；`dotnet build` 无 CS1591。
-- **单一事实源**：`EntityModel/Model.xml` 为唯一事实源，实体由 `xcode -gen` 生成；`SystemWebCompat.cs` 仅作 `System.Web` 命名空间垫片，未手改任何生成文件。
+- **单一事实源**：`NewLife.IQC.Entities/Model.xml` 为唯一事实源，实体由 `xcode -gen` 生成；`SystemWebCompat.cs` 仅作 `System.Web` 命名空间垫片，未手改任何生成文件。
 - **分层方向**（`project-architecture`）：当前为脚手架阶段，依赖方向 UI→Service→Entity，无反向引用；Service 层（`ReceiptService`/`SamplingService`/`InspectionJudger` 等）按 `Doc/02` 规划在核心模块阶段落地。
 - **防御性注释**（`newlife-global-standards`）：`Program.cs` 对 `AddControllersWithViews` 须在 `AddCube` 前、`DefaultTracer` 须在 `AddCube` 后、`App_Data` 仅 Dev/Test 预建等易错点均有注释说明前提与后果。
 
