@@ -157,6 +157,9 @@ if (useForwardedHeaders) app.UseForwardedHeaders();
 
 // 审计上下文：把当前登录用户与来源 IP 压入 AuditContext，实体 OnInsert/OnUpdate 钩子据此写留痕字段。
 // 必须在 UseCube 之前，保证 SPA 接口、魔方后台维护页、外部接口三条链路都能取到同一份身份。
+// 令牌 Cookie 桥必须再往前：后台运维页靠浏览器导航打开，带不了 Authorization 头，
+// 由它把前台 SPA 写入的 iqc_at Cookie 还原成 Bearer，后面的审计与鉴权才认得出人。
+app.UseMiddleware<TokenCookieBridgeMiddleware>();
 app.UseMiddleware<AuditContextMiddleware>();
 
 // 启用 Cube 自动后台；IWebHostEnvironment 用于视图/静态资源定位
@@ -165,11 +168,22 @@ app.UseCube(app.Environment);
 // 官方模板（dotnet new cube）同款：UseCube 之后必须 UseAuthorization，随后才是约定路由。
 app.UseAuthorization();
 
-// 魔方 MVC 版依赖约定路由 {controller}/{action}/{id?}：
+// 魔方 WebAPI 版依赖约定路由 {controller}/{action}/{id?}：
 // 1）默认控制器是 CubeHome（不是 Index）——它负责首页/皮肤选择，裸访问 / 才能落到后台登录；
 // 2）非区域控制器（SsoController 的 /Sso/Token、/Sso/UserInfo、/Sso/LoginInfo 等）全靠它匹配，
 //    缺这一行这些端点会一律 404。区域控制器（/Admin/...、/Basics/...）由魔方内部注册，不受影响。
 app.MapControllerRoute(name: "default", pattern: "{controller=CubeHome}/{action=Index}/{id?}");
+
+// 本项目自建的 3 个魔方后台运维页（数据拉取 / 分类模板绑定 / 尺寸规格导入）不是 EntityController，
+// 也没有特性路由。MVC 版由魔方内部注册区域约定路由自动兜住；WebAPI 版魔方不再注册区域约定路由
+//（实体维护页改由 /api/[area]/[controller] + Vue 皮肤承载），这三页会掉进皮肤 SPA 的兜底路由变成空白页，
+// 因此必须显式映射。实体维护页不受影响：它们的 /Basics/Supplier 仍由皮肤 SPA 接管。
+app.MapControllerRoute("iqc_page_data_pull", "Basics/DataPull/{action=Index}/{id?}",
+    new { controller = "DataPull", action = "Index", area = "Basics" });
+app.MapControllerRoute("iqc_page_plan_binding", "Basics/InspectPlanBinding/{action=Index}/{id?}",
+    new { controller = "InspectPlanBinding", action = "Index", area = "Basics" });
+app.MapControllerRoute("iqc_page_dimension_spec", "Basics/DimensionSpecImport/{action=Index}/{id?}",
+    new { controller = "DimensionSpecImport", action = "Index", area = "Basics" });
 
 // 注册属性路由的 API 控制器（[ApiController] + [Route("api/...")]），
 // 与 Cube 后台约定路由并存，互不影响。

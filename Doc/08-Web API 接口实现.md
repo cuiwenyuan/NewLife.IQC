@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.42 ｜ 状态：已落地（代码 + 单测 **295** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftId` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderId` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanId` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanId`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**；**v2.23：`/history` 查询页接入批量导出 UI（跨页勾选、中英可选、单次 ≤50 份），后端端点未变**；**v2.24：补 Email（SMTP）发送渠道——`Iqc:Smtp` 配置 + `SmtpReportChannel` + DI 注册 + 报告页渠道下拉，默认关闭；新增 6 项单测**；**v2.25：`ApiLog.SearchPaged` 由全量取回内存切片改为数据库侧分页（`FindCount` + `FindAll(exp,"Id Desc",null,skip,size)`），新增 1 项分页断言**；**v2.26：反代真实 IP 改为 `Iqc:ForwardedHeaders` 配置（默认关 + 受信任代理白名单），§1 白名单说明与《18》对齐**
+> 版本：v2.43 ｜ 日期：2026-12-01（v2.43：魔方正式切 WebAPI 版 + 皮肤包；三个自建后台页补显式路由；新增令牌 Cookie 桥；记录 NewLife.Core 升级红线，详见 §12.7）｜ v2.42 状态：已落地（代码 + 单测 **295** 项全通过 + 端到端冒烟通过；原记的「5 项假阴性」已查明为 `-o` 输出目录下的路径定位问题，测试已修）｜ 日期：2026-11-19（续：RC 快速带入 `GET /api/receipt/lookup`、物料主数据接口 `GET /api/item-masters`、收货单/行魔方后台维护；P0-1/P0-2 已修复；P1-1 物料、P1-2 缺陷照片、P1-3 处置/审核端点、P2 查询/草稿/报告已实施并前端接入；P3 草稿续录详情/删除 + 报告推送 send + Cube 基础数据维护已实施；认证与权限、供应商 PO Line 报告隔离已实施；**A1～A5 外部接口批次已闭环（A6 拉取模式已补）**；**B1 接口日志与手工重放已落地**；**B2 报告 Excel/PDF 导出已落地**；**B3 报告发送 + SendLog 已落地**；**v2.2：魔方切 MVC 版（`NewLife.Cube.Core`）+ 业务 SPA 认证改魔方 OAuth2 / 会话 Cookie**；**v2.4：业务层与宿主形态解耦（可切回 WebAPI 版）+ 两包端点语义实测对照**；**v2.5：列表查询新增 `Status` 筛选，打通草稿续录入口**；**v2.6：草稿保存支持 `DraftId` 就地更新，修复续录存草稿撞唯一索引 500**；**v2.7：业务表统一审计字段落地，入参不再接受 `Creator`/`Uploader`，出参改 `CreateUserName`/`UpdateUserName`/`UpdateTime`**；**v2.8：19 张表审计列下沉为数据库级 `NOT NULL`+`DEFAULT`，取不到 IP 落空串；外部接口留痕 IP 与中间件同口径归一化**；**v2.9：字段顺序按 Doc/14 全量统一、字段描述去库名标注**；**v2.10：继续检验入口（`UpdateOrderId` 就地提交）**；**v2.11：录入页改物料可搜索可输入、移除 RC 带入区、加同步占位**；**v2.12：补齐拉取模式——ERP/OA 推给 IQC（既有 API-00/02/03/05）之外，IQC 也可按水位主动拉取上游数据：收货单 API-07（`IReceiptSource`/`ReceiptSyncService`）、供应商 API-08 / 物料 API-09（`ISupplierPullSource`/`IItemMasterPullSource`/`MasterDataPullService`），公共件 `RestPullHelper`，水位落 `SysParam`，手动与定时双触发；收货单建单与推送共用 `ReceiptService.Import`，主数据 Upsert 与推送共用 `MasterDataSyncService`**；**v2.14：新增 `POST /api/integrations/receipts`（API-00 外部凭证版本，供 ERP/OA 无人值守推送；内部 `/api/receipt` 保留会话鉴权）**；**v2.13：补 Cube 后台运维页 `/Basics/DataPull`（Menu 65，「主数据拉取」），`ContentResult` 直出内联 HTML，薄壳调 `/api/sync/*`**）；**v2.16：检验方案改模板库——`InspectPlan` 脱离料号、`ItemMaster.DefaultPlanId` 指向具体版本行（锁版本），`/api/inspect-plan` 与建单统一走 `InspectPlan.FindDefaultPublished` 唯一路径，手工录入提交补写 `PlanId`/`PlanVersion` 快照**）；**v2.17：补 Cube 运维页 `/Basics/InspectPlanBinding`（Menu 66「方案绑定」）+ `/api/plan-binding` 四端点（看板 / 发布 / 批量绑定 / 批量换版），业务规则收敛在 `PlanBindingService`：同编码只留一版 `Published`、空方案不许发布、绑定整批校验后落库、写后清实体缓存*；**v2.18：补 B4 统计分析 `GET /api/stats/overview`（`StatisticsService`：只统计已出结论批次、特采计入不合格、按创建时间归期、空桶补零）+ C1 工作台 `GET /api/workbench/summary`（待检/检验中/草稿/待审核/本周不合格/待发送报告）；前端新增工作台与统计看板两页，首页由 `/entry` 改为 `/workbench`**）；**v2.19：补 P2-5 接口日志前端页 `/integration-log`（管理员菜单，筛选 / 详情抽屉含入参出参与重放链 / 行内重放 + 二次确认，`409` 不可重放文案），后端三端点未变**；**v2.20：补 C2 供应商联系人维护 `GET/POST/DELETE /api/supplier-contact`（`SupplierContactService`：供应商须存在、主联系人须启用且有合法邮箱、一供应商最多一个主联系人、首个自动设主、主联系人失效/删除自动移交）+ 前端 `/supplier-contact` 两栏维护页**；**v2.21：补 C3 变更日志 `GET /api/change-log`（`ChangeLogService` 显式埋点：检验单提交/审核、方案发布、料号绑定、供应商联系人；旧值新值格式化 + 同事务落库 + 数据库侧分页）+ 前端 `/change-log` 查询页**；**v2.22：补 C4 报告水印（P2-4）——`ReportWatermark` 统一口径（单号 + 件号 + 生成时间），PDF 在 `StartPage()` 里先于正文绘制整页斜向水印（-30°、40/255 不透明度、`Save`/`Restore` 还原画布），Excel 走 `PageSetup.Header.Center` 页眉（不写单元格以免污染数据区）；导出器 `Build` 增可空 `generatedAt`，水印与页脚共用同一时刻；新增 4 项单测**；**v2.23：`/history` 查询页接入批量导出 UI（跨页勾选、中英可选、单次 ≤50 份），后端端点未变**；**v2.24：补 Email（SMTP）发送渠道——`Iqc:Smtp` 配置 + `SmtpReportChannel` + DI 注册 + 报告页渠道下拉，默认关闭；新增 6 项单测**；**v2.25：`ApiLog.SearchPaged` 由全量取回内存切片改为数据库侧分页（`FindCount` + `FindAll(exp,"Id Desc",null,skip,size)`），新增 1 项分页断言**；**v2.26：反代真实 IP 改为 `Iqc:ForwardedHeaders` 配置（默认关 + 受信任代理白名单），§1 白名单说明与《18》对齐**
 > v2.40（2026-11-23，权限受控）：**审核 / 删除 / 整改等动作改为复用魔方授权体系判定**，不再只看角色名。
 > 11 个业务权限点各对应 `Menu` 表一条**隐藏菜单**（`IQC_` 前缀，`Visible=0`，`Sort` 9001–9011），宿主启动时由
 > `IqcPermissionMenuHostedService` → `IqcPermissionCatalog.EnsureMenus()` **幂等登记**；角色授权写在 `Role.Permission`
@@ -1656,7 +1656,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 - 未写种子/Init 代码：基础数据由上述维护页人工录入，替代原「手工播种」设想。
 - 后续增强：在基控制器上加权限过滤（对应《01》权限矩阵）、系统参数（未录默认判定、抽样上限）从 `SysParam` 读取。
 
-### 10.1 包选型：WebAPI 版 vs MVC 版（2026-11-17 切换为 MVC 版）★
+### 10.1 包选型：WebAPI 版 vs MVC 版（**当前：WebAPI 版**，2026-12-01 定案；2026-11-17 曾先用 MVC 版）★
 
 **`NewLife.Cube` 与 `NewLife.Cube.Core` 是二选一，不能同时引用**：两者**同版本号、同程序集名**（`lib/net8.0/NewLife.Cube.dll`），同时引用必 `CS0433`。
 
@@ -1665,16 +1665,20 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | `NewLife.Cube` | **WebAPI 版**：`EntityController<T>` 动作走特性路由 `api/[area]/[controller]`，**恒返回 JSON**（带 `Accept: text/html` 也一样） | 需另引皮肤包 `NewLife.Cube.Vue` |
 | `NewLife.Cube.Core` | **MVC/Razor 版**：ASP.NET Core MVC 宿主 + Razor 视图（包内含 `/Areas/Admin/Views/User/Login.cshtml` 等真视图）+ SSO/OAuth + 导出 | 自带，不需皮肤包 |
 
-**当前选型：`NewLife.Cube.Core`（MVC 版）**，两个工程（Web + Tests）必须引用同一个包，混用会冲突。
+**当前选型：`NewLife.Cube`（WebAPI 版）+ 皮肤包 `NewLife.Cube.Vue`**（2026-12-01 定案，切换实测见 §12.7），
+两个工程（Web + Tests）必须引用同一个核心包，混用会冲突；皮肤包只需 Web 工程引用。
 
 ```xml
-<!-- 魔方 MVC/Razor 版；与 NewLife.Cube 同程序集名，二选一 -->
-<PackageReference Include="NewLife.Cube.Core" Version="6.16.2026.1030" />
+<!-- Web：魔方 WebAPI 版 + Vue 皮肤；与 NewLife.Cube.Core 同程序集名，二选一 -->
+<PackageReference Include="NewLife.Cube" Version="6.16.2026.1030" />
+<PackageReference Include="NewLife.Cube.Vue" Version="1.0.2026.1030" />
+<!-- Tests：只需核心包，与 Web 保持一致 -->
+<PackageReference Include="NewLife.Cube" Version="6.16.2026.1030" />
 ```
 
 > 版本核对（2026-11-17）：`NewLife.Cube` 与 `NewLife.Cube.Core` 最新稳定版均为 `6.16.2026.1030`；其后的 `6.16.2026.1105-beta0348/0802` 是 beta，勿升。同批核对全量 NewLife 包（`NewLife.XCode 12.3.2026.1024`、`NewLife.Core 12.0.2026.1024`，以及 Cube 6.16 传递锁定的 `NewLife.AI 1.7.2026.1024` / `NewLife.IP 2.6.2026.1024` / `NewLife.Office 1.5.2026.1024` / `NewLife.Remoting 4.0.2026.1024` / `NewLife.Stardust.Extensions 3.10.2026.1024`）**均已是该线最新稳定版**，更高版本只有 beta。
 
-#### MVC 版必须补的两条路由（缺则 404）
+#### 路由装配（两版都要；MVC 版缺则 `/Sso/*` 全 404）
 
 `Program.cs` 末尾按官方 `dotnet new cube` 模板顺序写：
 
@@ -2039,6 +2043,60 @@ VITE_PROXY_TARGET=http://localhost:5131
 **结论二：WebAPI 版的 `/Auth/Info` 不给 `departmentName`**，只给 `departmentId`。所以前端无法按部门名判定供应商身份；但供应商隔离在后端做（`CubeCurrentUserProvider` 直接用 `User` 实体的 `DepartmentName`），**不受影响**。
 
 **结论三：解耦层在两种形态下都正确。** WebAPI 版下 `GET /api/item-masters` 与 `GET /api/integration-log`（后者要求 `SystemAdmin`，会走 `[IqcPermission]` → `CurrentUserAccessor` → `CubeCurrentUserProvider`）带 Bearer 均返回 **200**，说明业务层确实对宿主形态无感。
+
+### 12.7 2026-12-01 正式切到 WebAPI 版（实测记录）
+
+按用户决策「WebAPI 版是魔方大方向」，正式把包从 `NewLife.Cube.Core` 换成 `NewLife.Cube` + 皮肤包 `NewLife.Cube.Vue`。切换前重做了全库复核（当时 330 项单测），结论与改动如下。
+
+**复核方式**：临时换包编译 → 跑单测 → 起两个版本宿主（同机同库）做端点 A/B → 还原。之后按结论正式切换。
+
+| 检查项 | 结果 |
+|---|---|
+| Web / Tests 编译（WebAPI 版） | 0 警告 0 错误，业务代码一行未改 |
+| 后端单测 | 330/330（切完补令牌桥测试后 335/335） |
+| 宿主启动 | 正常连 SQL Server，日志 `Enabled SPA skin: Vue3 + Element Plus (Vue)` |
+
+**运行期 A/B（未登录）**
+
+| 请求 | MVC 版 | WebAPI 版 |
+|---|---|---|
+| `/health`、`/health/ready` | 200 JSON | 200 JSON（`database: ok`） |
+| `/api/item-masters` | 302 跳登录页 | 401 JSON |
+| `/` | 自有 Razor 首页 | 皮肤 SPA |
+| `/Basics/Supplier` 等实体维护页 | 302（命中 Cube 控制器） | 200 皮肤 SPA 外壳，数据走 `/api/Basics/*` |
+| `POST /Auth/Login` JSON | 不存在 | 200（错密码 `code:-1`），form → 415 |
+| `POST /Sso/Token` password | 密码模式 | 语义反向（要 refresh_token） |
+
+**切换带来的两个真问题与处理**
+
+1. **三个自建后台运维页失去路由**。`/Basics/DataPull`（Menu 65）、`/Basics/InspectPlanBinding`（Menu 66）、`/Basics/DimensionSpecImport`（Menu 69）不是 `EntityController`、也没有特性路由，MVC 版由魔方内部注册的区域约定路由自动兜住；WebAPI 版不再注册区域约定路由，三条路径会掉进皮肤 SPA 的兜底路由变成空白页。
+   → 在 `Program.cs` 用三条 `MapControllerRoute` 显式映射（带 `area = "Basics"` 默认值），只映射这三个控制器，实体维护页仍交给皮肤 SPA。实测三条路径由「200 + 457B SPA 外壳」变为「401 JSON」（`[EntityAuthorize]` 生效，说明路由已命中）。
+2. **浏览器导航带不了 Bearer 头**。业务凭证在 WebAPI 版是 `Authorization: Bearer`，而点菜单打开后台页是浏览器导航，页面与页面内的 `fetch` 都会 401。
+   → 新增 `Security/TokenCookieBridgeMiddleware`：前台 SPA 登录后把令牌同时写一份到同源 Cookie `iqc_at`（`SameSite=Lax`），中间件在管道最前面把它还原成 Bearer 头，于是「后台页导航 + 页面内 fetch」与「SPA 的 XHR」共用一套认证，不需要给后台页开匿名，`[EntityAuthorize]` 与 `[IqcPermission]` 原样保留。跨站来源（`Sec-Fetch-Site: cross-site|same-site`）不注入，避免被第三方借 Cookie 发请求；令牌真伪仍由魔方校验。中间件有 5 项单测。
+
+**新增文件/改动点**
+
+| 文件 | 改动 |
+|---|---|
+| `NewLife.IQC.Web.csproj` / `NewLife.IQC.Tests.csproj` | 包换成 `NewLife.Cube` 6.16.2026.1030；Web 追加 `NewLife.Cube.Vue` 1.0.2026.1030 |
+| `Program.cs` | 三条后台页路由 + `UseMiddleware<TokenCookieBridgeMiddleware>()`（在审计中间件之前） |
+| `Security/TokenCookieBridgeMiddleware.cs` | 新增，令牌 Cookie → Bearer |
+| `Security/CubeCurrentUserProvider.cs` | 仅补注释：`IManageUser.ID` 不能改成 `Id`，见下方升级红线 |
+| 前端 `api/auth.ts` | `VITE_AUTH_MODE` 默认值由 `mvc` 改为 `webapi` |
+| 前端 `stores/auth.ts` | `setToken` 同步写/清 `iqc_at` Cookie；store 初始化时补写一次 |
+| 测试 | 新增 `TokenCookieBridgeTests`（5 项） |
+
+**包升级红线（本次实测踩到）**
+
+`NewLife.Core` 必须停在 Cube 要求的 **12.0.2026.1024**：
+
+- `NewLife.Agent 10.19.2026.1201` 要求 `Core 12.1.2026.1201`，而 12.1 把 `IManageUser.Id` 变成必需成员；
+- `XCode 12.3.2026.1024` 的 `XCode.Membership.User` 只实现 `ID` → 运行期 `UseCube → EntityFactory.InitAll` 抛
+  `TypeLoadException: Method 'get_Id' in type 'XCode.Membership.User' ... does not have an implementation`，宿主直接退出、单测 47 项失败；
+- 因此 Agent 继续用 `10.18.2026.1024`；两者等 XCode 出实现 `Id` 的稳定版后再一起升。
+- 其余 NewLife 包（Cube 6.16.2026.1030、XCode 12.3.2026.1024、Remoting 4.0.2026.1024）**当前已是 NuGet 上的最新稳定版**，无需升级；其后的 `6.16.2026.11xx` / `12.3.2026.11xx` 均为 beta，按项目规则不升。
+
+**遗留验证项**：登录后目视三个后台页（需真实账号）；皮肤 SPA 的菜单跳转是否会把实体维护页菜单正确落到 `/api/Basics/*`。
 
 *文档 08 v2.4 结束（2026-11-17 切魔方 MVC 版 + OAuth2 会话认证 + 业务层与宿主解耦）。API 层已落地，**138** 项单测 + 端到端冒烟全绿；判定仍以 `InspectionJudger` 为单一事实源，Controller 保持薄层。P0-1/P0-2 已修复，P1-1（GET /api/item-masters）、P1-2（缺陷照片上传/取图）、P1-3（处置/审核端点 FR-06/FR-07）、P2-1（检验单查询）、P2-2（存草稿）、P2-3（检验报告）、P3-①（草稿续录详情/删除）、P3-②（报告推送 send，FR-08）、P3-③（Cube 基础数据 7 个 EntityController）、认证与权限/供应商报告隔离、**A1～A5（外部接口认证 / 主数据同步 / 对外结果查询 / 收货单取消 / 复检单）**、**B1（接口日志写入 + 查询 + 手工重放）**、**B2（报告 Excel/PDF 导出 + 批量 ZIP + 双语模板）**、**B3（报告发送 SendLog + 二次确认 + 渠道可插拔）**均已新增并前端接入，详见《09》《12》。*
 

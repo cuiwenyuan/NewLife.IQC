@@ -10,7 +10,7 @@
     <RootNamespace>NewLife.IQC.Web</RootNamespace>
     <AssemblyName>NewLife.IQC.Web</AssemblyName>
     <!-- NewLife 正式版规则：主版本.子版本.年.月日（取发布当天日期） -->
-    <Version>1.0.2026.1130</Version>
+    <Version>1.0.2026.1201</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -19,14 +19,19 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 魔方（NewLife.Cube）当前选型：MVC/Razor 版，包名 NewLife.Cube.Core。
+    <!-- 魔方（NewLife.Cube）当前选型：WebAPI 版 + Vue 皮肤包（2026-12-01 由 MVC 版切换，见 Doc/08 §12.7）。
          ★ 关键事实：NewLife.Cube 与 NewLife.Cube.Core 是同一版本号的「二选一」，两个包都产出同名程序集
            lib/net8.0/NewLife.Cube.dll，同时引用会 CS0433 冲突：
              · NewLife.Cube      = WebAPI 核心库（EntityController 动作走 api/[area]/[controller]，恒返回 JSON）
              · NewLife.Cube.Core = MVC/Razor 兼容层（ASP.NET Core MVC 宿主 + Razor 视图 + SSO/OAuth + 导出）
-         当前按用户选择先走 MVC 版（有服务端渲染的 Razor 管理界面，不依赖 SPA 皮肤包）。
-         两个包的最新稳定版均为 6.16.2026.1030（其后的 6.16.2026.1105-* 均为 beta，勿升）。 -->
-    <PackageReference Include="NewLife.Cube.Core" Version="6.16.2026.1030" />
+         WebAPI 版不带任何 HTML 界面，服务端管理页由皮肤包 NewLife.Cube.Vue（前端产物编译进 DLL）承载。
+         ★ 升级红线：NewLife.Core 只能停在 Cube 要求的 12.0.2026.1024 一档。升到 12.1 会把
+           IManageUser 的 Id 变成必需成员，而 XCode 12.3.2026.1024 的 User 只实现 ID，
+           运行期 UseCube → EntityFactory.InitAll 直接抛 TypeLoadException（get_Id 无实现）。
+           故 NewLife.Agent 也不能升 10.19（它要求 Core 12.1）；两者要等 XCode 出对齐的稳定版再一起升。
+         Cube 两个包的最新稳定版均为 6.16.2026.1030（其后的 6.16.2026.11xx 均为 beta，勿升）。 -->
+    <PackageReference Include="NewLife.Cube" Version="6.16.2026.1030" />
+    <PackageReference Include="NewLife.Cube.Vue" Version="1.0.2026.1030" />
     <!-- SQLite 驱动：XCode 内置 SQLite Provider 通过 Microsoft.Data.Sqlite 落地，
          但 XCode 包未将其列为传递依赖，需显式引用以支撑开发/测试环境的 SQLite 文件库 -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />

@@ -41,6 +41,8 @@ public sealed class CubeCurrentUserProvider : ICurrentUserProvider
         if (user == null) return null;
 
         // IManageUser 只有 ID/Name（Cube 框架属性名仍是 ID，不要跟着业务实体改成 Id）；显示名在 IUser 上，取不到时回退登录名。
+        // ★ 不要升级到 NewLife.Core 12.1：该版本接口改名为 Id，而 XCode 12.3 的 User 仍只实现 ID，
+        //   运行期 UseCube → EntityFactory.InitAll 会抛 TypeLoadException（get_Id 无实现）。
         var displayName = user is IUser iuser && !String.IsNullOrWhiteSpace(iuser.DisplayName)
             ? iuser.DisplayName
             : user.Name;

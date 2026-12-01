@@ -32,10 +32,10 @@ export const TOKEN_KEY = 'iqc_access_token';
 
 export type AuthMode = 'mvc' | 'webapi';
 
-/** 认证模式：环境变量优先，默认按 MVC 版（当前部署形态）。 */
-export const authMode: AuthMode = (import.meta.env.VITE_AUTH_MODE || 'mvc').toLowerCase() === 'webapi'
-  ? 'webapi'
-  : 'mvc';
+/** 认证模式：环境变量优先，默认按 WebAPI 版（当前部署形态，2026-12-01 由 MVC 版切换而来）。 */
+export const authMode: AuthMode = (import.meta.env.VITE_AUTH_MODE || 'webapi').toLowerCase() === 'mvc'
+  ? 'mvc'
+  : 'webapi';
 
 export interface AuthLoginResult {
   accessToken: string;

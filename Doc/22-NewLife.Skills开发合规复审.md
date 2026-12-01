@@ -85,6 +85,7 @@
 
 - `DimensionSpecImportController.cs:26-302` 用 `PageHtml` 原始字符串承载完整 HTML/CSS/JS；权限兜底完整，功能无缺陷。
 - 项目选型是 `NewLife.Cube.Core`（MVC/Razor），建议后续同类页面统一收敛到 Razor 视图，降低维护成本。
+  > 2026-12-01 更新：已切到 WebAPI 版 + Vue 皮肤，Razor 不再可用（仅剩 `DimensionSpecImport` 一个视图，靠显式路由打开），该建议作废，改为「同类运维页优先并入业务 SPA」。
 
 ---
 
