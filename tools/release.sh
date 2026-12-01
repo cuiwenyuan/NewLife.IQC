@@ -55,10 +55,11 @@ write_start_web_cmd() {
 @echo off
 cd /d "%~dp0"
 set ASPNETCORE_ENVIRONMENT=Production
+rem 默认只监听本机；内网其他机器访问时用 start-web.cmd --urls http://0.0.0.0:5131（后面的参数覆盖前者）
 if exist "NewLife.IQC.Web.exe" (
-  "NewLife.IQC.Web.exe" --urls http://localhost:5131
+  "NewLife.IQC.Web.exe" --urls http://localhost:5131 %*
 ) else (
-  dotnet "NewLife.IQC.Web.dll" --urls http://localhost:5131
+  dotnet "NewLife.IQC.Web.dll" --urls http://localhost:5131 %*
 )
 EOF
 }
