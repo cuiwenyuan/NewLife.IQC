@@ -22,7 +22,7 @@
     <!-- 服务托管：注册 Windows 服务 / Linux systemd、健康检测、看门狗、控制台菜单。
          10.18.2026.1024 为最新稳定版（其后的 10.18.2026.1107-* / 1116-* 是 beta，勿升）；依赖 NewLife.Core 12.0.2026.1024。
          ★ 与老文档的差异：10.x 的 StartWork/StopWork 是 public virtual，不是 protected。 -->
-    <PackageReference Include="NewLife.Agent" Version="10.18.2026.1024" />
+    <PackageReference Include="NewLife.Agent" Version="10.19.2026.1201" />
     <!-- 读 ERP 侧 SQL Server。★ 4.0 起 Encrypt 默认 Mandatory，内网未配证书必须显式 TrustServerCertificate=True，否则握手直接失败。 -->
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
   </ItemGroup>

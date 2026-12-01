@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -223,21 +224,21 @@ public partial class DefectPhoto
                 case "ItemId": _ItemId = value.ToInt(); break;
                 case "PieceNo": _PieceNo = value.ToInt(); break;
                 case "SeqInPiece": _SeqInPiece = value.ToInt(); break;
-                case "PhotoType": _PhotoType = Convert.ToString(value); break;
-                case "FileName": _FileName = Convert.ToString(value); break;
-                case "FilePath": _FilePath = Convert.ToString(value); break;
+                case "PhotoType": _PhotoType = value?.ToString() ?? ""; break;
+                case "FileName": _FileName = value?.ToString() ?? ""; break;
+                case "FilePath": _FilePath = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
                 case "Deleted": _Deleted = Convert.ToByte(value); break;
                 case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
-                case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
+                case "CreateUserName": _CreateUserName = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
-                case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
+                case "UpdateUserName": _UpdateUserName = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

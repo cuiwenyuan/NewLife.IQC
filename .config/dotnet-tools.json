@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "xcodetool": {
-      "version": "11.25.2026.1115-beta0353",
+      "version": "11.25.2026.1201",
       "commands": [
         "xcode"
       ],

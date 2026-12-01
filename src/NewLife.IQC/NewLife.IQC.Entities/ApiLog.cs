@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -301,34 +302,34 @@ public partial class ApiLog
             switch (name)
             {
                 case "Id": _Id = value.ToLong(); break;
-                case "ApiName": _ApiName = Convert.ToString(value); break;
-                case "ExternalId": _ExternalId = Convert.ToString(value); break;
-                case "RequestBody": _RequestBody = Convert.ToString(value); break;
-                case "ResponseBody": _ResponseBody = Convert.ToString(value); break;
+                case "ApiName": _ApiName = value?.ToString() ?? ""; break;
+                case "ExternalId": _ExternalId = value?.ToString() ?? ""; break;
+                case "RequestBody": _RequestBody = value?.ToString() ?? ""; break;
+                case "ResponseBody": _ResponseBody = value?.ToString() ?? ""; break;
                 case "ElapsedMs": _ElapsedMs = value.ToInt(); break;
-                case "Result": _Result = Convert.ToString(value); break;
-                case "CallerIp": _CallerIp = Convert.ToString(value); break;
+                case "Result": _Result = value?.ToString() ?? ""; break;
+                case "CallerIp": _CallerIp = value?.ToString() ?? ""; break;
                 case "CallTime": _CallTime = value.ToDateTime(); break;
-                case "RequestPath": _RequestPath = Convert.ToString(value); break;
-                case "HttpMethod": _HttpMethod = Convert.ToString(value); break;
-                case "AppId": _AppId = Convert.ToString(value); break;
+                case "RequestPath": _RequestPath = value?.ToString() ?? ""; break;
+                case "HttpMethod": _HttpMethod = value?.ToString() ?? ""; break;
+                case "AppId": _AppId = value?.ToString() ?? ""; break;
                 case "StatusCode": _StatusCode = value.ToInt(); break;
                 case "IsReplay": _IsReplay = value.ToBoolean(); break;
                 case "SourceLogId": _SourceLogId = value.ToLong(); break;
-                case "Operator": _Operator = Convert.ToString(value); break;
-                case "ReplayPayload": _ReplayPayload = Convert.ToString(value); break;
+                case "Operator": _Operator = value?.ToString() ?? ""; break;
+                case "ReplayPayload": _ReplayPayload = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
                 case "Deleted": _Deleted = Convert.ToByte(value); break;
                 case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
-                case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
+                case "CreateUserName": _CreateUserName = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
-                case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
+                case "UpdateUserName": _UpdateUserName = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

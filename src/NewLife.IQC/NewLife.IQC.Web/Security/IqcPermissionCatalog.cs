@@ -122,7 +122,7 @@ public static class IqcPermissionCatalog
                     DisplayName = item.DisplayName,
                     // 无实际页面：这些菜单只作为权限资源存在，不渲染到导航
                     Url = "",
-                    ParentID = 0,
+                    ParentId = 0,
                     Visible = false,
                     Sort = item.Sort,
                     Permission = MenuPermissionItems,
@@ -130,8 +130,8 @@ public static class IqcPermissionCatalog
                 };
                 menu.Insert();
                 created++;
-                // Menu 是魔方框架实体，主键仍叫 ID（不要跟着我们的业务实体改成 Id）
-                if (menu.ID > 0) createdIds.Add(menu.ID);
+                // 魔方框架实体的主键属性自 Cube 6.16.2026.1128-beta 起也迁到 Id（ID 已标记过时）
+                if (menu.Id > 0) createdIds.Add(menu.Id);
             }
 
             if (created > 0)

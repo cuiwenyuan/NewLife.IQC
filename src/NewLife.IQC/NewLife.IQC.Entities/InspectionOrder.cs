@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -428,48 +429,48 @@ public partial class InspectionOrder
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "OrderNo": _OrderNo = Convert.ToString(value); break;
-                case "RCNumber": _RCNumber = Convert.ToString(value); break;
+                case "OrderNo": _OrderNo = value?.ToString() ?? ""; break;
+                case "RCNumber": _RCNumber = value?.ToString() ?? ""; break;
                 case "RCLineNo": _RCLineNo = value.ToInt(); break;
-                case "PONumber": _PONumber = Convert.ToString(value); break;
-                case "POLineNo": _POLineNo = Convert.ToString(value); break;
+                case "PONumber": _PONumber = value?.ToString() ?? ""; break;
+                case "POLineNo": _POLineNo = value?.ToString() ?? ""; break;
                 case "SequenceNo": _SequenceNo = value.ToInt(); break;
                 case "InspectCount": _InspectCount = value.ToInt(); break;
-                case "ItemCode": _ItemCode = Convert.ToString(value); break;
-                case "SupplierCode": _SupplierCode = Convert.ToString(value); break;
-                case "ProductionBatchNo": _ProductionBatchNo = Convert.ToString(value); break;
+                case "ItemCode": _ItemCode = value?.ToString() ?? ""; break;
+                case "SupplierCode": _SupplierCode = value?.ToString() ?? ""; break;
+                case "ProductionBatchNo": _ProductionBatchNo = value?.ToString() ?? ""; break;
                 case "PlanId": _PlanId = value.ToInt(); break;
                 case "PlanVersion": _PlanVersion = value.ToInt(); break;
                 case "VisualPlanId": _VisualPlanId = value.ToInt(); break;
                 case "FunctionPlanId": _FunctionPlanId = value.ToInt(); break;
                 case "DimensionPlanId": _DimensionPlanId = value.ToInt(); break;
-                case "SampleMode": _SampleMode = Convert.ToString(value); break;
+                case "SampleMode": _SampleMode = value?.ToString() ?? ""; break;
                 case "SampleCountVisual": _SampleCountVisual = value.ToInt(); break;
                 case "SampleCountDimension": _SampleCountDimension = value.ToInt(); break;
                 case "SampleCountFunction": _SampleCountFunction = value.ToInt(); break;
-                case "Status": _Status = Convert.ToString(value); break;
-                case "Disposition": _Disposition = Convert.ToString(value); break;
-                case "DispositionApprover": _DispositionApprover = Convert.ToString(value); break;
+                case "Status": _Status = value?.ToString() ?? ""; break;
+                case "Disposition": _Disposition = value?.ToString() ?? ""; break;
+                case "DispositionApprover": _DispositionApprover = value?.ToString() ?? ""; break;
                 case "DispositionDate": _DispositionDate = value.ToDateTime(); break;
-                case "ConcessionScope": _ConcessionScope = Convert.ToString(value); break;
+                case "ConcessionScope": _ConcessionScope = value?.ToString() ?? ""; break;
                 case "IsolationRequired": _IsolationRequired = value.ToBoolean(); break;
-                case "ExtraVerification": _ExtraVerification = Convert.ToString(value); break;
+                case "ExtraVerification": _ExtraVerification = value?.ToString() ?? ""; break;
                 case "SupplierActionRequired": _SupplierActionRequired = value.ToBoolean(); break;
                 case "IsLocked": _IsLocked = value.ToBoolean(); break;
                 case "SubmitTime": _SubmitTime = value.ToDateTime(); break;
-                case "OriginalOrderNo": _OriginalOrderNo = Convert.ToString(value); break;
+                case "OriginalOrderNo": _OriginalOrderNo = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
                 case "Deleted": _Deleted = Convert.ToByte(value); break;
                 case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
-                case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
+                case "CreateUserName": _CreateUserName = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
-                case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
+                case "UpdateUserName": _UpdateUserName = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

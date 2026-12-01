@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -345,38 +346,38 @@ public partial class InspectPlanItem
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "PlanId": _PlanId = value.ToInt(); break;
-                case "InspectItemCode": _InspectItemCode = Convert.ToString(value); break;
-                case "Category": _Category = Convert.ToString(value); break;
+                case "InspectItemCode": _InspectItemCode = value?.ToString() ?? ""; break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
                 case "StdValue": _StdValue = Convert.ToDecimal(value); break;
                 case "UpperDeviation": _UpperDeviation = Convert.ToDecimal(value); break;
                 case "LowerDeviation": _LowerDeviation = Convert.ToDecimal(value); break;
                 case "UpperLimit": _UpperLimit = Convert.ToDecimal(value); break;
                 case "LowerLimit": _LowerLimit = Convert.ToDecimal(value); break;
-                case "Unit": _Unit = Convert.ToString(value); break;
+                case "Unit": _Unit = value?.ToString() ?? ""; break;
                 case "DecimalPlaces": _DecimalPlaces = value.ToInt(); break;
                 case "IncludeUpper": _IncludeUpper = value.ToBoolean(); break;
                 case "IncludeLower": _IncludeLower = value.ToBoolean(); break;
                 case "Ac": _Ac = value.ToInt(); break;
                 case "IsKeyItem": _IsKeyItem = value.ToBoolean(); break;
                 case "ForbidConcession": _ForbidConcession = value.ToBoolean(); break;
-                case "Basis": _Basis = Convert.ToString(value); break;
+                case "Basis": _Basis = value?.ToString() ?? ""; break;
                 case "IsApplicable": _IsApplicable = value.ToBoolean(); break;
                 case "DefaultSampleCount": _DefaultSampleCount = value.ToInt(); break;
-                case "Equipment": _Equipment = Convert.ToString(value); break;
-                case "ReferenceValue": _ReferenceValue = Convert.ToString(value); break;
+                case "Equipment": _Equipment = value?.ToString() ?? ""; break;
+                case "ReferenceValue": _ReferenceValue = value?.ToString() ?? ""; break;
                 case "OrderNo": _OrderNo = value.ToInt(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
                 case "Deleted": _Deleted = Convert.ToByte(value); break;
                 case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
-                case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
+                case "CreateUserName": _CreateUserName = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
-                case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
+                case "UpdateUserName": _UpdateUserName = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

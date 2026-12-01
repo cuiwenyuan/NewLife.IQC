@@ -35,8 +35,8 @@ public partial class ItemMaster : Entity<ItemMaster>
     static ItemMaster()
     {
 
-        // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
-        Meta.Interceptors.Add<TimeInterceptor>();
+        // 拦截器 UserFilter、TimeFilter、IPFilter
+        Meta.Filters.Add<TimeFilter>();
 
         // 实体缓存
         // var ec = Meta.Cache;

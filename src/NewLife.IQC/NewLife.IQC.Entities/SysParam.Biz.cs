@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -35,7 +35,7 @@ public partial class SysParam : Entity<SysParam>
     static SysParam()
     {
 
-        // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
+        // 拦截器 UserFilter、TimeFilter、IPFilter
 
         // 实体缓存
         // var ec = Meta.Cache;

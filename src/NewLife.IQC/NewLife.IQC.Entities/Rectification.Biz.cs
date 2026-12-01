@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -38,7 +38,7 @@ public partial class Rectification : Entity<Rectification>
         //var df = Meta.Factory.AdditionalFields;
         //df.Add(nameof(OrderId));
 
-        // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
+        // 拦截器 UserFilter、TimeFilter、IPFilter
         // 不启用：审计六列由 Audit/Rectification.Audit.cs 里的 AuditStamp 统一填充，
         // 与 InspectionOrder 等业务单保持一致，避免两套机制打架（Doc/14）。
 
@@ -63,7 +63,7 @@ public partial class Rectification : Entity<Rectification>
 
         // 在新插入数据或者修改了指定字段时进行修正
 
-        // 处理当前已登录用户信息，可以由UserInterceptor拦截器代劳
+        // 处理当前已登录用户信息，可以由UserFilter拦截器代劳
         /*var user = ManageProvider.User;
         if (user != null)
         {

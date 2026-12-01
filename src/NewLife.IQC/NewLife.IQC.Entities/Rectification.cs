@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -303,33 +304,33 @@ public partial class Rectification
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "OrderId": _OrderId = value.ToInt(); break;
-                case "OrderNo": _OrderNo = Convert.ToString(value); break;
-                case "RCNumber": _RCNumber = Convert.ToString(value); break;
+                case "OrderNo": _OrderNo = value?.ToString() ?? ""; break;
+                case "RCNumber": _RCNumber = value?.ToString() ?? ""; break;
                 case "RCLineNo": _RCLineNo = value.ToInt(); break;
-                case "SupplierCode": _SupplierCode = Convert.ToString(value); break;
-                case "ItemCode": _ItemCode = Convert.ToString(value); break;
-                case "Cause": _Cause = Convert.ToString(value); break;
-                case "InterimAction": _InterimAction = Convert.ToString(value); break;
-                case "LongTermAction": _LongTermAction = Convert.ToString(value); break;
-                case "Owner": _Owner = Convert.ToString(value); break;
+                case "SupplierCode": _SupplierCode = value?.ToString() ?? ""; break;
+                case "ItemCode": _ItemCode = value?.ToString() ?? ""; break;
+                case "Cause": _Cause = value?.ToString() ?? ""; break;
+                case "InterimAction": _InterimAction = value?.ToString() ?? ""; break;
+                case "LongTermAction": _LongTermAction = value?.ToString() ?? ""; break;
+                case "Owner": _Owner = value?.ToString() ?? ""; break;
                 case "DueDate": _DueDate = value.ToDateTime(); break;
-                case "Status": _Status = Convert.ToString(value); break;
-                case "VerifyBatchNo": _VerifyBatchNo = Convert.ToString(value); break;
-                case "VerifyResult": _VerifyResult = Convert.ToString(value); break;
+                case "Status": _Status = value?.ToString() ?? ""; break;
+                case "VerifyBatchNo": _VerifyBatchNo = value?.ToString() ?? ""; break;
+                case "VerifyResult": _VerifyResult = value?.ToString() ?? ""; break;
                 case "VerifyDate": _VerifyDate = value.ToDateTime(); break;
-                case "VerifyRemark": _VerifyRemark = Convert.ToString(value); break;
+                case "VerifyRemark": _VerifyRemark = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
                 case "Deleted": _Deleted = Convert.ToByte(value); break;
                 case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
-                case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
+                case "CreateUserName": _CreateUserName = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
-                case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
+                case "UpdateUserName": _UpdateUserName = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

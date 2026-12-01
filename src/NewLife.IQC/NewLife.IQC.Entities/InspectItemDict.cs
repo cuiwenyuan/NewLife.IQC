@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -219,25 +220,25 @@ public partial class InspectItemDict
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "InspectItemCode": _InspectItemCode = Convert.ToString(value); break;
-                case "ItemName": _ItemName = Convert.ToString(value); break;
-                case "Category": _Category = Convert.ToString(value); break;
-                case "Equipment": _Equipment = Convert.ToString(value); break;
-                case "ToleranceMode": _ToleranceMode = Convert.ToString(value); break;
+                case "InspectItemCode": _InspectItemCode = value?.ToString() ?? ""; break;
+                case "ItemName": _ItemName = value?.ToString() ?? ""; break;
+                case "Category": _Category = value?.ToString() ?? ""; break;
+                case "Equipment": _Equipment = value?.ToString() ?? ""; break;
+                case "ToleranceMode": _ToleranceMode = value?.ToString() ?? ""; break;
                 case "DefaultSampleCount": _DefaultSampleCount = value.ToInt(); break;
-                case "ReferenceValue": _ReferenceValue = Convert.ToString(value); break;
+                case "ReferenceValue": _ReferenceValue = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
                 case "Deleted": _Deleted = Convert.ToByte(value); break;
                 case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
-                case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
+                case "CreateUserName": _CreateUserName = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
-                case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
+                case "UpdateUserName": _UpdateUserName = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

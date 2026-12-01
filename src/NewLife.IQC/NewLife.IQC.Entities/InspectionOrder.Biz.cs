@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -38,8 +38,8 @@ public partial class InspectionOrder : Entity<InspectionOrder>
         //var df = Meta.Factory.AdditionalFields;
         //df.Add(nameof(RCLineNo));
 
-        // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
-        Meta.Interceptors.Add<TimeInterceptor>();
+        // 拦截器 UserFilter、TimeFilter、IPFilter
+        Meta.Filters.Add<TimeFilter>();
 
         // 实体缓存
         // var ec = Meta.Cache;

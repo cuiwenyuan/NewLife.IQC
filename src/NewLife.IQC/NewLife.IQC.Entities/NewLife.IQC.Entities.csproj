@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <!-- NewLife.XCode ORM（Cube 后台同版本，保证实体元数据一致） -->
-    <PackageReference Include="NewLife.XCode" Version="12.3.2026.1024" />
+    <PackageReference Include="NewLife.XCode" Version="12.4.2026.1201" />
   </ItemGroup>
 
   <!--

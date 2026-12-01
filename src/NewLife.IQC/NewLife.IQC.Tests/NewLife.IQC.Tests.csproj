@@ -23,7 +23,7 @@
     <!-- 魔方 WebAPI 版（包名 NewLife.Cube，程序集仍叫 NewLife.Cube.dll）。
          必须与 Web 工程选同一个包：NewLife.Cube 与 NewLife.Cube.Core 都产出同名程序集，混用会冲突。
          它也自动拉入 XCode（ORM），提供实体基类与 DAL。 -->
-    <PackageReference Include="NewLife.Cube" Version="6.16.2026.1030" />
+    <PackageReference Include="NewLife.Cube" Version="6.16.2026.1128-beta0715" />
     <!-- SQLite 驱动：支撑集成测试（开发/测试库同为 SQLite） -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
     <!-- xUnit 测试框架 -->

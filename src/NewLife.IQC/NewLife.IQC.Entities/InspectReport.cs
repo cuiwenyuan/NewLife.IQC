@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.Serialization;
@@ -238,26 +239,26 @@ public partial class InspectReport
             {
                 case "Id": _Id = value.ToInt(); break;
                 case "OrderId": _OrderId = value.ToInt(); break;
-                case "ReportNo": _ReportNo = Convert.ToString(value); break;
-                case "RCNumber": _RCNumber = Convert.ToString(value); break;
+                case "ReportNo": _ReportNo = value?.ToString() ?? ""; break;
+                case "RCNumber": _RCNumber = value?.ToString() ?? ""; break;
                 case "RCLineNo": _RCLineNo = value.ToInt(); break;
-                case "PONumber": _PONumber = Convert.ToString(value); break;
-                case "POLineNo": _POLineNo = Convert.ToString(value); break;
+                case "PONumber": _PONumber = value?.ToString() ?? ""; break;
+                case "POLineNo": _POLineNo = value?.ToString() ?? ""; break;
                 case "SequenceNo": _SequenceNo = value.ToInt(); break;
-                case "FilePathPdf": _FilePathPdf = Convert.ToString(value); break;
-                case "FilePathExcel": _FilePathExcel = Convert.ToString(value); break;
+                case "FilePathPdf": _FilePathPdf = value?.ToString() ?? ""; break;
+                case "FilePathExcel": _FilePathExcel = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
                 case "Deleted": _Deleted = Convert.ToByte(value); break;
                 case "Enabled": _Enabled = Convert.ToByte(value); break;
                 case "CreateUserId": _CreateUserId = value.ToInt(); break;
-                case "CreateUserName": _CreateUserName = Convert.ToString(value); break;
+                case "CreateUserName": _CreateUserName = value?.ToString() ?? ""; break;
                 case "CreateTime": _CreateTime = value.ToDateTime(); break;
-                case "CreateIP": _CreateIP = Convert.ToString(value); break;
+                case "CreateIP": _CreateIP = value?.ToString() ?? ""; break;
                 case "UpdateUserId": _UpdateUserId = value.ToInt(); break;
-                case "UpdateUserName": _UpdateUserName = Convert.ToString(value); break;
+                case "UpdateUserName": _UpdateUserName = value?.ToString() ?? ""; break;
                 case "UpdateTime": _UpdateTime = value.ToDateTime(); break;
-                case "UpdateIP": _UpdateIP = Convert.ToString(value); break;
+                case "UpdateIP": _UpdateIP = value?.ToString() ?? ""; break;
                 default: base[name] = value; break;
             }
         }

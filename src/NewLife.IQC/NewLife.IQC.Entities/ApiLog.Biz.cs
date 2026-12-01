@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -38,7 +38,7 @@ public partial class ApiLog : Entity<ApiLog>
         //var df = Meta.Factory.AdditionalFields;
         //df.Add(nameof(ElapsedMs));
 
-        // 拦截器 UserInterceptor、TimeInterceptor、IPInterceptor
+        // 拦截器 UserFilter、TimeFilter、IPFilter
     }
 
     /// <summary>验证并修补数据，返回验证结果，或者通过抛出异常的方式提示验证失败。</summary>

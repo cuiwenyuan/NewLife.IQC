@@ -25,16 +25,29 @@
              · NewLife.Cube      = WebAPI 核心库（EntityController 动作走 api/[area]/[controller]，恒返回 JSON）
              · NewLife.Cube.Core = MVC/Razor 兼容层（ASP.NET Core MVC 宿主 + Razor 视图 + SSO/OAuth + 导出）
          WebAPI 版不带任何 HTML 界面，服务端管理页由皮肤包 NewLife.Cube.Vue（前端产物编译进 DLL）承载。
-         ★ 升级红线：NewLife.Core 只能停在 Cube 要求的 12.0.2026.1024 一档。升到 12.1 会把
-           IManageUser 的 Id 变成必需成员，而 XCode 12.3.2026.1024 的 User 只实现 ID，
-           运行期 UseCube → EntityFactory.InitAll 直接抛 TypeLoadException（get_Id 无实现）。
-           故 NewLife.Agent 也不能升 10.19（它要求 Core 12.1）；两者要等 XCode 出对齐的稳定版再一起升。
-         Cube 两个包的最新稳定版均为 6.16.2026.1030（其后的 6.16.2026.11xx 均为 beta，勿升）。 -->
-    <PackageReference Include="NewLife.Cube" Version="6.16.2026.1030" />
-    <PackageReference Include="NewLife.Cube.Vue" Version="1.0.2026.1030" />
+         ★ 版本绑定组合（2026-12-01 全量升级后）：Core 12.1 / XCode 12.4 / Cube + Cube.Vue 同批次 / Agent 10.19。
+           单独升任一个必崩（只升 XCode → 启动 MissingMethodException: Meta.get_Interceptors；
+           只升 Core 配 XCode 12.3 → TypeLoadException: get_Id），详见 Doc/08 §12.7。
+         ★ Cube 稳定版尚未跟上 XCode 12.4，故只能取 6.16.2026.1128-beta0715（NuGet 上 Cube/Cube.Vue
+           的最新版本就是它，含 prerelease）。出稳定版后两个包一起换。 -->
+    <PackageReference Include="NewLife.Cube" Version="6.16.2026.1128-beta0715" />
+    <PackageReference Include="NewLife.Cube.Vue" Version="1.0.2026.1128-beta0715" />
+    <!-- ★ 传递依赖钉版（2026-12-01）：Cube 1128-beta 的 nuspec 仍钉着旧 beta（Remoting 4.0.1122-beta、
+         Office 1.5.1120-beta、Stardust 3.10.1126-beta），而这三个包的新稳定版已发布。
+         这里显式引用覆盖传递版本，把整条链路拉到最新稳定，避免「主包最新、底座还是 beta」的半吊子状态。
+         这些引用只是版本抬升，不引入新能力；若 Cube 与新版二进制不兼容，编译或启动会立刻暴露。 -->
+    <PackageReference Include="NewLife.Remoting" Version="4.1.2026.1201" />
+    <PackageReference Include="NewLife.Office" Version="1.6.2026.1201" />
+    <PackageReference Include="NewLife.Stardust" Version="3.11.2026.1201" />
+    <PackageReference Include="NewLife.Stardust.Extensions" Version="3.11.2026.1201" />
     <!-- SQLite 驱动：XCode 内置 SQLite Provider 通过 Microsoft.Data.Sqlite 落地，
          但 XCode 包未将其列为传递依赖，需显式引用以支撑开发/测试环境的 SQLite 文件库 -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <!-- SQL Server 驱动显式化（2026-12-01）：XCode 的 DriverLoader 在缺少 System.Data.SqlClient.dll 时
+         会**启动期联网**从 http://x.newlifex.com/adonet 下载（日志：「准备联网获取」）。内网生产环境
+         没有这条出向链路，首启会拿不到驱动而连不上库。显式引用后驱动随发布产物一起走，不再联网。
+         同时把旧版 4.6.1.6（那版在 .NET 8 上 GetTypes 会抛 SqlGuidCaster 布局异常）换成 4.9.1。 -->
+    <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
     <!-- 报告导出（B2）：两者均为 MIT 许可，无收入门槛与 AGPL 传染风险。
          PDFsharp 必须锁在 6.1.x：6.2 起引入 PdfSharpLicense 校验，未注册会抛 PdfSharpLicenseException。
          升级前务必确认许可条款，否则报告导出会整体失效。 -->
