@@ -316,7 +316,7 @@ public partial class ItemDimensionSpec
         if (id < 0) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.Id == id);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.Id == id);
 
         // 单对象缓存
         return Meta.SingleCache[id];
@@ -334,7 +334,7 @@ public partial class ItemDimensionSpec
         if (inspectItemCode.IsNullOrEmpty()) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.Find(e => e.ItemCode.EqualIgnoreCase(itemCode) && e.InspectItemCode.EqualIgnoreCase(inspectItemCode));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.ItemCode.EqualIgnoreCase(itemCode) && e.InspectItemCode.EqualIgnoreCase(inspectItemCode));
 
         return Find(_.ItemCode == itemCode & _.InspectItemCode == inspectItemCode);
     }
@@ -347,7 +347,7 @@ public partial class ItemDimensionSpec
         if (itemCode.IsNullOrEmpty()) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < 1000) return Meta.Cache.FindAll(e => e.ItemCode.EqualIgnoreCase(itemCode));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ItemCode.EqualIgnoreCase(itemCode));
 
         return FindAll(_.ItemCode == itemCode);
     }

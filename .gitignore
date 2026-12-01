@@ -29,6 +29,10 @@ publish/
 App_Data/DefectPhotos/
 App_Data/*.db
 
+# ===== 生成器本机配置（xcode CLI 每次生成都会重写，不入库）=====
+# 运行期用的是 bin/<配置>/net8.0/Config/XCode.config，由 XCode 首次运行自动生成，与此无关
+src/NewLife.IQC/NewLife.IQC.Entities/Config/XCode.config
+
 # ===== 归档目录与历史诊断脚本 =====
 _obsolete_*/
 _obsolete_cn/
