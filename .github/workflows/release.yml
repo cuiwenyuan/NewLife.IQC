@@ -1,0 +1,92 @@
+# IQC 自动发布 —— 打 tag 即发版
+#
+# 触发方式（二选一）：
+# 1. 推送标签：git tag v1.0.2026.1130 && git push origin v1.0.2026.1130
+# 2. Actions 页面手动触发：可填版本号；留空则按当天日期自动生成
+#
+# 版本号规则与打包逻辑全部复用 tools/release.sh，本工作流不重复实现打包。
+name: Release 发布
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（如 1.0.2026.1130；留空 = 按当天自动生成）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+          dotnet-quality: 'ga'
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: src/NewLife.IQC.Frontend/package-lock.json
+
+      - name: 确定版本号（NewLife 规则：主.次.年.月日）
+        id: ver
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "push" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          elif [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            BASE="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' src/NewLife.IQC/NewLife.IQC.Web/NewLife.IQC.Web.csproj | head -1 | cut -d. -f1,2)"
+            VERSION="${BASE}.$(date +%Y).$(date +%-m%-d)"
+          fi
+          case "$VERSION" in
+            [0-9]*.[0-9]*.[0-9][0-9][0-9][0-9].[0-9]*) ;;
+            *) echo "::error::版本号 $VERSION 不符合 NewLife 规则（主.次.年.月日，如 1.0.2026.1130）"; exit 1 ;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "==> 发布版本: $VERSION"
+
+      - name: 后端编译
+        run: dotnet build src/NewLife.IQC/NewLife.IQC.sln -c Release --nologo
+
+      - name: 后端测试
+        run: dotnet test src/NewLife.IQC/NewLife.IQC.Tests/NewLife.IQC.Tests.csproj -c Release --no-build --nologo
+
+      - name: 前端类型检查与测试
+        working-directory: src/NewLife.IQC.Frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run test
+
+      - name: 打包（Web 双形态 + SyncAgent 双形态 + 前端 dist）
+        run: |
+          chmod +x tools/release.sh
+          bash tools/release.sh "${{ steps.ver.outputs.version }}"
+
+      - name: 创建 GitHub Release 并上传产物
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'push' && github.ref_name || format('v{0}', steps.ver.outputs.version) }}
+          name: IQC v${{ steps.ver.outputs.version }}
+          body_path: publish/release-notes.md
+          files: |
+            publish/*.zip
+            publish/SHA256SUMS.txt
+          make_latest: true
