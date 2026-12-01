@@ -153,7 +153,7 @@ public class DimensionSpecCopyTests
             Assert.True(result.Success);
             Assert.Equal(1, result.PlanBound);
             Assert.Equal(plan.Id, ItemMaster.FindByItemCode("T1").DefaultDimensionPlanId);
-            Assert.Single(ChangeLog.FindAll(ChangeLog._.ObjectType == ChangeLogService.ObjectItemMaster));
+            Assert.Single(ChangeLog.FindAll(ChangeLog.Col.ObjectType == ChangeLogService.ObjectItemMaster));
 
             // 建单解析立即生效：目标能取到复制后的规格
             var items = new PlanResolveService().FindEffectiveItems("T1");

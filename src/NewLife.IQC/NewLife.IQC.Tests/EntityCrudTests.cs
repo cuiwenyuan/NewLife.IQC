@@ -41,7 +41,7 @@ public class EntityCrudTests
             var affected = supplier.Insert();
             Assert.Equal(1, affected);
 
-            var loaded = Supplier.Find(Supplier._.SupplierCode == code);
+            var loaded = Supplier.Find(Supplier.Col.SupplierCode == code);
             Assert.NotNull(loaded);
             Assert.Equal("测试供应商", loaded.Name);
             Assert.True(loaded.Enable);

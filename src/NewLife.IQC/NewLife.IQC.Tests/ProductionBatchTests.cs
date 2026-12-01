@@ -112,11 +112,11 @@ public class ProductionBatchTests
             var gen = Assert.IsType<ReceiptGenResult>(result.Value);
             Assert.False(gen.IsDuplicate);
 
-            var line = Assert.Single(ReceiptLine.FindAll(ReceiptLine._.RCNumber == "RC-B-001"));
+            var line = Assert.Single(ReceiptLine.FindAll(ReceiptLine.Col.RCNumber == "RC-B-001"));
             Assert.Equal("L20261122A", line.ProductionBatchNo);
 
             // 检验单抬头必须有同值快照：追溯按检验单查，不靠反查收货行
-            var order = Assert.Single(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-B-001"));
+            var order = Assert.Single(InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-B-001"));
             Assert.Equal("L20261122A", order.ProductionBatchNo);
         }
         finally
@@ -139,7 +139,7 @@ public class ProductionBatchTests
             Assert.False(gen.IsDuplicate);
             Assert.Single(gen.OrderNos);
 
-            var order = Assert.Single(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-B-002"));
+            var order = Assert.Single(InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-B-002"));
             Assert.True(String.IsNullOrEmpty(order.ProductionBatchNo));
         }
         finally
@@ -185,7 +185,7 @@ public class ProductionBatchTests
             var bad = Assert.IsType<BadRequestObjectResult>(ctrl.Post(BuildDto("RC-B-004", new String('X', 51))).Result);
 
             Assert.Equal(400, bad.StatusCode);
-            Assert.Empty(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-B-004"));
+            Assert.Empty(InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-B-004"));
         }
         finally
         {
@@ -204,7 +204,7 @@ public class ProductionBatchTests
             // 收货单预建单（Pending）带上批号——这是生产上最常见的形态：
             // ERP 下发批号、检验员过几天才来录入，中途可能换人/换浏览器
             Assert.IsType<OkObjectResult>(NewIntegrationController().Receipts(MakeReceipt("RC-B-005", "L-ORIGINAL")).Result);
-            var pending = Assert.Single(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-B-005"));
+            var pending = Assert.Single(InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-B-005"));
             Assert.Equal("L-ORIGINAL", pending.ProductionBatchNo);
 
             // 继续检验：就地提交该 Pending 单，但前端没回传批号（老缓存/草稿回填缺字段）

@@ -56,7 +56,7 @@ public class ChangeLogTests
             var count = service.Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToString(), before, order);
             Assert.Equal(2, count);
 
-            var logs = ChangeLog.FindAll(ChangeLog._.ObjectId == order.Id.ToString());
+            var logs = ChangeLog.FindAll(ChangeLog.Col.ObjectId == order.Id.ToString());
             Assert.Equal(2, logs.Count);
 
             var status = logs.Single(e => e.FieldName == "Status");
@@ -137,8 +137,8 @@ public class ChangeLogTests
             var result = Assert.IsType<DispositionResultDto>(ok.Value);
             Assert.Equal("Accept", result.Disposition);
 
-            var logs = ChangeLog.FindAll(ChangeLog._.ObjectType == ChangeLogService.ObjectInspectionOrder
-                & ChangeLog._.ObjectId == order.Id.ToString());
+            var logs = ChangeLog.FindAll(ChangeLog.Col.ObjectType == ChangeLogService.ObjectInspectionOrder
+                & ChangeLog.Col.ObjectId == order.Id.ToString());
             var fields = logs.Select(e => e.FieldName).ToList();
 
             Assert.Contains("Status", fields);
@@ -179,7 +179,7 @@ public class ChangeLogTests
             service.Publish(plan.Id, "QE-张三");
             service.Bind([new PlanBindingChange { ItemCode = "M-CL", PlanId = plan.Id }]);
 
-            var planLogs = ChangeLog.FindAll(ChangeLog._.ObjectType == ChangeLogService.ObjectInspectPlan);
+            var planLogs = ChangeLog.FindAll(ChangeLog.Col.ObjectType == ChangeLogService.ObjectInspectPlan);
             var statusLog = planLogs.Single(e => e.FieldName == "Status");
             Assert.Equal("Draft", statusLog.OldValue);
             Assert.Equal("Published", statusLog.NewValue);
@@ -188,7 +188,7 @@ public class ChangeLogTests
             // 单测没有审计上下文 → 操作人落系统身份（发布人只进 Publisher 列）
             Assert.Equal("system", statusLog.Operator);
 
-            var itemLog = ChangeLog.FindAll(ChangeLog._.ObjectType == ChangeLogService.ObjectItemMaster).Single();
+            var itemLog = ChangeLog.FindAll(ChangeLog.Col.ObjectType == ChangeLogService.ObjectItemMaster).Single();
             Assert.Equal("DefaultVisualPlanId", itemLog.FieldName);
             Assert.Equal("0", itemLog.OldValue);
             Assert.Equal(plan.Id.ToString(), itemLog.NewValue);
@@ -227,7 +227,7 @@ public class ChangeLogTests
                 Enable = true
             });
 
-            var emailLog = ChangeLog.FindAll(ChangeLog._.FieldName == "Email").Single();
+            var emailLog = ChangeLog.FindAll(ChangeLog.Col.FieldName == "Email").Single();
             Assert.Equal("zhang@x.cn", emailLog.OldValue);
             Assert.Equal("zhang2@x.cn", emailLog.NewValue);
 

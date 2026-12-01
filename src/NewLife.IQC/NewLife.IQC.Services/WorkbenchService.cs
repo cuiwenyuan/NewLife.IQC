@@ -45,19 +45,19 @@ public class WorkbenchService
     public Int32 CountWeekReject(DateTime now)
     {
         var monday = StartOfWeek(now);
-        return (Int32)InspectionOrder.FindCount(InspectionOrder._.Disposition == "Reject"
-            & InspectionOrder._.CreateTime >= monday
-            & InspectionOrder._.Status != "Voided");
+        return (Int32)InspectionOrder.FindCount(InspectionOrder.Col.Disposition == "Reject"
+            & InspectionOrder.Col.CreateTime >= monday
+            & InspectionOrder.Col.Status != "Voided");
     }
 
     /// <summary>待发送报告数量：已完成但从未发送成功的批次。</summary>
     public Int32 CountUnsentReport()
     {
-        var completed = InspectionOrder.FindAll(InspectionOrder._.Status == "Completed");
+        var completed = InspectionOrder.FindAll(InspectionOrder.Col.Status == "Completed");
         if (completed.Count == 0) return 0;
 
         // 只取成功发送过的单号，失败记录不算「已发送」
-        var sent = SendLog.FindAll(SendLog._.Status == "Success")
+        var sent = SendLog.FindAll(SendLog.Col.Status == "Success")
             .Select(e => e.OrderNo)
             .Where(e => !e.IsNullOrEmpty())
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -88,7 +88,7 @@ public class WorkbenchService
 
     /// <summary>按状态计数（<c>FindCount</c> 返回 Int64，这里收敛为 Int32 与接口契约一致）。</summary>
     private static Int32 CountStatus(String status)
-        => (Int32)InspectionOrder.FindCount(InspectionOrder._.Status == status);
+        => (Int32)InspectionOrder.FindCount(InspectionOrder.Col.Status == status);
 
     /// <summary>工作台汇总结果。</summary>
     public class WorkbenchSummary

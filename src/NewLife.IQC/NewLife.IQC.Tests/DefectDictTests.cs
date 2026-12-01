@@ -109,7 +109,7 @@ public class DefectDictTests
             var ctrl = new InspectionOrderController();
             var created = Assert.IsType<OrderSubmitResultDto>(Assert.IsType<OkObjectResult>(ctrl.Post(BuildDto("SCR")).Result).Value);
 
-            var defects = DefectRecord.FindAll(DefectRecord._.OrderId == created.OrderId);
+            var defects = DefectRecord.FindAll(DefectRecord.Col.OrderId == created.OrderId);
             var defect = Assert.Single(defects);
             Assert.Equal("SCR", defect.DefectCode);
             Assert.Equal("来料表面有明显划痕", defect.Description);
@@ -139,7 +139,7 @@ public class DefectDictTests
             var ctrl = new InspectionOrderController();
             var created = Assert.IsType<OrderSubmitResultDto>(Assert.IsType<OkObjectResult>(ctrl.Post(dto).Result).Value);
 
-            var defect = Assert.Single(DefectRecord.FindAll(DefectRecord._.OrderId == created.OrderId));
+            var defect = Assert.Single(DefectRecord.FindAll(DefectRecord.Col.OrderId == created.OrderId));
             Assert.Equal("DIM", defect.DefectCode);
             Assert.True(String.IsNullOrEmpty(defect.Description));
         }

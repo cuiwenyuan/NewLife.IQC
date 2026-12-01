@@ -56,7 +56,7 @@ public class DimensionSpecImportTests
             Assert.Equal(2, spec.DecimalPlaces);
             Assert.True(spec.Enable);
 
-            var log = ChangeLog.FindAll(ChangeLog._.ObjectType == ChangeLogService.ObjectItemDimensionSpec).Single();
+            var log = ChangeLog.FindAll(ChangeLog.Col.ObjectType == ChangeLogService.ObjectItemDimensionSpec).Single();
             Assert.Equal("M-IMP|D-IMP", log.ObjectId);
             Assert.Equal("*", log.FieldName);
             Assert.Contains("导入新增", log.NewValue);

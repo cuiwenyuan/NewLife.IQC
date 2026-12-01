@@ -138,7 +138,7 @@ public class ReceiptServiceTests
             Assert.Equal("M001", order.ItemCode);
 
             // 检验项：2 项（外观+尺寸），来源 FromPlan
-            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderId == order.Id);
+            var items = InspectOrderItem.FindAll(InspectOrderItem.Col.OrderId == order.Id);
             Assert.Equal(2, items.Count);
             var visual = items.Find(i => i.Category == "Visual");
             var dimension = items.Find(i => i.Category == "Dimension");
@@ -149,10 +149,10 @@ public class ReceiptServiceTests
             Assert.Equal(3, dimension.SampleCount);
 
             // 逐件网格：5+3=8 行；目视默认合格、尺寸默认 None(未录)
-            var records = InspectRecord.FindAll(InspectRecord._.OrderId == order.Id);
+            var records = InspectRecord.FindAll(InspectRecord.Col.OrderId == order.Id);
             Assert.Equal(8, records.Count);
-            Assert.All(InspectRecord.FindAll(InspectRecord._.ItemId == visual.Id), r => Assert.Equal(InspectionJudger.Pass, r.PassFail));
-            Assert.All(InspectRecord.FindAll(InspectRecord._.ItemId == dimension.Id), r => Assert.Equal(InspectionJudger.None, r.PassFail));
+            Assert.All(InspectRecord.FindAll(InspectRecord.Col.ItemId == visual.Id), r => Assert.Equal(InspectionJudger.Pass, r.PassFail));
+            Assert.All(InspectRecord.FindAll(InspectRecord.Col.ItemId == dimension.Id), r => Assert.Equal(InspectionJudger.None, r.PassFail));
         }
         finally
         {
@@ -370,12 +370,12 @@ public class ReceiptServiceTests
             // 检验项与逐件网格各自独立生成，不串单
             foreach (var order in result.Orders)
             {
-                var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderId == order.Id);
+                var items = InspectOrderItem.FindAll(InspectOrderItem.Col.OrderId == order.Id);
                 Assert.Equal(2, items.Count);
-                var records = InspectRecord.FindAll(InspectRecord._.OrderId == order.Id);
+                var records = InspectRecord.FindAll(InspectRecord.Col.OrderId == order.Id);
                 Assert.Equal(8, records.Count);
             }
-            Assert.All(InspectRecord.FindAll(InspectRecord._.OrderId == result.Orders[0].Id),
+            Assert.All(InspectRecord.FindAll(InspectRecord.Col.OrderId == result.Orders[0].Id),
                 r => Assert.Equal(result.Orders[0].Id, r.OrderId));
 
             // 模板仍然只有一份，料号只是指针

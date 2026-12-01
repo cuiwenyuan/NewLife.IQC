@@ -153,20 +153,20 @@ public class ApiControllerTests
             Assert.Equal(2, result.Items.Count);
 
             // 落库校验
-            var order = InspectionOrder.Find(InspectionOrder._.OrderNo == result.OrderNo);
+            var order = InspectionOrder.Find(InspectionOrder.Col.OrderNo == result.OrderNo);
             Assert.NotNull(order);
             Assert.Equal("Reject", order.Disposition);
             Assert.Equal("Review", order.Status); // 提交即判定完成、待人工审核/处置（FR-06/FR-07）
             Assert.StartsWith("IQC-", order.OrderNo);
 
-            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderId == order.Id).ToList();
+            var items = InspectOrderItem.FindAll(InspectOrderItem.Col.OrderId == order.Id).ToList();
             var dim = items.Find(i => i.Category == "Dimension");
             var vis = items.Find(i => i.Category == "Visual");
             Assert.Equal(InspectionJudger.Fail, dim.ItemResult); // 1/3 超差 → Fail
             Assert.Equal(InspectionJudger.Pass, vis.ItemResult);
 
             // 数值记录录入标记（D-01）：MeasureValue 有值 → PassFail=Pass
-            var dimRecords = InspectRecord.FindAll(InspectRecord._.ItemId == dim.Id).ToList();
+            var dimRecords = InspectRecord.FindAll(InspectRecord.Col.ItemId == dim.Id).ToList();
             Assert.Equal(3, dimRecords.Count);
             Assert.All(dimRecords, r => Assert.Equal(InspectionJudger.Pass, r.PassFail));
 
@@ -214,7 +214,7 @@ public class ApiControllerTests
             Assert.Equal("Review", updated.Status);
             Assert.Equal(1, updated.InspectCount);
             Assert.Equal(pending.OrderNo, updated.OrderNo);
-            Assert.Single(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-CONT" & InspectionOrder._.RCLineNo == 1));
+            Assert.Single(InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-CONT" & InspectionOrder.Col.RCLineNo == 1));
         }
         finally
         {
@@ -540,9 +540,9 @@ public class ApiControllerTests
             Assert.Equal(InspectionJudger.Fail, item.ItemResult);
 
             // 落库校验：记录 PassFail 应保留 Fail（修复前性能型被覆盖为数值默认 None→Pass）
-            var order = InspectionOrder.Find(InspectionOrder._.OrderNo == result.OrderNo);
-            var oi = InspectOrderItem.Find(InspectOrderItem._.OrderId == order.Id);
-            var recs = InspectRecord.FindAll(InspectRecord._.ItemId == oi.Id).ToList();
+            var order = InspectionOrder.Find(InspectionOrder.Col.OrderNo == result.OrderNo);
+            var oi = InspectOrderItem.Find(InspectOrderItem.Col.OrderId == order.Id);
+            var recs = InspectRecord.FindAll(InspectRecord.Col.ItemId == oi.Id).ToList();
             Assert.Contains(recs, r => r.PassFail == InspectionJudger.Fail && r.PieceNo == 2);
             // 归一化后存储为内部中文常量「性能」
             Assert.All(recs, r => Assert.Equal(InspectionJudger.ValueTypeFunction, r.ValueType));
@@ -861,16 +861,16 @@ public class ApiControllerTests
             Assert.Equal("Draft", result.Status);
 
             // 落库校验：草稿未判定
-            var order = InspectionOrder.Find(InspectionOrder._.OrderNo == result.OrderNo);
+            var order = InspectionOrder.Find(InspectionOrder.Col.OrderNo == result.OrderNo);
             Assert.NotNull(order);
             Assert.Equal("Draft", order.Status);
             Assert.Equal("Pending", order.Disposition); // 未出整批结论
             Assert.False(order.IsLocked);
 
-            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderId == order.Id).ToList();
+            var items = InspectOrderItem.FindAll(InspectOrderItem.Col.OrderId == order.Id).ToList();
             Assert.Single(items);
             Assert.Equal(InspectionJudger.Pending, items[0].ItemResult); // 未跑 L2 判定
-            var recs = InspectRecord.FindAll(InspectRecord._.ItemId == items[0].Id).ToList();
+            var recs = InspectRecord.FindAll(InspectRecord.Col.ItemId == items[0].Id).ToList();
             Assert.Single(recs);
             Assert.Equal(InspectionJudger.Fail, recs[0].PassFail); // 逐件记录仍按录入保存
         }
@@ -923,14 +923,14 @@ public class ApiControllerTests
             Assert.Equal("Draft", updatedRes.Status);
 
             // 该 RC 行仍然只有一张单
-            var rows = InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-UPD").ToList();
+            var rows = InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-UPD").ToList();
             Assert.Single(rows);
 
             // 子表按新内容重建：旧项已删除，新项生效
-            var items = InspectOrderItem.FindAll(InspectOrderItem._.OrderId == firstRes.OrderId).ToList();
+            var items = InspectOrderItem.FindAll(InspectOrderItem.Col.OrderId == firstRes.OrderId).ToList();
             Assert.Single(items);
             Assert.Equal("划痕", items[0].ItemName);
-            var recs = InspectRecord.FindAll(InspectRecord._.ItemId == items[0].Id).ToList();
+            var recs = InspectRecord.FindAll(InspectRecord.Col.ItemId == items[0].Id).ToList();
             Assert.Single(recs);
             Assert.Equal(InspectionJudger.Fail, recs[0].PassFail);
 
@@ -985,7 +985,7 @@ public class ApiControllerTests
             var err = Assert.IsType<ApiError>(conflict.Value);
             Assert.Contains(submittedNo, err.Message);
             Assert.Contains("复检", err.Message);
-            Assert.Single(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-TAKEN").ToList());
+            Assert.Single(InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-TAKEN").ToList());
 
             // ② 草稿已占用该 RC 行：再新建草稿应 409 并提示去检验查询续录（带 DraftId 才就地更新）
             var firstDraft = Assert.IsType<OkObjectResult>(ctrl.Draft(BuildDto("RC-DRAFT")).Result);
@@ -994,7 +994,7 @@ public class ApiControllerTests
             var err2 = Assert.IsType<ApiError>(conflict2.Value);
             Assert.Contains(draftNo, err2.Message);
             Assert.Contains("检验查询", err2.Message);
-            Assert.Single(InspectionOrder.FindAll(InspectionOrder._.RCNumber == "RC-DRAFT").ToList());
+            Assert.Single(InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-DRAFT").ToList());
         }
         finally
         {
@@ -1035,7 +1035,7 @@ public class ApiControllerTests
             // ① 提交：描述按「检验项 + 第几件」落 DefectRecord
             var submitted = Assert.IsType<OkObjectResult>(ctrl.Post(BuildDto("RC-DEFECT", "第1件外壳划痕")).Result);
             var result = Assert.IsType<OrderSubmitResultDto>(submitted.Value);
-            var defects = DefectRecord.FindAll(DefectRecord._.OrderId == result.OrderId).ToList();
+            var defects = DefectRecord.FindAll(DefectRecord.Col.OrderId == result.OrderId).ToList();
             Assert.Single(defects);
             Assert.Equal("第1件外壳划痕", defects[0].Description);
             Assert.Equal(1, defects[0].PieceNo);
@@ -1051,7 +1051,7 @@ public class ApiControllerTests
             var update = BuildDto("RC-DEFECT-DRAFT", "改后描述");
             update.DraftId = firstId;
             Assert.IsType<OkObjectResult>(ctrl.Draft(update).Result);
-            var after = DefectRecord.FindAll(DefectRecord._.OrderId == firstId).ToList();
+            var after = DefectRecord.FindAll(DefectRecord.Col.OrderId == firstId).ToList();
             Assert.Single(after);
             Assert.Equal("改后描述", after[0].Description);
         }

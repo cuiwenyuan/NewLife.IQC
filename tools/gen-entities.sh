@@ -70,8 +70,27 @@ if ! dotnet xcode Model.xml; then
 fi
 cd "$ROOT" || exit 1
 
-# 只关心生成物目录里「已纳入版本控制」的改动；确认有没有漂移
-CHANGED="$(git status --porcelain -- "$ENTITY_DIR" 2>/dev/null)"
+# 只关心「生成物」的改动，用来判断是否漂移。
+# 生成物 = ENTITY_DIR 顶层的 *.cs 与 Model.htm；手写区（Audit/ State/ Relations/ Fields/ Config/）
+# 都在子目录里。因此按「相对路径不含 /」过滤，再排除顶层唯一的手写文件 SystemWebCompat.cs。
+# ★ 2026-12-01 修正两点：
+#   ① 原先是 `git status -- "$ENTITY_DIR"`，把新增的手写文件/目录也算成漂移，
+#      造成「只是加了一个手写类，--check 就报不同步」；
+#   ② 改用 pathspec 里的 `*` 也不行 —— git 的 pathspec 通配符会跨目录匹配（实测），
+#      所以只能拿到列表后自己过滤。
+generated_changes() {
+    git status --porcelain -- "$ENTITY_DIR" 2>/dev/null | while IFS= read -r line; do
+        rel="${line:3}"
+        rel="${rel#"$ENTITY_DIR"/}"
+        case "$rel" in
+            */*) continue ;;            # 子目录 = 手写区
+            SystemWebCompat.cs) continue ;;  # 顶层手写文件
+        esac
+        printf '%s\n' "$line"
+    done
+}
+
+CHANGED="$(generated_changes)"
 if [ -z "$CHANGED" ]; then
     echo
     echo "== 生成结果与仓库一致，无改动"
@@ -79,8 +98,6 @@ else
     echo
     echo "== 生成物有改动："
     echo "$CHANGED" | sed 's/^/   /'
-    echo
-    git diff --stat -- "$ENTITY_DIR" | sed 's/^/   /'
     echo
     echo "   ★ 若改动面远超本次 Model.xml 的修改范围（例如全部实体都被改写），"
     echo "     大概率是生成器版本变了。请单独开一次提交，并在提交信息里写明新旧版本。"

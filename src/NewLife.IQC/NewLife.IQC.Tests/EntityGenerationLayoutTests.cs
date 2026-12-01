@@ -20,9 +20,12 @@ namespace NewLife.IQC.Tests;
 /// 已归并回工程根目录，生成物与手写区靠命名区分。
 ///
 /// 另一件事是生成器版本：曾实测 xcodetool <c>11.25.2026.1201</c> 会把全部实体改写
-/// （<c>Convert.ToString(value)</c> → <c>value?.ToString() ?? ""</c>，约 50 文件 1300 行），
-/// 且 <c>SetItem</c> 空值语义由 <c>null</c> 变 <c>""</c>。若工具版本不被钉死，
+/// （<c>Convert.ToString(value)</c> → <c>value?.ToString() ?? ""</c>、每文件加 <c>#nullable disable</c>、
+/// <c>Meta.Interceptors</c> → <c>Meta.Filters</c>），约 50 文件 1300 行。若工具版本不被钉死，
 /// 这类漂移会静默混进业务提交。故由仓库内 <c>.config/dotnet-tools.json</c> 锁定版本。
+/// <para>注：上述改写中的 <c>Convert.ToString(value)</c> → <c>value?.ToString() ?? ""</c> 属等价改写——
+/// <c>Convert.ToString(Object)</c> 对 null 本来就返回 <c>String.Empty</c>，并非行为变化。
+/// 早期文档曾误记为「SetItem 空值语义由 null 变空串」，已于 2026-12-01 订正。</para>
 /// </remarks>
 public class EntityGenerationLayoutTests
 {

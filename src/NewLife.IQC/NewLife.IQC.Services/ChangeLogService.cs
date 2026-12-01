@@ -205,11 +205,11 @@ public class ChangeLogService
     {
         var exp = new WhereExpression();
 
-        if (!objectType.IsNullOrEmpty()) exp &= ChangeLog._.ObjectType == objectType;
-        if (!objectId.IsNullOrEmpty()) exp &= ChangeLog._.ObjectId == objectId;
-        if (!fieldName.IsNullOrEmpty()) exp &= ChangeLog._.FieldName == fieldName;
-        if (!operatorName.IsNullOrEmpty()) exp &= ChangeLog._.Operator.Contains(operatorName.Trim());
-        exp &= ChangeLog._.OperateTime >= start & ChangeLog._.OperateTime < end;
+        if (!objectType.IsNullOrEmpty()) exp &= ChangeLog.Col.ObjectType == objectType;
+        if (!objectId.IsNullOrEmpty()) exp &= ChangeLog.Col.ObjectId == objectId;
+        if (!fieldName.IsNullOrEmpty()) exp &= ChangeLog.Col.FieldName == fieldName;
+        if (!operatorName.IsNullOrEmpty()) exp &= ChangeLog.Col.Operator.Contains(operatorName.Trim());
+        exp &= ChangeLog.Col.OperateTime >= start & ChangeLog.Col.OperateTime < end;
 
         // 数据库侧分页（LIMIT/OFFSET，不用 PageParameter —— 它在临时 SQLite 下 TotalCount 恒 0）
         total = (Int32)ChangeLog.FindCount(exp, null, null, 0, 0);
@@ -230,7 +230,7 @@ public class ChangeLogService
     {
         if (objectType.IsNullOrEmpty() || objectId.IsNullOrEmpty()) return [];
 
-        var exp = ChangeLog._.ObjectType == objectType & ChangeLog._.ObjectId == objectId;
+        var exp = ChangeLog.Col.ObjectType == objectType & ChangeLog.Col.ObjectId == objectId;
 
         return ChangeLog.FindAll(exp, "Id Desc", null, 0, take <= 0 ? 50 : take) ?? [];
     }

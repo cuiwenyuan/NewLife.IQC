@@ -39,7 +39,7 @@ public static class IntegrationState
     {
         if (String.IsNullOrWhiteSpace(key)) return null;
 
-        return SysParam.Find(SysParam._.ParamKey == key)?.ParamValue;
+        return SysParam.Find(SysParam.Col.ParamKey == key)?.ParamValue;
     }
 
     /// <summary>写入参数值；不存在则新建。</summary>
@@ -50,7 +50,7 @@ public static class IntegrationState
     {
         if (String.IsNullOrWhiteSpace(key)) return;
 
-        var entity = SysParam.Find(SysParam._.ParamKey == key);
+        var entity = SysParam.Find(SysParam.Col.ParamKey == key);
         if (entity == null)
         {
             entity = new SysParam

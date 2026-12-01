@@ -112,7 +112,7 @@ public class ConcessionBoundaryTests
             Assert.True(order.SupplierActionRequired);
 
             // 变更日志：四列都在留痕字段里，且范围的新值被记下来
-            var logs = ChangeLog.FindAll(ChangeLog._.ObjectId == orderId.ToString())
+            var logs = ChangeLog.FindAll(ChangeLog.Col.ObjectId == orderId.ToString())
                 .Where(l => l.ObjectType == ChangeLogService.ObjectInspectionOrder)
                 .ToList();
             Assert.Contains(logs, l => l.FieldName == "ConcessionScope" && l.NewValue == "PO-8801 共 120 件");

@@ -158,7 +158,7 @@ public class SupplierContactService
         if (input.ContactName.IsNullOrWhiteSpace()) throw new IqcBusinessException("联系人姓名不能为空");
 
         // 供应商必须是主数据里已有的编码，否则报告永远匹配不到这个联系人
-        var supplier = Supplier.Find(Supplier._.SupplierCode == supplierCode);
+        var supplier = Supplier.Find(Supplier.Col.SupplierCode == supplierCode);
         if (supplier == null) throw new IqcBusinessException($"供应商编码 {supplierCode} 不在供应商主数据中，请先维护供应商");
 
         var email = input.Email?.Trim();
