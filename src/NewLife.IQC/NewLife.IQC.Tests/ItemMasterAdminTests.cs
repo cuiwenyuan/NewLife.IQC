@@ -65,7 +65,7 @@ public class ItemMasterAdminTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -87,7 +87,7 @@ public class ItemMasterAdminTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -121,7 +121,7 @@ public class ItemMasterAdminTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 }

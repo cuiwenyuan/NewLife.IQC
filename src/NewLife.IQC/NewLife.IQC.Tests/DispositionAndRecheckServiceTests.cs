@@ -63,7 +63,7 @@ public class DispositionAndRecheckServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -82,7 +82,7 @@ public class DispositionAndRecheckServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -99,7 +99,7 @@ public class DispositionAndRecheckServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -122,7 +122,7 @@ public class DispositionAndRecheckServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -145,7 +145,7 @@ public class DispositionAndRecheckServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -168,7 +168,7 @@ public class DispositionAndRecheckServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -198,7 +198,7 @@ public class DispositionAndRecheckServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
     #endregion
@@ -217,7 +217,7 @@ public class DispositionAndRecheckServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -237,7 +237,7 @@ public class DispositionAndRecheckServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -260,7 +260,7 @@ public class DispositionAndRecheckServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
     #endregion

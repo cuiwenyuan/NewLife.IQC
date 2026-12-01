@@ -13,8 +13,12 @@
     <Version>1.0.2026.1201</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <!-- 本项目未开启文档生成；仅抑制第三方包引入的非文档警告，CS1591 不再抑制 -->
+    <!-- 公共 API（Finder / Col / 审计与状态手写区）注释随产物输出，CS1591 作为门禁生效：
+         实体类摘要不覆盖构造函数，构造必须自带 <summary>（见 State/EntityDefaults.cs 顶部说明）。
+         生成物 *.cs / *.Biz.cs 本身带注释，无需额外处理。 -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- 仅抑制生成物/第三方包引入的非文档警告（CS0809 过时成员覆盖、CS0436 类型冲突、CS0414 未使用字段）；
+         CS1591（缺少 XML 注释）不抑制，作为公共 API 注释门禁 -->
     <NoWarn>$(NoWarn);CS0809;CS0436;CS0414</NoWarn>
   </PropertyGroup>
 

@@ -66,7 +66,7 @@ public class StatisticsServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -99,7 +99,7 @@ public class StatisticsServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -133,7 +133,7 @@ public class StatisticsServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -180,7 +180,7 @@ public class StatisticsServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -203,7 +203,7 @@ public class StatisticsServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -225,7 +225,7 @@ public class StatisticsServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 }

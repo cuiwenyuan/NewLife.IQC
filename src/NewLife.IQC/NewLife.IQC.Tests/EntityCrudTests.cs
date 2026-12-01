@@ -51,7 +51,7 @@ public class EntityCrudTests
             // XCode 可能仍持有连接，删除失败属清理范畴，不计入断言结果（临时文件位于系统 Temp 目录）。
             try
             {
-                if (File.Exists(dbPath)) File.Delete(dbPath);
+                TestDb.Cleanup(dbPath);
             }
             catch (IOException)
             {

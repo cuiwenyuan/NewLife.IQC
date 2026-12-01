@@ -80,7 +80,7 @@ public class CategoryTemplateTests
             var items = service.FindEffectiveItems(item.ItemCode);
             Assert.Equal(new[] { "V001", "D001", "F001" }, items.Select(e => e.InspectItemCode).ToArray());
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "分类模板：料号例外只覆盖外观，功能/测量仍取族默认")]
@@ -107,7 +107,7 @@ public class CategoryTemplateTests
             Assert.Equal(function.Id, plans.Function.Id);
             Assert.Equal(dimension.Id, plans.Dimension.Id);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "分类模板：槽位为 0 表示该类不检，不生成该类检验项")]
@@ -130,7 +130,7 @@ public class CategoryTemplateTests
             Assert.Equal(2, items.Count);
             Assert.DoesNotContain(items, e => e.Category == InspectPlan.CategoryDimension);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "分类模板：模板类别与槽位错配时拒绝建单并指出原因")]
@@ -147,7 +147,7 @@ public class CategoryTemplateTests
             var ex = Assert.Throws<IqcBusinessException>(() => new PlanResolveService().FindEffectivePlans(item.ItemCode));
             Assert.Contains("应为 Visual", ex.Message);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "分类模板：同类别同项目码重复时中断汇总，不静默覆盖")]
@@ -176,7 +176,7 @@ public class CategoryTemplateTests
             Assert.Contains("模板汇总冲突", ex.Message);
             Assert.Contains("V001", ex.Message);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "分类模板：换版同时更新料号例外指针与族默认指针")]
@@ -199,7 +199,7 @@ public class CategoryTemplateTests
             Assert.Equal(v2.Id, ProductFamily.FindById(product.Id).DefaultVisualPlanId);
             Assert.Equal(v2.Id, ItemMaster.FindByItemCode(item.ItemCode).DefaultVisualPlanId);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "分类模板：族默认绑定拒绝跨类别（产品族不能绑测量模板）")]
@@ -215,6 +215,6 @@ public class CategoryTemplateTests
                 new PlanBindingService().BindFamilyDefault("Product", product.Id, InspectPlan.CategoryDimension, dimension.Id));
             Assert.Contains("测量模板请绑定到规格族", ex.Message);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 }

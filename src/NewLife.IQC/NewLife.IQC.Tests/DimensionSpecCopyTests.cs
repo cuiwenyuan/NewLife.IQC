@@ -67,7 +67,7 @@ public class DimensionSpecCopyTests
             Assert.Equal(0.1m, t1.UpperDeviation);
             Assert.Equal("mm", t1.Unit);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格复制：可勾选项目，默认全部")]
@@ -88,7 +88,7 @@ public class DimensionSpecCopyTests
             Assert.NotNull(ItemDimensionSpec.FindByItemCodeAndInspectItemCode("T1", "D-LEN"));
             Assert.Null(ItemDimensionSpec.FindByItemCodeAndInspectItemCode("T1", "D-WID"));
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格复制：跳过策略保留目标原值，覆盖策略改写")]
@@ -112,7 +112,7 @@ public class DimensionSpecCopyTests
             Assert.Equal(1, overwritten.Updated);
             Assert.Equal(100m, ItemDimensionSpec.FindByItemCodeAndInspectItemCode("T1", "D-LEN").StdValue);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格复制：报错策略命中冲突整批不落库")]
@@ -132,7 +132,7 @@ public class DimensionSpecCopyTests
             Assert.Contains("冲突", result.Errors[0]);
             Assert.Equal(2, ItemDimensionSpec.FindAll().Count); // T2 也没被写入
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格复制：连带把源实际生效的测量模板写到目标例外槽位")]
@@ -160,7 +160,7 @@ public class DimensionSpecCopyTests
             Assert.Equal(2, items.Count);
             Assert.Equal(100m, items.Single(e => e.InspectItemCode == "D-LEN").StdValue);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格复制：源走规格族默认时，连带复制写入实际模板而非 0")]
@@ -185,7 +185,7 @@ public class DimensionSpecCopyTests
             Assert.Equal(1, result.PlanBound);
             Assert.Equal(plan.Id, ItemMaster.FindByItemCode("T1").DefaultDimensionPlanId);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格复制：停用的源行不被复制；目标料号批量粘贴解析正确")]
@@ -208,6 +208,6 @@ public class DimensionSpecCopyTests
             Assert.Equal(3, result.Inserted);
             Assert.Null(ItemDimensionSpec.FindByItemCodeAndInspectItemCode("T1", "D-WID"));
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 }

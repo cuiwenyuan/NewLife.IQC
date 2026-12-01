@@ -105,7 +105,7 @@ public class MasterDataPullTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
     #endregion
@@ -140,7 +140,7 @@ public class MasterDataPullTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
     #endregion
@@ -185,7 +185,7 @@ public class MasterDataPullTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
     #endregion

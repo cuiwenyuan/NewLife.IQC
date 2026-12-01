@@ -72,7 +72,7 @@ public class DimensionSpecTests
             Assert.Equal("mm", len.Unit);
             Assert.Equal(2, len.DecimalPlaces);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "尺寸规格：缺一项规格即报错中断并列出缺项，不静默用 0")]
@@ -90,7 +90,7 @@ public class DimensionSpecTests
             Assert.Contains("D-WID", ex.Message);
             Assert.Contains("缺少 1 项", ex.Message);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "尺寸规格：不同类别料号用不同测量模板，规格互不影响")]
@@ -114,7 +114,7 @@ public class DimensionSpecTests
             Assert.Equal(new[] { "D-LEN", "D-WID" }, a.Select(e => e.InspectItemCode).OrderBy(e => e).ToArray());
             Assert.Equal(new[] { "D-ID", "D-OD" }, b.Select(e => e.InspectItemCode).OrderBy(e => e).ToArray());
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "尺寸规格：停用的规格行按缺项处理")]
@@ -133,6 +133,6 @@ public class DimensionSpecTests
             var ex = Assert.Throws<IqcBusinessException>(() => new PlanResolveService().FindEffectiveItems("M-DIM"));
             Assert.Contains("D-LEN", ex.Message);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 }

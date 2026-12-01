@@ -76,7 +76,7 @@ public class DefectDictTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -96,7 +96,7 @@ public class DefectDictTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -123,7 +123,7 @@ public class DefectDictTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -145,7 +145,7 @@ public class DefectDictTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -165,7 +165,7 @@ public class DefectDictTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 }

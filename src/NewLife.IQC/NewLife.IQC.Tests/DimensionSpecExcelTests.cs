@@ -97,7 +97,7 @@ public class DimensionSpecExcelTests
             Assert.Equal(12.55m, imported.UpperLimit);
             Assert.Equal(12.45m, imported.LowerLimit);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格往返：改模板首行料号后解析导入，落库值与公差换算一致")]
@@ -131,6 +131,6 @@ public class DimensionSpecExcelTests
             Assert.True(result.Success, String.Join("; ", result.Errors.Select(e => e.Message)));
             Assert.Equal(1, result.Inserted);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 }

@@ -130,7 +130,7 @@ public class ReceiptSyncTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -165,7 +165,7 @@ public class ReceiptSyncTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -184,7 +184,7 @@ public class ReceiptSyncTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 

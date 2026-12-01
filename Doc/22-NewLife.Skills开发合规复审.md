@@ -1,9 +1,9 @@
 ﻿# 22 · NewLife.Skills 开发合规复审
 
-> 版本：v1.3 ｜ 日期：2026-12-01（v1.3：**第三轮复审**，审计对象推进到提交 `2b15891`「查询条件下沉实体工程 Finder」。本轮**无阻塞项**，新增 4 项建议级 + 5 项可选级，其中 3 项当场修复；并**订正上一轮的一处误判**——「24 个 partial 构造补 `<summary>` ✅」实测并不成立，`<summary>` 写在类上、构造函数本身仍缺注释，开文档生成后报 48 条 CS1591。v1.2：契约单一事实源闭环）
-> 审计对象：`NewLife.IQC` 工作区 HEAD `2b15891` + 本轮 4 个未提交改动（本报告、《12》v1.84、`README.md`、`Entities/Fields/EntityFields.cs`）
+> 版本：v1.4 ｜ 日期：2026-12-01（v1.4：**用户拍板后的决策落地**——S2 选 (a)：24 个构造函数各补 `<summary>` 并打开实体工程 `GenerateDocumentationFile`，顺带修掉生成一次后由人维护的 `InspectionOrder.Biz.cs` 里 2 处缺 `<param>`（CS1573）与 2 处 `cref` 歧义（CS0419），实体工程 0 警告；S5：`TestDb.Cleanup` 带 5×40ms 退避重试，替换 28 个文件 159 处清理调用，**连跑 3 次全量 366/366、零 IOException**。v1.3：第三轮复审，审计对象推进到提交 `2b15891`「查询条件下沉实体工程 Finder」。本轮**无阻塞项**，新增 4 项建议级 + 5 项可选级，其中 3 项当场修复；并**订正上一轮的一处误判**——「24 个 partial 构造补 `<summary>` ✅」实测并不成立，`<summary>` 写在类上、构造函数本身仍缺注释，开文档生成后报 48 条 CS1591。v1.2：契约单一事实源闭环）
+> 审计对象：`NewLife.IQC` 工作区 HEAD `2b15891` + 本轮未提交改动（《22》《12》报告、README、`Entities/`、`Tests/TestDb.cs` 及 28 个测试文件）
 > 规范基线：`.workbuddy/skills/` 下 12 个 Skill；本轮**实读** `newlife-global-standards`（硬约束 1–7）/ `code-review`（审查清单）/ `development-conventions`（文档先行与命名）
-> 结论：**无阻塞项。** 当前代码实测构建 0 警告 0 错误、后端 **366/366**、前端 **59/59**。新代码在命名、XML 注释完整度、自研理由说明三方面均达标并有实测证据；遗留问题集中在「状态字面量跨层重复」与「文档/工程配置收尾」。
+> 结论：**无阻塞项，且复审发现的问题已大幅闭环。** 当前代码实测构建 0 警告 0 错误、后端 **366/366（连跑 3 次）**、前端 **59/59**。新代码在命名、XML 注释完整度、自研理由说明三方面均达标并有实测证据；S2（文档生成）与 S5（测试清理偶发）已按用户拍板处理，仅剩 S1 状态词汇表跨层重复、S4 工作台全量拉取两项排期。
 
 ---
 
@@ -12,15 +12,15 @@
 | 维度 | 结论 | 依据（本轮实测） |
 |---|---|---|
 | `newlife-global-standards` #3 命名/类型/风格 | ✅ 符合 | 新增 `Finder`/`Col` 嵌套静态类 PascalCase；`public static Field Xxx => _.Xxx` 优先具体类型；`var` 仅用于 RHS 已明示的简单 `new` |
-| #6 + `xml-comment-enrichment` 注释 | ✅ 符合 | 对实体工程临时开 `-p:GenerateDocumentationFile=true` 实测：`Queries/EntityQueries.cs` 与 `Fields/EntityFields.cs` **0 条 CS1591**，即 14 个 `Finder` 方法 + 13 个 `Col` 属性的 `summary/param/returns` 齐全 |
+| #6 + `xml-comment-enrichment` 注释 | ✅ 符合（v1.4 门禁化） | 实体工程已打开 `GenerateDocumentationFile`，CS1591 生效；24 个构造函数补 `<summary>` 后全工程 0 警告。`Queries/`、`Fields/` 两个新文件 0 条 CS1591，14 个 `Finder` 方法 + 13 个 `Col` 属性注释齐全 |
 | #4 防御性注释 | ✅ 符合 | 区间右开（`AddDays(1)`）、批量 `IN` 空集合短路（`IN ()` 是语法错误）、跨进程水位不读缓存，三处均写明前提与后果 |
 | #5 内置工具优先 | ✅ 符合 | `Finder` 属自研，但按「确需自研时注明理由」在文件头写明 5 条：为何不用基类 LINQ、为何不用生成方法、为何不叫 `Query` |
 | `project-architecture` 分层方向 | ✅ 符合 | `Web → Services → Entities` 无反向引用；条件组装下沉后 `Entities` 仍未出向引用任何工程 |
 | #7 单一事实源 | 🟡 部分符合 | 契约仍单一；但**状态字面量跨层重复**（实体层 + Services 常量/字面量并存），见 S1 |
-| `testing-strategy` | 🟡 部分符合 | 366 项覆盖充分、新逻辑有 5 项定向断言；但存在**清理阶段偶发失败**，见 S5 |
+| `testing-strategy` | ✅ 符合（v1.4 修复） | 366 项覆盖充分、新逻辑有 5 项定向断言；清理阶段偶发失败已由 `TestDb.Cleanup` 退避重试消除，连跑 3 次全量均 366/366、零 IOException |
 | `development-conventions` 文档先行/命名 | ✅ 符合（本轮补） | 标准名与编号名映射缺失，已在 README 补表；按 #3「遵循项目现有约定」保留编号命名 |
 | `doc-sync` | ✅ 符合（本轮补） | README 目录树补 `Fields/`、`Queries/`；《07》§1.1、《08》§12.7、《13》§5.4、《12》v1.84 与代码一致 |
-| #6 提交前 build/test 门禁 | ✅ 符合 | 本轮两次全量实跑，非「预计通过」 |
+| #6 提交前 build/test 门禁 | ✅ 符合 | 本轮实测：`--no-incremental` 全量构建 0 警告；后端**连跑 3 次 366/366**、前端 59/59、`gen-entities.sh --check` 通过，均非「预计通过」 |
 
 ---
 
@@ -50,6 +50,12 @@
   - **(a) 开闸**：补 24 条构造函数 `<summary>`（每类由单行拆成 4 行，约 +96 行样板）→ 打开 `GenerateDocumentationFile` → 后续新增公共 API 自动有门禁；
   - **(b) 明确豁免**：维持关闭，但在本文件与 `Entities.csproj` 注释里写清「实体工程公有 API 注释不入产物，理由：生成物体积 + 24 个样板构造噪声」。
 
+- **【v1.4 已处理，用户选 (a)】**：`State/EntityDefaults.cs` 的 24 个类改为「类摘要 + 构造摘要 + 构造体」三段式，`Entities.csproj` 打开 `GenerateDocumentationFile=true`（`NoWarn` 注释同步订正，CS1591 不抑制）。开闸后**又暴露两类既有文档缺陷**，均已修：
+  - `InspectionOrder.Biz.cs` 的 `Search` / `SearchForExport` 后来新增了 `productionBatchNo` 形参却没补 `<param>` → **CS1573** 2 条（去重后 2 处，按 MSBuild 双写打 4 条）；
+  - 同文件两处 `<see cref="Search"/>` 因生成器另有 `Search(..., PageParameter)` 重载而歧义 → **CS0419** 2 条，改为 `<c>Search</c>`。
+  - 该文件是 XCode「生成一次、之后由人维护」的业务区（实测重新生成后编辑仍在），故直接手改合法；同时给 `gen-entities.sh` 的漂移过滤加 `*.Biz.cs) continue`，避免下次又误报。
+  - 结果：实体工程 `--no-incremental` **0 警告 0 错误**，且注释 XML 现在随产物输出。
+
 ### S3. 标准文档名与编号名缺映射（本轮已修）
 
 - **证据**：`development-conventions` 要求 `Doc/需求文档.md`、`Doc/功能清单.md`、`Doc/架构设计.md`；本项目用 `01-需求规格说明书`、`12-开发进度与缺口清单`、`02/03/07`。
@@ -65,7 +71,9 @@
 
 - **证据**：`SupplierContactServiceTests.Delete_LastContact_Warns:250` 等用例在 `finally` 里 `File.Delete(dbPath)`，偶发 `IOException: The process cannot access the file ... because it is being used by another process`。**本轮累计实测：单跑该用例 3 次中 1 次失败；全量 7 次中 4 次出现该失败**（失败例在不同轮次还会漂移到其他同模式用例，如 `ReceiptServiceTests`）。`%TEMP%` 已堆积 **4720** 个 `IQC_*.db`。失败点在**清理**而非断言——同一批代码在其他轮次可 366/366 全绿。
 - **性质**：非本轮引入；`TestDb` 已设 `Pooling=false`，但句柄释放与杀毒/索引扫描仍会竞争。
-- **建议**：`TestDb` 增加带退避重试的 `Cleanup(dbPath)`（3 次 × 50ms），并把 27 个文件 **154 处** `if (File.Exists(dbPath)) File.Delete(dbPath);` 替换为它。改动机械、可独立成一次提交，别和业务改动混。
+- **建议**：`TestDb` 增加带退避重试的 `Cleanup(dbPath)`，并把 27 个文件 **154 处** `if (File.Exists(dbPath)) File.Delete(dbPath);` 替换为它。改动机械、可独立成一次提交，别和业务改动混。
+- **【v1.4 已处理，用户答「要」】**：`TestDb.Cleanup(String dbPath)` 落地：5 次 × 40ms 退避重试（总上限 200ms），捕获 `IOException` / `UnauthorizedAccessException`；**全部失败则放弃删除、不抛异常**——每个用例的库名是唯一 GUID，残留文件不影响后续用例，与其让测试假红不如留给系统回收。替换时用精确字面匹配（非正则），实际命中 **28 个文件 159 处**（比预估多 1 文件 5 处，是本轮新增的 `EntityFinderTests`），残留检查为 0。验证：`--no-incremental` 0 警告 + **连跑 3 次全量 366/366、零 IOException**（此前 7 次里 4 次命中）。
+- **遗留**：`%TEMP%` 里已堆积的约 4720 个 `IQC_*.db` 属历史残留，本轮未做清理（个人目录删除需另行确认）；新用例不再新增失败残留。
 
 ---
 
@@ -84,13 +92,13 @@
 ### 构建与测试（真实执行）
 
 - `dotnet build src/NewLife.IQC/NewLife.IQC.sln --no-incremental` → **0 警告 0 错误**
-- `dotnet test` → **366/366**（本轮两次全量：366 通过；此前一轮 365 通过 + 1 项 teardown 偶发，见 S5）
+- `dotnet test` → **366/366，连跑 3 次**（此前 7 次全量里 4 次命中 teardown 偶发，已由 S5 修复；修复后零 IOException）
 - `src/NewLife.IQC.Frontend` `npx vitest run` → **6 文件 / 59 项全通过**
 - `bash tools/gen-entities.sh --check` → **通过**（生成物与 Model.xml 一致）
 
 ### 注释完整度（实测而非目测）
 
-- 对 `NewLife.IQC.Entities.csproj` 加 `-p:GenerateDocumentationFile=true` 重编译，按文件统计 CS1591：唯一缺口是 `State/EntityDefaults.cs`（48 条 = 24 × 2）。**本轮新增的 `Queries/`、`Fields/` 两个文件均为 0 条**，说明公共成员注释齐全。
+- 复审时先以 `-p:GenerateDocumentationFile=true` 临时重编译取证：按文件统计 CS1591，唯一缺口是 `State/EntityDefaults.cs`（48 条 = 24 × 2）；**本轮新增的 `Queries/`、`Fields/` 两个文件均为 0 条**，说明公共成员注释齐全。v1.4 已把该开关固化进 csproj 并补齐 24 条构造注释，全工程 0 警告。
 
 ### 自研理由（`newlife-global-standards` #5 要求「确需自研时注明理由」）
 
@@ -112,13 +120,14 @@
 
 ## 六、整改路线图
 
-1. **本轮已完成**：README 补标准名映射与 `Fields/`、`Queries/` 目录；删除 `EntityFields.cs` 未使用 using；订正上一轮 EntityDefaults 注释误判（写入 S2）。
-2. **下一次迭代（按爆炸半径从小到大）**：S5 测试清理重试（机械、可独立提交）→ S1 状态词汇表下沉（先建 `IqcStatus`，再逐模块收敛）→ S2 文档生成开关二选一定策。
-3. **数据量上来之前**：S4 工作台改库侧差集。
+1. **v1.3 已完成**：README 补标准名映射与 `Fields/`、`Queries/` 目录；删除 `EntityFields.cs` 未使用 using；订正上一轮 EntityDefaults 注释误判（写入 S2）。
+2. **v1.4 已完成（用户拍板）**：S2 选 (a) —— 24 个构造补 `<summary>` + 实体工程开文档生成，连带修 CS1573/CS0419；S5 —— `TestDb.Cleanup` 退避重试 + 159 处替换，连跑 3 次 366/366。
+3. **下一次迭代**：S1 状态词汇表下沉（先建 `Entities/State/IqcStatus`，再逐模块收敛 Services 常量与字面量）。
+4. **数据量上来之前**：S4 工作台改库侧差集。
 
 ---
 
-## 七、本轮处理闭环（v1.3）
+## 七、本轮处理闭环（v1.3 → v1.4）
 
 | 复审项 | 状态 | 落地位置 |
 |---|---|---|
@@ -126,11 +135,11 @@
 | S3 标准文档名映射 | ✅ 已处理 | README「AI 协作声明」新增映射表（保留编号命名，援引 #3） |
 | 可选 4 未使用 using | ✅ 已处理 | `Entities/Fields/EntityFields.cs` 删除 `using XCode;`、`using XCode.DataAccessLayer;`，重编译 0 警告 |
 | doc-sync：目录树缺新目录 | ✅ 已处理 | README 目录结构补 `Fields/`（测试句柄）、`Queries/`（数据层查询） |
-| 上一轮「EntityDefaults 构造补 summary ✅」 | ⚠️ **订正为未完成** | 实测 48 条 CS1591；改记为 S2，与文档生成开关联动 |
+| 上一轮「EntityDefaults 构造补 summary ✅」 | ✅ v1.4 真正处理 | 24 个构造各补 `<summary>`，`Entities.csproj` 开文档生成，实测 0 警告 |
 | S1 状态字面量跨层重复 | 🟡 待排期 | 本轮只记录，不动代码（涉及 Services + Entities 两侧，避免与复审混提交） |
-| S2 实体工程文档生成 | 🟡 待你定策 | 两个方案成本已量化，见 §3 S2 |
+| S2 实体工程文档生成 | ✅ 已处理（用户选 a） | 开闸 + 24 构造注释 + 修 `InspectionOrder.Biz.cs` 的 CS1573/CS0419；`gen-entities.sh` 加 `*.Biz.cs` 跳过 |
 | S4 工作台全量拉取 | 🟡 待排期 | 保持既有语义，未改 |
-| S5 测试清理偶发 | 🟡 待排期 | 已给出替换范围（27 文件 / 154 处） |
+| S5 测试清理偶发 | ✅ 已处理（用户答「要」） | `TestDb.Cleanup` 5×40ms 退避 + 28 文件 159 处替换；连跑 3 次 366/366、零 IOException |
 | 可选 1/2/3/5 | 🟡 记录 | 不影响功能，见 §四 |
 
 ---
@@ -149,4 +158,4 @@
 | 契约重复定义（v1.2） | ✅ | 收敛到 `NewLife.IQC.Contracts`，`ContractSingleSourceTests` 两项守卫 |
 | 表间 `<Relation>` | 🟡 架构债 | 已有 `InspectPlan.Relation.cs` / `ItemMaster.Relation.cs`，剩余关系随建模轮次评估 |
 
-*文档 22 v1.3 结束。本报告为 2026-12-01 时点合规复审，不替代 Doc/05 与 Doc/06 的历史基线。*
+*文档 22 v1.4 结束。本报告为 2026-12-01 时点合规复审，不替代 Doc/05 与 Doc/06 的历史基线。*

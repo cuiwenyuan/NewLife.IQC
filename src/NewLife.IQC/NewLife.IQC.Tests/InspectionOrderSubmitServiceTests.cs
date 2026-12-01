@@ -58,7 +58,7 @@ public class InspectionOrderSubmitServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -78,7 +78,7 @@ public class InspectionOrderSubmitServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -99,7 +99,7 @@ public class InspectionOrderSubmitServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
     #endregion
@@ -121,7 +121,7 @@ public class InspectionOrderSubmitServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
     #endregion
@@ -146,7 +146,7 @@ public class InspectionOrderSubmitServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
 
@@ -177,7 +177,7 @@ public class InspectionOrderSubmitServiceTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
         }
     }
     #endregion

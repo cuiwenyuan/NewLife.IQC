@@ -61,7 +61,7 @@ public class DimensionSpecImportTests
             Assert.Equal("*", log.FieldName);
             Assert.Contains("导入新增", log.NewValue);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Theory(DisplayName = "规格导入：百分比公差按标准值换算（±10% → ±5）")]
@@ -103,7 +103,7 @@ public class DimensionSpecImportTests
             Assert.Contains(result.Errors, e => e.Message.Contains("标准值"));
             Assert.Contains(result.Errors, e => e.Message.Contains("公差"));
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格导入：重复导入同表按料号+项目覆盖，不产生重复行")]
@@ -126,7 +126,7 @@ public class DimensionSpecImportTests
             Assert.Equal(60m, all[0].StdValue);
             Assert.Equal(60.2m, all[0].UpperLimit);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格导入：直接上下限支持非对称，且与公差互斥")]
@@ -151,7 +151,7 @@ public class DimensionSpecImportTests
             Assert.False(conflict.Success);
             Assert.Contains("只能填一种", conflict.Errors[0].Message);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格导入：导入后建单能取到新规格，不再报缺项")]
@@ -184,7 +184,7 @@ public class DimensionSpecImportTests
             Assert.Equal(12.5m, effective[0].StdValue);
             Assert.Equal(12.55m, effective[0].UpperLimit);
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 
     [Fact(DisplayName = "规格导入：文件内同料号同项目重复报错中断")]
@@ -202,6 +202,6 @@ public class DimensionSpecImportTests
             Assert.Contains("重复", result.Errors[0].Message);
             Assert.Empty(ItemDimensionSpec.FindAll());
         }
-        finally { if (File.Exists(dbPath)) File.Delete(dbPath); }
+        finally { TestDb.Cleanup(dbPath); }
     }
 }

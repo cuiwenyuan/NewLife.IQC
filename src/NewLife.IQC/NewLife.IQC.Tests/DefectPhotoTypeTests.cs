@@ -98,7 +98,7 @@ public class DefectPhotoTypeTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
             if (Directory.Exists(photoDir)) Directory.Delete(photoDir, true);
         }
     }
@@ -124,7 +124,7 @@ public class DefectPhotoTypeTests
         }
         finally
         {
-            if (File.Exists(dbPath)) File.Delete(dbPath);
+            TestDb.Cleanup(dbPath);
             if (Directory.Exists(photoDir)) Directory.Delete(photoDir, true);
         }
     }

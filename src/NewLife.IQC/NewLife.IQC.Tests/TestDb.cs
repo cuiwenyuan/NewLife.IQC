@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Threading;
 using NewLife.IQC.Entities;
 using XCode;
 using XCode.DataAccessLayer;
@@ -51,6 +52,32 @@ public static class TestDb
         DefectDict.Meta.Table.ConnName = connName; DefectDict.Meta.ConnName = connName;
         Rectification.Meta.Table.ConnName = connName; Rectification.Meta.ConnName = connName;
         return dbPath;
+    }
+
+    /// <summary>删除测试库文件；被瞬时占用时退避重试，避免测试在清理阶段失败。</summary>
+    /// <remarks>
+    /// 为什么需要（2026-12-01 复审 S5）：Windows 上杀毒/索引扫描会短暂持有新生成的 <c>.db</c> 文件，
+    /// 直接 <c>File.Delete</c> 偶发 <c>IOException: being used by another process</c>——失败点是 <c>finally</c>
+    /// 里的清理，而不是断言本身。实测全量 7 次里 4 次命中，属于纯噪声，会把真实回归也一起遮掉。
+    /// <para>策略：重试 5 次 × 40ms（总上限 200ms）；全部失败则放弃删除、不抛异常。
+    /// 每个用例的库名都是唯一 GUID，残留文件不会影响后续用例；与其让测试假红，不如留给系统回收。</para>
+    /// </remarks>
+    /// <param name="dbPath"><see cref="NewDb"/> 返回的库文件路径。</param>
+    public static void Cleanup(String dbPath)
+    {
+        if (String.IsNullOrEmpty(dbPath)) return;
+
+        for (var i = 0; i < 5; i++)
+        {
+            try
+            {
+                if (!File.Exists(dbPath)) return;
+                File.Delete(dbPath);
+                return;
+            }
+            catch (IOException) { Thread.Sleep(40); }
+            catch (UnauthorizedAccessException) { Thread.Sleep(40); }
+        }
     }
 
     /// <summary>

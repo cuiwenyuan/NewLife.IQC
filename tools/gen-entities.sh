@@ -86,6 +86,7 @@ generated_changes() {
             */*) continue ;;            # 子目录 = 手写区（Fields/ Queries/ Audit/ State/ Relations/ Config/）
             SystemWebCompat.cs) continue ;;  # 顶层手写文件（System.Web 垫片）
             *.csproj) continue ;;       # 工程文件由人维护（包版本/注释），不是生成物
+            *.Biz.cs) continue ;;       # 业务区：生成器只在缺失时创建，之后由人维护（手写 Search 等）
         esac
         printf '%s\n' "$line"
     done
