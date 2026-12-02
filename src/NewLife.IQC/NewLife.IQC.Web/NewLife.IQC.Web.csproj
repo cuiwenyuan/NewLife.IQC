@@ -30,8 +30,8 @@
            只升 Core 配 XCode 12.3 → TypeLoadException: get_Id），详见 Doc/08 §12.7。
          ★ Cube 稳定版尚未跟上 XCode 12.4，故只能取 6.16.2026.1128-beta0715（NuGet 上 Cube/Cube.Vue
            的最新版本就是它，含 prerelease）。出稳定版后两个包一起换。 -->
-    <PackageReference Include="NewLife.Cube" Version="6.16.2026.1128-beta0715" />
-    <PackageReference Include="NewLife.Cube.Vue" Version="1.0.2026.1128-beta0715" />
+    <PackageReference Include="NewLife.Cube" Version="6.17.2026.1202" />
+    <PackageReference Include="NewLife.Cube.Vue" Version="1.1.2026.1202" />
     <!-- ★ 传递依赖钉版（2026-12-01）：Cube 1128-beta 的 nuspec 仍钉着旧 beta（Remoting 4.0.1122-beta、
          Office 1.5.1120-beta、Stardust 3.10.1126-beta），而这三个包的新稳定版已发布。
          这里显式引用覆盖传递版本，把整条链路拉到最新稳定，避免「主包最新、底座还是 beta」的半吊子状态。
