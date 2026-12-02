@@ -100,7 +100,7 @@ public class PlanBindingService
         if (!IsValidCategory(plan.Category))
             throw new IqcBusinessException($"方案 {plan.PlanCode} v{plan.Version} 的类别 {plan.Category} 非法，必须是 Visual/Function/Dimension 之一");
 
-        var itemCount = InspectPlanItem.FindAllByPlanId(plan.Id).Count(e => e.IsApplicable != false);
+        var itemCount = InspectPlanLine.FindAllByPlanId(plan.Id).Count(e => e.IsApplicable != false);
         if (itemCount == 0)
             throw new IqcBusinessException($"方案 {plan.PlanCode} v{plan.Version} 没有适用的检验项，不能发布");
 

@@ -26,21 +26,21 @@ using XCode.Shards;
 
 namespace NewLife.IQC.Entities;
 
-public partial class DefectDict : Entity<DefectDict>
+public partial class Defect : Entity<Defect>
 {
     #region 对象操作
     // 控制最大缓存数量，Find/FindAll查询方法在表行数小于该值时走实体缓存
     private static Int32 MaxCacheCount = 1000;
 
-    static DefectDict()
+    static Defect()
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
         //df.Add(nameof(SortCode));
 
         // 拦截器 UserFilter、TimeFilter、IPFilter
-        // 不启用：审计六列由 Audit/DefectDict.Audit.cs 里的 AuditStamp 统一填充，
-        // 与 InspectItemDict 等字典表保持一致，避免两套机制打架（Doc/14）。
+        // 不启用：审计六列由 Audit/Defect.Audit.cs 里的 AuditStamp 统一填充，
+        // 与 InspectItem 等字典表保持一致，避免两套机制打架（Doc/14）。
 
         // 实体缓存
         // var ec = Meta.Cache;
@@ -86,9 +86,9 @@ public partial class DefectDict : Entity<DefectDict>
     //    // InitData一般用于当数据表没有数据时添加一些默认数据，该实体类的任何第一次数据库操作都会触发该方法，默认异步调用
     //    if (Meta.Session.Count > 0) return;
 
-    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化DefectDict[缺陷类型字典(不合格归类与Pareto统计)]数据……");
+    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化Defect[缺陷类型字典(不合格归类与Pareto统计)]数据……");
 
-    //    var entity = new DefectDict();
+    //    var entity = new Defect();
     //    entity.DefectCode = "abc";
     //    entity.DefectName = "abc";
     //    entity.Category = "abc";
@@ -100,7 +100,7 @@ public partial class DefectDict : Entity<DefectDict>
     //    entity.UpdateUserName = "abc";
     //    entity.Insert();
 
-    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化DefectDict[缺陷类型字典(不合格归类与Pareto统计)]数据！");
+    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化Defect[缺陷类型字典(不合格归类与Pareto统计)]数据！");
     //}
 
     ///// <summary>已重载。基类先调用Valid(true)验证数据，然后在事务保护内调用OnInsert</summary>
@@ -123,8 +123,8 @@ public partial class DefectDict : Entity<DefectDict>
 
     #region 高级查询
 
-    // Select Count(Id) as Id,Category From IQC_DefectDict Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
-    static readonly FieldCache<DefectDict> _CategoryCache = new(nameof(Category))
+    // Select Count(Id) as Id,Category From IQC_Defect Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
+    static readonly FieldCache<Defect> _CategoryCache = new(nameof(Category))
     {
         //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
     };

@@ -83,7 +83,7 @@
 ## 四、观察项 / 低优先级建议（非阻塞）
 
 ### ① `ForbidConcession` 布尔前缀不符合 `IsXxx/HasXxx`
-- 位置：`InspectPlanItem` / `InspectOrderItem` 的「禁止让步接收」字段。
+- 位置：`InspectPlanLine` / `InspectOrderItem` 的「禁止让步接收」字段。
 - 现状：`ForbidConcession` 语义清晰，但严格按 xcode-conventions 应统一为 `IsForbidConcession` 或 `ConcessionForbidden`。
 - 建议：下一轮数据模型微调时一并改名并重生成（低优先级，不影响运行）。
 - 补充：`IncludeUpper/IncludeLower` 用 `Include` 前缀同理非 `Is/Has`，但「边界含/不含」语义以 Include 表达更自然，可保留或按需统一。

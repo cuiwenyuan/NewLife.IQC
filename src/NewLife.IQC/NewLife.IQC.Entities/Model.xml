@@ -174,7 +174,7 @@
         <Index Columns="SpecFamilyId" />
       </Indexes>
     </Table>
-    <Table Name="InspectItemDict" TableName="IQC_InspectItemDict" Description="检验项目字典(预设库)">
+    <Table Name="InspectItem" TableName="IQC_InspectItem" Description="检验项目字典(预设库)">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="InspectItemCode" DataType="String" Nullable="False" Description="检验项目编码（唯一键）" />
@@ -230,7 +230,7 @@
         <Index Columns="PlanCode" />
       </Indexes>
     </Table>
-    <Table Name="InspectPlanItem" TableName="IQC_InspectPlanItem" Description="检验方案明细(含物料级适用标志与公差)">
+    <Table Name="InspectPlanLine" TableName="IQC_InspectPlanLine" Description="检验方案明细(含物料级适用标志与公差)">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="PlanId" DataType="Int32" Description="方案Id" />
@@ -491,7 +491,7 @@
         <Index Columns="OrderId" />
       </Indexes>
     </Table>
-    <Table Name="DefectDict" TableName="IQC_DefectDict" Description="缺陷类型字典(不合格归类与 Pareto 统计)">
+    <Table Name="Defect" TableName="IQC_Defect" Description="缺陷类型字典(不合格归类与 Pareto 统计)">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="DefectCode" DataType="String" Nullable="False" Description="缺陷编码（唯一键）" />

@@ -62,7 +62,7 @@ public class DimensionSpecExcelTests
         {
             new ItemMaster { ItemCode = "M-SRC", ItemName = "源", Enable = true }.Insert();
             new ItemMaster { ItemCode = "M-DST", ItemName = "目标", Enable = true }.Insert();
-            new InspectItemDict
+            new InspectItem
             {
                 InspectItemCode = "D-EXP", ItemName = "导出项", Category = InspectPlan.CategoryDimension, Enable = true
             }.Insert();
@@ -107,7 +107,7 @@ public class DimensionSpecExcelTests
         try
         {
             new ItemMaster { ItemCode = "M001", ItemName = "往返料号", Enable = true }.Insert();
-            new InspectItemDict
+            new InspectItem
             {
                 InspectItemCode = "D001", ItemName = "长度", Category = InspectPlan.CategoryDimension, Enable = true
             }.Insert();

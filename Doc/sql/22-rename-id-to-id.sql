@@ -8,7 +8,7 @@
         避免 JSON 键出现 orderID 这类 CamelCase 变形，也与 Cube 新实体写法一致。
 
   范围：全部 IQC_ 业务表（21 张）中以大写 ID 结尾的列，共 35 列：
-        - 主键 Id：18 张自增表（Supplier / InspectItemDict 为自然键，无此列）
+        - 主键 Id：18 张自增表（Supplier / InspectItem 为自然键，无此列）
         - 外键 OrderId ×8、ItemId ×3、PlanId ×3、ReceiptId ×1、ObjectId ×1、DefaultPlanId ×1
         另含 14 个索引名（IX_/IU_ 里的 OrderID/ItemID/PlanID 等片段）。
 

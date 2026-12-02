@@ -12,16 +12,16 @@ vi.mock('element-plus', () => ({ ElMessage: el }));
 
 // 只替换真正会发请求的两个 api 模块，其余保持真实（本次用例不触发它们）。
 const api = vi.hoisted(() => ({
-  getDefectDict: vi.fn(),
+  getDefects: vi.fn(),
   reviewDisposition: vi.fn(),
 }));
-vi.mock('../api/defectDict', () => ({ getDefectDict: api.getDefectDict }));
+vi.mock('../api/defect', () => ({ getDefects: api.getDefects }));
 // applyReceiptLine 会顺带取该物料的检验方案，这里给个「未配置」分支即可，不影响批号断言
 vi.mock('../api/inspectPlan', () => ({ getInspectPlan: vi.fn().mockResolvedValue(null) }));
 vi.mock('../api/disposition', () => ({ reviewDisposition: api.reviewDisposition }));
 
 import { useInspectionStore } from '../stores/inspection';
-import type { DefectDictItemDto, OrderSubmitResultDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
+import type { DefectItemDto, OrderSubmitResultDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 
 /** 造一个「已提交、待审核」的结果，review() 只认 orderId。 */
 function submitResult(): OrderSubmitResultDto {
@@ -174,33 +174,33 @@ describe('检验录入 store：缺陷类型字典', () => {
   });
 
   it('只请求一次，重复进入页面不重复拉字典', async () => {
-    const dict: DefectDictItemDto[] = [{ defectCode: 'SCR', defectName: '划伤', category: 'Visual' }];
-    api.getDefectDict.mockResolvedValue(dict);
+    const dict: DefectItemDto[] = [{ defectCode: 'SCR', defectName: '划伤', category: 'Visual' }];
+    api.getDefects.mockResolvedValue(dict);
     const store = useInspectionStore();
 
-    await store.loadDefectDict();
-    await store.loadDefectDict();
+    await store.loadDefects();
+    await store.loadDefects();
 
-    expect(api.getDefectDict).toHaveBeenCalledTimes(1);
-    expect(store.defectDict).toHaveLength(1);
-    expect(store.defectDictLoaded).toBe(true);
+    expect(api.getDefects).toHaveBeenCalledTimes(1);
+    expect(store.defects).toHaveLength(1);
+    expect(store.defectsLoaded).toBe(true);
   });
 
   it('拉取失败时给空字典且不抛异常，下次进入仍可重试', async () => {
-    api.getDefectDict.mockRejectedValue(new Error('network'));
+    api.getDefects.mockRejectedValue(new Error('network'));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const store = useInspectionStore();
 
-    await expect(store.loadDefectDict()).resolves.toBeUndefined();
+    await expect(store.loadDefects()).resolves.toBeUndefined();
 
-    expect(store.defectDict).toHaveLength(0);
-    expect(store.defectDictLoaded).toBe(false); // 没置已加载，才能重试
+    expect(store.defects).toHaveLength(0);
+    expect(store.defectsLoaded).toBe(false); // 没置已加载，才能重试
 
-    api.getDefectDict.mockResolvedValue([{ defectCode: 'SCR', defectName: '划伤', category: 'Visual' }]);
-    await store.loadDefectDict();
+    api.getDefects.mockResolvedValue([{ defectCode: 'SCR', defectName: '划伤', category: 'Visual' }]);
+    await store.loadDefects();
 
-    expect(api.getDefectDict).toHaveBeenCalledTimes(2);
-    expect(store.defectDictLoaded).toBe(true);
+    expect(api.getDefects).toHaveBeenCalledTimes(2);
+    expect(store.defectsLoaded).toBe(true);
     warn.mockRestore();
   });
 });

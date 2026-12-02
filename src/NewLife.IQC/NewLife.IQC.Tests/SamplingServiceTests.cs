@@ -50,7 +50,7 @@ public class SamplingServiceTests
     [Fact(DisplayName = "标准快照：由方案明细映射且未落库（OrderId=0）")]
     public void OrderItemSnapshot_FromPlan()
     {
-        var plan = new InspectPlanItem
+        var plan = new InspectPlanLine
         {
             InspectItemCode = "D001",
             Category = InspectionJudger.CategoryDimension,

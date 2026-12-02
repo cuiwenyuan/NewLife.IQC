@@ -48,7 +48,7 @@ public class EntityModelTests
     public void AllEntities_PrimaryKey_MustBeIdentityId()
     {
         // 2026-11-24 铁律钉死：Cube 框架只为整数主键自动补列表排序，
-        // 自然键主键（Supplier/InspectItemDict/DefectDict 曾用业务码当主键）翻页到第二页
+        // 自然键主键（Supplier/InspectItem/Defect 曾用业务码当主键）翻页到第二页
         // 会报 XCode「requires a sort column」。业务规范：主键一律自增 Id，业务码做唯一键。
         var types = typeof(InspectionOrder).Assembly.GetTypes()
             .Where(t => t.IsClass && !t.IsAbstract && typeof(IEntity).IsAssignableFrom(t))
@@ -99,8 +99,8 @@ public class EntityModelTests
     public void NaturalKeyColumns_MustHaveUniqueIndex()
     {
         AssertUniqueIndex(Supplier.Meta.Table, "SupplierCode");
-        AssertUniqueIndex(InspectItemDict.Meta.Table, "InspectItemCode");
-        AssertUniqueIndex(DefectDict.Meta.Table, "DefectCode");
+        AssertUniqueIndex(InspectItem.Meta.Table, "InspectItemCode");
+        AssertUniqueIndex(Defect.Meta.Table, "DefectCode");
 
         // ItemMaster 是既有先例（Id 主键 + ItemCode 唯一索引），一并在守卫范围内
         AssertUniqueIndex(ItemMaster.Meta.Table, "ItemCode");

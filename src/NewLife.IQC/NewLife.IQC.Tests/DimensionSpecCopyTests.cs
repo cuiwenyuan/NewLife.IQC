@@ -19,12 +19,12 @@ public class DimensionSpecCopyTests
             Status = PlanBindingService.StatusPublished, Enable = true
         };
         plan.Insert();
-        new InspectPlanItem
+        new InspectPlanLine
         {
             PlanId = plan.Id, InspectItemCode = "D-LEN", Category = InspectPlan.CategoryDimension,
             IsApplicable = true, Ac = 0, StdValue = 0, UpperLimit = 0, LowerLimit = 0
         }.Insert();
-        new InspectPlanItem
+        new InspectPlanLine
         {
             PlanId = plan.Id, InspectItemCode = "D-WID", Category = InspectPlan.CategoryDimension,
             IsApplicable = true, Ac = 0, StdValue = 0, UpperLimit = 0, LowerLimit = 0

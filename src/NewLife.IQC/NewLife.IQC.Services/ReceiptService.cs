@@ -16,7 +16,7 @@ namespace NewLife.IQC.Services;
 ///   <item><description>查物料默认“已发布”检验方案并冻结版本号到检验单（标准快照，历史可重现）。</description></item>
 ///   <item><description>无方案 → 抛出 <see cref="IqcBusinessException"/>（挂起告警，由上层捕获提示 QE）。</description></item>
 ///   <item><description>按抽样双模式计算三类件数（默认 5/3/1，钳制到系统上限），生成检验单项标准快照与逐件空网格（默认合格）。</description></item>
-///   <item><description>物料级 N/A（<c>InspectPlanItem.IsApplicable=false</c>）项目排除，不进网格、不进判定分母。</description></item>
+///   <item><description>物料级 N/A（<c>InspectPlanLine.IsApplicable=false</c>）项目排除，不进网格、不进判定分母。</description></item>
 /// </list>
 /// 全部写入包在同一数据库事务内，保证跨实体一致性。
 /// </remarks>
@@ -117,7 +117,7 @@ public class ReceiptService
                 {
                     if (pi.IsApplicable == false) continue;
 
-                    var dict = InspectItemDict.FindByInspectItemCode(pi.InspectItemCode);
+                    var dict = InspectItem.FindByInspectItemCode(pi.InspectItemCode);
                     var itemName = dict?.ItemName ?? pi.InspectItemCode;
                     var sampleCount = ResolveItemSampleCount(pi, order);
 
@@ -243,7 +243,7 @@ public class ReceiptService
     /// <summary>
     /// 按检验类别取该项的抽检件数（落在该项所属类别的区块件数上）。
     /// </summary>
-    private static Int32 ResolveItemSampleCount(InspectPlanItem planItem, InspectionOrder order)
+    private static Int32 ResolveItemSampleCount(InspectPlanLine planItem, InspectionOrder order)
     {
         return planItem.Category switch
         {

@@ -1,7 +1,7 @@
 -- 2026-11-24 增量迁移：尺寸 / 测量（Dimension）基础数据 + 并入通用默认方案
 -- 原则：只做 additive 数据种子，不改表结构、不删数据；幂等，可重复执行。
 -- 内容：
---   1. IQC_InspectItemDict 预置 11 条常用测量项（编码 IT-DIM-10..20），「项目名称 × 检具」
+--   1. IQC_InspectItem 预置 11 条常用测量项（编码 IT-DIM-10..20），「项目名称 × 检具」
 --      配对来自 F152A1 模板「Dimensions / other measure items」区的检具下拉清单
 --      （卡尺 / 内径千分尺 / 外径千分尺 / 高度尺 / 塞规 / 螺纹规 / 塞尺 / 电容表 / 电阻表 / 线圈仪）。
 --      抽检数按模板默认 3 件；公差模式 Deviation（上下偏差按图纸逐料号在方案里填）。
@@ -16,7 +16,7 @@ SET XACT_ABORT ON;
 BEGIN TRAN;
 
 -- ============ 1. 常用测量项字典预置（幂等：已有编码不覆盖） ============
-MERGE IQC_InspectItemDict AS t
+MERGE IQC_InspectItem AS t
 USING (VALUES
     (N'IT-DIM-10', N'长度 / 宽度',        N'Dimension', N'卡尺',       N'Deviation', 3, N'按图纸公差', 200),
     (N'IT-DIM-11', N'高度',               N'Dimension', N'高度尺',     N'Deviation', 3, N'按图纸公差', 210),
@@ -38,7 +38,7 @@ WHEN NOT MATCHED THEN
             s.ReferenceValue, 1, s.SortCode);
 
 -- ============ 2. 补进通用默认方案（幂等：按「方案 + 项目编码」判重） ============
-INSERT INTO IQC_InspectPlanItem
+INSERT INTO IQC_InspectPlanLine
     (PlanId, InspectItemCode, Category, StdValue, UpperDeviation, LowerDeviation,
      UpperLimit, LowerLimit, Unit, DecimalPlaces, IncludeUpper, IncludeLower,
      Ac, IsKeyItem, ForbidConcession, IsApplicable, DefaultSampleCount, Equipment,
@@ -50,22 +50,22 @@ SELECT
     d.ReferenceValue,
     22 + ROW_NUMBER() OVER (ORDER BY d.SortCode)
 FROM IQC_InspectPlan p
-CROSS JOIN IQC_InspectItemDict d
+CROSS JOIN IQC_InspectItem d
 WHERE p.PlanCode = N'PLAN-F152A1-DEFAULT' AND p.Deleted = 0
   AND d.Deleted = 0
   AND (d.InspectItemCode LIKE N'IT-DIM-1_' OR d.InspectItemCode = N'IT-DIM-20')
   AND NOT EXISTS (
-      SELECT 1 FROM IQC_InspectPlanItem i
+      SELECT 1 FROM IQC_InspectPlanLine i
       WHERE i.PlanId = p.Id AND i.InspectItemCode = d.InspectItemCode AND i.Deleted = 0
   );
 
 COMMIT;
 
 -- ============ 3. 自检（预期：Dimension 新增 11 条；默认方案明细 22 → 33） ============
-SELECT COUNT(*) AS NewDimDict FROM IQC_InspectItemDict
+SELECT COUNT(*) AS NewDimDict FROM IQC_InspectItem
 WHERE InspectItemCode IN (N'IT-DIM-10', N'IT-DIM-11', N'IT-DIM-12', N'IT-DIM-13', N'IT-DIM-14',
                           N'IT-DIM-15', N'IT-DIM-16', N'IT-DIM-17', N'IT-DIM-18', N'IT-DIM-19', N'IT-DIM-20');
 
-SELECT COUNT(*) AS DefaultPlanItems FROM IQC_InspectPlanItem i
+SELECT COUNT(*) AS DefaultPlanItems FROM IQC_InspectPlanLine i
 JOIN IQC_InspectPlan p ON p.Id = i.PlanId
 WHERE p.PlanCode = N'PLAN-F152A1-DEFAULT';

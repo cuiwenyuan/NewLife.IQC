@@ -79,12 +79,12 @@ public static class SamplingService
     /// <summary>
     /// 由物料检验方案明细生成检验单项标准快照（含上下限/单位/判定方式冗余），未落库。
     /// </summary>
-    /// <param name="planItem">物料检验方案明细（<see cref="InspectPlanItem"/>）。</param>
+    /// <param name="planItem">物料检验方案明细（<see cref="InspectPlanLine"/>）。</param>
     /// <param name="itemName">项目名称（取自检验项目字典；自定义方案项直接传名称）。</param>
     /// <param name="sampleCount">该项实际抽检件数。</param>
     /// <param name="source">来源标记：<see cref="SourceFromPlan"/> 或 <see cref="SourceCustom"/>。</param>
     /// <returns>未保存的 <see cref="InspectOrderItem"/> 实例（OrderId 由调用方回填）。</returns>
-    public static InspectOrderItem CreateOrderItemFromPlan(InspectPlanItem planItem, String itemName, Int32 sampleCount, String source)
+    public static InspectOrderItem CreateOrderItemFromPlan(InspectPlanLine planItem, String itemName, Int32 sampleCount, String source)
     {
         return new InspectOrderItem
         {

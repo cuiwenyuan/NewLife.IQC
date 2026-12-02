@@ -1,7 +1,7 @@
 -- 2026-11-24 增量迁移：检验项目基础默认设置（来源《IQC检验模板.xls》F152A1 进货检验记录报告）
 -- 原则：只做 additive 数据种子，不改表结构、不删数据；幂等，可重复执行。
 -- 内容：
---   1. IQC_InspectItemDict 预置 19 条外观（Visual）+ 3 条性能测试（Function）检验项目；
+--   1. IQC_InspectItem 预置 19 条外观（Visual）+ 3 条性能测试（Function）检验项目；
 --      「其它（可输入…）」两类占位行不预置——录入页本就支持手工添加自定义项。
 --   2. 新建一张「通用默认方案」PLAN-F152A1-DEFAULT（Published、IsDefault=1）并带入以上全部项目，
 --      抽检数按模板：外观 5 件、实装 1 件、高压/扭力各 3 件。
@@ -18,7 +18,7 @@ SET XACT_ABORT ON;
 BEGIN TRAN;
 
 -- ============ 1. 检验项目字典预置（幂等：已存在的编码不覆盖，管理员手工改过的不回滚） ============
-MERGE IQC_InspectItemDict AS t
+MERGE IQC_InspectItem AS t
 USING (VALUES
     -- ---------------- 外观（Visual，默认抽检 5 件，检具=目测） ----------------
     (N'IT-VIS-01', N'包装外观',                       N'Visual',   N'目测', N'None', 5, N'无破损、标识清楚、正确',                     10),
@@ -60,7 +60,7 @@ BEGIN
             N'通用默认方案（来源 F152A1 进货检验模板：外观 19 项 + 性能测试 3 项；尺寸项按料号图纸另行添加）',
             N'system');
 
-    INSERT INTO IQC_InspectPlanItem
+    INSERT INTO IQC_InspectPlanLine
         (PlanId, InspectItemCode, Category, StdValue, UpperDeviation, LowerDeviation,
          UpperLimit, LowerLimit, Unit, DecimalPlaces, IncludeUpper, IncludeLower,
          Ac, IsKeyItem, ForbidConcession, IsApplicable, DefaultSampleCount, Equipment,
@@ -71,7 +71,7 @@ BEGIN
         0, 0, 0, 1, d.DefaultSampleCount, d.Equipment,
         d.ReferenceValue, ROW_NUMBER() OVER (ORDER BY d.SortCode)
     FROM IQC_InspectPlan p
-    CROSS JOIN IQC_InspectItemDict d
+    CROSS JOIN IQC_InspectItem d
     WHERE p.PlanCode = N'PLAN-F152A1-DEFAULT' AND p.Deleted = 0
       AND (d.InspectItemCode LIKE N'IT-VIS-%' OR d.InspectItemCode LIKE N'IT-FUN-%')
       AND d.Deleted = 0;
@@ -80,10 +80,10 @@ END
 COMMIT;
 
 -- ============ 3. 自检（预期：Visual 19 / Function 3 / 方案明细 22） ============
-SELECT Category, COUNT(*) AS Items FROM IQC_InspectItemDict
+SELECT Category, COUNT(*) AS Items FROM IQC_InspectItem
 WHERE InspectItemCode LIKE N'IT-VIS-%' OR InspectItemCode LIKE N'IT-FUN-%'
 GROUP BY Category;
 
-SELECT COUNT(*) AS PlanItems FROM IQC_InspectPlanItem i
+SELECT COUNT(*) AS PlanItems FROM IQC_InspectPlanLine i
 JOIN IQC_InspectPlan p ON p.Id = i.PlanId
 WHERE p.PlanCode = N'PLAN-F152A1-DEFAULT';

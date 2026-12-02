@@ -54,10 +54,10 @@ public partial class ItemMaster
     public ItemMaster() { Enable = true; Enabled = 1; }
 }
 /// <summary>初始化检验项目字典实体默认启停值。</summary>
-public partial class InspectItemDict
+public partial class InspectItem
 {
     /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
-    public InspectItemDict() { Enable = true; Enabled = 1; }
+    public InspectItem() { Enable = true; Enabled = 1; }
 }
 /// <summary>初始化检验方案实体默认启停值。</summary>
 public partial class InspectPlan
@@ -66,10 +66,10 @@ public partial class InspectPlan
     public InspectPlan() { Enable = true; Enabled = 1; Category = "Visual"; }
 }
 /// <summary>初始化检验方案明细实体默认启停值。</summary>
-public partial class InspectPlanItem
+public partial class InspectPlanLine
 {
     /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
-    public InspectPlanItem() { Enable = true; Enabled = 1; }
+    public InspectPlanLine() { Enable = true; Enabled = 1; }
 }
 /// <summary>初始化料号尺寸规格实体默认启停值。</summary>
 public partial class ItemDimensionSpec
@@ -108,10 +108,10 @@ public partial class InspectRecord
     public InspectRecord() { Enable = true; Enabled = 1; }
 }
 /// <summary>初始化缺陷字典实体默认启停值。</summary>
-public partial class DefectDict
+public partial class Defect
 {
     /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
-    public DefectDict() { Enable = true; Enabled = 1; }
+    public Defect() { Enable = true; Enabled = 1; }
 }
 /// <summary>初始化缺陷记录实体默认启停值。</summary>
 public partial class DefectRecord

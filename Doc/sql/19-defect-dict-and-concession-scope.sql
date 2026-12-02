@@ -1,7 +1,7 @@
 -- 2026-11-23 增量迁移：缺陷字典 + 照片类型 + 关键项依据 + 让步边界
 -- 原则：只做 additive 变更，不删库、不改既有列，保留开发库数据。
--- 对应 Model.xml：DefectDict（新表）、DefectRecord.DefectCode、DefectPhoto.PhotoType、
---                InspectOrderItem.Basis、InspectPlanItem.Basis、InspectionOrder 四个让步字段。
+-- 对应 Model.xml：Defect（新表）、DefectRecord.DefectCode、DefectPhoto.PhotoType、
+--                InspectOrderItem.Basis、InspectPlanLine.Basis、InspectionOrder 四个让步字段。
 -- 执行：sqlcmd -S . -E -d IQC -f 65001 -i Doc/sql/19-defect-dict-and-concession-scope.sql
 --   ⚠️ 必须带 -f 65001（输入编码 UTF-8）。本文件是无 BOM 的 UTF-8，sqlcmd 15 默认按 ANSI(GBK)
 --      读文件，中文注释/字面量会被错误解码，导致整批语句静默不执行（返回 0 但什么都没做）。
@@ -24,8 +24,8 @@ IF COL_LENGTH('IQC_DefectPhoto', 'PhotoType') IS NULL
 IF COL_LENGTH('IQC_InspectOrderItem', 'Basis') IS NULL
     ALTER TABLE IQC_InspectOrderItem ADD Basis nvarchar(400) NULL;
 
-IF COL_LENGTH('IQC_InspectPlanItem', 'Basis') IS NULL
-    ALTER TABLE IQC_InspectPlanItem ADD Basis nvarchar(400) NULL;
+IF COL_LENGTH('IQC_InspectPlanLine', 'Basis') IS NULL
+    ALTER TABLE IQC_InspectPlanLine ADD Basis nvarchar(400) NULL;
 
 -- 4. 让步接收边界
 IF COL_LENGTH('IQC_InspectionOrder', 'ConcessionScope') IS NULL
@@ -43,33 +43,33 @@ IF COL_LENGTH('IQC_InspectionOrder', 'SupplierActionRequired') IS NULL
         CONSTRAINT DF_IQC_InspectionOrder_SupplierActionRequired DEFAULT ((0));
 
 -- 5. 缺陷类型字典（自然键 DefectCode）
-IF OBJECT_ID('IQC_DefectDict', 'U') IS NULL
+IF OBJECT_ID('IQC_Defect', 'U') IS NULL
 BEGIN
-    CREATE TABLE IQC_DefectDict
+    CREATE TABLE IQC_Defect
     (
-        DefectCode     nvarchar(100) NOT NULL CONSTRAINT PK_IQC_DefectDict PRIMARY KEY,
-        DefectName     nvarchar(200) NOT NULL CONSTRAINT DF_IQC_DefectDict_DefectName DEFAULT (N''),
+        DefectCode     nvarchar(100) NOT NULL CONSTRAINT PK_IQC_Defect PRIMARY KEY,
+        DefectName     nvarchar(200) NOT NULL CONSTRAINT DF_IQC_Defect_DefectName DEFAULT (N''),
         Category       nvarchar(40)  NULL,
-        Enable         bit           NOT NULL CONSTRAINT DF_IQC_DefectDict_Enable DEFAULT ((1)),
-        SortCode       bigint        NOT NULL CONSTRAINT DF_IQC_DefectDict_SortCode DEFAULT ((0)),
-        Deleted        tinyint       NOT NULL CONSTRAINT DF_IQC_DefectDict_Deleted DEFAULT ((0)),
-        Enabled        tinyint       NOT NULL CONSTRAINT DF_IQC_DefectDict_Enabled DEFAULT ((1)),
-        CreateUserId   int           NOT NULL CONSTRAINT DF_IQC_DefectDict_CreateUserId DEFAULT ((0)),
-        CreateUserName nvarchar(100) NOT NULL CONSTRAINT DF_IQC_DefectDict_CreateUserName DEFAULT (N'system'),
-        CreateTime     datetime      NOT NULL CONSTRAINT DF_IQC_DefectDict_CreateTime DEFAULT (getdate()),
-        CreateIP       nvarchar(100) NOT NULL CONSTRAINT DF_IQC_DefectDict_CreateIP DEFAULT (N''),
-        UpdateUserId   int           NOT NULL CONSTRAINT DF_IQC_DefectDict_UpdateUserId DEFAULT ((0)),
-        UpdateUserName nvarchar(100) NOT NULL CONSTRAINT DF_IQC_DefectDict_UpdateUserName DEFAULT (N'system'),
-        UpdateTime     datetime      NOT NULL CONSTRAINT DF_IQC_DefectDict_UpdateTime DEFAULT (getdate()),
-        UpdateIP       nvarchar(100) NOT NULL CONSTRAINT DF_IQC_DefectDict_UpdateIP DEFAULT (N'')
+        Enable         bit           NOT NULL CONSTRAINT DF_IQC_Defect_Enable DEFAULT ((1)),
+        SortCode       bigint        NOT NULL CONSTRAINT DF_IQC_Defect_SortCode DEFAULT ((0)),
+        Deleted        tinyint       NOT NULL CONSTRAINT DF_IQC_Defect_Deleted DEFAULT ((0)),
+        Enabled        tinyint       NOT NULL CONSTRAINT DF_IQC_Defect_Enabled DEFAULT ((1)),
+        CreateUserId   int           NOT NULL CONSTRAINT DF_IQC_Defect_CreateUserId DEFAULT ((0)),
+        CreateUserName nvarchar(100) NOT NULL CONSTRAINT DF_IQC_Defect_CreateUserName DEFAULT (N'system'),
+        CreateTime     datetime      NOT NULL CONSTRAINT DF_IQC_Defect_CreateTime DEFAULT (getdate()),
+        CreateIP       nvarchar(100) NOT NULL CONSTRAINT DF_IQC_Defect_CreateIP DEFAULT (N''),
+        UpdateUserId   int           NOT NULL CONSTRAINT DF_IQC_Defect_UpdateUserId DEFAULT ((0)),
+        UpdateUserName nvarchar(100) NOT NULL CONSTRAINT DF_IQC_Defect_UpdateUserName DEFAULT (N'system'),
+        UpdateTime     datetime      NOT NULL CONSTRAINT DF_IQC_Defect_UpdateTime DEFAULT (getdate()),
+        UpdateIP       nvarchar(100) NOT NULL CONSTRAINT DF_IQC_Defect_UpdateIP DEFAULT (N'')
     );
-    CREATE INDEX IX_IQC_DefectDict_Category ON IQC_DefectDict (Category);
+    CREATE INDEX IX_IQC_Defect_Category ON IQC_Defect (Category);
 END
 
 COMMIT;
 
 -- 6. 预置常见缺陷类型（幂等：已存在则不覆盖名称）
-MERGE IQC_DefectDict AS t
+MERGE IQC_Defect AS t
 USING (VALUES
     (N'BRK',   N'破损/开裂',      N'Visual'),
     (N'DEF',   N'变形',           N'Visual'),

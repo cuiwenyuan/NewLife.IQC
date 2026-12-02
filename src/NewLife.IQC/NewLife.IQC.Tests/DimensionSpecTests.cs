@@ -25,9 +25,9 @@ public class DimensionSpecTests
 
         foreach (var code in codes)
         {
-            if (InspectItemDict.FindByInspectItemCode(code) == null)
-                new InspectItemDict { InspectItemCode = code, ItemName = "测量-" + code, Category = InspectPlan.CategoryDimension, Enable = true }.Insert();
-            new InspectPlanItem
+            if (InspectItem.FindByInspectItemCode(code) == null)
+                new InspectItem { InspectItemCode = code, ItemName = "测量-" + code, Category = InspectPlan.CategoryDimension, Enable = true }.Insert();
+            new InspectPlanLine
             {
                 PlanId = plan.Id, InspectItemCode = code, Category = InspectPlan.CategoryDimension,
                 IsApplicable = true, StdValue = 0, UpperLimit = 0, LowerLimit = 0, Ac = 0

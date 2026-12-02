@@ -11,7 +11,7 @@ import { lookupByRC } from '../api/receipt';
 import { getPendingRectifications } from '../api/rectification';
 import { pendingRectificationHint } from '../utils/rectification';
 import { DIMENSION_TOLERANCES, DIMENSION_EQUIPMENTS, toleranceToDeviations } from '../utils/dimension';
-import type { Category, DefectDictItemDto, DefectPhotoDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
+import type { Category, DefectItemDto, DefectPhotoDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 import type { SyncStatus } from '../api/sync';
 
 const store = useInspectionStore();
@@ -67,7 +67,7 @@ const {
   supplierActionRequired,
   batchFail,
   ngEntries,
-  defectDict,
+  defects,
   fromReceipt,
   receiptLookup,
 } = storeToRefs(store);
@@ -83,8 +83,8 @@ const DEFECT_CATEGORY_LABEL: Record<string, string> = {
   Material: '资料/材质',
 };
 const defectGroups = computed(() => {
-  const map = new Map<string, DefectDictItemDto[]>();
-  for (const d of defectDict.value) {
+  const map = new Map<string, DefectItemDto[]>();
+  for (const d of defects.value) {
     const key = d.category || '其他';
     if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(d);
@@ -343,7 +343,7 @@ onMounted(async () => {
   // 扫码枪场景：进页面就把焦点放在 RC 输入框，扫完直接回车查询（省掉一次点击）
   rcInputRef.value?.focus?.();
   // 缺陷类型下拉是辅助能力：失败只影响下拉，不阻断录入（store 内已吞异常）
-  store.loadDefectDict();
+  store.loadDefects();
   await applyEntryQuery();
   // 续录 / 继续检验进来时 rcNumber 可能已与初值相同，watch 不会触发，这里补一次
   refreshPendingRectifications();

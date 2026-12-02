@@ -19,13 +19,13 @@ public class InspectPlanDto
     public Int32 Version { get; set; }
 
     /// <summary>适用检验项（已排除物料级 N/A）。</summary>
-    public List<InspectPlanItemDto> Items { get; set; } = new List<InspectPlanItemDto>();
+    public List<InspectPlanLineDto> Items { get; set; } = new List<InspectPlanLineDto>();
 }
 
 /// <summary>
 /// 检验方案明细（对外暴露，去掉实体依赖）。
 /// </summary>
-public class InspectPlanItemDto
+public class InspectPlanLineDto
 {
     /// <summary>项目编码。</summary>
     public String InspectItemCode { get; set; }

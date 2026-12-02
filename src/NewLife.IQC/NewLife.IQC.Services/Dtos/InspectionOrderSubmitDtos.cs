@@ -180,7 +180,7 @@ public class PieceValueDto
     public String Description { get; set; }
 
     /// <summary>
-    /// 该件缺陷类型编码（关联 <see cref="NewLife.IQC.Entities.DefectDict"/>，可空）。
+    /// 该件缺陷类型编码（关联 <see cref="NewLife.IQC.Entities.Defect"/>，可空）。
     /// 与 <see cref="Description"/> 一起落 DefectRecord：编码用于归类统计（Pareto），
     /// 文字用于现场描述，两者都不强制——现场常常只能写文字。
     /// </summary>

@@ -142,7 +142,7 @@ public class DefectAnalysisTests
         try
         {
             var day = new DateTime(2026, 11, 20, 9, 0, 0);
-            new DefectDict { DefectCode = "SCR", DefectName = "划伤", Category = "Visual", Enable = true }.Insert();
+            new Defect { DefectCode = "SCR", DefectName = "划伤", Category = "Visual", Enable = true }.Insert();
             // DIM 故意不入字典：模拟老数据里的编码在字典被删/改名
             var order = SeedOrder(1, day, "Reject");
             SeedDefect(order, 1, "SCR");

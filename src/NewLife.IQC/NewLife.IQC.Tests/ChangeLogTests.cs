@@ -162,8 +162,8 @@ public class ChangeLogTests
         {
             var plan = new InspectPlan { PlanCode = "P-CL", Version = 1, Status = "Draft", Enable = true };
             plan.Insert();
-            new InspectItemDict { InspectItemCode = "V001", ItemName = "外观", Category = "Visual", Enable = true }.Insert();
-            new InspectPlanItem
+            new InspectItem { InspectItemCode = "V001", ItemName = "外观", Category = "Visual", Enable = true }.Insert();
+            new InspectPlanLine
             {
                 PlanId = plan.Id,
                 InspectItemCode = "V001",

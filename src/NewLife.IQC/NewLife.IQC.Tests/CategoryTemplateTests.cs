@@ -26,10 +26,10 @@ public class CategoryTemplateTests
 
         if (!String.IsNullOrEmpty(itemCode))
         {
-            if (InspectItemDict.FindByInspectItemCode(itemCode) == null)
-                new InspectItemDict { InspectItemCode = itemCode, ItemName = itemName ?? itemCode, Category = category, Enable = true }.Insert();
+            if (InspectItem.FindByInspectItemCode(itemCode) == null)
+                new InspectItem { InspectItemCode = itemCode, ItemName = itemName ?? itemCode, Category = category, Enable = true }.Insert();
 
-            new InspectPlanItem
+            new InspectPlanLine
             {
                 PlanId = plan.Id,
                 InspectItemCode = itemCode,
@@ -159,7 +159,7 @@ public class CategoryTemplateTests
             var familyVisual = SeedPlan("PV", InspectPlan.CategoryVisual, "V001");
             var overrideVisual = SeedPlan("PV2", InspectPlan.CategoryVisual, "V001", version: 2);
             // 同一方案内误插同项目码两行：汇总必须发现，不能静默落成两条检验项
-            new InspectPlanItem
+            new InspectPlanLine
             {
                 PlanId = overrideVisual.Id,
                 InspectItemCode = "V001",

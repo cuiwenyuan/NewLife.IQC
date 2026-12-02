@@ -18,7 +18,7 @@ namespace NewLife.IQC.Web.Controllers.Api;
 /// </summary>
 /// <remarks>
 /// 返回物料默认“已发布”检验方案的适用项，供前端“检验项动态配置”阶段预载默认勾选项。
-/// 方案明细名称优先取检验项目字典（<see cref="InspectItemDict"/>），缺失则回落到项目编码。
+/// 方案明细名称优先取检验项目字典（<see cref="InspectItem"/>），缺失则回落到项目编码。
 /// </remarks>
 [ApiController]
 [EntityAuthorize]
@@ -39,7 +39,7 @@ public class InspectPlanController : ControllerBase
             return BadRequest(new ApiError { Code = 400, Message = "料号(itemCode)不能为空" });
 
         EffectivePlanSet plans;
-        IList<InspectPlanItem> items;
+        IList<InspectPlanLine> items;
         try
         {
             var resolver = new PlanResolveService();
@@ -64,8 +64,8 @@ public class InspectPlanController : ControllerBase
             Version = plan.Version,
             Items = items.Select(i =>
             {
-                var dict = InspectItemDict.FindByInspectItemCode(i.InspectItemCode);
-                return new InspectPlanItemDto
+                var dict = InspectItem.FindByInspectItemCode(i.InspectItemCode);
+                return new InspectPlanLineDto
                 {
                     InspectItemCode = i.InspectItemCode,
                     ItemName = dict?.ItemName ?? i.InspectItemCode,

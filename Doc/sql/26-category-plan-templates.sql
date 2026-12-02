@@ -116,7 +116,7 @@ BEGIN
 
         SET @newId = SCOPE_IDENTITY();
 
-        INSERT INTO IQC_InspectPlanItem
+        INSERT INTO IQC_InspectPlanLine
             (PlanId, InspectItemCode, Category, StdValue, UpperDeviation, LowerDeviation,
              UpperLimit, LowerLimit, Unit, DecimalPlaces, IncludeUpper, IncludeLower, Ac,
              IsKeyItem, ForbidConcession, Basis, IsApplicable, DefaultSampleCount, Equipment,
@@ -125,7 +125,7 @@ BEGIN
                UpperLimit, LowerLimit, Unit, DecimalPlaces, IncludeUpper, IncludeLower, Ac,
                IsKeyItem, ForbidConcession, Basis, IsApplicable, DefaultSampleCount, Equipment,
                ReferenceValue, OrderNo, Enable, SortCode, Deleted, Enabled
-        FROM IQC_InspectPlanItem
+        FROM IQC_InspectPlanLine
         WHERE PlanId = @src AND Category = @cat AND IsApplicable = 1;
 
         FETCH NEXT FROM cur INTO @cat, @code;
@@ -198,7 +198,7 @@ COMMIT;
 
 /* 校验：三张分类模板 33 项总数、两族默认指针、旧列已消失 */
 SELECT p.Category, COUNT(i.Id) AS ItemCount
-FROM IQC_InspectPlan p LEFT JOIN IQC_InspectPlanItem i ON i.PlanId = p.Id
+FROM IQC_InspectPlan p LEFT JOIN IQC_InspectPlanLine i ON i.PlanId = p.Id
 WHERE p.PlanCode LIKE 'PLAN-F152A1-%'
 GROUP BY p.Category;
 

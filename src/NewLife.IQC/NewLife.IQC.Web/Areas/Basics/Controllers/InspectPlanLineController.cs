@@ -1,4 +1,3 @@
-using System;
 using System.ComponentModel;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
@@ -6,15 +5,14 @@ using NewLife.IQC.Entities;
 namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
 /// <summary>
-/// 检验项目字典（预设库）Cube 后台维护（替代手工播种，Doc/08 下一步 §2）。
-/// 录入页「从预设库勾选」即读取此表。
+/// 检验方案明细（含物料级适用标志与公差）Cube 后台维护（Doc/08 下一步 §2）。
 /// </summary>
 [BasicsArea]
-[Menu(58, true, Icon = "fa-list-alt")]
-[DisplayName("检验项目字典")]
-public class InspectItemDictController : EntityController<InspectItemDict>
+[Menu(56, true, Icon = "fa-list")]
+[DisplayName("检验方案明细")]
+public class InspectPlanLineController : EntityController<InspectPlanLine>
 {
-    static InspectItemDictController()
+    static InspectPlanLineController()
     {
         // 列表页只保留业务字段，隐藏创建/更新/备注等扩展列（Cube 约定优于配置）。
         ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();

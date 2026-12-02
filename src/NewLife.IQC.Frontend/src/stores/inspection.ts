@@ -19,12 +19,12 @@ import type {
   ReceiptLookupLineDto,
   SampleMode,
   DispositionResultDto,
-  DefectDictItemDto,
+  DefectItemDto,
 } from '../types/api';
 import { getInspectPlan } from '../api/inspectPlan';
 import { getInspectionOrders, getInspectionOrder, saveDraft, submitInspectionOrder } from '../api/inspectionOrder';
 import { getItemMasters } from '../api/itemMasters';
-import { getDefectDict } from '../api/defectDict';
+import { getDefects } from '../api/defect';
 import { reviewDisposition } from '../api/disposition';
 
 let uidSeq = 0;
@@ -94,9 +94,9 @@ export const useInspectionStore = defineStore('inspection', () => {
   const loading = ref(false);
   const planLoaded = ref(false);
 
-  // ---- 缺陷类型字典（GET /api/defect-dict，不合格处理区的类型下拉） ----
-  const defectDict = ref<DefectDictItemDto[]>([]);
-  const defectDictLoaded = ref(false);
+  // ---- 缺陷类型字典（GET /api/defect，不合格处理区的类型下拉） ----
+  const defects = ref<DefectItemDto[]>([]);
+  const defectsLoaded = ref(false);
 
   // ---- 物料主数据（GET /api/item-masters，替换骨架期 Mock） ----
   const itemMasters = ref<ItemMasterSummaryDto[]>([]);
@@ -209,13 +209,13 @@ export const useInspectionStore = defineStore('inspection', () => {
   }
 
   /** 载入缺陷类型字典（进入阶段三时调用；失败只是下拉为空，不阻断录入）。 */
-  async function loadDefectDict() {
-    if (defectDictLoaded.value) return;
+  async function loadDefects() {
+    if (defectsLoaded.value) return;
     try {
-      defectDict.value = await getDefectDict();
-      defectDictLoaded.value = true;
+      defects.value = await getDefects();
+      defectsLoaded.value = true;
     } catch (e) {
-      defectDict.value = [];
+      defects.value = [];
       console.warn('[entry] 缺陷类型字典获取失败，不合格处理区将只能填文字描述', e);
     }
   }
@@ -887,9 +887,9 @@ export const useInspectionStore = defineStore('inspection', () => {
     values,
     defectDescriptions,
     defectCodes,
-    defectDict,
-    defectDictLoaded,
-    loadDefectDict,
+    defects,
+    defectsLoaded,
+    loadDefects,
     loading,
     planLoaded,
     itemMasters,

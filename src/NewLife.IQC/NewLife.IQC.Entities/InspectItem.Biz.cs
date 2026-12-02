@@ -26,17 +26,17 @@ using XCode.Shards;
 
 namespace NewLife.IQC.Entities;
 
-public partial class InspectPlanItem : Entity<InspectPlanItem>
+public partial class InspectItem : Entity<InspectItem>
 {
     #region 对象操作
     // 控制最大缓存数量，Find/FindAll查询方法在表行数小于该值时走实体缓存
     private static Int32 MaxCacheCount = 1000;
 
-    static InspectPlanItem()
+    static InspectItem()
     {
         // 累加字段，生成 Update xx Set Count=Count+1234 Where xxx
         //var df = Meta.Factory.AdditionalFields;
-        //df.Add(nameof(PlanId));
+        //df.Add(nameof(DefaultSampleCount));
 
         // 拦截器 UserFilter、TimeFilter、IPFilter
 
@@ -53,6 +53,9 @@ public partial class InspectPlanItem : Entity<InspectPlanItem>
         // 如果没有脏数据，则不需要进行任何处理
         if (!HasDirty) return true;
 
+        // 这里验证参数范围，建议抛出参数异常，指定参数名，前端用户界面可以捕获参数异常并聚焦到对应的参数输入框
+        if (ItemName == null) throw new ArgumentNullException(nameof(ItemName), "项目名称不能为空！");
+
         // 建议先调用基类方法，基类方法会做一些统一处理
         if (!base.Valid(method)) return false;
 
@@ -68,32 +71,20 @@ public partial class InspectPlanItem : Entity<InspectPlanItem>
     //    // InitData一般用于当数据表没有数据时添加一些默认数据，该实体类的任何第一次数据库操作都会触发该方法，默认异步调用
     //    if (Meta.Session.Count > 0) return;
 
-    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化InspectPlanItem[检验方案明细(含物料级适用标志与公差)]数据……");
+    //    if (XTrace.Debug) XTrace.WriteLine("开始初始化InspectItem[检验项目字典(预设库)]数据……");
 
-    //    var entity = new InspectPlanItem();
-    //    entity.PlanId = 0;
+    //    var entity = new InspectItem();
     //    entity.InspectItemCode = "abc";
+    //    entity.ItemName = "abc";
     //    entity.Category = "abc";
-    //    entity.StdValue = 0.0;
-    //    entity.UpperDeviation = 0.0;
-    //    entity.LowerDeviation = 0.0;
-    //    entity.UpperLimit = 0.0;
-    //    entity.LowerLimit = 0.0;
-    //    entity.Unit = "abc";
-    //    entity.DecimalPlaces = 0;
-    //    entity.IncludeUpper = true;
-    //    entity.IncludeLower = true;
-    //    entity.Ac = 0;
-    //    entity.IsKeyItem = true;
-    //    entity.ForbidConcession = true;
-    //    entity.IsApplicable = true;
-    //    entity.DefaultSampleCount = 0;
     //    entity.Equipment = "abc";
+    //    entity.ToleranceMode = "abc";
+    //    entity.DefaultSampleCount = 0;
     //    entity.ReferenceValue = "abc";
-    //    entity.OrderNo = 0;
+    //    entity.Enable = true;
     //    entity.Insert();
 
-    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化InspectPlanItem[检验方案明细(含物料级适用标志与公差)]数据！");
+    //    if (XTrace.Debug) XTrace.WriteLine("完成初始化InspectItem[检验项目字典(预设库)]数据！");
     //}
 
     ///// <summary>已重载。基类先调用Valid(true)验证数据，然后在事务保护内调用OnInsert</summary>
@@ -116,24 +107,17 @@ public partial class InspectPlanItem : Entity<InspectPlanItem>
 
     #region 高级查询
 
-    // Select Count(Id) as Id,Category From InspectPlanItem Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
-    //static readonly FieldCache<InspectPlanItem> _CategoryCache = new(nameof(Category))
-    //{
-    //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
-    //};
+    // Select Count(Id) as Id,Category From InspectItem Where CreateTime>'2020-01-24 00:00:00' Group By Category Order By Id Desc limit 20
+    static readonly FieldCache<InspectItem> _CategoryCache = new(nameof(Category))
+    {
+        //Where = _.CreateTime > DateTime.Today.AddDays(-30) & Expression.Empty
+    };
 
-    ///// <summary>获取类别列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
-    ///// <returns></returns>
-    //public static IDictionary<String, String> GetCategoryList() => _CategoryCache.FindAllName();
+    /// <summary>获取检验类别列表，字段缓存10分钟，分组统计数据最多的前20种，用于魔方前台下拉选择</summary>
+    /// <returns></returns>
+    public static IDictionary<String, String> GetCategoryList() => _CategoryCache.FindAllName();
     #endregion
 
     #region 业务操作
-
-    /// <summary>查找方案下适用（未标 N/A）的明细项</summary>
-    /// <param name="planId">方案编号</param>
-    /// <returns>适用明细列表，无匹配时返回空列表</returns>
-    public static IList<InspectPlanItem> FindAllApplicable(Int32 planId)
-        => FindAll(_.PlanId == planId & _.IsApplicable == true);
-
     #endregion
 }

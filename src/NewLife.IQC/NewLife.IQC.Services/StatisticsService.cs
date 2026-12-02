@@ -371,7 +371,7 @@ public class StatisticsService
     private static Dictionary<String, (String Name, String Category)> LoadDefectNames()
     {
         var dic = new Dictionary<String, (String, String)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var e in DefectDict.FindAll())
+        foreach (var e in Defect.FindAll())
         {
             if (e.DefectCode.IsNullOrEmpty() || dic.ContainsKey(e.DefectCode)) continue;
             dic[e.DefectCode] = (e.DefectName, e.Category);

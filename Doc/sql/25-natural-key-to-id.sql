@@ -4,20 +4,20 @@
   业务表主键规范统一：自然键主键 → 自增 Id 主键 + 业务码唯一索引（Doc/03 主键铁律）
 
   背景（2026-11-24）：业务表字段规范的铁律是「主键一律自增 Id，业务码做唯一键」
-        （ItemMaster 的 Id+ItemCode 唯一索引是既有先例）。Supplier / InspectItemDict /
-        DefectDict 三表最初用业务码当主键，违背规范——实测后果：Cube 后台列表页
+        （ItemMaster 的 Id+ItemCode 唯一索引是既有先例）。Supplier / InspectItem /
+        Defect 三表最初用业务码当主键，违背规范——实测后果：Cube 后台列表页
         只为整数主键自动补排序（ReadOnlyEntityController.SearchData 里
         unique.Type.IsInt() 判断），字符串自然键翻页到第二页即报
         XCodeException: The paging algorithm requires a sort column!
 
   范围：3 张表（全部非自增主键业务表）
         IQC_Supplier        ：SupplierCode 主键 → Id + SupplierCode 唯一索引
-        IQC_InspectItemDict ：InspectItemCode 主键 → Id + InspectItemCode 唯一索引
-        IQC_DefectDict      ：DefectCode 主键 → Id + DefectCode 唯一索引
+        IQC_InspectItem ：InspectItemCode 主键 → Id + InspectItemCode 唯一索引
+        IQC_Defect      ：DefectCode 主键 → Id + DefectCode 唯一索引
 
   特性：幂等（COL_LENGTH / sys.indexes 守卫，重复执行是空操作）；整体单事务。
         加 IDENTITY 列只增不改：现有行的 Id 按行序自动编号（1..n），业务码列数据不动，
-        关联方（SupplierContact.SupplierCode / InspectPlanItem.InspectItemCode /
+        关联方（SupplierContact.SupplierCode / InspectPlanLine.InspectItemCode /
         检验单快照等）全部按业务码关联，不受影响。
         IDENTITY 种子自动接在现有行数之后，新插入不冲突。
 
@@ -29,9 +29,9 @@
 
   执行后核对（三表各应返回 1 列 Id + 1 个唯一索引）：
         SELECT t.name, c.name FROM sys.columns c JOIN sys.tables t ON t.object_id=c.object_id
-          WHERE c.name='Id' AND t.name IN ('IQC_Supplier','IQC_InspectItemDict','IQC_DefectDict');
+          WHERE c.name='Id' AND t.name IN ('IQC_Supplier','IQC_InspectItem','IQC_Defect');
         SELECT i.name FROM sys.indexes i WHERE i.is_unique_constraint=1 AND i.object_id IN
-          (OBJECT_ID('IQC_Supplier'),OBJECT_ID('IQC_InspectItemDict'),OBJECT_ID('IQC_DefectDict'));
+          (OBJECT_ID('IQC_Supplier'),OBJECT_ID('IQC_InspectItem'),OBJECT_ID('IQC_Defect'));
   ----------------------------------------------------------------------------
 */
 SET NOCOUNT ON;
@@ -46,7 +46,7 @@ DECLARE @cnt int = 0;
 DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
     SELECT t.name
     FROM sys.tables t
-    WHERE t.name IN ('IQC_Supplier', 'IQC_InspectItemDict', 'IQC_DefectDict');
+    WHERE t.name IN ('IQC_Supplier', 'IQC_InspectItem', 'IQC_Defect');
 
 OPEN cur;
 FETCH NEXT FROM cur INTO @tbl;
@@ -79,16 +79,16 @@ BEGIN
 
     /* 2. 业务码唯一索引（守卫：同列唯一索引已存在则跳过；索引名遵循 IU_ 前缀约定） */
     IF @tbl = 'IQC_Supplier'        SET @idx = N'IU_IQC_Supplier_SupplierCode';
-    IF @tbl = 'IQC_InspectItemDict' SET @idx = N'IU_IQC_InspectItemDict_InspectItemCode';
-    IF @tbl = 'IQC_DefectDict'      SET @idx = N'IU_IQC_DefectDict_DefectCode';
+    IF @tbl = 'IQC_InspectItem' SET @idx = N'IU_IQC_InspectItem_InspectItemCode';
+    IF @tbl = 'IQC_Defect'      SET @idx = N'IU_IQC_Defect_DefectCode';
 
     IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(@tbl) AND name = @idx)
     BEGIN
         SET @sql = N'CREATE UNIQUE INDEX ' + @idx + N' ON ' + QUOTENAME(@tbl) + N' ('
             + CASE @tbl
                   WHEN 'IQC_Supplier'        THEN N'SupplierCode'
-                  WHEN 'IQC_InspectItemDict' THEN N'InspectItemCode'
-                  WHEN 'IQC_DefectDict'      THEN N'DefectCode'
+                  WHEN 'IQC_InspectItem' THEN N'InspectItemCode'
+                  WHEN 'IQC_Defect'      THEN N'DefectCode'
               END + N')';
         EXEC (@sql);
         SET @cnt += 1;

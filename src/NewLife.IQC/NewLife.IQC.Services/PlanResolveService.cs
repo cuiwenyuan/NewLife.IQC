@@ -63,10 +63,10 @@ public class PlanResolveService
     /// <param name="itemCode">料号。</param>
     /// <returns>汇总后的方案明细；测量项的标准值/公差来自料号尺寸规格表（Doc/20）。</returns>
     /// <exception cref="IqcBusinessException">同类别同项目码重复，或测量项缺少料号规格时中断。</exception>
-    public IList<InspectPlanItem> FindEffectiveItems(String itemCode)
+    public IList<InspectPlanLine> FindEffectiveItems(String itemCode)
     {
         var plans = FindEffectivePlans(itemCode);
-        var result = new List<InspectPlanItem>();
+        var result = new List<InspectPlanLine>();
         var seen = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
 
         // 测量项规格一次性查出，避免逐项 FindBy（走缓存但 3000 料号×11 项仍应批量）
@@ -76,7 +76,7 @@ public class PlanResolveService
 
         foreach (var plan in plans.Ordered())
         {
-            foreach (var item in InspectPlanItem.FindAllApplicable(plan.Id))
+            foreach (var item in InspectPlanLine.FindAllApplicable(plan.Id))
             {
                 var category = String.IsNullOrEmpty(item.Category) ? plan.Category : item.Category;
                 var key = category + "|" + item.InspectItemCode;
@@ -88,7 +88,7 @@ public class PlanResolveService
                 {
                     if (!specs.TryGetValue(item.InspectItemCode, out var spec) || spec.Enable == false)
                     {
-                        var dict = InspectItemDict.FindByInspectItemCode(item.InspectItemCode);
+                        var dict = InspectItem.FindByInspectItemCode(item.InspectItemCode);
                         missing.Add($"{item.InspectItemCode}（{dict?.ItemName ?? item.InspectItemCode}）");
                         continue;
                     }

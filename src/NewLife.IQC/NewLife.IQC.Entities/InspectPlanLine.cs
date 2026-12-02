@@ -18,9 +18,9 @@ namespace NewLife.IQC.Entities;
 [Serializable]
 [DataObject]
 [Description("检验方案明细(含物料级适用标志与公差)")]
-[BindIndex("IX_IQC_InspectPlanItem_PlanId", false, "PlanId")]
-[BindTable("IQC_InspectPlanItem", Description = "检验方案明细(含物料级适用标志与公差)", ConnName = "Default", DbType = DatabaseType.None)]
-public partial class InspectPlanItem
+[BindIndex("IX_IQC_InspectPlanLine_PlanId", false, "PlanId")]
+[BindTable("IQC_InspectPlanLine", Description = "检验方案明细(含物料级适用标志与公差)", ConnName = "Default", DbType = DatabaseType.None)]
+public partial class InspectPlanLine
 {
     #region 属性
     private Int32 _Id;
@@ -391,7 +391,7 @@ public partial class InspectPlanItem
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static InspectPlanItem FindById(Int32 id)
+    public static InspectPlanLine FindById(Int32 id)
     {
         if (id < 0) return null;
 
@@ -407,7 +407,7 @@ public partial class InspectPlanItem
     /// <summary>根据方案Id查找</summary>
     /// <param name="planId">方案Id</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectPlanItem> FindAllByPlanId(Int32 planId)
+    public static IList<InspectPlanLine> FindAllByPlanId(Int32 planId)
     {
         if (planId < 0) return [];
 
@@ -432,7 +432,7 @@ public partial class InspectPlanItem
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectPlanItem> Search(Int32 planId, Boolean? includeUpper, Boolean? includeLower, Boolean? isKeyItem, Boolean? forbidConcession, Boolean? isApplicable, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<InspectPlanLine> Search(Int32 planId, Boolean? includeUpper, Boolean? includeLower, Boolean? isKeyItem, Boolean? forbidConcession, Boolean? isApplicable, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 

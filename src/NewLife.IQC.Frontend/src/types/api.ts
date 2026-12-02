@@ -13,7 +13,7 @@ export interface ApiError {
 
 /* ===================== GET /api/inspect-plan ===================== */
 
-export interface InspectPlanItemDto {
+export interface InspectPlanLineDto {
   inspectItemCode: string | null;
   itemName: string;
   category: Category;
@@ -38,7 +38,7 @@ export interface InspectPlanDto {
   itemCode: string;
   planCode: string | null;
   version: number;
-  items: InspectPlanItemDto[];
+  items: InspectPlanLineDto[];
 }
 
 /* ===================== POST /api/inspection-order ===================== */
@@ -59,8 +59,8 @@ export interface PieceValueDto {
   defectCode?: string | null;
 }
 
-/** 缺陷类型字典项（GET /api/defect-dict）。 */
-export interface DefectDictItemDto {
+/** 缺陷类型字典项（GET /api/defect）。 */
+export interface DefectItemDto {
   /** 缺陷编码（自然键，落 DefectRecord.DefectCode）。 */
   defectCode: string;
   /** 缺陷名称（下拉显示文案）。 */

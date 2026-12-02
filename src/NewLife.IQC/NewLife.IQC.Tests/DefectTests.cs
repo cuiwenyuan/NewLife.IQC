@@ -21,14 +21,14 @@ namespace NewLife.IQC.Tests;
 /// 字典本身在魔方后台维护，业务侧只读；本文件钉死三件事：
 /// 停用项不下发、DefectCode 随 DefectRecord 落库、详情按件回填（续录不会丢归类）。
 /// </remarks>
-public class DefectDictTests
+public class DefectTests
 {
     /// <summary>播种 3 条类型：两条启用（外观/尺寸各一）+ 一条停用。</summary>
     private static void SeedDict()
     {
-        new DefectDict { DefectCode = "SCR", DefectName = "划伤", Category = "Visual", Enable = true }.Insert();
-        new DefectDict { DefectCode = "DIM", DefectName = "尺寸超差", Category = "Dimension", Enable = true }.Insert();
-        new DefectDict { DefectCode = "OLD", DefectName = "已停用类型", Category = "Visual", Enable = false }.Insert();
+        new Defect { DefectCode = "SCR", DefectName = "划伤", Category = "Visual", Enable = true }.Insert();
+        new Defect { DefectCode = "DIM", DefectName = "尺寸超差", Category = "Dimension", Enable = true }.Insert();
+        new Defect { DefectCode = "OLD", DefectName = "已停用类型", Category = "Visual", Enable = false }.Insert();
     }
 
     /// <summary>最小可提交 DTO：一个目视项、一件、判不合格，带缺陷类型编码与描述。</summary>
@@ -60,15 +60,15 @@ public class DefectDictTests
     };
 
     [Fact(DisplayName = "缺陷字典：下拉只下发启用项，停用项不出现")]
-    public void DefectDict_Get_ReturnsEnabledOnly()
+    public void Defect_Get_ReturnsEnabledOnly()
     {
         var dbPath = TestDb.NewDb();
         try
         {
             SeedDict();
 
-            var result = new DefectDictApiController().Get(null);
-            var list = Assert.IsType<List<DefectDictItemDto>>(Assert.IsType<OkObjectResult>(result.Result).Value);
+            var result = new DefectApiController().Get(null);
+            var list = Assert.IsType<List<DefectItemDto>>(Assert.IsType<OkObjectResult>(result.Result).Value);
 
             Assert.Equal(2, list.Count);
             Assert.DoesNotContain(list, d => d.DefectCode == "OLD");
@@ -81,15 +81,15 @@ public class DefectDictTests
     }
 
     [Fact(DisplayName = "缺陷字典：按类别过滤只返回该类别")]
-    public void DefectDict_Get_FilterByCategory()
+    public void Defect_Get_FilterByCategory()
     {
         var dbPath = TestDb.NewDb();
         try
         {
             SeedDict();
 
-            var result = new DefectDictApiController().Get("Dimension");
-            var list = Assert.IsType<List<DefectDictItemDto>>(Assert.IsType<OkObjectResult>(result.Result).Value);
+            var result = new DefectApiController().Get("Dimension");
+            var list = Assert.IsType<List<DefectItemDto>>(Assert.IsType<OkObjectResult>(result.Result).Value);
 
             Assert.Single(list);
             Assert.Equal("DIM", list[0].DefectCode);

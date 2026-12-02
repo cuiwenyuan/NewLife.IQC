@@ -264,7 +264,7 @@ public class DimensionSpecImportService
         IList<(DimensionSpecRow, ParsedRow, ItemDimensionSpec)> result = new List<(DimensionSpecRow, ParsedRow, ItemDimensionSpec)>();
         HashSet<String> seen = new(StringComparer.OrdinalIgnoreCase);
         var items = ItemMaster.FindAll().ToDictionary(e => e.ItemCode, StringComparer.OrdinalIgnoreCase);
-        var dict = InspectItemDict.FindAll().ToDictionary(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
+        var dict = InspectItem.FindAll().ToDictionary(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
         var existing = ItemDimensionSpec.FindAll().ToDictionary(
             e => Key(e.ItemCode, e.InspectItemCode), StringComparer.OrdinalIgnoreCase);
 

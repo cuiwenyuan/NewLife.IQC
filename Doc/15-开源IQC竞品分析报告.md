@@ -367,7 +367,7 @@ NewLife.IQC 恰好落在这个空位上。这不是「功能更多」，而是**
 **怎么排期（建议）**
 
 - **P1 一批做**（5 项：#1 包装标识模板、#2 缺陷字典、#3 照片类型、#4 关键项依据、#11 让步边界）：全部在现有表上加字段或加字典表，不动判定主流程，可一次性发版；做完顺带把 #14 统计口径打通（有了缺陷 code 才谈得上 Pareto）。
-  - **✅ 已于 2026-11-23 全部落地**（v1.2 回填）：#1 录入页「＋ 包装与标识检查模板」一键带入 5 项；#2 新表 `DefectDict` + `DefectRecord.DefectCode` + Cube Menu 67 + `GET /api/defect-dict`；#3 `DefectPhoto.PhotoType` 四值词表 + 缩略图角标 + 按类型过滤；#4 `InspectPlanItem`/`InspectOrderItem.Basis` 中英报告折行带出；#11 `ConcessionScope`（必填）+ `IsolationRequired`/`ExtraVerification`/`SupplierActionRequired` + 变更日志留痕。数据模型走幂等增量脚本 `Doc/sql/19-defect-dict-and-concession-scope.sql`（`sqlcmd` 需带 `-f 65001`）。#14（缺陷 Pareto）现在只差统计端点，已有 code 落库作为数据基础。
+  - **✅ 已于 2026-11-23 全部落地**（v1.2 回填）：#1 录入页「＋ 包装与标识检查模板」一键带入 5 项；#2 新表 `Defect` + `DefectRecord.DefectCode` + Cube Menu 67 + `GET /api/defect`；#3 `DefectPhoto.PhotoType` 四值词表 + 缩略图角标 + 按类型过滤；#4 `InspectPlanLine`/`InspectOrderItem.Basis` 中英报告折行带出；#11 `ConcessionScope`（必填）+ `IsolationRequired`/`ExtraVerification`/`SupplierActionRequired` + 变更日志留痕。数据模型走幂等增量脚本 `Doc/sql/19-defect-dict-and-concession-scope.sql`（`sqlcmd` 需带 `-f 65001`）。#14（缺陷 Pareto）现在只差统计端点，已有 code 落库作为数据基础。
 - **P2 二批**（#6 量具台账、#7 送检状态、#9 报告附件、#10 生产批号、#13 轻量整改）：涉及新表或状态机扩展，逐项排。
 - **P3 暂缓**（#5 分层抽样、#12 质量成本）：价值真实但依赖现场管理成熟度，客户不提就不做。
 

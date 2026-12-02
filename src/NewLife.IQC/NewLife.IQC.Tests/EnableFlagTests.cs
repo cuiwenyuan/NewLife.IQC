@@ -88,7 +88,7 @@ public class EnableFlagTests
         Assert.True(created.Enable);
 
         Assert.Equal((Byte)1, new Supplier().Enabled);
-        Assert.Equal((Byte)1, new InspectItemDict().Enabled);
+        Assert.Equal((Byte)1, new InspectItem().Enabled);
         Assert.True(new SysParam().Enable);
     }
 

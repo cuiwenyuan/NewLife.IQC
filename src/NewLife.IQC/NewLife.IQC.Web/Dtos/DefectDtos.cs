@@ -3,9 +3,9 @@ using System;
 namespace NewLife.IQC.Web.Dtos;
 
 /// <summary>
-/// 缺陷类型下拉项（<c>GET /api/defect-dict</c> 返回）。
+/// 缺陷类型下拉项（<c>GET /api/defect</c> 返回）。
 /// </summary>
-public class DefectDictItemDto
+public class DefectItemDto
 {
     /// <summary>缺陷编码（自然键，落 DefectRecord.DefectCode）。</summary>
     public String DefectCode { get; set; }

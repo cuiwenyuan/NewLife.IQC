@@ -14,14 +14,14 @@ using XCode.DataAccessLayer;
 
 namespace NewLife.IQC.Entities;
 
-/// <summary>检验项目字典(预设库)</summary>
+/// <summary>缺陷类型字典(不合格归类与 Pareto 统计)</summary>
 [Serializable]
 [DataObject]
-[Description("检验项目字典(预设库)")]
-[BindIndex("IU_IQC_InspectItemDict_InspectItemCode", true, "InspectItemCode")]
-[BindIndex("IX_IQC_InspectItemDict_Category", false, "Category")]
-[BindTable("IQC_InspectItemDict", Description = "检验项目字典(预设库)", ConnName = "Default", DbType = DatabaseType.None)]
-public partial class InspectItemDict
+[Description("缺陷类型字典(不合格归类与 Pareto 统计)")]
+[BindIndex("IU_IQC_Defect_DefectCode", true, "DefectCode")]
+[BindIndex("IX_IQC_Defect_Category", false, "Category")]
+[BindTable("IQC_Defect", Description = "缺陷类型字典(不合格归类与 Pareto 统计)", ConnName = "Default", DbType = DatabaseType.None)]
+public partial class Defect
 {
     #region 属性
     private Int32 _Id;
@@ -32,61 +32,29 @@ public partial class InspectItemDict
     [BindColumn("Id", "编号", "")]
     public Int32 Id { get => _Id; set { if (OnPropertyChanging("Id", value)) { _Id = value; OnPropertyChanged("Id"); } } }
 
-    private String _InspectItemCode;
-    /// <summary>检验项目编码（唯一键）</summary>
-    [DisplayName("检验项目编码（唯一键）")]
-    [Description("检验项目编码（唯一键）")]
+    private String _DefectCode;
+    /// <summary>缺陷编码（唯一键）</summary>
+    [DisplayName("缺陷编码（唯一键）")]
+    [Description("缺陷编码（唯一键）")]
     [DataObjectField(false, false, false, 50)]
-    [BindColumn("InspectItemCode", "检验项目编码（唯一键）", "")]
-    public String InspectItemCode { get => _InspectItemCode; set { if (OnPropertyChanging("InspectItemCode", value)) { _InspectItemCode = value; OnPropertyChanged("InspectItemCode"); } } }
+    [BindColumn("DefectCode", "缺陷编码（唯一键）", "")]
+    public String DefectCode { get => _DefectCode; set { if (OnPropertyChanging("DefectCode", value)) { _DefectCode = value; OnPropertyChanged("DefectCode"); } } }
 
-    private String _ItemName;
-    /// <summary>项目名称</summary>
-    [DisplayName("项目名称")]
-    [Description("项目名称")]
+    private String _DefectName;
+    /// <summary>缺陷名称</summary>
+    [DisplayName("缺陷名称")]
+    [Description("缺陷名称")]
     [DataObjectField(false, false, false, 100)]
-    [BindColumn("ItemName", "项目名称", "")]
-    public String ItemName { get => _ItemName; set { if (OnPropertyChanging("ItemName", value)) { _ItemName = value; OnPropertyChanged("ItemName"); } } }
+    [BindColumn("DefectName", "缺陷名称", "")]
+    public String DefectName { get => _DefectName; set { if (OnPropertyChanging("DefectName", value)) { _DefectName = value; OnPropertyChanged("DefectName"); } } }
 
     private String _Category;
-    /// <summary>检验类别：Visual/Dimension/Function</summary>
-    [DisplayName("检验类别")]
-    [Description("检验类别：Visual/Dimension/Function")]
+    /// <summary>归属类别：Visual/Dimension/Function/Material</summary>
+    [DisplayName("归属类别")]
+    [Description("归属类别：Visual/Dimension/Function/Material")]
     [DataObjectField(false, false, true, 20)]
-    [BindColumn("Category", "检验类别：Visual/Dimension/Function", "")]
+    [BindColumn("Category", "归属类别：Visual/Dimension/Function/Material", "")]
     public String Category { get => _Category; set { if (OnPropertyChanging("Category", value)) { _Category = value; OnPropertyChanged("Category"); } } }
-
-    private String _Equipment;
-    /// <summary>检具/检验工具</summary>
-    [DisplayName("检具_检验工具")]
-    [Description("检具/检验工具")]
-    [DataObjectField(false, false, true, 50)]
-    [BindColumn("Equipment", "检具/检验工具", "")]
-    public String Equipment { get => _Equipment; set { if (OnPropertyChanging("Equipment", value)) { _Equipment = value; OnPropertyChanged("Equipment"); } } }
-
-    private String _ToleranceMode;
-    /// <summary>公差模式：Deviation/Range/Percent/None</summary>
-    [DisplayName("公差模式")]
-    [Description("公差模式：Deviation/Range/Percent/None")]
-    [DataObjectField(false, false, true, 20)]
-    [BindColumn("ToleranceMode", "公差模式：Deviation/Range/Percent/None", "")]
-    public String ToleranceMode { get => _ToleranceMode; set { if (OnPropertyChanging("ToleranceMode", value)) { _ToleranceMode = value; OnPropertyChanged("ToleranceMode"); } } }
-
-    private Int32 _DefaultSampleCount;
-    /// <summary>默认抽检数</summary>
-    [DisplayName("默认抽检数")]
-    [Description("默认抽检数")]
-    [DataObjectField(false, false, false, 0)]
-    [BindColumn("DefaultSampleCount", "默认抽检数", "")]
-    public Int32 DefaultSampleCount { get => _DefaultSampleCount; set { if (OnPropertyChanging("DefaultSampleCount", value)) { _DefaultSampleCount = value; OnPropertyChanged("DefaultSampleCount"); } } }
-
-    private String _ReferenceValue;
-    /// <summary>参考值(性能测试用，如≥XX N·m)</summary>
-    [DisplayName("参考值(性能测试用")]
-    [Description("参考值(性能测试用，如≥XX N·m)")]
-    [DataObjectField(false, false, true, 100)]
-    [BindColumn("ReferenceValue", "参考值(性能测试用，如≥XX N·m)", "")]
-    public String ReferenceValue { get => _ReferenceValue; set { if (OnPropertyChanging("ReferenceValue", value)) { _ReferenceValue = value; OnPropertyChanged("ReferenceValue"); } } }
 
     private Boolean _Enable;
     /// <summary>是否启用</summary>
@@ -194,13 +162,9 @@ public partial class InspectItemDict
         get => name switch
         {
             "Id" => _Id,
-            "InspectItemCode" => _InspectItemCode,
-            "ItemName" => _ItemName,
+            "DefectCode" => _DefectCode,
+            "DefectName" => _DefectName,
             "Category" => _Category,
-            "Equipment" => _Equipment,
-            "ToleranceMode" => _ToleranceMode,
-            "DefaultSampleCount" => _DefaultSampleCount,
-            "ReferenceValue" => _ReferenceValue,
             "Enable" => _Enable,
             "SortCode" => _SortCode,
             "Deleted" => _Deleted,
@@ -220,13 +184,9 @@ public partial class InspectItemDict
             switch (name)
             {
                 case "Id": _Id = value.ToInt(); break;
-                case "InspectItemCode": _InspectItemCode = value?.ToString() ?? ""; break;
-                case "ItemName": _ItemName = value?.ToString() ?? ""; break;
+                case "DefectCode": _DefectCode = value?.ToString() ?? ""; break;
+                case "DefectName": _DefectName = value?.ToString() ?? ""; break;
                 case "Category": _Category = value?.ToString() ?? ""; break;
-                case "Equipment": _Equipment = value?.ToString() ?? ""; break;
-                case "ToleranceMode": _ToleranceMode = value?.ToString() ?? ""; break;
-                case "DefaultSampleCount": _DefaultSampleCount = value.ToInt(); break;
-                case "ReferenceValue": _ReferenceValue = value?.ToString() ?? ""; break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
                 case "Deleted": _Deleted = Convert.ToByte(value); break;
@@ -252,7 +212,7 @@ public partial class InspectItemDict
     /// <summary>根据编号查找</summary>
     /// <param name="id">编号</param>
     /// <returns>实体对象</returns>
-    public static InspectItemDict FindById(Int32 id)
+    public static Defect FindById(Int32 id)
     {
         if (id < 0) return null;
 
@@ -265,23 +225,23 @@ public partial class InspectItemDict
         //return Find(_.Id == id);
     }
 
-    /// <summary>根据检验项目编码（唯一键）查找</summary>
-    /// <param name="inspectItemCode">检验项目编码（唯一键）</param>
+    /// <summary>根据缺陷编码（唯一键）查找</summary>
+    /// <param name="defectCode">缺陷编码（唯一键）</param>
     /// <returns>实体对象</returns>
-    public static InspectItemDict FindByInspectItemCode(String inspectItemCode)
+    public static Defect FindByDefectCode(String defectCode)
     {
-        if (inspectItemCode.IsNullOrEmpty()) return null;
+        if (defectCode.IsNullOrEmpty()) return null;
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.InspectItemCode.EqualIgnoreCase(inspectItemCode));
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.Find(e => e.DefectCode.EqualIgnoreCase(defectCode));
 
-        return Find(_.InspectItemCode == inspectItemCode);
+        return Find(_.DefectCode == defectCode);
     }
 
-    /// <summary>根据检验类别查找</summary>
-    /// <param name="category">检验类别</param>
+    /// <summary>根据归属类别查找</summary>
+    /// <param name="category">归属类别</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectItemDict> FindAllByCategory(String category)
+    public static IList<Defect> FindAllByCategory(String category)
     {
         if (category.IsNullOrEmpty()) return [];
 
@@ -294,19 +254,19 @@ public partial class InspectItemDict
 
     #region 高级查询
     /// <summary>高级查询</summary>
-    /// <param name="inspectItemCode">检验项目编码（唯一键）</param>
-    /// <param name="category">检验类别：Visual/Dimension/Function</param>
+    /// <param name="defectCode">缺陷编码（唯一键）</param>
+    /// <param name="category">归属类别：Visual/Dimension/Function/Material</param>
     /// <param name="enable">是否启用</param>
     /// <param name="start">最后更新时间开始</param>
     /// <param name="end">最后更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<InspectItemDict> Search(String inspectItemCode, String category, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<Defect> Search(String defectCode, String category, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
-        if (!inspectItemCode.IsNullOrEmpty()) exp &= _.InspectItemCode == inspectItemCode;
+        if (!defectCode.IsNullOrEmpty()) exp &= _.DefectCode == defectCode;
         if (!category.IsNullOrEmpty()) exp &= _.Category == category;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
@@ -317,32 +277,20 @@ public partial class InspectItemDict
     #endregion
 
     #region 字段名
-    /// <summary>取得检验项目字典(预设库)字段信息的快捷方式</summary>
+    /// <summary>取得缺陷类型字典(不合格归类与Pareto统计)字段信息的快捷方式</summary>
     public partial class _
     {
         /// <summary>编号</summary>
         public static readonly Field Id = FindByName("Id");
 
-        /// <summary>检验项目编码（唯一键）</summary>
-        public static readonly Field InspectItemCode = FindByName("InspectItemCode");
+        /// <summary>缺陷编码（唯一键）</summary>
+        public static readonly Field DefectCode = FindByName("DefectCode");
 
-        /// <summary>项目名称</summary>
-        public static readonly Field ItemName = FindByName("ItemName");
+        /// <summary>缺陷名称</summary>
+        public static readonly Field DefectName = FindByName("DefectName");
 
-        /// <summary>检验类别：Visual/Dimension/Function</summary>
+        /// <summary>归属类别：Visual/Dimension/Function/Material</summary>
         public static readonly Field Category = FindByName("Category");
-
-        /// <summary>检具/检验工具</summary>
-        public static readonly Field Equipment = FindByName("Equipment");
-
-        /// <summary>公差模式：Deviation/Range/Percent/None</summary>
-        public static readonly Field ToleranceMode = FindByName("ToleranceMode");
-
-        /// <summary>默认抽检数</summary>
-        public static readonly Field DefaultSampleCount = FindByName("DefaultSampleCount");
-
-        /// <summary>参考值(性能测试用，如≥XX N·m)</summary>
-        public static readonly Field ReferenceValue = FindByName("ReferenceValue");
 
         /// <summary>是否启用</summary>
         public static readonly Field Enable = FindByName("Enable");
@@ -383,32 +331,20 @@ public partial class InspectItemDict
         static Field FindByName(String name) => Meta.Table.FindByName(name);
     }
 
-    /// <summary>取得检验项目字典(预设库)字段名称的快捷方式</summary>
+    /// <summary>取得缺陷类型字典(不合格归类与Pareto统计)字段名称的快捷方式</summary>
     public partial class __
     {
         /// <summary>编号</summary>
         public const String Id = "Id";
 
-        /// <summary>检验项目编码（唯一键）</summary>
-        public const String InspectItemCode = "InspectItemCode";
+        /// <summary>缺陷编码（唯一键）</summary>
+        public const String DefectCode = "DefectCode";
 
-        /// <summary>项目名称</summary>
-        public const String ItemName = "ItemName";
+        /// <summary>缺陷名称</summary>
+        public const String DefectName = "DefectName";
 
-        /// <summary>检验类别：Visual/Dimension/Function</summary>
+        /// <summary>归属类别：Visual/Dimension/Function/Material</summary>
         public const String Category = "Category";
-
-        /// <summary>检具/检验工具</summary>
-        public const String Equipment = "Equipment";
-
-        /// <summary>公差模式：Deviation/Range/Percent/None</summary>
-        public const String ToleranceMode = "ToleranceMode";
-
-        /// <summary>默认抽检数</summary>
-        public const String DefaultSampleCount = "DefaultSampleCount";
-
-        /// <summary>参考值(性能测试用，如≥XX N·m)</summary>
-        public const String ReferenceValue = "ReferenceValue";
 
         /// <summary>是否启用</summary>
         public const String Enable = "Enable";

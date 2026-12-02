@@ -32,9 +32,9 @@ public static class TestDb
         ProductFamily.Meta.Table.ConnName = connName; ProductFamily.Meta.ConnName = connName;
         SpecFamily.Meta.Table.ConnName = connName; SpecFamily.Meta.ConnName = connName;
         ItemMaster.Meta.Table.ConnName = connName; ItemMaster.Meta.ConnName = connName;
-        InspectItemDict.Meta.Table.ConnName = connName; InspectItemDict.Meta.ConnName = connName;
+        InspectItem.Meta.Table.ConnName = connName; InspectItem.Meta.ConnName = connName;
         InspectPlan.Meta.Table.ConnName = connName; InspectPlan.Meta.ConnName = connName;
-        InspectPlanItem.Meta.Table.ConnName = connName; InspectPlanItem.Meta.ConnName = connName;
+        InspectPlanLine.Meta.Table.ConnName = connName; InspectPlanLine.Meta.ConnName = connName;
         ItemDimensionSpec.Meta.Table.ConnName = connName; ItemDimensionSpec.Meta.ConnName = connName;
         Receipt.Meta.Table.ConnName = connName; Receipt.Meta.ConnName = connName;
         ReceiptLine.Meta.Table.ConnName = connName; ReceiptLine.Meta.ConnName = connName;
@@ -49,7 +49,7 @@ public static class TestDb
         ChangeLog.Meta.Table.ConnName = connName; ChangeLog.Meta.ConnName = connName;
         ApiLog.Meta.Table.ConnName = connName; ApiLog.Meta.ConnName = connName;
         DisposalRecord.Meta.Table.ConnName = connName; DisposalRecord.Meta.ConnName = connName;
-        DefectDict.Meta.Table.ConnName = connName; DefectDict.Meta.ConnName = connName;
+        Defect.Meta.Table.ConnName = connName; Defect.Meta.ConnName = connName;
         Rectification.Meta.Table.ConnName = connName; Rectification.Meta.ConnName = connName;
         return dbPath;
     }
@@ -89,8 +89,8 @@ public static class TestDb
         var item = new ItemMaster { ItemCode = "M001", ItemName = "测试物料", Enable = true };
         item.Insert();
 
-        new InspectItemDict { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
-        new InspectItemDict { InspectItemCode = "D001", ItemName = "长度", Category = "Dimension", Enable = true }.Insert();
+        new InspectItem { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
+        new InspectItem { InspectItemCode = "D001", ItemName = "长度", Category = "Dimension", Enable = true }.Insert();
 
         var plan = new InspectPlan { ItemCode = "M001", PlanCode = "P-M001", Version = 1, Status = "Published", IsDefault = true };
         plan.Insert();
@@ -98,8 +98,8 @@ public static class TestDb
         item.DefaultVisualPlanId = plan.Id;
         item.Update();
 
-        new InspectPlanItem { PlanId = plan.Id, InspectItemCode = "V001", Category = "Visual", IsApplicable = true, Ac = 0 }.Insert();
-        new InspectPlanItem
+        new InspectPlanLine { PlanId = plan.Id, InspectItemCode = "V001", Category = "Visual", IsApplicable = true, Ac = 0 }.Insert();
+        new InspectPlanLine
         {
             PlanId = plan.Id,
             InspectItemCode = "D001",

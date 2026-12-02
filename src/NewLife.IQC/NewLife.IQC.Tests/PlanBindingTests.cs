@@ -24,10 +24,10 @@ public class PlanBindingTests
         if (withItem)
         {
             // 字典是自然键（InspectItemCode），一个用例里多次造方案时不能重复插入
-            if (InspectItemDict.FindByInspectItemCode("V001") == null)
-                new InspectItemDict { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
+            if (InspectItem.FindByInspectItemCode("V001") == null)
+                new InspectItem { InspectItemCode = "V001", ItemName = "外观检查", Category = "Visual", Enable = true }.Insert();
 
-            new InspectPlanItem
+            new InspectPlanLine
             {
                 PlanId = plan.Id,
                 InspectItemCode = "V001",

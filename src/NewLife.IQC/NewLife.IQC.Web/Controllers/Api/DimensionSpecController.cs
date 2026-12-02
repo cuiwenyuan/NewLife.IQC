@@ -90,7 +90,7 @@ public class DimensionSpecController : ControllerBase
         if (String.IsNullOrWhiteSpace(itemCode))
             return BadRequest(new ApiError { Code = 400, Message = "itemCode 不能为空" });
 
-        var dict = InspectItemDict.FindAll().ToDictionary(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
+        var dict = InspectItem.FindAll().ToDictionary(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
         var list = ItemDimensionSpec.FindAllByItemCode(itemCode.Trim()).Select(s =>
         {
             dict.TryGetValue(s.InspectItemCode, out var d);

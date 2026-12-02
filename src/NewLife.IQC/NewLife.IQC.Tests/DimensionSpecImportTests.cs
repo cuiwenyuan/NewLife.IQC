@@ -23,11 +23,11 @@ public class DimensionSpecImportTests
     private static void SeedItemAndDict()
     {
         new ItemMaster { ItemCode = "M-IMP", ItemName = "导入料号", Enable = true }.Insert();
-        new InspectItemDict
+        new InspectItem
         {
             InspectItemCode = "D-IMP", ItemName = "导入测量项", Category = InspectPlan.CategoryDimension, Enable = true
         }.Insert();
-        new InspectItemDict
+        new InspectItem
         {
             InspectItemCode = "D-OTHER", ItemName = "另一测量项", Category = InspectPlan.CategoryDimension, Enable = true
         }.Insert();
@@ -167,7 +167,7 @@ public class DimensionSpecImportTests
                 Status = PlanBindingService.StatusPublished, Enable = true
             };
             plan.Insert();
-            new InspectPlanItem
+            new InspectPlanLine
             {
                 PlanId = plan.Id, InspectItemCode = "D-IMP", Category = InspectPlan.CategoryDimension,
                 IsApplicable = true, Ac = 0, StdValue = 0, UpperLimit = 0, LowerLimit = 0
