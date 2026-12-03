@@ -8,6 +8,7 @@
 | v1.1 补充（2026-12-02） | 用户指出「以前 MVC 的后端功能，如批量分配/调整物料检验方案，是必要的」。核查结论：后端功能健在，但**页面实际打不开**——详见 §4、§6 |
 | v1.2 更正（2026-12-02） | 用户截图实证：`/Basics/InspectPlanBinding` 在 Cube.Vue 后台里显示「该页面是接口型控制器，没有列表页与表单页」——**v1.1 的"页面健在"结论错误，自建页在 WebAPI+皮肤下实际不可用**。根因：皮肤 SPA 菜单走前端路由，把 `/Basics/*` 当接口型控制器渲染提示，未请求后端 `Content()` 页（详见 §6） |
 | v1.3 决议（2026-12-02） | 用户拍板：**功能留在 Cube 后台**。①回退删除 v1.2 移植到自研前端的三页；②执行方案 A——隐藏 Cube 后台三条旧菜单（ID 60/61/85 已 Visible=0）；③入口改为收藏/文档直达 URL；④官方 Issue 草稿已整理至《24-Cube官方Issue草稿.md》。详见 §6.3 |
+| v1.4 终局（2026-12-02 晚） | **官方 `Cube.Vue 1.1.2026.1202` 支持外链/新窗口菜单**（菜单点击决策：NewWindow=1 → 新标签页；绝对 URL → 整页跳转；相对路径 → 前端路由）。三条菜单恢复显示并指向绝对 URL（`Doc/sql/30-enable-ops-menus.sql`，开发库 `http://localhost:5131`，生产用 :setvar 配实际地址），**菜单点击直达自建页，方案 A 隐藏策略作废**。Doc/24 Issue 1 的核心诉求已被官方解决，提交前建议降级为文档/体验建议 |
 
 ---
 
@@ -139,7 +140,7 @@
 >
 > 1. **已回退删除**自研前端三页及 `api/planBinding.ts`、`api/dimensionSpec.ts`、`api/sync.ts` 新增部分、三条路由、三个导航项（vitest 59/59 回归通过）；
 > 2. **Cube 后台三条旧菜单已隐藏**（方案 A：`UPDATE Menu SET Visible=0 WHERE ID IN (60,61,85)`，2026-12-02 已执行，3 行生效；菜单缓存重启宿主或等 XCode 缓存过期后生效）；
-> 3. **入口 = 浏览器收藏/文档记录直达 URL**（后端 `Index()` 直出自包含 HTML，认证走 TokenCookieBridgeMiddleware）：
+> 3. **入口**（v1.4 已升级为菜单直达）：~~浏览器收藏/文档记录直达 URL~~ → 登录 Cube 后台点菜单即新标签页打开（外链菜单已启用，见决议表 v1.4 行）：
 >    - `http://<host>:5131/Basics/DataPull`（主数据拉取）
 >    - `http://<host>:5131/Basics/InspectPlanBinding`（方案绑定）
 >    - `http://<host>:5131/Basics/DimensionSpecImport`（尺寸规格导入）
