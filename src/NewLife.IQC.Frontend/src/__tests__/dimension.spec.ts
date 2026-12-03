@@ -52,9 +52,10 @@ describe('预设清单与模板一致', () => {
     expect(DIMENSION_TOLERANCES.filter((t) => t.percent)).toHaveLength(3);
   });
 
-  it('检具预设与模板下拉一致（11 项，含「其它」）', () => {
+  it('检具预设与确认清单一致（11 项，含「投影仪」，另允许 allow-create 手工输入）', () => {
     expect(DIMENSION_EQUIPMENTS).toHaveLength(11);
     expect(DIMENSION_EQUIPMENTS).toContain('卡尺');
-    expect(DIMENSION_EQUIPMENTS).toContain('其它');
+    expect(DIMENSION_EQUIPMENTS).toContain('投影仪');
+    expect(DIMENSION_EQUIPMENTS).not.toContain('其它');
   });
 });
