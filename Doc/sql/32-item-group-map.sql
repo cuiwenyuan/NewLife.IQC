@@ -3,7 +3,7 @@
   ----------------------------------------------------------------------------
   物料组自动归族（Doc/26 P1）：把「几千料号 × 检验项目」的外观/功能维护自动化。
 
-  ① IQC_ItemMaster 加列 ItemGroup（LN 物料组编码，ERP tiitm001 下发）；
+  ① IQC_ItemMaster 加列 ItemGroup（LN 物料组编码，ERP tcibd001.t_citg 下发）；
   ② 新建 IQC_ItemGroupMap（物料组 → 产品族映射，一组一行）；
   ③ 唯一索引 ItemGroup；普通索引 ProductFamilyId；
   ④ 审计列带 DB 级 DEFAULT + NOT NULL（Doc/14 规范）。

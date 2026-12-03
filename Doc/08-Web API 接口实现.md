@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.52 ｜ 日期：2026-12-03（v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/26 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/17 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
+> 版本：v2.53 ｜ 日期：2026-12-03（v2.53：**Doc/26 新端点入册**——§2 端点总览补 5 行（missing-specs / quick / spec-families / family-reference / stats）、§3 方案查询补宽松化行为与 `missingSpecs`/`specFamilyId` 字段、§3.1.1 新增「缺规格预检与就地补录端点」详细节（权限口径 EnterResult / ConfigurePlan、行校验与回落、归族同语义、前端闭环与提交兜底）；v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/26 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/17 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
 > v2.40（2026-11-23，权限受控）：**审核 / 删除 / 整改等动作改为复用魔方授权体系判定**，不再只看角色名。
 > 11 个业务权限点各对应 `Menu` 表一条**隐藏菜单**（`IQC_` 前缀，`Visible=0`，`Sort` 9001–9011），宿主启动时由
 > `IqcPermissionMenuHostedService` → `IqcPermissionCatalog.EnsureMenus()` **幂等登记**；角色授权写在 `Role.Permission`
@@ -93,6 +93,11 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/dimension-spec/rows?itemCode=`     | GET      | `DimensionSpecController` | 源料号规格行（页面勾选复制项目）                                                        |
 | `/api/dimension-spec/copy`               | POST     | `DimensionSpecController` | 从源料号复制到多目标（勾选项目 / 覆盖·跳过·报错 / 连带测量模板）                          |
 | `/api/dimension-spec/export?itemCode=`   | GET      | `DimensionSpecController` | 导出单料号规格 xlsx（改料号后再导入）                                                    |
+| `/api/plan-resolve/missing-specs?itemCode=` | GET   | `PlanResolveController` | 缺规格预检：测量模板适用但规格缺失/停用的测量项清单（Doc/26 P2；续录/继续检验场景补录面板用）        |
+| `/api/dimension-spec/quick`              | POST     | `DimensionSpecController` | 就地补录尺寸规格（检验录入页弹窗；一次一料号全部缺项，偏差↔上下限互推，整批落库；Doc/26 P2）       |
+| `/api/dimension-spec/spec-families`      | GET      | `DimensionSpecController` | 规格族下拉数据源（补录面板「归入规格族」；Doc/26 P2）                                   |
+| `/api/dimension-spec/family-reference`   | GET      | `DimensionSpecController` | 同规格族其他料号的已录规格（补录面板参照，不作默认；Doc/26 P3）                              |
+| `/api/dimension-spec/stats`              | GET      | `DimensionSpecController` | 规格维护统计条（落在规格导入自建页顶部；Doc/26 §4.3）                                     |
 | `/api/change-log`                          | GET      | `ChangeLogController` | 变更日志分页查询（FR-11，C3；时间窗口默认 7 天、上限 366 天） |
 | `/api/change-log/options`                  | GET      | `ChangeLogController` | 对象类型与各类型留痕字段清单（页面下拉用） |
 | `/api/change-log/history`                  | GET      | `ChangeLogController` | 单对象的变更历史（详情页追溯，默认 50 条） |
@@ -476,15 +481,23 @@ X-IQC-Token: {Token}
       "unit": "mm", "decimalPlaces": 2, "includeUpper": true, "includeLower": true,
       "ac": 0, "isKeyItem": true, "forbidConcession": true,
       "defaultSampleCount": 3, "referenceValue": "0" }
-  ]
+  ],
+  "missingSpecs": [
+    { "inspectItemCode": "D002", "itemName": "孔径", "equipment": "塞规" }
+  ],
+  "specFamilyId": 3
 }
 ```
+
+- **`items`**：适用检验项（已排除物料级 N/A）。**v2.53（Doc/26 P2）起缺规格的测量项不再让请求 400，而是从 `items` 剔除、进 `missingSpecs`**——收货预建单同口径（缺项跳过不建快照行，警告记入 `MissingSpecWarnings`），否则收货建单会整单失败、就地补录没有入场机会。
+- **`missingSpecs`**：缺规格测量项清单（`inspectItemCode` / `itemName` / `equipment` 字典默认检具），空 = 全部就绪。前端在尺寸区显示「规格待补 N 项」并在阶段三出补录横幅，点开就地补录弹窗（见 §3.1.1 补录端点）。
+- **`specFamilyId`**：料号当前规格族 Id（0=未归属），作为补录面板「归入规格族」的预选值。
 
 ### 状态码
 
 | 码   | 场景                   |
 | --- | -------------------- |
-| 200 | 找到方案（`items` 可能为空数组） |
+| 200 | 找到方案（`items` 可能为空数组；缺规格不再 400，改走 `missingSpecs`） |
 | 400 | `itemCode` 为空        |
 | 404 | 该物料无已发布默认方案          |
 
@@ -578,6 +591,54 @@ X-IQC-Token: {Token}
 
 - **复制**：目标料号文本框支持多分隔符批量粘贴（去重、≤500）；项目可勾选（空=全部）；策略 `Overwrite`/`Skip`/`Error`（Error 命中冲突整批取消）；连带测量模板写源**实际生效**模板 Id 到目标例外槽位。
 - **导出**：列序同模板，公差列留空、上下限填实际值，可直接改料号列再走 `/import`。
+
+### 缺规格预检与就地补录端点（2026-12-03，Doc/26 P2/P3）
+
+检验录入页尺寸区的「规格待补」闭环：预检 → 弹窗补录 → 就地并入。权限口径：**补录是检验动作的一部分，用 `EnterResult`**（质检员没有后台配置权限也能补）；`stats` 归后台配置域用 `ConfigurePlan`。
+
+**1）缺规格预检 `GET /api/plan-resolve/missing-specs?itemCode=`**（`PlanResolveController`）
+
+与 `GET /api/inspect-plan` 的差别：不解析完整方案、不要求已绑默认方案可用，只回答「缺哪些测量项规格」——供草稿续录/继续检验场景按需拉取待补清单（方案查询响应里的 `missingSpecs` 只在建单配置时带出）。
+
+```json
+{ "itemCode": "M002", "specFamilyId": 3,
+  "missing": [ { "inspectItemCode": "D002", "itemName": "孔径", "equipment": "塞规" } ] }
+```
+
+| 码 | 场景 |
+| --- | --- |
+| 200 | 正常返回（`missing` 空 = 全部就绪；料号未挂测量模板也返回空） |
+| 400 | `itemCode` 为空 / 料号或其分类模板配置不完整 |
+| 404 | 料号不存在 |
+
+**2）就地补录 `POST /api/dimension-spec/quick`**（`DimensionSpecController`）
+
+一次补齐**一个料号的全部**缺规格测量项（上限 50 行），全有或全无事务；按 `(ItemCode, InspectItemCode)` upsert，幂等可重试。
+
+```json
+{
+  "itemCode": "M002",
+  "specFamilyId": 3,
+  "rows": [
+    { "inspectItemCode": "D002", "stdValue": 10, "upperDeviation": 0.05, "lowerDeviation": -0.05,
+      "unit": "mm", "equipment": "塞规", "referenceValue": null, "decimalPlaces": 2 }
+  ]
+}
+```
+
+- **行校验**：项目码必填且文件内去重、`stdValue` 必填、偏差↔上下限**至少给一侧**（给了偏差按标准值换算成上下限；给了上下限直接用）。
+- **回落**：`unit`/`equipment` 空则沿用检验项目字典默认；`decimalPlaces` 缺省 2；新行 `includeUpper/Lower=true`。
+- **归规格族**：`specFamilyId>0` 且料号当前未归属（=0）时写入——**只填空缺、不覆盖人工**，与 ItemGroup 归族同语义。
+- **落库**：upsert + ChangeLog（键 `itemCode|inspectItemCode`，与 Excel 导入同口径）；成功后清 `ItemDimensionSpec` 与 `ItemMaster` 缓存。
+- 响应：`{ success, message, inserted, updated, specFamilyBound, errors[] }`；任一行校验失败 → 400 + 同一 DTO（`errors` 为明细），整批未落库。
+
+**3）规格族下拉 `GET /api/dimension-spec/spec-families`**：`[{ id, familyCode, familyName, dimensionPlanTitle }]`（启用族 + 其默认测量模板标题）。
+
+**4）同族参考 `GET /api/dimension-spec/family-reference?specFamilyId=&excludeItemCode=`**（P3）：同规格族**其他料号**已录的启用规格行 `[{ itemCode, itemName, inspectItemCode, inspectItemName, stdValue, upperLimit, lowerLimit, unit, equipment }]`——只作参照不作默认（数值随料号不同不可照抄）；`specFamilyId=0` 返回空数组。
+
+**5）统计条 `GET /api/dimension-spec/stats`**（`ConfigurePlan`）：`{ enabledItems, withSpecFamily, incompleteItems }`。`incompleteItems` 口径 = 已归规格族、且其测量模板适用的 Dimension 测量项数 > 已有启用规格行数的料号数；落在规格导入自建页 `/Basics/DimensionSpecImport` 顶部（批量取数分组，不逐料号查询）。
+
+**前端闭环**：方案响应 `missingSpecs` / 预检拉取 → 阶段二尺寸区「规格待补 N 项」按钮 + 阶段三横幅 → 补录弹窗（规格族下拉预选 + 同族参考折叠表）→ 成功后 `applyQuickAddedItems` **就地并入本次检验项集合**（不整体刷新，保住手工配置；预建单快照缺项也由此补加）。提交端兜底：`POST /api/inspection-order` 拒绝「Dimension 且标准值/上下限全空」的项（§4）。
 
 ## 3.1.2 /api/workbench/summary + /api/stats/overview（工作台 / 统计分析，2026-11-20）
 

@@ -318,7 +318,7 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 | `itemName` | string | | 物料名称 |
 | `specification` | string | | 规格 |
 | `unit` | string | | 单位 |
-| `itemGroup` | string | | 物料组编码（2026-12-03 新增，可选）。LN 侧取物料主数据里的物料组（如 `tiitm001` 的物料组字段，按实际字段 `AS ItemGroup` 别名）。IQC 侧按「物料组映射」自动归产品族：**只填空缺、不覆盖人工**；未命中映射保持空缺待人工。不传不影响同步 |
+| `itemGroup` | string | | 物料组编码（2026-12-03 新增，可选）。LN 侧取物料主数据 `tcibd001.t_citg`（物料组），取数 SQL 里 `AS ItemGroup` 别名。IQC 侧按「物料组映射」自动归产品族：**只填空缺、不覆盖人工**；未命中映射保持空缺待人工。不传不影响同步 |
 | `isActive` | bool? | | ERP 侧启停，语义同上 |
 
 ```json

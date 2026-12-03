@@ -46,7 +46,7 @@ public class ItemMasterSyncItem
     /// <summary>单位。</summary>
     public String Unit { get; set; }
 
-    /// <summary>LN 物料组编码（ERP 侧 <c>tiitm001</c> 物料组，Doc/26 P1）。</summary>
+    /// <summary>LN 物料组编码（ERP 侧 <c>tcibd001.t_citg</c> 物料组，Doc/26 P1）。</summary>
     /// <remarks>
     /// 用于外观/功能检验模板的自动归族：同步落库后查物料组映射表，
     /// 仅当料号产品族为空缺（0）时写入，人工已设的归属不被覆盖（见 <c>MasterDataSyncService</c>）。

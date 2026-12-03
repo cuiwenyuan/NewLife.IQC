@@ -153,7 +153,7 @@ public partial class ItemMaster : Entity<ItemMaster>
     /// <summary>查询待归族的物料：有 LN 物料组编码且产品族空缺（Doc/26 P1「重算归族」）</summary>
     /// <returns>物料列表（ItemGroup 已填、ProductFamilyId=0），无匹配时返回空列表</returns>
     /// <remarks>
-    /// 归族语义见 <see cref="NewLife.IQC.Services.MasterDataSyncService.RecalculateItemFamilies"/>：
+    /// 归族语义见 <c>MasterDataSyncService.RecalculateItemFamilies</c>（Services 层，本工程不引用其类型）：
     /// 只填空缺、不覆盖人工。条件收敛在本实体层，应用层调方法不拼字段句柄（查询条件约定 v2）。
     /// </remarks>
     public static IList<ItemMaster> FindAllPendingFamilyRecalc()

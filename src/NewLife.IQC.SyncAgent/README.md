@@ -125,7 +125,7 @@ WHERE h.UpdateTime >= @since OR l.UpdateTime >= @since
 ### 几个约定
 
 - `@since` 由 Agent 自动注入（`DateTime2`），**不要**自己拼时间字符串。
-- 列名 `ItemGroup` = ERP 物料组编码（LN 取物料主数据里的物料组字段，`AS ItemGroup` 别名即可），可选。IQC 侧用它自动归产品族：映射在 IQC 后台「物料组映射」维护，**只填空缺、不覆盖人工**；未命中映射保持空缺待人工。存量料号补归族 = ERP 重推一次物料主数据（带此列）→ IQC「重算归族」。**不补此列同步照常工作**，只是归不了族（Doc/26）。
+- 列名 `ItemGroup` = ERP 物料组编码（LN 取 `tcibd001.t_citg` 物料组，`AS ItemGroup` 别名即可），可选。IQC 侧用它自动归产品族：映射在 IQC 后台「物料组映射」维护，**只填空缺、不覆盖人工**；未命中映射保持空缺待人工。存量料号补归族 = ERP 重推一次物料主数据（带此列）→ IQC「重算归族」。**不补此列同步照常工作**，只是归不了族（Doc/26）。
 - 收货单抬头实收总数量由各行 `ReceivedQty` 汇总，SQL 里不必给。
 - `SequenceNo` 缺省或 ≤0 时按 1 处理。同 RC 行复检才需要递增。
 - `ExternalReceiptId` 为空时自动回退用 `RCNumber`。**建议 SQL 里显式给**，否则重复推送会撞唯一索引返回 500。
