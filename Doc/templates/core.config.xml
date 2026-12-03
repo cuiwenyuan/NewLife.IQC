@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
   NewLife.Core 核心配置（NewLife.Setting，[Config("Core")]）参考模板。
   放置位置：IIS 站点物理路径\Config\Core.config（与 web.config 同盘符目录体系，
@@ -11,7 +11,7 @@
   <!--
     文件日志目录。留空时官方默认逻辑（Setting.OnLoaded）：程序名以
     Web/Api/Server/Service/Job 结尾 → LogPath = "..\{程序名}Log"，
-    即提升到站点根上一级（如 D:\iqcadmin.waiqlobal.com.cnLog）。
+    即提升到站点根上一级（如 D:\iqc.example.comLog）。
     建议：显式指定专用日志目录（站点外，防 .log 文件被 HTTP 直接下载）。
     ⚠️ 目录必须已创建，且 IIS 应用池标识（IIS AppPool\IQC.Web）对它有写权限，
        否则 TextFileLog 静默写失败（进程照常运行但日志丢失）。

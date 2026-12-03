@@ -1,9 +1,9 @@
-# NewLife.IQC 后端 · NewLife.Skills 规范合规审计
+﻿# NewLife.IQC 后端 · NewLife.Skills 规范合规审计
 
 > 版本：v1.2（2026-11-30 修正断链引用；2026-11-16 补记：环境切换结论已被「全量默认 SQL Server」取代，本文作为历史审计基线保留）
 > 审计时间：2026-08-08
 > 审计对象：当前后端脚手架（当时已落地「开发=SQLite / 生产=SQL Server」环境切换并验证可运行；2026-11-16 起全量默认 SQL Server，本文作为历史基线保留）
-> 规范基线：`C:\Users\Troy\WorkBuddy\NewLife.Skills.WorkBuddy` 下的 NewLife Skill 集
+> 规范基线：`<本机 NewLife.Skills 技能集目录>` 下的 NewLife Skill 集
 > 触发：用户要求「更新好代码后，重新看下 NewLife.Skills 规范，看看有哪些跑偏了」
 
 ---

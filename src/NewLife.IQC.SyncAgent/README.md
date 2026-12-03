@@ -1,4 +1,4 @@
-# NewLife.IQC.SyncAgent —— IQC 取数同步代理
+﻿# NewLife.IQC.SyncAgent —— IQC 取数同步代理
 
 部署在 **ERP/OA 一侧**的常驻服务：定时读取 ERP 数据库，把收货单与主数据推送到 IQC。
 契约见 [Doc/17-外部系统对接手册](../../Doc/17-外部系统对接手册（ERP-OA数据同步）.md)。
@@ -17,7 +17,7 @@
 ## 快速开始
 
 ```bash
-cd "/c/Users/Troy/WorkBuddy/NewLife.IQC/src/NewLife.IQC.SyncAgent"
+cd "<仓库根>/src/NewLife.IQC.SyncAgent"
 
 # 1. 编译
 dotnet build
