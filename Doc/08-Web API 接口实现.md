@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.51 ｜ 日期：2026-12-02（v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
+> 版本：v2.52 ｜ 日期：2026-12-03（v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/26 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/17 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
 > v2.40（2026-11-23，权限受控）：**审核 / 删除 / 整改等动作改为复用魔方授权体系判定**，不再只看角色名。
 > 11 个业务权限点各对应 `Menu` 表一条**隐藏菜单**（`IQC_` 前缀，`Visible=0`，`Sort` 9001–9011），宿主启动时由
 > `IqcPermissionMenuHostedService` → `IqcPermissionCatalog.EnsureMenus()` **幂等登记**；角色授权写在 `Role.Permission`
@@ -362,7 +362,7 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 | --- | --- | --- | --- |
 | 收货单 | `Iqc:ReceiptSync:PullPath`（默认 `/api/iqc/receipts`） | `ReceiptSyncItem`（含 `lines`） | 收货单抬头 + 行 |
 | 供应商 | `Iqc:MasterDataPull:SupplierPath`（默认 `/api/iqc/suppliers`） | `SupplierSyncItem` | 供应商编码/名称/启停 |
-| 物料 | `Iqc:MasterDataPull:ItemMasterPath`（默认 `/api/iqc/item-masters`） | `ItemMasterSyncItem` | 物料编码/名称/规格/单位 |
+| 物料 | `Iqc:MasterDataPull:ItemMasterPath`（默认 `/api/iqc/item-masters`） | `ItemMasterSyncItem` | 物料编码/名称/规格/单位/**物料组**（`itemGroup`，Doc/26 P1 归族用，可选） |
 
 供应商与物料的元素类型**直接复用推送模式的契约**（`SupplierSyncItem` / `ItemMasterSyncItem`）——
 同一份数据不该因为方向不同定义两套字段；上游推过来的行与本系统拉回来的行结构一致。

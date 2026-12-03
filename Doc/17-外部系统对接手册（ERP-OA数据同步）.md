@@ -1,6 +1,7 @@
 ﻿# 17 · 外部系统对接手册（ERP/OA → IQC 数据同步）
 
-> 版本：v1.2 ｜ 日期：2026-12-01 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
+> 版本：v1.3 ｜ 日期：2026-12-03 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
+> 增量（v1.3）：API-03 物料主数据新增可选字段 `itemGroup`（物料组编码，Doc/26 P1 自动归族）——§8 字段表与示例、§12 契约 DTO 同步；取数代理零改码，只需在 `ItemMasterSql` 补一列（见 SyncAgent README）
 > 增量（v1.2）：§12.1 补说明——本仓库内报文契约已统一到零依赖工程 `NewLife.IQC.Contracts`，服务端与取数代理引用同一份类型；下方 DTO 代码仅供**外部厂商**参考，仓库内部不要照抄
 > 关联：《01》FR-09 ·《04》接口契约 ·《08》§2.5（两种对接形态）·《09》契约评审
 > 代码基线：`POST /api/integrations/receipts`、`/suppliers`、`/item-masters`、`/receipts/cancel`、`GET /results`
@@ -317,16 +318,18 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 | `itemName` | string | | 物料名称 |
 | `specification` | string | | 规格 |
 | `unit` | string | | 单位 |
+| `itemGroup` | string | | 物料组编码（2026-12-03 新增，可选）。LN 侧取物料主数据里的物料组（如 `tiitm001` 的物料组字段，按实际字段 `AS ItemGroup` 别名）。IQC 侧按「物料组映射」自动归产品族：**只填空缺、不覆盖人工**；未命中映射保持空缺待人工。不传不影响同步 |
 | `isActive` | bool? | | ERP 侧启停，语义同上 |
 
 ```json
-[ { "itemCode": "M001", "itemName": "示例物料", "specification": "φ10×20", "unit": "pcs", "isActive": true } ]
+[ { "itemCode": "M001", "itemName": "示例物料", "specification": "φ10×20", "unit": "pcs", "itemGroup": "G01", "isActive": true } ]
 ```
 
 响应结构与供应商完全一致（`inserted` / `updated` / `skipped` / `items`）。
 
 - **不覆盖本地质量字段**：`DefaultSupplierCode`（默认供应商）等本地维护字段保持不动。
 - 物料必须先于收货单同步，否则收货单里只有编码、没有名称（不影响建单，只影响展示）。
+- **物料组与自动归族**（Doc/26）：`itemGroup` 只落库，映射关系在 IQC 后台「物料组映射」维护（一组编码对应一个产品族，可多个编码指向同一族）。存量料号补归族走「ERP 重推一次物料主数据（带 itemGroup）→ IQC 重算归族按钮」，重算与同步同语义：只填空缺、不覆盖人工。
 
 ---
 
@@ -483,6 +486,8 @@ public class ItemMasterSyncItem
     public String ItemName { get; set; }
     public String Specification { get; set; }
     public String Unit { get; set; }
+    /// <summary>物料组编码（可选，2026-12-03 新增）。IQC 侧按「物料组映射」自动归产品族：只填空缺、不覆盖人工；未命中映射保持空缺。</summary>
+    public String ItemGroup { get; set; }
     public Boolean? IsActive { get; set; }
 }
 
