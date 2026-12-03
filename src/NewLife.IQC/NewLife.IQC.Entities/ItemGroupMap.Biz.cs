@@ -1,4 +1,4 @@
-﻿#nullable disable
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -65,7 +65,7 @@ public partial class ItemGroupMap : Entity<ItemGroupMap>
 
         // 在新插入数据或者修改了指定字段时进行修正
 
-        // 处理当前已登录用户信息，可以由UserInterceptor拦截器代劳
+        // 处理当前已登录用户信息，可以由UserFilter拦截器代劳
         /*var user = ManageProvider.User;
         if (user != null)
         {

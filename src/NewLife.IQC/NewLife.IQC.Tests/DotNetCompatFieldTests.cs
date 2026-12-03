@@ -49,7 +49,7 @@ public class DotNetCompatFieldTests
         Assert.Equal(99L, loaded.SortCode);
     }
 
-    [Fact(DisplayName = "兼容字段：全部 25 张表都带三列且类型正确")]
+    [Fact(DisplayName = "兼容字段：全部 26 张表都带三列且类型正确")]
     public void AllEntities_HaveCompatColumns()
     {
         var types = typeof(InspectionOrder).Assembly.GetTypes()
@@ -57,7 +57,7 @@ public class DotNetCompatFieldTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(25, types.Count);
+        Assert.Equal(26, types.Count);
 
         foreach (var type in types)
         {

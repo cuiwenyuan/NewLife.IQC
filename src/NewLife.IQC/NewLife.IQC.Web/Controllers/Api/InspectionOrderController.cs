@@ -214,6 +214,7 @@ public class InspectionOrderController : ControllerBase
                 Category = oi.Category,
                 Source = oi.Source,
                 Equipment = oi.Equipment,
+                GaugeCode = oi.GaugeCode,
                 StdValue = oi.StdValue,
                 UpperLimit = oi.UpperLimit,
                 LowerLimit = oi.LowerLimit,

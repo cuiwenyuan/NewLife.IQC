@@ -136,6 +136,8 @@ public class RecheckService
                     Category = src.Category,
                     Source = src.Source,
                     Equipment = src.Equipment,
+                    // 复检沿用原单所选量具；提交时仍按台账状态与校准有效期重新校验（Doc/27）
+                    GaugeCode = src.GaugeCode,
                     StdValue = src.StdValue,
                     UpperLimit = src.UpperLimit,
                     LowerLimit = src.LowerLimit,

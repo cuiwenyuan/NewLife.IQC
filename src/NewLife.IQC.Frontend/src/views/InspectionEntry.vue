@@ -12,7 +12,7 @@ import { getPendingRectifications } from '../api/rectification';
 import { pendingRectificationHint } from '../utils/rectification';
 import { DIMENSION_TOLERANCES, DIMENSION_EQUIPMENTS, toleranceToDeviations } from '../utils/dimension';
 import { quickAddSpecs, getSpecFamilies, getFamilyReference } from '../api/dimensionSpec';
-import type { Category, DefectItemDto, DefectPhotoDto, DimensionSpecFamilyRowDto, ReceiptLookupDto, ReceiptLookupLineDto, SpecFamilyOptionDto } from '../types/api';
+import type { Category, DefectItemDto, DefectPhotoDto, DimensionSpecFamilyRowDto, GaugeOptionDto, ReceiptLookupDto, ReceiptLookupLineDto, SpecFamilyOptionDto } from '../types/api';
 import type { SyncStatus } from '../api/sync';
 
 const store = useInspectionStore();
@@ -347,6 +347,8 @@ onMounted(async () => {
   rcInputRef.value?.focus?.();
   // 缺陷类型下拉是辅助能力：失败只影响下拉，不阻断录入（store 内已吞异常）
   store.loadDefects();
+  // 量具台账下拉（Doc/27）：失败静默，空台账时检具下拉退化成手输
+  store.loadGaugeOptions();
   await applyEntryQuery();
   // 续录 / 继续检验进来时 rcNumber 可能已与初值相同，watch 不会触发，这里补一次
   refreshPendingRectifications();
@@ -577,7 +579,43 @@ async function onSaveQuickSpecs() {
 
 /** 收货数据同步状态（配置是否就绪、上次同步时间）；查询失败不影响录入。 */
 const syncStatus = ref<SyncStatus | null>(null);
-const syncing = ref(false);
+
+/* ---------------- 检具下拉与量具台账联动（Doc/27，C-6） ---------------- */
+
+/**
+ * 检具下拉选项：台账有量具 → 显示「名称（编号·校准状态）」，值仍取名称（快照文本不变）；
+ * 台账为空 → 回落常用检具常量，全部可手输（allow-create），与改造前等价。
+ * 提交时 store.buildSubmitDto 按检具文本反查 gaugeCode 做校准有效期硬拦截。
+ */
+interface EquipChoice {
+  label: string;
+  value: string;
+  /** 过期红 / 临期黄的徽标样式类。 */
+  cls: string;
+}
+
+/** 下拉显示文案：名称（编号·校准至 yyyy-MM-dd）或 名称（编号·未登记校准）。 */
+function gaugeLabel(g: GaugeOptionDto): string {
+  const cal =
+    g.nextCalibrationDate ? `·校准至 ${g.nextCalibrationDate.slice(0, 10)}` : '·未登记校准';
+  return `${g.name}（${g.gaugeCode}${cal}）`;
+}
+
+const equipChoices = computed<EquipChoice[]>(() => {
+  if (store.gaugeOptions.length) {
+    return store.gaugeOptions.map((g) => ({
+      label: gaugeLabel(g),
+      value: g.name,
+      cls:
+        g.calState === 'expired'
+          ? 'gauge-expired'
+          : g.calState === 'expiring'
+            ? 'gauge-expiring'
+            : '',
+    }));
+  }
+  return DIMENSION_EQUIPMENTS.map((eq) => ({ label: eq, value: eq, cls: '' }));
+});const syncing = ref(false);
 
 async function loadSyncStatus() {
   try {
@@ -902,13 +940,25 @@ watch(stage, () => {
           <div v-for="it in visualItems" :key="it.uid" class="chip-row" :class="{ off: !it.selected }">
             <span class="chip" :class="{ on: it.selected }" @click="onToggle(it.uid)">{{ it.itemName }}</span>
             <span class="std-txt" v-if="it.referenceValue" style="max-width: 220px">{{ it.referenceValue }}</span>
-            <el-input
+            <el-select
               v-model="it.equipment"
               placeholder="检具（可选，如：放大镜）"
               size="small"
               style="width: 190px"
+              clearable
+              filterable
+              allow-create
+              default-first-option
               :disabled="!it.selected"
-            />
+            >
+              <el-option
+                v-for="eq in equipChoices"
+                :key="eq.value"
+                :label="eq.label"
+                :value="eq.value"
+                :class="eq.cls"
+              />
+            </el-select>
             <el-input
               v-if="it.isKeyItem"
               v-model="it.basis"
@@ -971,7 +1021,13 @@ watch(stage, () => {
             allow-create
             default-first-option
           >
-            <el-option v-for="eq in DIMENSION_EQUIPMENTS" :key="eq" :label="eq" :value="eq" />
+            <el-option
+              v-for="eq in equipChoices"
+              :key="eq.value"
+              :label="eq.label"
+              :value="eq.value"
+              :class="eq.cls"
+            />
           </el-select>
           <el-button @click="onAddDimension">＋ 添加测量项</el-button>
         </div>
@@ -1005,13 +1061,25 @@ watch(stage, () => {
           <div v-for="it in functionItems" :key="it.uid" class="chip-row" :class="{ off: !it.selected }">
             <span class="chip" :class="{ on: it.selected }" @click="onToggle(it.uid)">{{ it.itemName }}</span>
             <span class="std-txt" v-if="it.referenceValue" style="max-width: 220px">{{ it.referenceValue }}</span>
-            <el-input
+            <el-select
               v-model="it.equipment"
               placeholder="检具（可选，如：扭力扳手）"
               size="small"
               style="width: 190px"
+              clearable
+              filterable
+              allow-create
+              default-first-option
               :disabled="!it.selected"
-            />
+            >
+              <el-option
+                v-for="eq in equipChoices"
+                :key="eq.value"
+                :label="eq.label"
+                :value="eq.value"
+                :class="eq.cls"
+              />
+            </el-select>
             <el-input
               v-if="it.isKeyItem"
               v-model="it.basis"
@@ -1339,7 +1407,13 @@ watch(stage, () => {
             <td><el-input v-model="r.unit" style="width: 60px" /></td>
             <td>
               <el-select v-model="r.equip" placeholder="检具" style="width: 130px" clearable filterable allow-create default-first-option>
-                <el-option v-for="eq in DIMENSION_EQUIPMENTS" :key="eq" :label="eq" :value="eq" />
+                <el-option
+                  v-for="eq in equipChoices"
+                  :key="eq.value"
+                  :label="eq.label"
+                  :value="eq.value"
+                  :class="eq.cls"
+                />
               </el-select>
             </td>
           </tr>
@@ -1384,6 +1458,13 @@ watch(stage, () => {
   border-radius: 6px;
   font-size: 13px;
   color: #92400e;
+}
+/* 量具台账下拉徽标（Doc/27）：过期红、临期黄；正常/未登记不加色 */
+.gauge-expired {
+  color: var(--el-color-danger);
+}
+.gauge-expiring {
+  color: var(--el-color-warning);
 }
 .quick-banner {
   display: flex;

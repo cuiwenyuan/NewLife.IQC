@@ -51,6 +51,9 @@ public class InspectionOrderSubmitService
         var invalid = Validate(dto);
         if (invalid != null) return ServiceResult<OrderSubmitResultDto>.Invalid(invalid);
 
+        // 非阻断提示（Doc/27 决议②）：台账量具未登记校准到期日 → 放行但随结果带回，前端弹一次提示
+        var gaugeWarnings = CollectGaugeWarnings(dto);
+
         // 继续检验：对已存在的 Pending/InProgress/Draft 单就地提交，不新建、不删旧单。
         // 这类单由收货单/复检服务预建，已占用 RC 行；新建会撞唯一索引并留下孤儿单。
         InspectionOrder existingOrder = null;
@@ -173,7 +176,8 @@ public class InspectionOrderSubmitService
                 Disposition = batch.Disposition,
                 ForbidConcession = batch.ForbidConcession,
                 HasKeyItemFail = batch.HasKeyItemFail,
-                Items = itemResults
+                Items = itemResults,
+                Warnings = gaugeWarnings
             });
         }
         catch
@@ -343,8 +347,42 @@ public class InspectionOrderSubmitService
         if (noSpec != null)
             return $"检验项「{noSpec.ItemName}」缺少尺寸规格（标准值/上下限为空）：请在检验录入页「尺寸」区就地补录后重试（补录一次永久复用）";
 
+        // 量具台账校验（Doc/27 决议②硬拦截）：只校验 DTO 带了台账量具编号的项——
+        // 手输检具（GaugeCode 为空）与改造前行为等价，不强推台账。提交与存草稿共用本方法：
+        // 草稿同样拦，避免「草稿存了、提交时才发现检具过期」的返工。
+        foreach (var group in dto.Items
+            .Where(i => !String.IsNullOrWhiteSpace(i.GaugeCode))
+            .GroupBy(i => i.GaugeCode.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            var gauge = Gauge.FindByGaugeCode(group.Key);
+            var first = group.First();
+            if (gauge == null)
+                return $"检验项「{first.ItemName}」的检具编号「{group.Key}」不在量具台账：请从台账下拉选择，或清空量具编号改用手输检具";
+            if (!gauge.Enable || !String.Equals(gauge.Status, "InUse", StringComparison.OrdinalIgnoreCase))
+                return $"检验项「{first.ItemName}」所用检具「{gauge.Name} {gauge.GaugeCode}」当前状态为 {gauge.Status}（非在用），不能用于检验";
+            if (gauge.NextCalibrationDate.Year >= 2000 && gauge.NextCalibrationDate.Date < DateTime.Today)
+                return $"检验项「{first.ItemName}」所用检具「{gauge.Name} {gauge.GaugeCode}」校准已过期（{gauge.NextCalibrationDate:yyyy-MM-dd} 到期）：请更换检具或完成校准登记后重试";
+        }
+
         return null;
     }
+
+    /// <summary>
+    /// 收集量具相关的非阻断提示（Doc/27 决议②）：台账量具已选但未登记校准到期日 → 放行但提示，
+    /// 推动补录台账，不卡现场检验。每个量具编号只提示一次。
+    /// </summary>
+    /// <param name="dto">提交内容。</param>
+    /// <returns>提示清单；无提示返回空集合。</returns>
+    private static List<String> CollectGaugeWarnings(InspectionOrderSubmitDto dto)
+        => dto.Items
+            .Where(i => !String.IsNullOrWhiteSpace(i.GaugeCode))
+            .GroupBy(i => i.GaugeCode.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new { Gauge = Gauge.FindByGaugeCode(g.Key), g.First().ItemName })
+            .Where(x => x.Gauge != null && x.Gauge.Enable
+                && String.Equals(x.Gauge.Status, "InUse", StringComparison.OrdinalIgnoreCase)
+                && x.Gauge.NextCalibrationDate.Year < 2000)
+            .Select(x => $"检验项「{x.ItemName}」所用检具「{x.Gauge.Name} {x.Gauge.GaugeCode}」未登记校准到期日，请尽快在量具台账补录")
+            .ToList();
     #endregion
 
     #region 内部：实体构造与落库
@@ -447,6 +485,8 @@ public class InspectionOrderSubmitService
                 Category = itemDto.Category,
                 Source = itemDto.Source,
                 Equipment = itemDto.Equipment,
+                // 量具编号随单据快照落库（Doc/27）：报告详情可追溯到具体台账量具与校准状态
+                GaugeCode = itemDto.GaugeCode?.Trim(),
                 StdValue = itemDto.StdValue ?? 0m,
                 UpperLimit = itemDto.UpperLimit ?? 0m,
                 LowerLimit = itemDto.LowerLimit ?? 0m,

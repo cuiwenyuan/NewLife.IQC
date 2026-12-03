@@ -6,6 +6,7 @@ import type {
   ItemSource,
   DraftItem,
   DraftResultDto,
+  GaugeOptionDto,
   InspectPlanDto,
   InspectionOrderListItemDto,
   InspectionOrderQueryDto,
@@ -24,6 +25,7 @@ import type {
 } from '../types/api';
 import { getInspectPlan } from '../api/inspectPlan';
 import { getMissingSpecs } from '../api/dimensionSpec';
+import { getGaugeOptions } from '../api/gauge';
 import { getInspectionOrders, getInspectionOrder, saveDraft, submitInspectionOrder } from '../api/inspectionOrder';
 import { getItemMasters } from '../api/itemMasters';
 import { getDefects } from '../api/defect';
@@ -108,6 +110,33 @@ export const useInspectionStore = defineStore('inspection', () => {
   const itemMasters = ref<ItemMasterSummaryDto[]>([]);
   const itemMastersLoading = ref(false);
   const itemMastersLoaded = ref(false);
+
+  // ---- 量具台账下拉（GET /api/gauge/options，Doc/27 C-6） ----
+  // 检具文本在提交时反查台账量具编号（gaugeCode）做校准有效期校验；
+  // 台账为空时下拉退化成手输（与改造前等价）。失败静默：辅助能力不阻断录入。
+  const gaugeOptions = ref<GaugeOptionDto[]>([]);
+  const gaugeOptionsLoaded = ref(false);
+
+  /** 拉取量具下拉（进录入页一次）；失败只影响下拉与台账联动，不阻断录入。 */
+  async function loadGaugeOptions() {
+    if (gaugeOptionsLoaded.value) return;
+    try {
+      gaugeOptions.value = await getGaugeOptions();
+    } catch {
+      gaugeOptions.value = [];
+    } finally {
+      gaugeOptionsLoaded.value = true;
+    }
+  }
+
+  /** 检具文本 → 台账量具编号（Doc/27）：按编号或名称精确匹配；手输不在台账的返回 null（不做校准校验）。 */
+  function resolveGaugeCode(equipment: string | null): string | null {
+    if (!equipment) return null;
+    const hit = gaugeOptions.value.find(
+      (o) => o.gaugeCode === equipment || o.name === equipment,
+    );
+    return hit?.gaugeCode ?? null;
+  }
 
   // ---- 提交结果 ----
   const submitting = ref(false);
@@ -649,6 +678,8 @@ export const useInspectionStore = defineStore('inspection', () => {
         category: item.category,
         source: item.source,
         equipment: item.equipment,
+        // 台账量具编号随检具文本反查（Doc/27）：选中台账量具才带，提交端校准过期硬拦截
+        gaugeCode: resolveGaugeCode(item.equipment),
         stdValue: item.stdValue,
         upperLimit: item.upperLimit,
         lowerLimit: item.lowerLimit,
@@ -711,6 +742,8 @@ export const useInspectionStore = defineStore('inspection', () => {
       resetConcessionFields();
       reviewResult.value = null;
       ElMessage.success(`提交成功：${res.orderNo}（整批结论 ${res.disposition}，待审核）`);
+      // 量具非阻断提示（Doc/27 决议②）：未登记校准到期日放行但提醒补录台账
+      for (const w of res.warnings ?? []) ElMessage.warning(w);
     } catch (e: any) {
       // 409 重复 RC 行：拦截器未弹，单独提示
       const status = e?.response?.status;
@@ -978,6 +1011,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     itemMasters,
     itemMastersLoading,
     itemMastersLoaded,
+    gaugeOptions,
+    loadGaugeOptions,
     submitting,
     result,
     submitted,

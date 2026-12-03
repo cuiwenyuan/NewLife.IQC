@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.53 ｜ 日期：2026-12-03（v2.53：**Doc/26 新端点入册**——§2 端点总览补 5 行（missing-specs / quick / spec-families / family-reference / stats）、§3 方案查询补宽松化行为与 `missingSpecs`/`specFamilyId` 字段、§3.1.1 新增「缺规格预检与就地补录端点」详细节（权限口径 EnterResult / ConfigurePlan、行校验与回落、归族同语义、前端闭环与提交兜底）；v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/26 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/17 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
+> 版本：v2.54 ｜ 日期：2026-12-03（v2.54：**量具台账端点入册（Doc/27 C-6）**——§2 总览补 `/api/gauge/options`（EnterResult，校准状态徽标口径）与 `/api/gauge/stats`（ConfigurePlan）两行、§3.1.1 新增「量具台账端点」节（提交端硬拦截/警告/快照/复检带出四件套）；检验项 DTO 加可选 `gaugeCode`、提交结果加 `warnings[]`；v2.53：**Doc/26 新端点入册**——§2 端点总览补 5 行（missing-specs / quick / spec-families / family-reference / stats）、§3 方案查询补宽松化行为与 `missingSpecs`/`specFamilyId` 字段、§3.1.1 新增「缺规格预检与就地补录端点」详细节（权限口径 EnterResult / ConfigurePlan、行校验与回落、归族同语义、前端闭环与提交兜底）；v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/26 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/17 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
 > v2.40（2026-11-23，权限受控）：**审核 / 删除 / 整改等动作改为复用魔方授权体系判定**，不再只看角色名。
 > 11 个业务权限点各对应 `Menu` 表一条**隐藏菜单**（`IQC_` 前缀，`Visible=0`，`Sort` 9001–9011），宿主启动时由
 > `IqcPermissionMenuHostedService` → `IqcPermissionCatalog.EnsureMenus()` **幂等登记**；角色授权写在 `Role.Permission`
@@ -98,6 +98,8 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/dimension-spec/spec-families`      | GET      | `DimensionSpecController` | 规格族下拉数据源（补录面板「归入规格族」；Doc/26 P2）                                   |
 | `/api/dimension-spec/family-reference`   | GET      | `DimensionSpecController` | 同规格族其他料号的已录规格（补录面板参照，不作默认；Doc/26 P3）                              |
 | `/api/dimension-spec/stats`              | GET      | `DimensionSpecController` | 规格维护统计条（落在规格导入自建页顶部；Doc/26 §4.3）                                     |
+| `/api/gauge/options`                     | GET      | `GaugeController` | 量具下拉数据源：启用且在用的量具 + 校准状态徽标口径（Doc/27 C-6；EnterResult）             |
+| `/api/gauge/stats`                       | GET      | `GaugeController` | 量具台账统计条：在用 / 30 天内到期 / 已过期（Doc/27；ConfigurePlan）                       |
 | `/api/change-log`                          | GET      | `ChangeLogController` | 变更日志分页查询（FR-11，C3；时间窗口默认 7 天、上限 366 天） |
 | `/api/change-log/options`                  | GET      | `ChangeLogController` | 对象类型与各类型留痕字段清单（页面下拉用） |
 | `/api/change-log/history`                  | GET      | `ChangeLogController` | 单对象的变更历史（详情页追溯，默认 50 条） |
@@ -639,6 +641,37 @@ X-IQC-Token: {Token}
 **5）统计条 `GET /api/dimension-spec/stats`**（`ConfigurePlan`）：`{ enabledItems, withSpecFamily, incompleteItems }`。`incompleteItems` 口径 = 已归规格族、且其测量模板适用的 Dimension 测量项数 > 已有启用规格行数的料号数；落在规格导入自建页 `/Basics/DimensionSpecImport` 顶部（批量取数分组，不逐料号查询）。
 
 **前端闭环**：方案响应 `missingSpecs` / 预检拉取 → 阶段二尺寸区「规格待补 N 项」按钮 + 阶段三横幅 → 补录弹窗（规格族下拉预选 + 同族参考折叠表）→ 成功后 `applyQuickAddedItems` **就地并入本次检验项集合**（不整体刷新，保住手工配置；预建单快照缺项也由此补加）。提交端兜底：`POST /api/inspection-order` 拒绝「Dimension 且标准值/上下限全空」的项（§4）。
+
+### 量具台账端点（2026-12-03，Doc/27 C-6）
+
+台账维护走 Cube 后台「量具台账」（Menu 71，EntityController 自动页面）；这里只有两个只读端点。
+权限口径：下拉是检验动作的一部分用 `EnterResult`；统计归后台基础数据域用 `ConfigurePlan`。
+
+**1）检具下拉数据源 `GET /api/gauge/options`**（EnterResult）
+
+只返回**启用且在用**（`Enable && Status=InUse`）的量具，按编号升序；台账为空返回空数组（前端下拉退化成手输，与改造前等价）。
+
+```json
+[
+  { "gaugeCode": "G-001", "name": "卡尺", "range": "0-150mm",
+    "nextCalibrationDate": "2026-12-30T00:00:00", "calState": "valid" }
+]
+```
+
+- `calState` 口径（`GaugeService.ResolveCalState`）：`valid` 正常 / `expiring` 30 天内到期（标黄）/
+  `expired` 已过期（标红）/ `none` 未登记到期日；前端按此上色，提交端按同一口径硬拦截。
+- XCode 不产可空值类型：`NextCalibrationDate` DB NULL 落 `MinValue`，服务层按 `Year < 2000` 判未登记，
+  本端点已换算回 `null`。
+
+**2）台账统计条 `GET /api/gauge/stats`**（ConfigurePlan）：`{ inUse, expiring30, expired }`；
+落在规格导入自建页 `/Basics/DimensionSpecImport` 顶部第二统计条（Cube 自动 CRUD 页无法注入自定义 HTML）。
+
+**提交端校验（`POST /api/inspection-order` / `/draft` 共用，权威口径）**
+
+- 检验项 DTO 新增可选 `gaugeCode`：前端检具下拉选台账量具时按检具文本反查回填；手输检具为空 → 不校验（行为不变）；
+- **硬拦截**：`gaugeCode` 不在台账 / 量具非在用（停用、维修）/ `NextCalibrationDate < today` → 400 带可读文案（含量具名、编号、到期日）；
+- **非阻断警告**：量具在用但未登记校准到期日 → 放行，提交结果新增 `warnings[]`（每量具一条），前端弹一次提示推动补录台账；
+- `GaugeCode` 随检验项快照落库（`InspectOrderItem.GaugeCode`），复检逐项带出，详情回填原样返回。
 
 ## 3.1.2 /api/workbench/summary + /api/stats/overview（工作台 / 统计分析，2026-11-20）
 

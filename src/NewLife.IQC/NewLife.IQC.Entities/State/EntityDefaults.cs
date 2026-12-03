@@ -53,6 +53,12 @@ public partial class ItemGroupMap
     /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
     public ItemGroupMap() { Enable = true; Enabled = 1; }
 }
+/// <summary>初始化量具台账实体默认启停与状态值（Doc/27）。</summary>
+public partial class Gauge
+{
+    /// <summary>初始化默认值（Enable=true、Enabled=1、Status=InUse）。</summary>
+    public Gauge() { Enable = true; Enabled = 1; Status = "InUse"; }
+}
 /// <summary>初始化物料主数据实体默认启停值。</summary>
 public partial class ItemMaster
 {

@@ -107,6 +107,29 @@ export interface DimensionSpecFamilyRowDto {
   equipment: string | null;
 }
 
+/* ===================== GET /api/gauge（量具台账，Doc/27 C-6） ===================== */
+
+/** 量具下拉选项（检验录入页检具列数据源；只含启用且在用的量具）。 */
+export interface GaugeOptionDto {
+  /** 量具编号（企业资产编号；提交时据此做校准有效期校验）。 */
+  gaugeCode: string;
+  /** 量具名称。 */
+  name: string;
+  /** 量程（可空）。 */
+  range: string | null;
+  /** 下次校准到期日（null = 未登记校准）。 */
+  nextCalibrationDate: string | null;
+  /** 校准状态：valid 正常 / expiring 30 天内到期（标黄）/ expired 已过期（标红）/ none 未登记。 */
+  calState: 'valid' | 'expiring' | 'expired' | 'none';
+}
+
+/** 量具台账统计（落在规格导入自建页统计条）。 */
+export interface GaugeStatsDto {
+  inUse: number;
+  expiring30: number;
+  expired: number;
+}
+
 /* ===================== POST /api/inspection-order ===================== */
 
 /** 逐件实测值（D-01：数值型以 measureValue 是否有值判录入；passFail 仅作已录入标记）。 */
@@ -141,6 +164,8 @@ export interface OrderItemSubmitDto {
   category: Category;
   source: ItemSource;
   equipment: string | null;
+  /** 量具编号（Doc/27）：从台账下拉选中时由提交装配按检具文本反查；手输不在台账的为 null。 */
+  gaugeCode?: string | null;
   stdValue: number | null;
   upperLimit: number | null;
   lowerLimit: number | null;
@@ -214,6 +239,8 @@ export interface OrderSubmitResultDto {
   forbidConcession: boolean;
   hasKeyItemFail: boolean;
   items: ItemResultDto[];
+  /** 非阻断性提示（Doc/27）：如所选量具未登记校准到期日；有值时提交已成功，前端弹一次提示。 */
+  warnings?: string[];
 }
 
 /* ===================== POST /api/receipt ===================== */

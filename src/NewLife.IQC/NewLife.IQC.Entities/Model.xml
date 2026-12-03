@@ -165,6 +165,41 @@
         <Index Columns="ProductFamilyId" />
       </Indexes>
     </Table>
+    <Table Name="Gauge" TableName="IQC_Gauge" Description="量具台账(C-6，校准有效期约束，Doc/27)">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="GaugeCode" DataType="String" Nullable="False" Description="量具编号（企业资产编号，唯一键）" />
+        <Column Name="Name" DataType="String" Master="True" Length="100" Nullable="False" Description="量具名称" />
+        <Column Name="Type" DataType="String" Description="类型(固定词表：卡尺/千分尺/塞规/环规/高度规/天平/硬度计/样板/其他)" />
+        <Column Name="Range" DataType="String" Description="量程(如 0-150mm)" />
+        <Column Name="Resolution" DataType="String" Length="20" Description="分辨率(如 0.02mm)" />
+        <Column Name="CalibrationCycleMonths" DataType="Int32" DefaultValue="0" Description="校准周期(月；0=免校准)" />
+        <Column Name="LastCalibrationDate" DataType="DateTime" Description="最近校准日期" />
+        <Column Name="NextCalibrationDate" DataType="DateTime" Description="下次校准到期日(空=未登记校准)" />
+        <Column Name="CertificateNo" DataType="String" Length="100" Description="最近校准证书号" />
+        <Column Name="Status" DataType="String" DefaultValue="'InUse'" Description="状态：InUse在用/Repair维修中/Retired停用封存" />
+        <Column Name="Keeper" DataType="String" Description="保管人" />
+        <Column Name="Location" DataType="String" Length="100" Description="存放位置" />
+        <Column Name="Remark" DataType="String" Length="200" Description="备注" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
+      </Columns>
+      <Indexes>
+        <Index Columns="GaugeCode" Unique="True" />
+        <Index Columns="Status" />
+        <Index Columns="NextCalibrationDate" />
+      </Indexes>
+    </Table>
     <Table Name="ItemMaster" TableName="IQC_ItemMaster" Description="物料主数据">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
@@ -455,6 +490,7 @@
         <Column Name="Category" DataType="String" Length="20" Description="检验类别" />
         <Column Name="Source" DataType="String" Length="20" Description="来源：FromPlan/Custom" />
         <Column Name="Equipment" DataType="String" Description="检具" />
+        <Column Name="GaugeCode" DataType="String" Description="量具编号(选自台账；空=手输未登记)" />
         <Column Name="StdValue" DataType="Decimal" Description="标准值(快照)" />
         <Column Name="UpperLimit" DataType="Decimal" Description="上限(快照)" />
         <Column Name="LowerLimit" DataType="Decimal" Description="下限(快照)" />

@@ -79,6 +79,14 @@ public partial class InspectOrderItem
     [BindColumn("Equipment", "检具", "")]
     public String Equipment { get => _Equipment; set { if (OnPropertyChanging("Equipment", value)) { _Equipment = value; OnPropertyChanged("Equipment"); } } }
 
+    private String _GaugeCode;
+    /// <summary>量具编号(选自台账；空=手输未登记)</summary>
+    [DisplayName("量具编号(选自台账")]
+    [Description("量具编号(选自台账；空=手输未登记)")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("GaugeCode", "量具编号(选自台账；空=手输未登记)", "")]
+    public String GaugeCode { get => _GaugeCode; set { if (OnPropertyChanging("GaugeCode", value)) { _GaugeCode = value; OnPropertyChanged("GaugeCode"); } } }
+
     private Decimal _StdValue;
     /// <summary>标准值(快照)</summary>
     [DisplayName("标准值(快照)")]
@@ -319,6 +327,7 @@ public partial class InspectOrderItem
             "Category" => _Category,
             "Source" => _Source,
             "Equipment" => _Equipment,
+            "GaugeCode" => _GaugeCode,
             "StdValue" => _StdValue,
             "UpperLimit" => _UpperLimit,
             "LowerLimit" => _LowerLimit,
@@ -360,6 +369,7 @@ public partial class InspectOrderItem
                 case "Category": _Category = value?.ToString() ?? ""; break;
                 case "Source": _Source = value?.ToString() ?? ""; break;
                 case "Equipment": _Equipment = value?.ToString() ?? ""; break;
+                case "GaugeCode": _GaugeCode = value?.ToString() ?? ""; break;
                 case "StdValue": _StdValue = Convert.ToDecimal(value); break;
                 case "UpperLimit": _UpperLimit = Convert.ToDecimal(value); break;
                 case "LowerLimit": _LowerLimit = Convert.ToDecimal(value); break;
@@ -483,6 +493,9 @@ public partial class InspectOrderItem
         /// <summary>检具</summary>
         public static readonly Field Equipment = FindByName("Equipment");
 
+        /// <summary>量具编号(选自台账；空=手输未登记)</summary>
+        public static readonly Field GaugeCode = FindByName("GaugeCode");
+
         /// <summary>标准值(快照)</summary>
         public static readonly Field StdValue = FindByName("StdValue");
 
@@ -593,6 +606,9 @@ public partial class InspectOrderItem
 
         /// <summary>检具</summary>
         public const String Equipment = "Equipment";
+
+        /// <summary>量具编号(选自台账；空=手输未登记)</summary>
+        public const String GaugeCode = "GaugeCode";
 
         /// <summary>标准值(快照)</summary>
         public const String StdValue = "StdValue";

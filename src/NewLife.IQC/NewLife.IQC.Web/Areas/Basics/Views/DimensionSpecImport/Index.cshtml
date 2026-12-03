@@ -47,6 +47,7 @@
            padding: 10px 14px; margin-bottom: 18px; font-size: 13px; }
   .stats b { font-size: 15px; }
   .stats .warn { color: #b45309; }
+  .stats .bad { color: #b91c1c; font-weight: 600; }
   .stats .ok { color: #047857; }
   .stats .sp { margin-left: auto; color: #6b7280; font-size: 12px; }
 </style>
@@ -67,6 +68,15 @@
     <span class="ok">已归规格族 <b id="stFamily">—</b></span>
     <span class="warn">规格不全 <b id="stIncomplete">—</b></span>
     <span class="sp" id="statsTip">说明：规格不全 = 归了规格族、但其测量模板要求的测量项还没配齐规格（质检员可在检验录入页就地补录）。</span>
+  </div>
+
+  <!-- 量具台账统计条（Doc/27 决议③）：过期量具会被检验提交硬拦截，临期需安排校准 -->
+  <div class="stats" id="gaugeBar">
+    <span>量具台账：</span>
+    <span>在用 <b id="gInUse">—</b></span>
+    <span class="warn">30 天内到期 <b id="gExpiring">—</b></span>
+    <span class="bad">已过期 <b id="gExpired">—</b></span>
+    <span class="sp" id="gaugeTip">说明：校准过期的量具在检验提交时会被拒绝；到期前 30 天请安排校准并回填台账（后台「量具台账」维护）。</span>
   </div>
 
   <div class="card">
@@ -299,8 +309,22 @@
       .catch(function () { $('statsTip').textContent = '统计加载失败'; });
   }
 
+  // 量具台账统计（Doc/27 决议③，与规格统计同页同权限）：失败静默，只显示占位
+  function loadGaugeStats() {
+    fetch('/api/gauge/stats', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) { $('gaugeTip').textContent = '量具统计加载失败（需要 QE / 主管权限）'; return; }
+        $('gInUse').textContent = d.inUse;
+        $('gExpiring').textContent = d.expiring30;
+        $('gExpired').textContent = d.expired;
+      })
+      .catch(function () { $('gaugeTip').textContent = '量具统计加载失败'; });
+  }
+
   loadSources();
   loadStats();
+  loadGaugeStats();
 })();
 </script>
 </body>

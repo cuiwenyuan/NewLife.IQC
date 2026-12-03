@@ -101,6 +101,12 @@ public class OrderItemSubmitDto
     /// <summary>检具。</summary>
     public String Equipment { get; set; }
 
+    /// <summary>
+    /// 量具编号（可空，Doc/27）。前端检具列从量具台账下拉选中时回填；
+    /// 手输检具（不在台账）为空，不做校准校验。提交时服务端校验台账状态与校准有效期（硬拦截过期）。
+    /// </summary>
+    public String GaugeCode { get; set; }
+
     /// <summary>标准值。</summary>
     public Decimal? StdValue { get; set; }
 
@@ -209,6 +215,11 @@ public class OrderSubmitResultDto
 
     /// <summary>各单项判定结果。</summary>
     public List<ItemResultDto> Items { get; set; } = new List<ItemResultDto>();
+
+    /// <summary>
+    /// 非阻断性提示（Doc/27）：如所选量具未登记校准到期日。有空值也代表提交成功，前端弹一次提示即可。
+    /// </summary>
+    public List<String> Warnings { get; set; } = new List<String>();
 }
 
 /// <summary>

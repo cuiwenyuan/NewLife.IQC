@@ -14,11 +14,13 @@ vi.mock('element-plus', () => ({ ElMessage: el }));
 const api = vi.hoisted(() => ({
   getDefects: vi.fn(),
   reviewDisposition: vi.fn(),
+  getGaugeOptions: vi.fn(),
 }));
 vi.mock('../api/defect', () => ({ getDefects: api.getDefects }));
 // applyReceiptLine 会顺带取该物料的检验方案，这里给个「未配置」分支即可，不影响批号断言
 vi.mock('../api/inspectPlan', () => ({ getInspectPlan: vi.fn().mockResolvedValue(null) }));
 vi.mock('../api/disposition', () => ({ reviewDisposition: api.reviewDisposition }));
+vi.mock('../api/gauge', () => ({ getGaugeOptions: api.getGaugeOptions }));
 
 import { useInspectionStore } from '../stores/inspection';
 import type { DefectItemDto, OrderSubmitResultDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
@@ -421,5 +423,64 @@ describe('检验录入 store：缺规格就地补录并入（Doc/26 P2）', () =
     expect(store.items).toHaveLength(2);
     expect(store.items.every((i) => !i.selected)).toBe(true);
     expect(Object.keys(store.values)).toHaveLength(0);
+  });
+});
+
+describe('检验录入 store：量具台账联动（Doc/27）', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  const gaugeOption = {
+    gaugeCode: 'G-001',
+    name: '卡尺',
+    range: '0-150mm',
+    nextCalibrationDate: '2026-12-30T00:00:00',
+    calState: 'valid' as const,
+  };
+
+  it('提交装配：检具文本命中台账量具时反查 gaugeCode 随快照提交', async () => {
+    const store = useInspectionStore();
+    api.getGaugeOptions.mockResolvedValue([gaugeOption]);
+    await store.loadGaugeOptions();
+    store.rcNumber = 'RC-G1';
+    store.rcLineNo = 1;
+    store.itemCode = 'M001';
+
+    store.addDimensionItem({ name: '孔径', stdValue: 10, upperDev: 0.1, lowerDev: 0.1, unit: 'mm', equipment: '卡尺' });
+    const dto = store.buildSubmitDto();
+
+    expect(dto.items[0].equipment).toBe('卡尺');
+    expect(dto.items[0].gaugeCode).toBe('G-001');
+  });
+
+  it('提交装配：手输检具不在台账时 gaugeCode 为 null（不做校准校验，与改造前等价）', async () => {
+    const store = useInspectionStore();
+    api.getGaugeOptions.mockResolvedValue([gaugeOption]);
+    await store.loadGaugeOptions();
+    store.rcNumber = 'RC-G2';
+    store.rcLineNo = 1;
+    store.itemCode = 'M001';
+
+    store.addDimensionItem({ name: '孔径', stdValue: 10, upperDev: 0.1, lowerDev: 0.1, unit: 'mm', equipment: '某把旧卡尺' });
+    const dto = store.buildSubmitDto();
+
+    expect(dto.items[0].gaugeCode).toBeNull();
+  });
+
+  it('量具下拉拉取失败静默降级：不抛错、下拉为空，提交不带 gaugeCode', async () => {
+    const store = useInspectionStore();
+    api.getGaugeOptions.mockRejectedValue(new Error('network'));
+    await store.loadGaugeOptions();
+
+    store.rcNumber = 'RC-G3';
+    store.rcLineNo = 1;
+    store.itemCode = 'M001';
+    store.addDimensionItem({ name: '孔径', stdValue: 10, upperDev: 0.1, lowerDev: 0.1, unit: 'mm', equipment: '卡尺' });
+    const dto = store.buildSubmitDto();
+
+    expect(store.gaugeOptions).toHaveLength(0);
+    expect(dto.items[0].gaugeCode).toBeNull();
   });
 });
