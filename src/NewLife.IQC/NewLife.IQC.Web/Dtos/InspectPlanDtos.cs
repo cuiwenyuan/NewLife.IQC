@@ -7,6 +7,7 @@ namespace NewLife.IQC.Web.Dtos;
 /// 物料默认检验方案（已发布）及其适用项，对应 Doc/04 端点 <c>GET /api/inspect-plan?itemCode=</c>。
 /// 供前端“检验项动态配置”阶段预载默认勾选项。
 /// </summary>
+/// <remarks>缺规格测量项不阻塞（Doc/26 P2）：清单在 <see cref="MissingSpecs"/>，前端就地补录。</remarks>
 public class InspectPlanDto
 {
     /// <summary>物料编码。</summary>
@@ -18,8 +19,27 @@ public class InspectPlanDto
     /// <summary>方案版本号（冻结快照引用）。</summary>
     public Int32 Version { get; set; }
 
-    /// <summary>适用检验项（已排除物料级 N/A）。</summary>
+    /// <summary>适用检验项（已排除物料级 N/A；缺规格的测量项不在此列，见 MissingSpecs）。</summary>
     public List<InspectPlanLineDto> Items { get; set; } = new List<InspectPlanLineDto>();
+
+    /// <summary>缺规格的测量项清单（空 = 全部就绪；非空时前端尺寸区显示「规格待补」并就地补录）。</summary>
+    public List<MissingSpecDto> MissingSpecs { get; set; } = new List<MissingSpecDto>();
+
+    /// <summary>料号当前规格族 Id（0=未归属；就地补录面板的「归入规格族」预选值）。</summary>
+    public Int32 SpecFamilyId { get; set; }
+}
+
+/// <summary>缺规格的单个测量项（就地补录面板的待补行）。</summary>
+public class MissingSpecDto
+{
+    /// <summary>检验项目编码。</summary>
+    public String InspectItemCode { get; set; }
+
+    /// <summary>项目名称（取字典，缺字典回落编码）。</summary>
+    public String ItemName { get; set; }
+
+    /// <summary>字典默认检具（可空，补录面板预填）。</summary>
+    public String Equipment { get; set; }
 }
 
 /// <summary>

@@ -42,6 +42,13 @@
   .pick table { font-size: 12px; }
   .pick th { position: sticky; top: 0; z-index: 1; }
   .num { text-align: right; font-family: Consolas, monospace; }
+  .stats { display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+           background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+           padding: 10px 14px; margin-bottom: 18px; font-size: 13px; }
+  .stats b { font-size: 15px; }
+  .stats .warn { color: #b45309; }
+  .stats .ok { color: #047857; }
+  .stats .sp { margin-left: auto; color: #6b7280; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -52,6 +59,15 @@
     <b>导出再导入</b>（改料号或数值后上传）、<b>长表整表导入</b>。
     一行 = 一料号一测量项；任一行校验失败则整批不落库。
   </p>
+
+  <!-- 统计条（Doc/26 §4.3）：待办口径=规格不全（归了规格族且测量模板适用项数 > 已有规格行数） -->
+  <div class="stats" id="statsBar">
+    <span>覆盖进度：</span>
+    <span>已启用料号 <b id="stEnabled">—</b></span>
+    <span class="ok">已归规格族 <b id="stFamily">—</b></span>
+    <span class="warn">规格不全 <b id="stIncomplete">—</b></span>
+    <span class="sp" id="statsTip">说明：规格不全 = 归了规格族、但其测量模板要求的测量项还没配齐规格（质检员可在检验录入页就地补录）。</span>
+  </div>
 
   <div class="card">
     <h2>① 从料号复制（推荐：同类料号批量派生）</h2>
@@ -271,7 +287,20 @@
       .then(function () { btn.disabled = false; btn.textContent = text; });
   });
 
+  function loadStats() {
+    fetch('/api/dimension-spec/stats', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) { $('statsTip').textContent = '统计加载失败（需要 QE / 主管权限）'; return; }
+        $('stEnabled').textContent = d.enabledItems;
+        $('stFamily').textContent = d.withSpecFamily;
+        $('stIncomplete').textContent = d.incompleteItems;
+      })
+      .catch(function () { $('statsTip').textContent = '统计加载失败'; });
+  }
+
   loadSources();
+  loadStats();
 })();
 </script>
 </body>

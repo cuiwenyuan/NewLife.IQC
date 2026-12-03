@@ -46,6 +46,13 @@ public class ItemMasterSyncItem
     /// <summary>单位。</summary>
     public String Unit { get; set; }
 
+    /// <summary>LN 物料组编码（ERP 侧 <c>tiitm001</c> 物料组，Doc/26 P1）。</summary>
+    /// <remarks>
+    /// 用于外观/功能检验模板的自动归族：同步落库后查物料组映射表，
+    /// 仅当料号产品族为空缺（0）时写入，人工已设的归属不被覆盖（见 <c>MasterDataSyncService</c>）。
+    /// </remarks>
+    public String ItemGroup { get; set; }
+
     /// <summary>ERP 侧的启用状态；为空时新建默认启用、更新保持原值。</summary>
     /// <remarks>
     /// 这是**外部系统字段**，契约名固定为 <c>isActive</c>，不随本地字段改名。

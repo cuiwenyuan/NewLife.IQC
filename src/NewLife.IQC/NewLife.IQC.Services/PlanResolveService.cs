@@ -29,6 +29,32 @@ public class EffectivePlanSet
     public InspectPlan Primary => Visual ?? Dimension ?? Function;
 }
 
+/// <summary>缺规格预检结果（Doc/26 P2，建单配置阶段的「规格待补」提示）。</summary>
+public class MissingSpecResult
+{
+    /// <summary>料号。</summary>
+    public String ItemCode { get; set; }
+
+    /// <summary>料号当前规格族 Id（0=未归属；就地补录面板据此预选「归入规格族」）。</summary>
+    public Int32 SpecFamilyId { get; set; }
+
+    /// <summary>缺规格的测量项清单（去重后）。</summary>
+    public IList<MissingSpecItem> Missing { get; set; } = [];
+}
+
+/// <summary>缺规格的单个测量项。</summary>
+public class MissingSpecItem
+{
+    /// <summary>检验项目编码。</summary>
+    public String InspectItemCode { get; set; }
+
+    /// <summary>项目名称（取字典，缺字典回落编码）。</summary>
+    public String ItemName { get; set; }
+
+    /// <summary>字典默认检具（可空；就地补录面板预填）。</summary>
+    public String Equipment { get; set; }
+}
+
 /// <summary>
 /// 分类模板解析：料号例外指针 &gt; 族默认指针 &gt; 0（该类不检），并把三份明细汇总成一份完整检验方案。
 /// </summary>
@@ -62,8 +88,32 @@ public class PlanResolveService
     /// <summary>按料号汇总三张分类模板的适用明细（外观 → 测量 → 功能）。</summary>
     /// <param name="itemCode">料号。</param>
     /// <returns>汇总后的方案明细；测量项的标准值/公差来自料号尺寸规格表（Doc/20）。</returns>
-    /// <exception cref="IqcBusinessException">同类别同项目码重复，或测量项缺少料号规格时中断。</exception>
+    /// <exception cref="IqcBusinessException">同类别同项目码重复，或测量项缺少料号规格时中断（文案带就地补录指引）。</exception>
     public IList<InspectPlanLine> FindEffectiveItems(String itemCode)
+    {
+        var missing = new List<MissingSpecItem>();
+        var result = CollectEffectiveItems(itemCode, missing);
+
+        if (missing.Count > 0)
+            throw new IqcBusinessException($"料号 {itemCode} 缺少 {missing.Count} 项尺寸规格：{String.Join("、", missing.Select(m => $"{m.InspectItemCode}（{m.ItemName}）"))}；请在检验录入页「尺寸」区就地补录后重试（补录一次永久复用），也可先在「尺寸规格」页批量导入（不按 0 判定）");
+
+        return result;
+    }
+
+    /// <summary>按料号汇总适用明细（宽松模式，Doc/26 P2「缺规格不阻塞」）。</summary>
+    /// <param name="itemCode">料号。</param>
+    /// <param name="missing">缺规格测量项收集器（调用方传入，本方法逐项写入）。</param>
+    /// <returns>汇总后的方案明细；缺规格的测量项**跳过不返回**，其余行为同 strict 版。</returns>
+    /// <remarks>
+    /// 与 strict 版的差异只在缺规格分支：不抛异常而是跳过并收集——
+    /// 收货预建单（<see cref="ReceiptService"/>）与方案查询端点用宽松模式，
+    /// 质检员就地补录后本次/下次检验即可用；提交时的兜底校验见 <c>InspectionOrderSubmitService</c>。
+    /// </remarks>
+    public IList<InspectPlanLine> FindEffectiveItemsLenient(String itemCode, ICollection<MissingSpecItem> missing)
+        => CollectEffectiveItems(itemCode, missing);
+
+    /// <summary>strict/lenient 共享的明细汇总实现。</summary>
+    private IList<InspectPlanLine> CollectEffectiveItems(String itemCode, ICollection<MissingSpecItem> missing)
     {
         var plans = FindEffectivePlans(itemCode);
         var result = new List<InspectPlanLine>();
@@ -72,7 +122,6 @@ public class PlanResolveService
         // 测量项规格一次性查出，避免逐项 FindBy（走缓存但 3000 料号×11 项仍应批量）
         var specs = ItemDimensionSpec.FindAllByItemCode(itemCode).ToDictionary(
             e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
-        var missing = new List<String>();
 
         foreach (var plan in plans.Ordered())
         {
@@ -89,7 +138,12 @@ public class PlanResolveService
                     if (!specs.TryGetValue(item.InspectItemCode, out var spec) || spec.Enable == false)
                     {
                         var dict = InspectItem.FindByInspectItemCode(item.InspectItemCode);
-                        missing.Add($"{item.InspectItemCode}（{dict?.ItemName ?? item.InspectItemCode}）");
+                        missing.Add(new MissingSpecItem
+                        {
+                            InspectItemCode = item.InspectItemCode,
+                            ItemName = dict?.ItemName ?? item.InspectItemCode,
+                            Equipment = dict?.Equipment
+                        });
                         continue;
                     }
 
@@ -110,8 +164,47 @@ public class PlanResolveService
             }
         }
 
-        if (missing.Count > 0)
-            throw new IqcBusinessException($"料号 {itemCode} 缺少 {missing.Count} 项尺寸规格：{String.Join("、", missing)}；请在「尺寸规格」页导入后重试（不按 0 判定）");
+        return result;
+    }
+
+    /// <summary>缺规格预检（Doc/26 P2）：建单配置阶段提示「哪些测量项缺规格」，不抛缺规格异常。</summary>
+    /// <param name="itemCode">料号。</param>
+    /// <returns>缺规格清单与料号当前规格族（供就地补录面板预选归族）。</returns>
+    /// <remarks>
+    /// 与 <see cref="FindEffectiveItems"/> 的差别：本方法只预检不落完整明细，
+    /// 缺规格不抛异常（返回清单交前端展开就地补录面板）；模板不存在等配置错误仍抛异常。
+    /// </remarks>
+    public MissingSpecResult FindMissingSpecs(String itemCode)
+    {
+        if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");
+
+        var item = ItemMaster.FindByItemCode(itemCode.Trim())
+            ?? throw new IqcBusinessException($"料号 {itemCode} 不存在，无法解析检验方案模板");
+        var plans = FindEffectivePlans(itemCode);
+
+        var specs = ItemDimensionSpec.FindAllByItemCode(item.ItemCode).ToDictionary(
+            e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
+        var result = new MissingSpecResult { ItemCode = item.ItemCode, SpecFamilyId = item.SpecFamilyId };
+        var seen = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var plan in plans.Ordered())
+        {
+            foreach (var line in InspectPlanLine.FindAllApplicable(plan.Id))
+            {
+                var category = String.IsNullOrEmpty(line.Category) ? plan.Category : line.Category;
+                if (category != InspectPlan.CategoryDimension) continue;
+                if (!seen.Add(line.InspectItemCode)) continue;
+                if (specs.TryGetValue(line.InspectItemCode, out var spec) && spec.Enable != false) continue;
+
+                var dict = InspectItem.FindByInspectItemCode(line.InspectItemCode);
+                result.Missing.Add(new MissingSpecItem
+                {
+                    InspectItemCode = line.InspectItemCode,
+                    ItemName = dict?.ItemName ?? line.InspectItemCode,
+                    Equipment = dict?.Equipment
+                });
+            }
+        }
 
         return result;
     }

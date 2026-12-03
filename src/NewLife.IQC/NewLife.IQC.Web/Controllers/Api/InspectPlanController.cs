@@ -40,11 +40,15 @@ public class InspectPlanController : ControllerBase
 
         EffectivePlanSet plans;
         IList<InspectPlanLine> items;
+        IList<MissingSpecItem> missing;
         try
         {
             var resolver = new PlanResolveService();
             plans = resolver.FindEffectivePlans(itemCode);
-            items = resolver.FindEffectiveItems(itemCode);
+            // 宽松模式（Doc/26 P2）：缺规格测量项跳过并返回清单，不阻塞建单；
+            // 质检员在录入页尺寸区就地补录（POST /api/dimension-spec/quick）后即可用。
+            missing = new List<MissingSpecItem>();
+            items = resolver.FindEffectiveItemsLenient(itemCode, missing);
         }
         catch (IqcBusinessException ex) when (ex.Message.Contains("未配置任何") || ex.Message.Contains("不存在"))
         {
@@ -56,12 +60,20 @@ public class InspectPlanController : ControllerBase
         }
 
         var plan = plans.Primary;
+        var item = ItemMaster.FindByItemCode(itemCode.Trim());
 
         var dto = new InspectPlanDto
         {
             ItemCode = itemCode,
             PlanCode = plan.PlanCode,
             Version = plan.Version,
+            SpecFamilyId = item?.SpecFamilyId ?? 0,
+            MissingSpecs = missing.Select(m => new MissingSpecDto
+            {
+                InspectItemCode = m.InspectItemCode,
+                ItemName = m.ItemName,
+                Equipment = m.Equipment
+            }).ToList(),
             Items = items.Select(i =>
             {
                 var dict = InspectItem.FindByInspectItemCode(i.InspectItemCode);

@@ -141,6 +141,30 @@
         <Index Columns="FamilyCode" Unique="True" />
       </Indexes>
     </Table>
+    <Table Name="ItemGroupMap" TableName="IQC_ItemGroupMap" Description="物料组→产品族映射(LN ItemGroup 自动归族，Doc/26 P1)">
+      <Columns>
+        <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
+        <Column Name="ItemGroup" DataType="String" Nullable="False" Description="LN物料组编码（唯一键）" />
+        <Column Name="ProductFamilyId" DataType="Int32" Description="产品族Id（指向 IQC_ProductFamily.Id，0=未映射）" />
+        <Column Name="Remark" DataType="String" Length="200" Description="备注" />
+        <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
+        <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
+        <Column Name="Deleted" DataType="Byte" DefaultValue="0" Description="是否删除" />
+        <Column Name="Enabled" DataType="Byte" DefaultValue="1" Description="是否启用（独立于Enable）" />
+        <Column Name="CreateUserId" DataType="Int32" Description="创建人编码(0=系统/接口)" />
+        <Column Name="CreateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="创建人名称" />
+        <Column Name="CreateTime" DataType="DateTime" Nullable="False" Description="创建时间" />
+        <Column Name="CreateIP" DataType="String" Nullable="False" Description="创建IP" />
+        <Column Name="UpdateUserId" DataType="Int32" Description="最后更新人编码(0=系统/接口)" />
+        <Column Name="UpdateUserName" DataType="String" Nullable="False" DefaultValue="'system'" Description="最后更新人名称" />
+        <Column Name="UpdateTime" DataType="DateTime" Nullable="False" Description="最后更新时间" />
+        <Column Name="UpdateIP" DataType="String" Nullable="False" Description="最后更新IP" />
+      </Columns>
+      <Indexes>
+        <Index Columns="ItemGroup" Unique="True" />
+        <Index Columns="ProductFamilyId" />
+      </Indexes>
+    </Table>
     <Table Name="ItemMaster" TableName="IQC_ItemMaster" Description="物料主数据">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
@@ -149,6 +173,7 @@
         <Column Name="Specification" DataType="String" Length="100" Description="规格" />
         <Column Name="Unit" DataType="String" Length="10" Description="单位" />
         <Column Name="DefaultSupplierCode" DataType="String" Description="默认供应商编码" />
+        <Column Name="ItemGroup" DataType="String" Description="LN物料组编码(ERP下发；经物料组映射表自动归产品族)" />
         <Column Name="ProductFamilyId" DataType="Int32" Description="产品族Id（0=未归属；外观/功能模板默认取产品族配置）" />
         <Column Name="SpecFamilyId" DataType="Int32" Description="规格族Id（0=未归属；测量模板默认取规格族配置）" />
         <Column Name="DefaultVisualPlanId" DataType="Int32" Description="外观模板例外指针（0=取产品族默认；锁定方案版本）" />

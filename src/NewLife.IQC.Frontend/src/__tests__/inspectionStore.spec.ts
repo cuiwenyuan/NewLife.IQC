@@ -345,3 +345,81 @@ describe('检验录入 store：抽检件数（性能默认 0）', () => {
     expect(fnItem.selected).toBe(false);
   });
 });
+
+describe('检验录入 store：缺规格就地补录并入（Doc/26 P2）', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  const quickRows = [
+    {
+      inspectItemCode: 'IT-DIM-30',
+      itemName: '长度 / 宽度',
+      equipment: '卡尺',
+      stdValue: 50,
+      upperLimit: 50.1,
+      lowerLimit: 49.9,
+      unit: 'mm',
+    },
+    {
+      inspectItemCode: 'IT-DIM-32',
+      itemName: '外径',
+      equipment: '外径千分尺',
+      stdValue: 10,
+      upperLimit: 10.05,
+      lowerLimit: 9.95,
+      unit: 'mm',
+    },
+  ];
+
+  it('补录成功后并入检验项：带完整规格快照、FromPlan 来源、默认勾选，并清空待补清单', () => {
+    const store = useInspectionStore();
+    store.stage = 2;
+    store.setCount('Dimension', 3);
+    // 模拟「方案宽松解析后留下待补清单」
+    (store as any).missingSpecs.push(
+      { inspectItemCode: 'IT-DIM-30', itemName: '长度 / 宽度', equipment: '卡尺' },
+      { inspectItemCode: 'IT-DIM-32', itemName: '外径', equipment: '外径千分尺' },
+    );
+
+    store.applyQuickAddedItems(quickRows);
+
+    expect(store.missingSpecs).toHaveLength(0);
+    expect(store.items).toHaveLength(2);
+    const len = store.items.find((i) => i.inspectItemCode === 'IT-DIM-30')!;
+    expect(len.category).toBe('Dimension');
+    expect(len.source).toBe('FromPlan');
+    expect(len.selected).toBe(true);
+    expect(len.stdValue).toBe(50);
+    expect(len.upperLimit).toBe(50.1);
+    expect(len.lowerLimit).toBe(49.9);
+    expect(len.equipment).toBe('卡尺');
+    // stage=2 且件数 3 → 并入即重建网格
+    expect(store.values[len.uid]).toHaveLength(3);
+  });
+
+  it('重复并入同一项目码会被跳过（防重复点击堆叠）', () => {
+    const store = useInspectionStore();
+    store.stage = 2;
+    store.setCount('Dimension', 3);
+
+    store.applyQuickAddedItems(quickRows);
+    const countAfterFirst = store.items.length;
+    store.applyQuickAddedItems(quickRows);
+
+    expect(store.items).toHaveLength(countAfterFirst);
+  });
+
+  it('件数为 0（该类不检）时并入项自动取消勾选，不出现「已选 0 件却勾着项」的矛盾状态', () => {
+    const store = useInspectionStore();
+    store.stage = 2;
+    store.setCount('Dimension', 0);
+
+    store.applyQuickAddedItems(quickRows);
+
+    expect(store.items).toHaveLength(2);
+    expect(store.items.every((i) => !i.selected)).toBe(true);
+    expect(Object.keys(store.values)).toHaveLength(0);
+  });
+});

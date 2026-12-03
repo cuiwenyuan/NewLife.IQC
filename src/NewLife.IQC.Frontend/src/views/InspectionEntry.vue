@@ -11,7 +11,8 @@ import { lookupByRC } from '../api/receipt';
 import { getPendingRectifications } from '../api/rectification';
 import { pendingRectificationHint } from '../utils/rectification';
 import { DIMENSION_TOLERANCES, DIMENSION_EQUIPMENTS, toleranceToDeviations } from '../utils/dimension';
-import type { Category, DefectItemDto, DefectPhotoDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
+import { quickAddSpecs, getSpecFamilies, getFamilyReference } from '../api/dimensionSpec';
+import type { Category, DefectItemDto, DefectPhotoDto, DimensionSpecFamilyRowDto, ReceiptLookupDto, ReceiptLookupLineDto, SpecFamilyOptionDto } from '../types/api';
 import type { SyncStatus } from '../api/sync';
 
 const store = useInspectionStore();
@@ -43,6 +44,8 @@ const {
   sampleMode,
   counts,
   items,
+  missingSpecs,
+  specFamilyId,
   loading,
   planLoaded,
   plan,
@@ -460,6 +463,118 @@ function onAddDimension() {
   dimTolerance.value = '';
 }
 
+/* ---------------- 缺规格就地补录（Doc/26 P2：现场查图纸、当场录入、当天检验完） ---------------- */
+
+/** 补录面板的一行输入。 */
+interface QuickSpecRow {
+  inspectItemCode: string;
+  itemName: string;
+  std: number | null;
+  tolerance: string;
+  up: number | null;
+  lo: number | null;
+  unit: string;
+  equip: string;
+}
+
+const quickVisible = ref(false);
+const quickRows = ref<QuickSpecRow[]>([]);
+const quickSaving = ref(false);
+/** 归入规格族 Id（规格族决定测量模板来源；料号未归属时必选一次，选一次永久记住）。 */
+const quickFamilyId = ref(0);
+const specFamilies = ref<SpecFamilyOptionDto[]>([]);
+/** 同规格族其他料号的已录规格（Doc/26 P3，作参照不作默认）。 */
+const familyRefs = ref<DimensionSpecFamilyRowDto[]>([]);
+
+/** 补录行选公差后按标准值换算上下偏差（与手动添加测量项同款交互）。 */
+function onQuickToleranceChange(row: QuickSpecRow) {
+  const dev = toleranceToDeviations(row.tolerance, Number(row.std) || 0);
+  if (!dev) return;
+  row.up = dev.upper;
+  row.lo = dev.lower;
+}
+
+/** 标准值变化时，已选公差若可换算则同步刷新上下偏差（百分比公差依赖标准值）。 */
+function onQuickStdChange(row: QuickSpecRow) {
+  if (row.tolerance) onQuickToleranceChange(row);
+}
+
+/** 打开就地补录面板：按待补清单建行，预选规格族并拉同族参考（辅助能力失败不阻断补录）。 */
+async function openQuickPanel() {
+  if (!missingSpecs.value.length) return;
+  quickRows.value = missingSpecs.value.map((m) => ({
+    inspectItemCode: m.inspectItemCode,
+    itemName: m.itemName,
+    std: null,
+    tolerance: '',
+    up: null,
+    lo: null,
+    unit: 'mm',
+    equip: m.equipment || '',
+  }));
+  quickFamilyId.value = specFamilyId.value || 0;
+  familyRefs.value = [];
+  quickVisible.value = true;
+
+  try {
+    specFamilies.value = await getSpecFamilies();
+  } catch {
+    specFamilies.value = []; // 下拉为空仍可补录，只是不归族
+  }
+  if (specFamilyId.value > 0) {
+    try {
+      familyRefs.value = await getFamilyReference(specFamilyId.value, itemCode.value || undefined);
+    } catch {
+      familyRefs.value = [];
+    }
+  }
+}
+
+/** 保存补录：全部行校验通过后整批提交；成功即并入本次检验项（不整体刷新，保住已做的手工配置）。 */
+async function onSaveQuickSpecs() {
+  for (const r of quickRows.value) {
+    if (r.std == null || r.up == null || r.lo == null) {
+      ElMessage.warning(`「${r.itemName}」请填写标准值与上/下偏差（查图纸录入）`);
+      return;
+    }
+  }
+  quickSaving.value = true;
+  try {
+    const res = await quickAddSpecs({
+      itemCode: itemCode.value,
+      specFamilyId: quickFamilyId.value || 0,
+      rows: quickRows.value.map((r) => ({
+        inspectItemCode: r.inspectItemCode,
+        stdValue: r.std!,
+        upperDeviation: r.up!,
+        lowerDeviation: r.lo!,
+        unit: r.unit || 'mm',
+        equipment: r.equip || null,
+      })),
+    });
+    ElMessage.success(res.message || '补录成功，规格已永久复用');
+    // 并入当前检验项集合：阶段二新单与阶段三继续检验共用（预建单快照里没有这些项，必须就地补加）
+    store.applyQuickAddedItems(
+      quickRows.value.map((r) => ({
+        inspectItemCode: r.inspectItemCode,
+        itemName: r.itemName,
+        equipment: r.equip || null,
+        stdValue: r.std!,
+        upperLimit: r.std! + r.up!,
+        lowerLimit: r.std! - r.lo!,
+        unit: r.unit || 'mm',
+      })),
+    );
+    quickVisible.value = false;
+  } catch (e: any) {
+    // 校验失败（400 + errors 清单）后端整批拒绝；拦截器可能已弹全局提示，这里补首条明细便于定位
+    const errors = (e?.response?.data as any)?.errors as string[] | undefined;
+    if (errors?.length) ElMessage.error(errors[0]);
+  } finally {
+    quickSaving.value = false;
+  }
+}
+
 /** 收货数据同步状态（配置是否就绪、上次同步时间）；查询失败不影响录入。 */
 const syncStatus = ref<SyncStatus | null>(null);
 const syncing = ref(false);
@@ -818,9 +933,17 @@ watch(stage, () => {
 
       <!-- 尺寸 -->
       <template v-if="store.pieceCount('Dimension') > 0">
-      <div class="sec-label">尺寸 / 测量 Dimensions <span class="tag">已配置 {{ dimensionItems.length }} 项</span></div>
+      <div class="sec-label">
+        尺寸 / 测量 Dimensions <span class="tag">已配置 {{ dimensionItems.length }} 项</span>
+        <el-button v-if="missingSpecs.length" size="small" type="warning" plain @click="openQuickPanel">
+          规格待补 {{ missingSpecs.length }} 项 · 就地补录
+        </el-button>
+      </div>
       <div class="cfg">
         <div class="cfg-tip">尺寸项随图纸而定、无固定清单 —— 自由添加测量项（名称 / 标准值 / 公差 / 单位 / 检具）。</div>
+        <div v-if="missingSpecs.length" class="quick-hint">
+          测量模板还要求 <b>{{ missingSpecs.map((m) => m.itemName).join('、') }}</b> 共 {{ missingSpecs.length }} 项，但该料号还没有尺寸规格。点上方「就地补录」查图纸当场录入，保存后自动加入检验项。
+        </div>
         <div class="dim-form">
           <el-input v-model="dimForm.name" placeholder="测量项名称，如：孔径 Ø" style="width: 160px" />
           <el-input-number v-model="dimForm.std" :precision="2" label="标准值" />
@@ -925,6 +1048,16 @@ watch(stage, () => {
         <span><b>外观 / 性能</b>：点绿色「✓ 合格」切换为红色「✕ 不合格」，再点一次回到合格</span>
         <span><b>尺寸</b>：在「输入实测」框填数值，超差自动标红；不能测量勾选 N/A</span>
         <span>「项目判定」由系统自动计算，无需操作</span>
+      </div>
+
+      <!-- 缺规格待补提示（收货预建单按宽松模式跳过缺规格项，Doc/26 P2）：就地补录后自动加入本单 -->
+      <div v-if="missingSpecs.length" class="quick-banner">
+        <span>
+          ⚠ 该料号还有 <b>{{ missingSpecs.length }}</b> 项测量缺规格（收货预建时跳过，暂不参与本单）：
+          {{ missingSpecs.map((m) => m.itemName).join('、') }}
+        </span>
+        <el-button size="small" type="warning" @click="openQuickPanel">就地补录</el-button>
+        <span class="hint">查图纸当场录入，保存后自动加入检验项并永久复用</span>
       </div>
 
       <template v-for="cat in (['Visual', 'Dimension', 'Function'] as Category[])" :key="cat">
@@ -1150,10 +1283,173 @@ watch(stage, () => {
         <div v-if="!ngEntries.length" class="empty">当前无不合格项，无需上传缺陷照片。</div>
       </div>
     </el-card>
+
+    <!-- 缺规格就地补录面板（Doc/26 P2）：现场查图纸、当场录入、当天检验完；保存后永久复用 -->
+    <el-dialog
+      v-model="quickVisible"
+      title="补录尺寸规格（查图纸录入，保存后永久复用）"
+      width="880px"
+      :close-on-click-modal="false"
+    >
+      <div class="quick-tip">
+        以下测量项按测量模板要求检验，但该料号还没有尺寸规格。按图纸填标准值与公差，保存后落规格库：本次检验立即生效，下次检同料号零录入。
+      </div>
+      <div class="quick-family">
+        <span>归入规格族：</span>
+        <el-select
+          v-model="quickFamilyId"
+          placeholder="（选择后决定测量模板来源，选一次永久记住）"
+          style="width: 360px"
+          clearable
+          filterable
+        >
+          <el-option
+            v-for="f in specFamilies"
+            :key="f.id"
+            :value="f.id"
+            :label="f.familyCode + (f.familyName ? ' · ' + f.familyName : '') + (f.dimensionPlanTitle ? '（' + f.dimensionPlanTitle + '）' : '')"
+          />
+        </el-select>
+        <span class="hint">料号当前规格族：{{ specFamilyId ? '#' + specFamilyId : '未归属' }}</span>
+      </div>
+      <table class="quick-table">
+        <thead>
+          <tr><th>测量项</th><th>标准值</th><th>常用公差</th><th>上偏差 +</th><th>下偏差 −</th><th>单位</th><th>检具</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in quickRows" :key="r.inspectItemCode">
+            <td class="nm">{{ r.itemName }}</td>
+            <td><el-input-number v-model="r.std" :precision="3" :controls="false" style="width: 110px" @change="() => onQuickStdChange(r)" /></td>
+            <td>
+              <el-select
+                v-model="r.tolerance"
+                placeholder="公差"
+                style="width: 130px"
+                clearable
+                filterable
+                allow-create
+                default-first-option
+                @change="() => onQuickToleranceChange(r)"
+              >
+                <el-option v-for="t in DIMENSION_TOLERANCES" :key="t.label" :label="t.label" :value="t.label" />
+              </el-select>
+            </td>
+            <td><el-input-number v-model="r.up" :precision="3" :controls="false" style="width: 90px" /></td>
+            <td><el-input-number v-model="r.lo" :precision="3" :controls="false" style="width: 90px" /></td>
+            <td><el-input v-model="r.unit" style="width: 60px" /></td>
+            <td>
+              <el-select v-model="r.equip" placeholder="检具" style="width: 130px" clearable filterable allow-create default-first-option>
+                <el-option v-for="eq in DIMENSION_EQUIPMENTS" :key="eq" :label="eq" :value="eq" />
+              </el-select>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <el-collapse v-if="familyRefs.length" class="quick-ref">
+        <el-collapse-item :title="'同规格族其他料号的规格（' + familyRefs.length + ' 行，同系列图纸相近，作参照不作默认）'">
+          <table class="ref-table">
+            <thead>
+              <tr><th>测量项</th><th>料号</th><th>标准值</th><th>范围</th><th>单位</th><th>检具</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, i) in familyRefs" :key="i">
+                <td>{{ row.inspectItemName }}</td>
+                <td>{{ row.itemCode }} {{ row.itemName }}</td>
+                <td>{{ row.stdValue }}</td>
+                <td>{{ row.lowerLimit }} ~ {{ row.upperLimit }}</td>
+                <td>{{ row.unit || '—' }}</td>
+                <td>{{ row.equipment || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </el-collapse-item>
+      </el-collapse>
+
+      <template #footer>
+        <el-button @click="quickVisible = false">取消</el-button>
+        <el-button type="primary" :loading="quickSaving" @click="onSaveQuickSpecs">保存并用于本次检验</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <style scoped>
+/* 缺规格就地补录（Doc/26 P2） */
+.quick-hint {
+  margin: 8px 0;
+  padding: 8px 12px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #92400e;
+}
+.quick-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #92400e;
+}
+.quick-tip {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 10px;
+}
+.quick-family {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.quick-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.quick-table th,
+.quick-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+}
+.quick-table th {
+  color: #6b7280;
+  font-weight: 500;
+  background: #fafbfc;
+}
+.quick-table td.nm {
+  font-weight: 600;
+  color: #1f2937;
+  white-space: nowrap;
+}
+.quick-ref {
+  margin-top: 12px;
+}
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.ref-table th,
+.ref-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+}
+.ref-table th {
+  color: #6b7280;
+  font-weight: 500;
+  background: #fafbfc;
+}
 .entry-page {
   max-width: 1200px;
   margin: 0 auto;

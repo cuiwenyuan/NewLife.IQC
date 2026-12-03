@@ -11,6 +11,7 @@ import type {
   InspectionOrderQueryDto,
   InspectionOrderSubmitDto,
   ItemMasterSummaryDto,
+  MissingSpecDto,
   OrderItemSubmitDto,
   OrderSubmitResultDto,
   PagedResult,
@@ -22,6 +23,7 @@ import type {
   DefectItemDto,
 } from '../types/api';
 import { getInspectPlan } from '../api/inspectPlan';
+import { getMissingSpecs } from '../api/dimensionSpec';
 import { getInspectionOrders, getInspectionOrder, saveDraft, submitInspectionOrder } from '../api/inspectionOrder';
 import { getItemMasters } from '../api/itemMasters';
 import { getDefects } from '../api/defect';
@@ -84,6 +86,10 @@ export const useInspectionStore = defineStore('inspection', () => {
   // ---- 阶段二/三：检验项与逐件网格 ----
   const plan = ref<InspectPlanDto | null>(null);
   const items = ref<DraftItem[]>([]);
+  // 缺规格测量项清单（Doc/26 P2）：方案解析宽松模式跳过的测量项，就地补录后并入 items
+  const missingSpecs = ref<MissingSpecDto[]>([]);
+  // 料号当前规格族 Id（0=未归属；补录面板「归入规格族」预选值）
+  const specFamilyId = ref(0);
   // uid -> 逐件单元格数组（长度 = 该类别抽检件数）
   const values = ref<Record<string, PieceCell[]>>({});
   // `${uid}#${pieceNo}` -> 不合格描述（逐件级；提交时随 pieces 落 DefectRecord）。
@@ -280,6 +286,10 @@ export const useInspectionStore = defineStore('inspection', () => {
       }
       plan.value = dto;
       planLoaded.value = true;
+      // 缺规格测量项不阻塞（Doc/26 P2）：方案解析宽松模式已跳过它们，
+      // 清单交录入页尺寸区展示「规格待补」，就地补录后并入 items。
+      missingSpecs.value = dto.missingSpecs ?? [];
+      specFamilyId.value = dto.specFamilyId ?? 0;
       items.value = dto.items.map((p) => ({
         uid: nextUid(),
         inspectItemCode: p.inspectItemCode,
@@ -312,11 +322,74 @@ export const useInspectionStore = defineStore('inspection', () => {
       plan.value = null;
       planLoaded.value = false;
       items.value = [];
+      missingSpecs.value = [];
+      specFamilyId.value = 0;
       // 「未配置方案」的 404 已在 getInspectPlan 内部转成 null 并给了黄色提示；
       // 走到这里的是 401/403/500 等真异常，提示由 http.ts 统一拦截器负责，此处仅本地降级。
     } finally {
       loading.value = false;
     }
+  }
+
+  /**
+   * 拉取缺规格预检（Doc/26 P2）：续录/继续检验场景下预建单快照里没有缺规格项，
+   * 进单后按料号拉一次待补清单，供录入页提示并就地补录。失败静默（提示性能力，不阻断录入）。
+   */
+  async function loadMissingSpecs(code: string) {
+    if (!code) return;
+    try {
+      const res = await getMissingSpecs(code);
+      missingSpecs.value = res.missing ?? [];
+      if (res.specFamilyId) specFamilyId.value = res.specFamilyId;
+    } catch {
+      missingSpecs.value = [];
+    }
+  }
+
+  /**
+   * 就地补录成功后，把新规格行并入当前检验项集合（Doc/26 P2）。
+   *
+   * 两条路径共用：阶段二新单不走整体 reload（避免冲掉质检员已做的手工配置）；
+   * 继续检验/续录（阶段三直进）预建单快照里没有这些项，必须就地补加才能检。
+   * 已存在同项目码的项跳过（防重复点击堆叠）；并入后重建网格。
+   */
+  function applyQuickAddedItems(rows: {
+    inspectItemCode: string;
+    itemName: string;
+    equipment: string | null;
+    stdValue: number;
+    upperLimit: number;
+    lowerLimit: number;
+    unit: string;
+  }[]) {
+    for (const r of rows) {
+      if (items.value.some((i) => i.inspectItemCode === r.inspectItemCode)) continue;
+      items.value.push({
+        uid: nextUid(),
+        inspectItemCode: r.inspectItemCode,
+        itemName: r.itemName,
+        category: 'Dimension',
+        source: 'FromPlan',
+        equipment: r.equipment,
+        stdValue: r.stdValue,
+        upperLimit: r.upperLimit,
+        lowerLimit: r.lowerLimit,
+        unit: r.unit,
+        decimalPlaces: 2,
+        includeUpper: true,
+        includeLower: true,
+        ac: 0,
+        isKeyItem: false,
+        forbidConcession: false,
+        defaultSampleCount: pieceCount('Dimension'),
+        referenceValue: null,
+        basis: null,
+        selected: true,
+      });
+    }
+    missingSpecs.value = [];
+    syncSelectionWithCounts();
+    if (stage.value >= 2) ensureGrid();
   }
 
   /** 解除 RC 带入锁定：保留已带入的值，只把字段恢复为可编辑。 */
@@ -744,6 +817,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     // 后端对草稿会回填 draftId；取不到时退化为入参 id
     continuingDraftId.value = dto.draftId ?? id;
     continuingOrderId.value = null;
+    // 续录单快照里可能缺「补录前的测量项」，拉一次待补清单供录入页提示（Doc/26 P2）
+    await loadMissingSpecs(itemCode.value);
   }
 
   /** 载入已存在的待检验/检验中单，供查询页「继续检验」入口回填并提交原单。 */
@@ -753,6 +828,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     // 后端对非草稿单回填 updateOrderId；取不到时退化为入参 id
     continuingOrderId.value = dto.updateOrderId ?? id;
     continuingDraftId.value = null;
+    // 收货预建单在缺规格时按宽松模式跳过建行（Doc/26 P2），进单后拉待补清单供就地补录
+    await loadMissingSpecs(itemCode.value);
   }
 
   /** 将提交 DTO 反向映射回录入状态（阶段三网格），供续录/回填。 */
@@ -856,6 +933,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     defectCodes.value = {};
     plan.value = null;
     planLoaded.value = false;
+    missingSpecs.value = [];
+    specFamilyId.value = 0;
     // 清空 RC 相关字段，避免「重新选择」后旧 RC 残留导致误提交/撞键
     rcNumber.value = '';
     rcLineNo.value = 1;
@@ -884,6 +963,10 @@ export const useInspectionStore = defineStore('inspection', () => {
     counts,
     plan,
     items,
+    missingSpecs,
+    specFamilyId,
+    loadMissingSpecs,
+    applyQuickAddedItems,
     values,
     defectDescriptions,
     defectCodes,

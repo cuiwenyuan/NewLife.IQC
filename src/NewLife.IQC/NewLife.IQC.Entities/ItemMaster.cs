@@ -74,6 +74,14 @@ public partial class ItemMaster
     [BindColumn("DefaultSupplierCode", "默认供应商编码", "")]
     public String DefaultSupplierCode { get => _DefaultSupplierCode; set { if (OnPropertyChanging("DefaultSupplierCode", value)) { _DefaultSupplierCode = value; OnPropertyChanged("DefaultSupplierCode"); } } }
 
+    private String _ItemGroup;
+    /// <summary>LN物料组编码(ERP下发；经物料组映射表自动归产品族)</summary>
+    [DisplayName("LN物料组编码(ERP下发")]
+    [Description("LN物料组编码(ERP下发；经物料组映射表自动归产品族)")]
+    [DataObjectField(false, false, true, 50)]
+    [BindColumn("ItemGroup", "LN物料组编码(ERP下发；经物料组映射表自动归产品族)", "")]
+    public String ItemGroup { get => _ItemGroup; set { if (OnPropertyChanging("ItemGroup", value)) { _ItemGroup = value; OnPropertyChanged("ItemGroup"); } } }
+
     private Int32 _ProductFamilyId;
     /// <summary>产品族Id（0=未归属；外观/功能模板默认取产品族配置）</summary>
     [DisplayName("产品族Id（0=未归属")]
@@ -225,6 +233,7 @@ public partial class ItemMaster
             "Specification" => _Specification,
             "Unit" => _Unit,
             "DefaultSupplierCode" => _DefaultSupplierCode,
+            "ItemGroup" => _ItemGroup,
             "ProductFamilyId" => _ProductFamilyId,
             "SpecFamilyId" => _SpecFamilyId,
             "DefaultVisualPlanId" => _DefaultVisualPlanId,
@@ -254,6 +263,7 @@ public partial class ItemMaster
                 case "Specification": _Specification = value?.ToString() ?? ""; break;
                 case "Unit": _Unit = value?.ToString() ?? ""; break;
                 case "DefaultSupplierCode": _DefaultSupplierCode = value?.ToString() ?? ""; break;
+                case "ItemGroup": _ItemGroup = value?.ToString() ?? ""; break;
                 case "ProductFamilyId": _ProductFamilyId = value.ToInt(); break;
                 case "SpecFamilyId": _SpecFamilyId = value.ToInt(); break;
                 case "DefaultVisualPlanId": _DefaultVisualPlanId = value.ToInt(); break;
@@ -400,6 +410,9 @@ public partial class ItemMaster
         /// <summary>默认供应商编码</summary>
         public static readonly Field DefaultSupplierCode = FindByName("DefaultSupplierCode");
 
+        /// <summary>LN物料组编码(ERP下发；经物料组映射表自动归产品族)</summary>
+        public static readonly Field ItemGroup = FindByName("ItemGroup");
+
         /// <summary>产品族Id（0=未归属；外观/功能模板默认取产品族配置）</summary>
         public static readonly Field ProductFamilyId = FindByName("ProductFamilyId");
 
@@ -474,6 +487,9 @@ public partial class ItemMaster
 
         /// <summary>默认供应商编码</summary>
         public const String DefaultSupplierCode = "DefaultSupplierCode";
+
+        /// <summary>LN物料组编码(ERP下发；经物料组映射表自动归产品族)</summary>
+        public const String ItemGroup = "ItemGroup";
 
         /// <summary>产品族Id（0=未归属；外观/功能模板默认取产品族配置）</summary>
         public const String ProductFamilyId = "ProductFamilyId";

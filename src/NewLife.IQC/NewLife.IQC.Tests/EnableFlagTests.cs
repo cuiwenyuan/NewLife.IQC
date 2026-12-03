@@ -56,7 +56,7 @@ public class EnableFlagTests
         Assert.Equal(2, ItemMaster.FindAllActive().Count);
     }
 
-    [Fact(DisplayName = "启停标志：全部 24 张表都带 Enable 列")]
+    [Fact(DisplayName = "启停标志：全部 25 张表都带 Enable 列")]
     public void AllEntities_HaveEnableColumn()
     {
         // Model.xml 新增表时若忘记加列，本断言立刻失败（与 Doc/03 §1.2 的「全表统一」对齐）
@@ -65,7 +65,7 @@ public class EnableFlagTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(24, types.Count);
+        Assert.Equal(25, types.Count);
 
         foreach (var type in types)
         {

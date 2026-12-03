@@ -883,6 +883,199 @@
     </tbody>
 </table>
 <br></br>
+<h3>物料组→产品族映射(LNItemGroup自动归族（IQC_ItemGroupMap）</h3>
+<table>
+    <thead>
+        <tr>
+            <th>名称</th>
+            <th>显示名</th>
+            <th>类型</th>
+            <th>长度</th>
+            <th>精度</th>
+            <th>主键</th>
+            <th>允许空</th>
+            <th>备注</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Id</td>
+            <td>编号</td>
+            <td>Int32</td>
+            <td></td>
+            <td></td>
+            <td title="自增">AI</td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>ItemGroup</td>
+            <td>LN物料组编码（唯一键）</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td title="唯一索引">UQ</td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>ProductFamilyId</td>
+            <td>产品族Id（指向IQC_ProductFamily</td>
+            <td>Int32</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>产品族Id（指向 IQC_ProductFamily.Id，0=未映射）</td>
+        </tr>
+
+        <tr>
+            <td>Remark</td>
+            <td>备注</td>
+            <td>String</td>
+            <td>200</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>Enable</td>
+            <td>是否启用</td>
+            <td>Boolean</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>SortCode</td>
+            <td>排序编号</td>
+            <td>Int64</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>Deleted</td>
+            <td>是否删除</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>Enabled</td>
+            <td>是否启用（独立于Enable）</td>
+            <td>Byte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateUserId</td>
+            <td>创建人编码(0=系统_接口)</td>
+            <td>Int32</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>创建人编码(0=系统/接口)</td>
+        </tr>
+
+        <tr>
+            <td>CreateUserName</td>
+            <td>创建人名称</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateTime</td>
+            <td>创建时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>CreateIP</td>
+            <td>创建IP</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>UpdateUserId</td>
+            <td>最后更新人编码(0=系统_接口)</td>
+            <td>Int32</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>最后更新人编码(0=系统/接口)</td>
+        </tr>
+
+        <tr>
+            <td>UpdateUserName</td>
+            <td>最后更新人名称</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>UpdateTime</td>
+            <td>最后更新时间</td>
+            <td>DateTime</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td>UpdateIP</td>
+            <td>最后更新IP</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td></td>
+        </tr>
+    </tbody>
+</table>
+<br></br>
 <h3>物料主数据（IQC_ItemMaster）</h3>
 <table>
     <thead>
@@ -962,6 +1155,17 @@
             <td></td>
             <td></td>
             <td></td>
+        </tr>
+
+        <tr>
+            <td>ItemGroup</td>
+            <td>LN物料组编码(ERP下发</td>
+            <td>String</td>
+            <td>50</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>；经物料组映射表自动归产品族)</td>
         </tr>
 
         <tr>
@@ -1153,7 +1357,7 @@
     </tbody>
 </table>
 <br></br>
-<h3>检验项目字典(预设库)（IQC_InspectItemDict）</h3>
+<h3>检验项目字典(预设库)（IQC_InspectItem）</h3>
 <table>
     <thead>
         <tr>
@@ -4001,7 +4205,7 @@
     </tbody>
 </table>
 <br></br>
-<h3>缺陷类型字典(不合格归类与Pareto统计)（IQC_DefectDict）</h3>
+<h3>缺陷类型字典(不合格归类与Pareto统计)（IQC_Defect）</h3>
 <table>
     <thead>
         <tr>

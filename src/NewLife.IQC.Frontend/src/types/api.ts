@@ -39,6 +39,72 @@ export interface InspectPlanDto {
   planCode: string | null;
   version: number;
   items: InspectPlanLineDto[];
+  /** 缺规格的测量项清单（空 = 全部就绪；非空时尺寸区显示「规格待补」并就地补录，Doc/26 P2）。 */
+  missingSpecs: MissingSpecDto[];
+  /** 料号当前规格族 Id（0=未归属；补录面板「归入规格族」预选值）。 */
+  specFamilyId: number;
+}
+
+/** 缺规格的单个测量项（就地补录面板的待补行）。 */
+export interface MissingSpecDto {
+  inspectItemCode: string;
+  itemName: string;
+  /** 字典默认检具（可空，补录面板预填）。 */
+  equipment: string | null;
+}
+
+/** 规格族摘要（补录面板「归入规格族」下拉）。 */
+export interface SpecFamilyOptionDto {
+  id: number;
+  familyCode: string;
+  familyName: string;
+  /** 默认测量模板（形如 PLAN-DIM v2；null = 未配置）。 */
+  dimensionPlanTitle: string | null;
+}
+
+/** 就地补录的单条规格行（POST /api/dimension-spec/quick）。 */
+export interface DimensionSpecQuickRowDto {
+  inspectItemCode: string;
+  stdValue: number;
+  upperDeviation?: number | null;
+  lowerDeviation?: number | null;
+  upperLimit?: number | null;
+  lowerLimit?: number | null;
+  unit?: string | null;
+  decimalPlaces?: number | null;
+  equipment?: string | null;
+  referenceValue?: string | null;
+}
+
+/** 就地补录请求体。 */
+export interface DimensionSpecQuickDto {
+  itemCode: string;
+  /** 归入规格族 Id（>0 且料号未归属时写入；0=不改）。 */
+  specFamilyId: number;
+  rows: DimensionSpecQuickRowDto[];
+}
+
+/** 就地补录结果。 */
+export interface DimensionSpecQuickResultDto {
+  success: boolean;
+  message: string;
+  inserted: number;
+  updated: number;
+  specFamilyBound: boolean;
+  errors: string[];
+}
+
+/** 同规格族参考规格行（Doc/26 P3，作参照不作默认）。 */
+export interface DimensionSpecFamilyRowDto {
+  itemCode: string;
+  itemName: string;
+  inspectItemCode: string;
+  inspectItemName: string;
+  stdValue: number;
+  upperLimit: number;
+  lowerLimit: number;
+  unit: string | null;
+  equipment: string | null;
 }
 
 /* ===================== POST /api/inspection-order ===================== */

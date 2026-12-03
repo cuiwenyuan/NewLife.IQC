@@ -334,6 +334,15 @@ public class InspectionOrderSubmitService
         if (longDefectCode != null)
             return $"缺陷类型编码最多 50 个字符：{longDefectCode}";
 
+        // 缺规格兜底（Doc/26 P2）：测量项必须有标准值/上下限，否则落库快照全是 0/空，
+        // 数值判定会把任何实测值误判成不合格（或全合格），这是质量事故隐患。
+        // 兜底文案带就地补录指引，质检员在录入页尺寸区补录（POST /api/dimension-spec/quick）后重试。
+        var noSpec = dto.Items.FirstOrDefault(i =>
+            String.Equals(i.Category, "Dimension", StringComparison.OrdinalIgnoreCase)
+            && i.StdValue == null && i.UpperLimit == null && i.LowerLimit == null);
+        if (noSpec != null)
+            return $"检验项「{noSpec.ItemName}」缺少尺寸规格（标准值/上下限为空）：请在检验录入页「尺寸」区就地补录后重试（补录一次永久复用）";
+
         return null;
     }
     #endregion

@@ -31,6 +31,7 @@ public static class TestDb
         SupplierContact.Meta.Table.ConnName = connName; SupplierContact.Meta.ConnName = connName;
         ProductFamily.Meta.Table.ConnName = connName; ProductFamily.Meta.ConnName = connName;
         SpecFamily.Meta.Table.ConnName = connName; SpecFamily.Meta.ConnName = connName;
+        ItemGroupMap.Meta.Table.ConnName = connName; ItemGroupMap.Meta.ConnName = connName;
         ItemMaster.Meta.Table.ConnName = connName; ItemMaster.Meta.ConnName = connName;
         InspectItem.Meta.Table.ConnName = connName; InspectItem.Meta.ConnName = connName;
         InspectPlan.Meta.Table.ConnName = connName; InspectPlan.Meta.ConnName = connName;

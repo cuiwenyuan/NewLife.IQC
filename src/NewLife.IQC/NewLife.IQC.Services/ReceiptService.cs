@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Contracts;
 
@@ -51,6 +52,8 @@ public class ReceiptService
         public Receipt Receipt { get; set; }
         /// <summary>本次生成的检验单集合（幂等命中时为空）。</summary>
         public IList<InspectionOrder> Orders { get; set; } = new List<InspectionOrder>();
+        /// <summary>缺规格警告（Doc/26 P2）：按单据行记录「料号缺 N 项尺寸规格」；宽松模式下不阻塞建单，质检员就地补录后可检。</summary>
+        public IList<String> MissingSpecWarnings { get; set; } = new List<String>();
     }
 
     /// <summary>
@@ -111,8 +114,14 @@ public class ReceiptService
                 line.InspectCount = order.InspectCount;
                 line.Insert();
 
-                // 汇总后的适用明细 → 检验项标准快照 + 逐件网格
-                var planItems = resolver.FindEffectiveItems(line.ItemCode);
+                // 汇总后的适用明细 → 检验项标准快照 + 逐件网格。
+                // 宽松模式（Doc/26 P2）：缺规格测量项跳过不建快照行（不按 0 建快照，0 会误判合格），
+                // 收货建单不再因缺规格中断；质检员在录入页就地补录后，配置区可补加该项。
+                var missing = new List<MissingSpecItem>();
+                var planItems = resolver.FindEffectiveItemsLenient(line.ItemCode, missing);
+                if (missing.Count > 0)
+                    result.MissingSpecWarnings.Add(
+                        $"{line.RCNumber}/{line.RCLineNo} 料号 {line.ItemCode} 缺 {missing.Count} 项尺寸规格（{String.Join("、", missing.Select(m => m.ItemName))}），已在录入页就地补录后可用");
                 foreach (var pi in planItems)
                 {
                     if (pi.IsApplicable == false) continue;

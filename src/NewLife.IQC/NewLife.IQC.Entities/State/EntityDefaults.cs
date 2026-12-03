@@ -47,6 +47,12 @@ public partial class SpecFamily
     /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
     public SpecFamily() { Enable = true; Enabled = 1; }
 }
+/// <summary>初始化物料组映射实体默认启停值。</summary>
+public partial class ItemGroupMap
+{
+    /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
+    public ItemGroupMap() { Enable = true; Enabled = 1; }
+}
 /// <summary>初始化物料主数据实体默认启停值。</summary>
 public partial class ItemMaster
 {
