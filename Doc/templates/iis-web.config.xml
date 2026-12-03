@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  NewLife.IQC 后端 IIS 部署 web.config 参考模板（2026-12-03 生产实测通过）。
+  用法：整份复制到 IIS 站点物理路径（publish 产物根目录），替换占位值后保存。
+  ⚠️ <handlers> 节负责把所有请求注册给 ASP.NET Core Module V2，
+     缺它 IIS 走 StaticFile → 403.14（目录浏览被禁），ANCM 完全不接管。
+  排障：stdoutLogEnabled 临时改 true（需预建 logs\ 目录 + 应用池写权限），
+       日志落在 <站点物理路径>\logs\stdout_*.log。
+  ANCM 接管成功的判据：403.14 消失，变为正常页面或 500.30/502.3。
+  ⚠️ <environmentVariables> 只对走 ASP.NET Core IConfiguration 的配置生效
+     （连接串、Iqc:* 各节）；NewLife 自有配置（如文件日志目录 LogPath）不吃
+     环境变量，覆盖请配合站点根 Config\Core.config（模板 Doc/templates/core.config.xml）。
+-->
+<configuration>
+  <location inheritInChildApplications="false">
+    <system.webServer>
+      <!-- 关键：把所有请求交给 ASP.NET Core Module V2；缺此节 IIS 走 StaticFile，报 403.14 -->
+      <handlers>
+        <add name="aspNetCore" path="*" verb="*" modules="AspNetCoreModuleV2" resourceType="Unspecified" />
+      </handlers>
+      <aspNetCore processPath="dotnet" arguments=".\NewLife.IQC.Web.dll"
+                  stdoutLogEnabled="false" stdoutLogFile=".\logs\stdout"
+                  hostingModel="inprocess">
+        <environmentVariables>
+          <!-- 连接串双写（《18》§1.1）：微软配置 + XCode 原生，同库 IQC。
+               ⚠️ 两键必须一致，ConfigSwitchTests 守卫；只改 appsettings 不改变 XCode 驱动。 -->
+          <environmentVariable name="ConnectionStrings__Default" value="Data Source=sqlhost;Initial Catalog=IQC;User Id=iqc;Password=CHANGE_ME;TrustServerCertificate=False" />
+          <environmentVariable name="NewLife__Data__Default" value="Data Source=sqlhost;Initial Catalog=IQC;User Id=iqc;Password=CHANGE_ME;TrustServerCertificate=False" />
+          <environmentVariable name="ConnectionStrings__Membership" value="同 ConnectionStrings__Default" />
+          <environmentVariable name="ConnectionStrings__Log" value="同 ConnectionStrings__Default" />
+          <!-- 外部接口（ERP 对接推送）认证：appId + Token + IP 白名单 -->
+          <environmentVariable name="Iqc__ExternalApi__Enabled" value="true" />
+          <environmentVariable name="Iqc__ExternalApi__RequireIpWhitelist" value="true" />
+          <environmentVariable name="Iqc__ExternalApi__Accounts__erp" value="CHANGE_ME_REAL_TOKEN" />
+          <!-- 可选：拉取模式（默认关）。启用时再放开并填真实地址与凭证
+          <environmentVariable name="Iqc__ReceiptSync__Enabled" value="false" />
+          <environmentVariable name="Iqc__MasterDataPull__Enabled" value="false" />
+          -->
+        </environmentVariables>
+      </aspNetCore>
+    </system.webServer>
+  </location>
+</configuration>

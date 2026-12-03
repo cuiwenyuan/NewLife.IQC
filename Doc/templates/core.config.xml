@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  NewLife.Core 核心配置（NewLife.Setting，[Config("Core")]）参考模板。
+  放置位置：IIS 站点物理路径\Config\Core.config（与 web.config 同盘符目录体系，
+  BaseDirectory 下的 Config 子目录；首次运行应用会自动生成默认版，可再编辑）。
+  2026-12-03 生产实测：本文件的 LogPath 覆盖生效；
+  环境变量 NewLife__LogPath / Core__LogPath 均无效（NewLife 配置体系不走
+  ASP.NET Core 环境变量），web.config environmentVariables 无法覆盖此项。
+-->
+<Core>
+  <!--
+    文件日志目录。留空时官方默认逻辑（Setting.OnLoaded）：程序名以
+    Web/Api/Server/Service/Job 结尾 → LogPath = "..\{程序名}Log"，
+    即提升到站点根上一级（如 D:\iqcadmin.waiqlobal.com.cnLog）。
+    建议：显式指定专用日志目录（站点外，防 .log 文件被 HTTP 直接下载）。
+    ⚠️ 目录必须已创建，且 IIS 应用池标识（IIS AppPool\IQC.Web）对它有写权限，
+       否则 TextFileLog 静默写失败（进程照常运行但日志丢失）。
+  -->
+  <LogPath>D:\Logs\iqcadmin</LogPath>
+  <!--
+    Data/Backup/Plugins 三个目录与 LogPath 同一机制，默认也提升到站点根上一级
+    （如 D:\Data、D:\Backup、D:\Plugins），多应用同机会互相覆盖——
+    如介意，取消注释逐项覆盖：
+  -->
+  <!-- <DataPath>D:\AppData\iqcadmin\Data</DataPath> -->
+  <!-- <BackupPath>D:\AppData\iqcadmin\Backup</BackupPath> -->
+  <!-- <PluginPath>D:\AppData\iqcadmin\Plugins</PluginPath> -->
+  <!-- 日志文件上限（MB），超过拆分新文件；默认 10 -->
+  <LogFileMaxBytes>10</LogFileMaxBytes>
+  <!-- 日志文件备份数，超过删最旧；默认 200。网络安全法要求日志至少留存 6 个月 -->
+  <LogFileBackups>200</LogFileBackups>
+</Core>
