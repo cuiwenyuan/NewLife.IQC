@@ -16,15 +16,15 @@
     ⚠️ 目录必须已创建，且 IIS 应用池标识（IIS AppPool\IQC.Web）对它有写权限，
        否则 TextFileLog 静默写失败（进程照常运行但日志丢失）。
   -->
-  <LogPath>D:\Logs\iqcadmin</LogPath>
+  <LogPath>D:\Logs\iqc</LogPath>
   <!--
     Data/Backup/Plugins 三个目录与 LogPath 同一机制，默认也提升到站点根上一级
     （如 D:\Data、D:\Backup、D:\Plugins），多应用同机会互相覆盖——
     如介意，取消注释逐项覆盖：
   -->
-  <!-- <DataPath>D:\AppData\iqcadmin\Data</DataPath> -->
-  <!-- <BackupPath>D:\AppData\iqcadmin\Backup</BackupPath> -->
-  <!-- <PluginPath>D:\AppData\iqcadmin\Plugins</PluginPath> -->
+  <!-- <DataPath>D:\AppData\iqc\Data</DataPath> -->
+  <!-- <BackupPath>D:\AppData\iqc\Backup</BackupPath> -->
+  <!-- <PluginPath>D:\AppData\iqc\Plugins</PluginPath> -->
   <!-- 日志文件上限（MB），超过拆分新文件；默认 10 -->
   <LogFileMaxBytes>10</LogFileMaxBytes>
   <!-- 日志文件备份数，超过删最旧；默认 200。网络安全法要求日志至少留存 6 个月 -->

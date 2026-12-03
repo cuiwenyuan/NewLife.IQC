@@ -1,4 +1,4 @@
-# 17 · 外部系统对接手册（ERP/OA → IQC 数据同步）
+﻿# 17 · 外部系统对接手册（ERP/OA → IQC 数据同步）
 
 > 版本：v1.2 ｜ 日期：2026-12-01 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
 > 增量（v1.2）：§12.1 补说明——本仓库内报文契约已统一到零依赖工程 `NewLife.IQC.Contracts`，服务端与取数代理引用同一份类型；下方 DTO 代码仅供**外部厂商**参考，仓库内部不要照抄
@@ -93,7 +93,7 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
   "ExternalApi": {
     "Enabled": true,
     "RequireIpWhitelist": true,
-    "AllowedIps": [ "10.20.30.15", "10.20.31.0/24" ],
+    "AllowedIps": [ "192.0.2.15", "192.0.2.0/24" ],
     "Accounts": {
       "erp": "换成足够长的随机串",
       "oa":  "另一个随机串"

@@ -1872,8 +1872,8 @@ SPA 启动时取一次，用于**按钮显隐**。不标 `[IqcPermission]`：登
 ```json
 {
   "id": 1,
-  "name": "troy",
-  "displayName": "崔文远",
+  "name": "admin",
+  "displayName": "管理员",
   "roles": ["管理员"],
   "permissions": ["CreateOrder", "EnterResult", "SubmitOrder", "DeleteOrder", "ReviewDisposition", "ManageRectification", "ConfigurePlan", "SendReport", "ViewReport", "ViewSupplierReport", "SystemAdmin"],
   "permissionsResolved": true,

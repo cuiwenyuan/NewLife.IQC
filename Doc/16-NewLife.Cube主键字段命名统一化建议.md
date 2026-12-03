@@ -1,7 +1,7 @@
-# NewLife.Cube / XCode 内置实体 ID 字段命名统一化建议
+﻿# NewLife.Cube / XCode 内置实体 ID 字段命名统一化建议
 
 > 建议对象：NewLife 官方（NewLifeX/NewLife.Cube、NewLifeX/NewLife.XCode 维护者）  
-> 提交方：NewLife.IQC 项目组（崔文远）  
+> 提交方：NewLife.IQC 项目组  
 > 版本：v1.0 ｜ 日期：2026-11-19  
 > 取证方式：① 官方仓库 `master` 分支模型源文件 `NewLife.Cube/Entity/Cube.xml` 与 `XCode/Membership/Member.xml`（2026-11-18 拉取）；② NewLife.Cube.Core 6.16.2026.1030 + NewLife.XCode 12.3.2026.1024 程序集反射；③ 实际运行库 SQL Server `INFORMATION_SCHEMA.COLUMNS` 实测（28 张内置表）。三者结论一致。  
 > **后续进展（2026-11-23）**：官方已**部分采纳**本建议 —— 新增实体统一使用 `Id` / `XxxId` / `CreateUserId`。本项目（NewLife.IQC）业务表随之完成统一：主键 `ID`→`Id`、外键 `XxxID`→`XxxId`，35 列 + 14 索引，见《[14 业务表审计字段规范](14-业务表审计字段规范.md)》§3.1 与迁移脚本 `Doc/sql/22-rename-id-to-id.sql`。本文以下内容保持 2026-11-19 的取证原样，**统计口径不再回填**（它记录的是当时 Cube 的现状，是提出建议的依据）。
