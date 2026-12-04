@@ -8,9 +8,13 @@
 --       与历史软删数据已排除。
 -- 审计列：INSERT 省略 Create*/Update* 8 列，落库走列 DEFAULT（Doc/09 §9.7）；
 --       兼容列显式给值（Enable=1、Enabled=1、Deleted=0），见 Doc/09 §11。
--- 执行：sqlcmd -S . -E -d IQC -f 65001 -i Doc/sql/34-inspect-item-and-plan-init.sql
+-- 执行：sqlcmd -S <服务器> -E -d IQC -f 65001 -i Doc/sql/34-inspect-item-and-plan-init.sql
 --   ⚠️ 必须带 -f 65001（本文件为无 BOM UTF-8，sqlcmd 15 默认 ANSI(GBK) 会静默不执行）。
 --   ⚠️ Git Bash 下用相对路径（含 -o 输出路径），不要写 C:\ 开头的 Windows 绝对路径。
+--   ⚠️ 先执行 35 号修复时间列 DEFAULT：若目标库由 XCode 12.4.2026.1201 自动建表，
+--      CreateTime/UpdateTime 的 DEFAULT 是 ('0001-01-01')（datetime 越界毒值），本脚本
+--      省略审计列走 DEFAULT 时会报 Msg 242 varchar→datetime out-of-range——
+--      先跑 35-fix-datetime-defaults.sql 重建为 getdate() 再跑本脚本。
 -- ============================================================================
 
 SET XACT_ABORT ON;
