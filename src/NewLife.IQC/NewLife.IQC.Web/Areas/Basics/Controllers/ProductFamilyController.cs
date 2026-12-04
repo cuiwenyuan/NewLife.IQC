@@ -14,6 +14,11 @@ public class ProductFamilyController : EntityController<ProductFamily>
     static ProductFamilyController()
     {
         ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
+
+        // 兼容字段表单规则（Doc/14 §11）：SortCode/Deleted/Enabled 兼容列列表页默认隐藏。
+        ListFields.RemoveField(nameof(ProductFamily.SortCode));
+        ListFields.RemoveField(nameof(ProductFamily.Deleted));
+        ListFields.RemoveField(nameof(ProductFamily.Enabled));
         AddFormFields.RemoveField(nameof(ProductFamily.DefaultVisualPlanId));
         AddFormFields.RemoveField(nameof(ProductFamily.DefaultFunctionPlanId));
         EditFormFields.RemoveField(nameof(ProductFamily.DefaultVisualPlanId));

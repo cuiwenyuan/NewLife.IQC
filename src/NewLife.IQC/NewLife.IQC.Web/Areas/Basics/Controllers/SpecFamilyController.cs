@@ -14,6 +14,11 @@ public class SpecFamilyController : EntityController<SpecFamily>
     static SpecFamilyController()
     {
         ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
+
+        // 兼容字段表单规则（Doc/14 §11）：SortCode/Deleted/Enabled 兼容列列表页默认隐藏。
+        ListFields.RemoveField(nameof(SpecFamily.SortCode));
+        ListFields.RemoveField(nameof(SpecFamily.Deleted));
+        ListFields.RemoveField(nameof(SpecFamily.Enabled));
         AddFormFields.RemoveField(nameof(SpecFamily.DefaultDimensionPlanId));
         EditFormFields.RemoveField(nameof(SpecFamily.DefaultDimensionPlanId));
 

@@ -33,6 +33,11 @@ public class ItemMasterController : EntityController<ItemMaster>
         // 列表页只保留业务字段，隐藏创建/更新/备注等扩展列（Cube 约定优于配置）。
         ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
 
+        // 兼容字段表单规则（Doc/14 §11）：SortCode/Deleted/Enabled 兼容列列表页默认隐藏。
+        ListFields.RemoveField(nameof(ItemMaster.SortCode));
+        ListFields.RemoveField(nameof(ItemMaster.Deleted));
+        ListFields.RemoveField(nameof(ItemMaster.Enabled));
+
         // 列表：三个模板指针用只读字段显示标题（形如 PLAN-VIS v2），不显示裸 Id
         ListFields.RemoveField(nameof(ItemMaster.DefaultVisualPlanId));
         ListFields.RemoveField(nameof(ItemMaster.DefaultFunctionPlanId));

@@ -23,6 +23,11 @@ public class GaugeController : EntityController<Gauge>
     {
         ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
 
+        // 兼容字段表单规则（Doc/14 §11）：SortCode/Deleted/Enabled 兼容列列表页默认隐藏。
+        ListFields.RemoveField(nameof(Gauge.SortCode));
+        ListFields.RemoveField(nameof(Gauge.Deleted));
+        ListFields.RemoveField(nameof(Gauge.Enabled));
+
             // SPA 皮肤的新增表单不回填数据库默认值（空着误导，见 Doc/27 §9 差异 5），
             // 新增时移除框架字段与状态，落库默认由 EntityDefaults 构造函数兜底：Enable=true、Enabled=1、Status=InUse——
             // 新登记的量具一律「在用」，要转维修/停用走编辑页；校准周期留空 = 0 = 免校准。
