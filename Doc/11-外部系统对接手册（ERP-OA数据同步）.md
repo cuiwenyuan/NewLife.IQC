@@ -1,9 +1,7 @@
 # 11 · 外部系统对接手册（ERP/OA → IQC 数据同步）
 
 > 版本：v1.4 ｜ 日期：2026-12-04 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
-> 增量（v1.4）：取数代理**三种数据独立时间范围**——`SyncAgent.config` 新增 6 个按类型覆盖项（`Supplier/ItemMaster/Receipt` × `InitialBackfillDays/OverlapMinutes`），0 = 沿用全局 `InitialBackfillDays`/`Overlap`，旧配置文件零变化；明细见 SyncAgent README「配置」「水位与失败语义」
-> 增量（v1.3）：API-03 物料主数据新增可选字段 `itemGroup`（物料组编码，Doc/18 P1 自动归族）——§8 字段表与示例、§12 契约 DTO 同步；取数代理零改码，只需在 `ItemMasterSql` 补一列（见 SyncAgent README）
-> 增量（v1.2）：§12.1 补说明——本仓库内报文契约已统一到零依赖工程 `NewLife.IQC.Contracts`，服务端与取数代理引用同一份类型；下方 DTO 代码仅供**外部厂商**参考，仓库内部不要照抄
+> 增量（v1.4）：取数代理**三种数据独立时间范围**——`SyncAgent.config` 新增 6 个按类型覆盖项（`Supplier/ItemMaster/Receipt` × `InitialBackfillDays/OverlapMinutes`），0 = 沿用全局，旧配置文件零变化（明细见 SyncAgent README）；v1.3：API-03 物料补 `itemGroup` 字段（Doc/18 自动归族配套）；v1.2：报文契约统一到 `NewLife.IQC.Contracts`
 > 关联：《01》FR-09 ·《04》接口契约 ·《06》§2.5（两种对接形态）· 契约评审文档（已归档）
 > 代码基线：`POST /api/integrations/receipts`、`/suppliers`、`/item-masters`、`/receipts/cancel`、`GET /results`
 > 取数代理实现：`src/NewLife.IQC.SyncAgent`（附录 A 的设计已落地，见该目录 README）
