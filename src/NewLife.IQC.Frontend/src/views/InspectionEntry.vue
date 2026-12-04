@@ -6,14 +6,12 @@ import { useInspectionStore } from '../stores/inspection';
 import { useAuthStore } from '../stores/auth';
 import { useRoute, useRouter } from 'vue-router';
 import { uploadDefectPhoto } from '../api/defectPhoto';
-import { getSyncStatus, pullReceipts } from '../api/sync';
 import { lookupByRC } from '../api/receipt';
 import { getPendingRectifications } from '../api/rectification';
 import { pendingRectificationHint } from '../utils/rectification';
 import { DIMENSION_TOLERANCES, DIMENSION_EQUIPMENTS, toleranceToDeviations } from '../utils/dimension';
 import { quickAddSpecs, getSpecFamilies, getFamilyReference } from '../api/dimensionSpec';
 import type { Category, DefectItemDto, DefectPhotoDto, DimensionSpecFamilyRowDto, GaugeOptionDto, ReceiptLookupDto, ReceiptLookupLineDto, SpecFamilyOptionDto } from '../types/api';
-import type { SyncStatus } from '../api/sync';
 
 const store = useInspectionStore();
 const auth = useAuthStore();
@@ -150,7 +148,7 @@ async function searchReceipt() {
     receiptResult.value = null;
     // 404 = 业务上没查到，lookupByRC 已关掉全局红条，这里给黄色提示
     if (e?.response?.status === 404) {
-      ElMessage.warning(`未找到 RC ${rc} 的收货单，请确认已同步或改用手填`);
+      ElMessage.warning(`未找到 RC ${rc} 的收货单，请确认 ERP 已推送或改用手填`);
     }
     // 其他错误由 http 拦截器统一提示
   } finally {
@@ -352,7 +350,6 @@ onMounted(async () => {
   await applyEntryQuery();
   // 续录 / 继续检验进来时 rcNumber 可能已与初值相同，watch 不会触发，这里补一次
   refreshPendingRectifications();
-  loadSyncStatus();
 });
 
 /* ---------------- 上一批未闭环整改提示（C-10） ---------------- */
@@ -577,9 +574,6 @@ async function onSaveQuickSpecs() {
   }
 }
 
-/** 收货数据同步状态（配置是否就绪、上次同步时间）；查询失败不影响录入。 */
-const syncStatus = ref<SyncStatus | null>(null);
-
 /* ---------------- 检具下拉与量具台账联动（Doc/27，C-6） ---------------- */
 
 /**
@@ -615,55 +609,7 @@ const equipChoices = computed<EquipChoice[]>(() => {
     }));
   }
   return DIMENSION_EQUIPMENTS.map((eq) => ({ label: eq, value: eq, cls: '' }));
-});const syncing = ref(false);
-
-async function loadSyncStatus() {
-  try {
-    syncStatus.value = await getSyncStatus();
-  } catch (e) {
-    // 只是顶部横幅的辅助信息，取不到不阻断录入（接口已静默，不弹全局红条）
-    syncStatus.value = null;
-    console.warn('[entry] 同步状态获取失败，已跳过同步提示', e);
-  }
-}
-
-/** 同步面板提示语：区分「未配置上游」「已配置但还没同步过」「上次同步时间」。 */
-const syncHint = computed(() => {
-  const s = syncStatus.value;
-  if (!s) return '同步状态未知';
-  if (!s.receiptSyncConfigured) return '上游地址未配置（Iqc:ReceiptSync:BaseUrl）';
-  if (s.receiptLastSyncTime) return `上次同步 ${String(s.receiptLastSyncTime).replace('T', ' ').slice(0, 16)}`;
-  return '尚未同步过';
 });
-
-/** 手动触发同步 ERP/OA 收货单到业务表（落库后自动生成待检验单）。 */
-async function onSyncReceipt() {
-  if (syncing.value) return;
-
-  syncing.value = true;
-  try {
-    const r = await pullReceipts();
-    if (!r.success) {
-      ElMessage.error(r.message || '同步失败');
-    } else if (r.created > 0) {
-      ElMessage.success(`${r.message}。请到「检验查询」打开待检验单继续检验`);
-    } else {
-      ElMessage.info(r.message || '没有新的收货单');
-    }
-
-    // 失败明细只提示首条，完整清单在同步摘要（Cube 系统参数）里可查
-    const first = r.failures?.[0];
-    if (r.failed > 0 && first) {
-      ElMessage.warning(`首个失败：${first.key || '—'} ${first.message || ''}`);
-    }
-
-    loadSyncStatus();
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || e?.message || '同步失败');
-  } finally {
-    syncing.value = false;
-  }
-}
 
 function onItemCodeChange(code: string) {
   store.loadPlan(code);
@@ -749,12 +695,6 @@ watch(stage, () => {
     <el-card v-if="stage === 1" class="card">
       <template #header><span class="card-title">① 建立检验单（选物料 + 设置抽检件数）</span></template>
 
-      <!-- 收货数据同步入口：手动触发从 ERP/OA 拉取收货单，落库后自动生成待检验单 -->
-      <div class="sync-panel">
-        <span>收货数据由 ERP / OA 同步写入（{{ syncHint }}）；未对接前可在 Cube 后台维护收货单与行。</span>
-        <el-button :loading="syncing" @click="onSyncReceipt">同步收货单</el-button>
-      </div>
-
       <!-- RC 快速带入（主入口）：按 RC 查收货单 → 选行带入抬头，未同步单据才用下方表单手填 -->
       <div class="rc-panel">
         <div class="rc-search-bar">
@@ -822,7 +762,7 @@ watch(stage, () => {
           </el-table>
         </div>
         <div v-else-if="rcSearched && !rcSearching" class="rc-empty">
-          未找到该 RC 的收货单，请确认已同步，或在 Cube 后台维护收货单与行后重试。
+          未找到该 RC 的收货单，请确认 ERP 已推送，或在 Cube 后台维护收货单与行后重试。
         </div>
       </div>
 
@@ -1560,21 +1500,6 @@ watch(stage, () => {
   color: #ba7517;
   font-size: 12px;
   margin-left: 8px;
-}
-/* 收货数据同步入口：ERP/OA 拉取接口待对接 */
-.sync-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  border: 1px solid #dbe7f6;
-  background: #f7faff;
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 16px;
-  font-size: 12px;
-  color: #374151;
 }
 /* RC 快速带入：按 RC 查收货单 → 选行带入抬头（录入页主入口） */
 .rc-panel {
