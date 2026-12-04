@@ -1,4 +1,4 @@
-﻿import { defineStore } from 'pinia';
+import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import type {
@@ -88,7 +88,7 @@ export const useInspectionStore = defineStore('inspection', () => {
   // ---- 阶段二/三：检验项与逐件网格 ----
   const plan = ref<InspectPlanDto | null>(null);
   const items = ref<DraftItem[]>([]);
-  // 缺规格测量项清单（Doc/26 P2）：方案解析宽松模式跳过的测量项，就地补录后并入 items
+  // 缺规格测量项清单（Doc/18 P2）：方案解析宽松模式跳过的测量项，就地补录后并入 items
   const missingSpecs = ref<MissingSpecDto[]>([]);
   // 料号当前规格族 Id（0=未归属；补录面板「归入规格族」预选值）
   const specFamilyId = ref(0);
@@ -111,7 +111,7 @@ export const useInspectionStore = defineStore('inspection', () => {
   const itemMastersLoading = ref(false);
   const itemMastersLoaded = ref(false);
 
-  // ---- 量具台账下拉（GET /api/gauge/options，Doc/27 C-6） ----
+  // ---- 量具台账下拉（GET /api/gauge/options，Doc/19 C-6） ----
   // 检具文本在提交时反查台账量具编号（gaugeCode）做校准有效期校验；
   // 台账为空时下拉退化成手输（与改造前等价）。失败静默：辅助能力不阻断录入。
   const gaugeOptions = ref<GaugeOptionDto[]>([]);
@@ -129,7 +129,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     }
   }
 
-  /** 检具文本 → 台账量具编号（Doc/27）：按编号或名称精确匹配；手输不在台账的返回 null（不做校准校验）。 */
+  /** 检具文本 → 台账量具编号（Doc/19）：按编号或名称精确匹配；手输不在台账的返回 null（不做校准校验）。 */
   function resolveGaugeCode(equipment: string | null): string | null {
     if (!equipment) return null;
     const hit = gaugeOptions.value.find(
@@ -315,7 +315,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       }
       plan.value = dto;
       planLoaded.value = true;
-      // 缺规格测量项不阻塞（Doc/26 P2）：方案解析宽松模式已跳过它们，
+      // 缺规格测量项不阻塞（Doc/18 P2）：方案解析宽松模式已跳过它们，
       // 清单交录入页尺寸区展示「规格待补」，就地补录后并入 items。
       missingSpecs.value = dto.missingSpecs ?? [];
       specFamilyId.value = dto.specFamilyId ?? 0;
@@ -361,7 +361,7 @@ export const useInspectionStore = defineStore('inspection', () => {
   }
 
   /**
-   * 拉取缺规格预检（Doc/26 P2）：续录/继续检验场景下预建单快照里没有缺规格项，
+   * 拉取缺规格预检（Doc/18 P2）：续录/继续检验场景下预建单快照里没有缺规格项，
    * 进单后按料号拉一次待补清单，供录入页提示并就地补录。失败静默（提示性能力，不阻断录入）。
    */
   async function loadMissingSpecs(code: string) {
@@ -376,7 +376,7 @@ export const useInspectionStore = defineStore('inspection', () => {
   }
 
   /**
-   * 就地补录成功后，把新规格行并入当前检验项集合（Doc/26 P2）。
+   * 就地补录成功后，把新规格行并入当前检验项集合（Doc/18 P2）。
    *
    * 两条路径共用：阶段二新单不走整体 reload（避免冲掉质检员已做的手工配置）；
    * 继续检验/续录（阶段三直进）预建单快照里没有这些项，必须就地补加才能检。
@@ -678,7 +678,7 @@ export const useInspectionStore = defineStore('inspection', () => {
         category: item.category,
         source: item.source,
         equipment: item.equipment,
-        // 台账量具编号随检具文本反查（Doc/27）：选中台账量具才带，提交端校准过期硬拦截
+        // 台账量具编号随检具文本反查（Doc/19）：选中台账量具才带，提交端校准过期硬拦截
         gaugeCode: resolveGaugeCode(item.equipment),
         stdValue: item.stdValue,
         upperLimit: item.upperLimit,
@@ -742,7 +742,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       resetConcessionFields();
       reviewResult.value = null;
       ElMessage.success(`提交成功：${res.orderNo}（整批结论 ${res.disposition}，待审核）`);
-      // 量具非阻断提示（Doc/27 决议②）：未登记校准到期日放行但提醒补录台账
+      // 量具非阻断提示（Doc/19 决议②）：未登记校准到期日放行但提醒补录台账
       for (const w of res.warnings ?? []) ElMessage.warning(w);
     } catch (e: any) {
       // 409 重复 RC 行：拦截器未弹，单独提示
@@ -850,7 +850,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     // 后端对草稿会回填 draftId；取不到时退化为入参 id
     continuingDraftId.value = dto.draftId ?? id;
     continuingOrderId.value = null;
-    // 续录单快照里可能缺「补录前的测量项」，拉一次待补清单供录入页提示（Doc/26 P2）
+    // 续录单快照里可能缺「补录前的测量项」，拉一次待补清单供录入页提示（Doc/18 P2）
     await loadMissingSpecs(itemCode.value);
   }
 
@@ -861,7 +861,7 @@ export const useInspectionStore = defineStore('inspection', () => {
     // 后端对非草稿单回填 updateOrderId；取不到时退化为入参 id
     continuingOrderId.value = dto.updateOrderId ?? id;
     continuingDraftId.value = null;
-    // 收货预建单在缺规格时按宽松模式跳过建行（Doc/26 P2），进单后拉待补清单供就地补录
+    // 收货预建单在缺规格时按宽松模式跳过建行（Doc/18 P2），进单后拉待补清单供就地补录
     await loadMissingSpecs(itemCode.value);
   }
 

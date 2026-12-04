@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
@@ -45,7 +45,7 @@ public class InspectPlanController : ControllerBase
         {
             var resolver = new PlanResolveService();
             plans = resolver.FindEffectivePlans(itemCode);
-            // 宽松模式（Doc/26 P2）：缺规格测量项跳过并返回清单，不阻塞建单；
+            // 宽松模式（Doc/18 P2）：缺规格测量项跳过并返回清单，不阻塞建单；
             // 质检员在录入页尺寸区就地补录（POST /api/dimension-spec/quick）后即可用。
             missing = new List<MissingSpecItem>();
             items = resolver.FindEffectiveItemsLenient(itemCode, missing);

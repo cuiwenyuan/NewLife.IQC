@@ -40,7 +40,7 @@ public partial class Defect : Entity<Defect>
 
         // 拦截器 UserFilter、TimeFilter、IPFilter
         // 不启用：审计六列由 Audit/Defect.Audit.cs 里的 AuditStamp 统一填充，
-        // 与 InspectItem 等字典表保持一致，避免两套机制打架（Doc/14）。
+        // 与 InspectItem 等字典表保持一致，避免两套机制打架（Doc/09）。
 
         // 实体缓存
         // var ec = Meta.Cache;

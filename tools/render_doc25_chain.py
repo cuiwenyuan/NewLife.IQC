@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""渲染 Doc/25 分类模板解析链大图 PNG（PyMuPDF 矢量绘制，3x 高清输出）。
+"""渲染 Doc/17 分类模板解析链大图 PNG（PyMuPDF 矢量绘制，3x 高清输出）。
 运行：python tools/render_doc25_chain.py
-输出：Doc/25-分类模板解析链.png
+输出：Doc/17-分类模板解析链.png
 """
 import fitz
 
@@ -179,6 +179,6 @@ text(52, 986, "快照三处：检验单三模板 Id、检验单项标准值/上�
 text(52, 1014, "主数据/字典物理禁删（业务码被单据引用），仅逻辑删除；解析与下拉排除 Deleted 行。", 11, INK)
 
 pix = page.get_pixmap(matrix=fitz.Matrix(3, 3), alpha=False)
-out = "Doc/25-分类模板解析链.png"
+out = "Doc/17-分类模板解析链.png"
 pix.save(out)
 print("saved", out, pix.width, "x", pix.height)

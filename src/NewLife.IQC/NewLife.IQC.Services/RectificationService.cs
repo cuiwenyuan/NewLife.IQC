@@ -6,7 +6,7 @@ using NewLife.IQC.Entities;
 namespace NewLife.IQC.Services;
 
 /// <summary>
-/// 整改记录服务（对应 Doc/12 C-10）：不合格单上挂「原因 → 临时措施 → 长期措施 → 下批验证」的轻量闭环。
+/// 整改记录服务（对应 Doc/07 C-10）：不合格单上挂「原因 → 临时措施 → 长期措施 → 下批验证」的轻量闭环。
 /// </summary>
 /// <remarks>
 /// <para><b>不是完整 NCR/CAPA</b>：只记四段文字 + 责任人与期限 + 一次验证结论，不建流程引擎、不做审批树。

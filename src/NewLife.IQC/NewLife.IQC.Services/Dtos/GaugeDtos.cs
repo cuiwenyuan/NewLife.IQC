@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace NewLife.IQC.Services.Dtos;
 
-/// <summary>量具下拉选项（Doc/27，检验录入页检具列数据源）。</summary>
+/// <summary>量具下拉选项（Doc/19，检验录入页检具列数据源）。</summary>
 public class GaugeOptionDto
 {
     /// <summary>量具编号（企业资产编号，台账唯一键；提交时随 <c>GaugeCode</c> 回传做校准校验）。</summary>
@@ -22,7 +22,7 @@ public class GaugeOptionDto
     public String CalState { get; set; }
 }
 
-/// <summary>量具台账统计（Doc/27 决议③）。</summary>
+/// <summary>量具台账统计（Doc/19 决议③）。</summary>
 public class GaugeStatsDto
 {
     /// <summary>启用且在用（Status=InUse）的量具数。</summary>

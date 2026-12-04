@@ -130,7 +130,7 @@ public class RankItemDto
 }
 
 /// <summary>
-/// 缺陷分析结果（GET /api/stats/defect-pareto，Doc/12 C-11）。
+/// 缺陷分析结果（GET /api/stats/defect-pareto，Doc/07 C-11）。
 /// </summary>
 public class DefectAnalysisDto
 {

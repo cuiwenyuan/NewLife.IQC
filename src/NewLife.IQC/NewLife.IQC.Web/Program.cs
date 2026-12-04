@@ -184,7 +184,7 @@ app.MapControllerRoute("iqc_page_plan_binding", "Basics/InspectPlanBinding/{acti
     new { controller = "InspectPlanBinding", action = "Index", area = "Basics" });
 app.MapControllerRoute("iqc_page_dimension_spec", "Basics/DimensionSpecImport/{action=Index}/{id?}",
     new { controller = "DimensionSpecImport", action = "Index", area = "Basics" });
-// 物料页上的「重算归族」自包含小页（Doc/26 P1）：挂在 EntityController 上的自定动作，
+// 物料页上的「重算归族」自包含小页（Doc/18 P1）：挂在 EntityController 上的自定动作，
 // WebAPI 版魔方同样不兜底，须按精确 URL 显式映射；通配会把实体页 /Basics/ItemMaster 一起劫走，不能用 {action} 占位。
 app.MapControllerRoute("iqc_page_family_recalc", "Basics/ItemMaster/FamilyRecalc",
     new { controller = "ItemMaster", action = "FamilyRecalc", area = "Basics" });

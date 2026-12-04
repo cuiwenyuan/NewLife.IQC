@@ -17,7 +17,7 @@ using NewLife.IQC.Web.Security;
 namespace NewLife.IQC.Web.Controllers.Api;
 
 /// <summary>
-/// 料号尺寸规格维护接口（Doc/20）：长表模板下载与 Excel 导入。
+/// 料号尺寸规格维护接口（Doc/14）：长表模板下载与 Excel 导入。
 /// </summary>
 /// <remarks>
 /// 上传的是长表——一行 = 一料号一测量项；业务校验与落库全部在
@@ -221,7 +221,7 @@ public class DimensionSpecController : ControllerBase
     }
 
     /// <summary>
-    /// 就地补录（Doc/26 P2）：质检员在检验录入页遇到缺规格测量项时，查图纸当场录入标准值/公差，
+    /// 就地补录（Doc/18 P2）：质检员在检验录入页遇到缺规格测量项时，查图纸当场录入标准值/公差，
     /// 落规格表永久复用；可顺带把料号归入规格族（决定测量模板来源）。
     /// </summary>
     /// <param name="dto">补录请求（一次补齐一个料号的全部缺项）。</param>
@@ -284,7 +284,7 @@ public class DimensionSpecController : ControllerBase
         return Ok(list);
     }
 
-    /// <summary>同规格族其他料号的已录规格（Doc/26 P3 参考，同系列图纸相近，作参照不作默认）。</summary>
+    /// <summary>同规格族其他料号的已录规格（Doc/18 P3 参考，同系列图纸相近，作参照不作默认）。</summary>
     /// <param name="specFamilyId">规格族 Id（必填）。</param>
     /// <param name="excludeItemCode">排除的料号（通常传当前料号）。</param>
     /// <returns>按料号分组的规格行；规格族无效返回 400。</returns>
@@ -324,7 +324,7 @@ public class DimensionSpecController : ControllerBase
         return Ok(rows.OrderBy(r => r.InspectItemCode).ThenBy(r => r.ItemCode).ToList());
     }
 
-    /// <summary>尺寸规格维护统计（Doc/26 §4.3 统计条：已归规格族 / 已启用 / 规格不全）。</summary>
+    /// <summary>尺寸规格维护统计（Doc/18 §4.3 统计条：已归规格族 / 已启用 / 规格不全）。</summary>
     [HttpGet("stats")]
     [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult<DimensionSpecStatsDto> Stats()

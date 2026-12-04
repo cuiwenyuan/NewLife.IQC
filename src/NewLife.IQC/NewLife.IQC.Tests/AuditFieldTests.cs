@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Net;
 using System.Reflection;
@@ -11,7 +11,7 @@ using XCode;
 
 namespace NewLife.IQC.Tests;
 
-/// <summary>业务表审计字段测试（Doc/14）：插入/更新留痕、上下文传递、无上下文兜底、全表接入覆盖。</summary>
+/// <summary>业务表审计字段测试（Doc/09）：插入/更新留痕、上下文传递、无上下文兜底、全表接入覆盖。</summary>
 public class AuditFieldTests
 {
     /// <summary>构造一张最小可插入的检验单（唯一索引 RCNumber+RCLineNo+InspectCount 由调用方给不同值）。</summary>

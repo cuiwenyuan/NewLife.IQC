@@ -8,7 +8,7 @@ using Xunit;
 
 namespace NewLife.IQC.Tests;
 
-/// <summary>料号尺寸规格（长表）覆盖与按类别缺项校验，见 Doc/20。</summary>
+/// <summary>料号尺寸规格（长表）覆盖与按类别缺项校验，见 Doc/14。</summary>
 public class DimensionSpecTests
 {
     private static InspectPlan SeedDimensionPlan(params String[] codes)

@@ -29,7 +29,7 @@ public class EffectivePlanSet
     public InspectPlan Primary => Visual ?? Dimension ?? Function;
 }
 
-/// <summary>缺规格预检结果（Doc/26 P2，建单配置阶段的「规格待补」提示）。</summary>
+/// <summary>缺规格预检结果（Doc/18 P2，建单配置阶段的「规格待补」提示）。</summary>
 public class MissingSpecResult
 {
     /// <summary>料号。</summary>
@@ -58,7 +58,7 @@ public class MissingSpecItem
 /// <summary>
 /// 分类模板解析：料号例外指针 &gt; 族默认指针 &gt; 0（该类不检），并把三份明细汇总成一份完整检验方案。
 /// </summary>
-/// <remarks>规则见 <c>Doc/19-分类模板与族复用详细设计.md</c> §2.5、§3。</remarks>
+/// <remarks>规则见 <c>Doc/13-分类模板与族复用详细设计.md</c> §2.5、§3。</remarks>
 public class PlanResolveService
 {
     /// <summary>按料号解析三张已发布的分类模板。</summary>
@@ -87,7 +87,7 @@ public class PlanResolveService
 
     /// <summary>按料号汇总三张分类模板的适用明细（外观 → 测量 → 功能）。</summary>
     /// <param name="itemCode">料号。</param>
-    /// <returns>汇总后的方案明细；测量项的标准值/公差来自料号尺寸规格表（Doc/20）。</returns>
+    /// <returns>汇总后的方案明细；测量项的标准值/公差来自料号尺寸规格表（Doc/14）。</returns>
     /// <exception cref="IqcBusinessException">同类别同项目码重复，或测量项缺少料号规格时中断（文案带就地补录指引）。</exception>
     public IList<InspectPlanLine> FindEffectiveItems(String itemCode)
     {
@@ -100,7 +100,7 @@ public class PlanResolveService
         return result;
     }
 
-    /// <summary>按料号汇总适用明细（宽松模式，Doc/26 P2「缺规格不阻塞」）。</summary>
+    /// <summary>按料号汇总适用明细（宽松模式，Doc/18 P2「缺规格不阻塞」）。</summary>
     /// <param name="itemCode">料号。</param>
     /// <param name="missing">缺规格测量项收集器（调用方传入，本方法逐项写入）。</param>
     /// <returns>汇总后的方案明细；缺规格的测量项**跳过不返回**，其余行为同 strict 版。</returns>
@@ -167,7 +167,7 @@ public class PlanResolveService
         return result;
     }
 
-    /// <summary>缺规格预检（Doc/26 P2）：建单配置阶段提示「哪些测量项缺规格」，不抛缺规格异常。</summary>
+    /// <summary>缺规格预检（Doc/18 P2）：建单配置阶段提示「哪些测量项缺规格」，不抛缺规格异常。</summary>
     /// <param name="itemCode">料号。</param>
     /// <returns>缺规格清单与料号当前规格族（供就地补录面板预选归族）。</returns>
     /// <remarks>

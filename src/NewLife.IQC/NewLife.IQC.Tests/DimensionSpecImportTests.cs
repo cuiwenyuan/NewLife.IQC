@@ -8,7 +8,7 @@ using Xunit;
 
 namespace NewLife.IQC.Tests;
 
-/// <summary>料号尺寸规格 Excel 长表导入（Doc/20）：全有或全无、公差换算、幂等 upsert、ChangeLog。</summary>
+/// <summary>料号尺寸规格 Excel 长表导入（Doc/14）：全有或全无、公差换算、幂等 upsert、ChangeLog。</summary>
 public class DimensionSpecImportTests
 {
     private static DimensionSpecRow Row(String code, String item, String std, String tol,

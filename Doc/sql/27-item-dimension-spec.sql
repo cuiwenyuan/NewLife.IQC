@@ -1,13 +1,13 @@
 /*
   27-item-dimension-spec.sql
   ----------------------------------------------------------------------------
-  料号尺寸规格长表（Doc/20）：一行 = 一料号一测量项；测量模板只定义槽位，
+  料号尺寸规格长表（Doc/14）：一行 = 一料号一测量项；测量模板只定义槽位，
   标准值/公差/上下限由本表按料号提供，缺规格时建单报错中断（不按 0 判定）。
 
   ① 新建 IQC_ItemDimensionSpec；
   ② 唯一索引 (ItemCode, InspectItemCode) 保证一料号一测量项一行；
   ③ 普通索引 ItemCode 支撑 FindAllByItemCode 批量取数；
-  ④ 全部审计列带 DB 级 DEFAULT + NOT NULL（Doc/14 规范）。
+  ④ 全部审计列带 DB 级 DEFAULT + NOT NULL（Doc/09 规范）。
 
   特性：幂等（OBJECT_ID / sys.indexes 守卫）。
   执行：sqlcmd -S . -E -d IQC -f 65001 -b -i "Doc/sql/27-item-dimension-spec.sql"

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using NewLife.IQC.Entities;
@@ -123,7 +123,7 @@ public class MasterDataSyncService
                     existing.ItemName = item.ItemName ?? existing.ItemName;
                     existing.Specification = item.Specification ?? existing.Specification;
                     existing.Unit = item.Unit ?? existing.Unit;
-                    // LN 物料组（Doc/26 P1）：ERP 侧字段随同步覆盖；产品族归属只填空缺
+                    // LN 物料组（Doc/18 P1）：ERP 侧字段随同步覆盖；产品族归属只填空缺
                     existing.ItemGroup = item.ItemGroup ?? existing.ItemGroup;
                     ApplyFamilyFromItemGroup(existing, existing.ItemGroup);
                     // ERP 的 isActive 是外部字段，映射到本地启停标志 Enable（Doc/03 §1.2）
@@ -145,11 +145,11 @@ public class MasterDataSyncService
         return result;
     }
 
-    /// <summary>按物料组映射表给空缺料号补产品族（Doc/26 P1）。</summary>
+    /// <summary>按物料组映射表给空缺料号补产品族（Doc/18 P1）。</summary>
     /// <param name="entity">物料实体（落库前调用）。</param>
     /// <param name="itemGroup">LN 物料组编码。</param>
     /// <remarks>
-    /// 归族语义（Doc/26 §3.2，2026-12-03 拍板）：**只填空缺、不覆盖人工**——
+    /// 归族语义（Doc/18 §3.2，2026-12-03 拍板）：**只填空缺、不覆盖人工**——
     /// 仅当料号当前 <see cref="ItemMaster.ProductFamilyId"/> 为 0（未归属）时写入映射的产品族；
     /// 未命中映射或映射停用时保持 0，不挂默认族（避免错检）。
     /// </remarks>
@@ -165,7 +165,7 @@ public class MasterDataSyncService
         entity.ProductFamilyId = map.ProductFamilyId;
     }
 
-    /// <summary>重算物料归族：全量按物料组映射表补齐空缺产品族（Doc/26 P1「重算归族」按钮）。</summary>
+    /// <summary>重算物料归族：全量按物料组映射表补齐空缺产品族（Doc/18 P1「重算归族」按钮）。</summary>
     /// <returns>重算统计。</returns>
     /// <remarks>
     /// 语义与同步落库一致：只填 <c>ProductFamilyId = 0</c> 的空缺料号，人工已设归属不被覆盖；
@@ -198,7 +198,7 @@ public class MasterDataSyncService
     }
 }
 
-/// <summary>物料归族重算统计（Doc/26 P1）。</summary>
+/// <summary>物料归族重算统计（Doc/18 P1）。</summary>
 public class ItemFamilyRecalcResult
 {
     /// <summary>扫到的空缺料号数（有物料组且产品族=0）。</summary>

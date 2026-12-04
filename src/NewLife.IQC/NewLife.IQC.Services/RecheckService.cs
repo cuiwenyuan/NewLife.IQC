@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -76,7 +76,7 @@ public class RecheckService
     /// <param name="orderId">原检验单 Id。</param>
     /// <returns>复检单与原单。</returns>
     /// <remarks>
-    /// 创建人/创建时间由实体 <c>OnInsert</c> 钩子从 <c>AuditContext</c> 统一填充（见 Doc/14），此处不传参。
+    /// 创建人/创建时间由实体 <c>OnInsert</c> 钩子从 <c>AuditContext</c> 统一填充（见 Doc/09），此处不传参。
     /// </remarks>
     /// <exception cref="IqcBusinessException">原单不存在、未完成或状态不允许复检。</exception>
     public RecheckResult CreateFromOrder(Int32 orderId)
@@ -136,7 +136,7 @@ public class RecheckService
                     Category = src.Category,
                     Source = src.Source,
                     Equipment = src.Equipment,
-                    // 复检沿用原单所选量具；提交时仍按台账状态与校准有效期重新校验（Doc/27）
+                    // 复检沿用原单所选量具；提交时仍按台账状态与校准有效期重新校验（Doc/19）
                     GaugeCode = src.GaugeCode,
                     StdValue = src.StdValue,
                     UpperLimit = src.UpperLimit,

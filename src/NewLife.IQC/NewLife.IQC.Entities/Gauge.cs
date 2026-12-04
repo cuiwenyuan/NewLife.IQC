@@ -1,4 +1,4 @@
-﻿#nullable disable
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -14,14 +14,14 @@ using XCode.DataAccessLayer;
 
 namespace NewLife.IQC.Entities;
 
-/// <summary>量具台账(C-6，校准有效期约束，Doc/27)</summary>
+/// <summary>量具台账(C-6，校准有效期约束，Doc/19)</summary>
 [Serializable]
 [DataObject]
-[Description("量具台账(C-6，校准有效期约束，Doc/27)")]
+[Description("量具台账(C-6，校准有效期约束，Doc/19)")]
 [BindIndex("IU_IQC_Gauge_GaugeCode", true, "GaugeCode")]
 [BindIndex("IX_IQC_Gauge_Status", false, "Status")]
 [BindIndex("IX_IQC_Gauge_NextCalibrationDate", false, "NextCalibrationDate")]
-[BindTable("IQC_Gauge", Description = "量具台账(C-6，校准有效期约束，Doc/27)", ConnName = "Default", DbType = DatabaseType.None)]
+[BindTable("IQC_Gauge", Description = "量具台账(C-6，校准有效期约束，Doc/19)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class Gauge
 {
     #region 属性

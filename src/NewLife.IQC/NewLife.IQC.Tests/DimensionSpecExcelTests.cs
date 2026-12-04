@@ -9,7 +9,7 @@ using Xunit;
 
 namespace NewLife.IQC.Tests;
 
-/// <summary>尺寸规格模板生成与 Excel 解析往返（Doc/20）。</summary>
+/// <summary>尺寸规格模板生成与 Excel 解析往返（Doc/14）。</summary>
 public class DimensionSpecExcelTests
 {
     [Fact(DisplayName = "规格模板：生成 xlsx 含长表工作表示例行与填写说明")]

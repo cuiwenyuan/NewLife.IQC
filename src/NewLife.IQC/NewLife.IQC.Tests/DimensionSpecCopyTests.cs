@@ -8,7 +8,7 @@ using Xunit;
 
 namespace NewLife.IQC.Tests;
 
-/// <summary>料号尺寸规格「从料号复制」（Doc/20）：勾选、三策略、模板连带、批量粘贴。</summary>
+/// <summary>料号尺寸规格「从料号复制」（Doc/14）：勾选、三策略、模板连带、批量粘贴。</summary>
 public class DimensionSpecCopyTests
 {
     private static InspectPlan SeedDimensionPlan(String code)

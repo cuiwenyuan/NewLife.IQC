@@ -6,7 +6,7 @@ using NewLife.IQC.Services.Dtos;
 
 namespace NewLife.IQC.Services;
 
-/// <summary>量具台账查询与校验状态服务（Doc/27，C-6）。</summary>
+/// <summary>量具台账查询与校验状态服务（Doc/19，C-6）。</summary>
 /// <remarks>
 /// 台账量级小（几十～几百行），查询一律走整表实体缓存后内存过滤，不拼条件——
 /// 与 <c>ItemMasterController</c> 关键字过滤同一取舍。
@@ -59,7 +59,7 @@ public class GaugeService
             })
             .ToList();
 
-    /// <summary>台账统计（Doc/27 决议③）：在用 / 30 天内到期 / 已过期。</summary>
+    /// <summary>台账统计（Doc/19 决议③）：在用 / 30 天内到期 / 已过期。</summary>
     /// <returns>统计数字；未登记到期日的在用量具只计入 <see cref="GaugeStatsDto.InUse"/>。</returns>
     public GaugeStatsDto GetStats()
     {

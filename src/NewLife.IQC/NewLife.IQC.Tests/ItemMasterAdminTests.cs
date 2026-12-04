@@ -13,7 +13,7 @@ namespace NewLife.IQC.Tests;
 /// 料号后台页的字段配置测试：列表用方案标题代替裸 Id、表单不给直接改指针的入口。
 /// </summary>
 /// <remarks>
-/// <para>背景：分类模板化后 <c>ItemMaster.DefaultVisualPlanId</c> 等只是指向版本行的数字（Doc/19），
+/// <para>背景：分类模板化后 <c>ItemMaster.DefaultVisualPlanId</c> 等只是指向版本行的数字（Doc/13），
 /// 后台若只显示这个数字，既看不出指向哪一版，也能绕过「只有已发布版本可绑定」的校验。</para>
 /// <para>这里不启 Web 宿主，直接读控制器上受保护的静态字段集合（反射），守住「列换成标题」「表单藏掉指针」两条约束。</para>
 /// </remarks>

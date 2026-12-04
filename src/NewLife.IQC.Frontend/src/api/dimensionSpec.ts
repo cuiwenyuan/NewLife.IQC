@@ -8,7 +8,7 @@ import type {
 } from '../types/api';
 
 /**
- * GET /api/plan-resolve/missing-specs?itemCode=... —— 缺规格预检（Doc/26 P2）。
+ * GET /api/plan-resolve/missing-specs?itemCode=... —— 缺规格预检（Doc/18 P2）。
  *
  * 用于续录/继续检验场景：预建单的测量项快照在收货时已固化，缺规格项不在其中，
  * 进入录入后按料号拉一次待补清单，提示质检员就地补录。
@@ -29,7 +29,7 @@ export async function getSpecFamilies(): Promise<SpecFamilyOptionDto[]> {
 }
 
 /**
- * POST /api/dimension-spec/quick —— 就地补录规格（Doc/26 P2）。
+ * POST /api/dimension-spec/quick —— 就地补录规格（Doc/18 P2）。
  *
  * 一次补齐一个料号的全部缺项；任一行校验失败后端整批拒绝（400 + errors 清单）。
  */
@@ -39,7 +39,7 @@ export async function quickAddSpecs(dto: DimensionSpecQuickDto): Promise<Dimensi
 }
 
 /**
- * GET /api/dimension-spec/family-reference?specFamilyId=&excludeItemCode= —— 同规格族参考规格（Doc/26 P3）。
+ * GET /api/dimension-spec/family-reference?specFamilyId=&excludeItemCode= —— 同规格族参考规格（Doc/18 P3）。
  *
  * 同系列图纸相近，作参照不作默认（分组内标准值不一致）；失败静默，不影响补录主流程。
  */

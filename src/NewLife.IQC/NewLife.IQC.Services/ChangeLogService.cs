@@ -202,7 +202,7 @@ public class ChangeLogService
     /// <returns>当前页日志。</returns>
     public IList<ChangeLog> SearchPaged(String objectType, String objectId, String fieldName, String operatorName,
         DateTime start, DateTime end, Int32 pageIndex, Int32 pageSize, out Int32 total)
-        // 条件组装在实体程序集内（ChangeLog.Finder），应用层不碰字段句柄，见 Doc/07 §1.1
+        // 条件组装在实体程序集内（ChangeLog.Finder），应用层不碰字段句柄，见 Doc/05 §1.1
         => ChangeLog.Finder.SearchPaged(objectType, objectId, fieldName, operatorName, start, end, pageIndex, pageSize, out total);
 
     /// <summary>取某对象的变更历史（按时间倒序），用于详情页追溯。</summary>

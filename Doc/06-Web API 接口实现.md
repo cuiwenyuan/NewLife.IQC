@@ -1,6 +1,6 @@
-﻿# 08 · Web API 接口实现（Controller Layer）
+# 06 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.56 ｜ 日期：2026-12-04（v2.56：**收货建单无方案降级（用户定调：前端已支持「首次手动设置」，同步链路不得强制要求方案）**——API-00 推送与 API-07 拉取共用建单口径 `ReceiptService.GenerateFromReceipt`：无方案/未发布/停用不再抛 400，降级建空单（PlanId=0、PlanVersion=0、三槽位 0、无快照行）并在结果 `noPlanWarnings[]` 提示，QE 在录入页手动添加检验项；缺物料主数据仍 400（上游同步问题，建了空单也无法配置）；响应 DTO 增 `noPlanWarnings` 字段；后端 380/380（新增降级建空单用例）；v2.55：**前端主动拉取入口移除（架构定调：对接以 ERP 主动推送 IQC 为主，IQC 不在前端主动拉 ERP）**——录入页阶段一「同步收货单」横幅与按钮移除、前端 `api/sync.ts` 删除；`/api/sync/*` 端点保留（Cube 后台 `/Basics/DataPull` 运维页承接手动触发，见 §4.4）；RC 未查到提示文案改「请确认 ERP 已推送」；§4.4/§5.1 表述同步，前端 65/65；v2.54：**量具台账端点入册（Doc/27 C-6）**——§2 总览补 `/api/gauge/options`（EnterResult，校准状态徽标口径）与 `/api/gauge/stats`（ConfigurePlan）两行、§3.1.1 新增「量具台账端点」节（提交端硬拦截/警告/快照/复检带出四件套）；检验项 DTO 加可选 `gaugeCode`、提交结果加 `warnings[]`；v2.53：**Doc/26 新端点入册**——§2 端点总览补 5 行（missing-specs / quick / spec-families / family-reference / stats）、§3 方案查询补宽松化行为与 `missingSpecs`/`specFamilyId` 字段、§3.1.1 新增「缺规格预检与就地补录端点」详细节（权限口径 EnterResult / ConfigurePlan、行校验与回落、归族同语义、前端闭环与提交兜底）；v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/26 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/17 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
+> 版本：v2.56 ｜ 日期：2026-12-04（v2.56：**收货建单无方案降级（用户定调：前端已支持「首次手动设置」，同步链路不得强制要求方案）**——API-00 推送与 API-07 拉取共用建单口径 `ReceiptService.GenerateFromReceipt`：无方案/未发布/停用不再抛 400，降级建空单（PlanId=0、PlanVersion=0、三槽位 0、无快照行）并在结果 `noPlanWarnings[]` 提示，QE 在录入页手动添加检验项；缺物料主数据仍 400（上游同步问题，建了空单也无法配置）；响应 DTO 增 `noPlanWarnings` 字段；后端 380/380（新增降级建空单用例）；v2.55：**前端主动拉取入口移除（架构定调：对接以 ERP 主动推送 IQC 为主，IQC 不在前端主动拉 ERP）**——录入页阶段一「同步收货单」横幅与按钮移除、前端 `api/sync.ts` 删除；`/api/sync/*` 端点保留（Cube 后台 `/Basics/DataPull` 运维页承接手动触发，见 §4.4）；RC 未查到提示文案改「请确认 ERP 已推送」；§4.4/§5.1 表述同步，前端 65/65；v2.54：**量具台账端点入册（Doc/19 C-6）**——§2 总览补 `/api/gauge/options`（EnterResult，校准状态徽标口径）与 `/api/gauge/stats`（ConfigurePlan）两行、§3.1.1 新增「量具台账端点」节（提交端硬拦截/警告/快照/复检带出四件套）；检验项 DTO 加可选 `gaugeCode`、提交结果加 `warnings[]`；v2.53：**Doc/18 新端点入册**——§2 端点总览补 5 行（missing-specs / quick / spec-families / family-reference / stats）、§3 方案查询补宽松化行为与 `missingSpecs`/`specFamilyId` 字段、§3.1.1 新增「缺规格预检与就地补录端点」详细节（权限口径 EnterResult / ConfigurePlan、行校验与回落、归族同语义、前端闭环与提交兜底）；v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/18 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/11 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
 > v2.40（2026-11-23，权限受控）：**审核 / 删除 / 整改等动作改为复用魔方授权体系判定**，不再只看角色名。
 > 11 个业务权限点各对应 `Menu` 表一条**隐藏菜单**（`IQC_` 前缀，`Visible=0`，`Sort` 9001–9011），宿主启动时由
 > `IqcPermissionMenuHostedService` → `IqcPermissionCatalog.EnsureMenus()` **幂等登记**；角色授权写在 `Role.Permission`
@@ -11,7 +11,7 @@
 > 只要存在一条就进入严格模式，没授权就是 403。登记新资源时为**已持有「全部权限」(-1) 的角色**自动补授，避免现存管理员集体失权。
 > 新增 `GET /api/auth/me`（§11.7）下发权限点集合，前端据此显隐按钮（`stores/auth.ts` + `utils/permission.ts`，仍以后端为权威）。
 > 新增 5 项后端单测（权限目录完整性 / 权限位映射 / 回退映射 / 两段式判定 / 端点特性断言）+ 11 项前端单测，全量 **295/295**、前端 **44/44** 通过
-> v2.39（2026-11-23，ID 命名统一）：业务表主键 `ID` → `Id`、外键 `XxxID` → `XxxId`、集合 `XxxIDs` → `XxxIds`，共 35 列 + 14 索引（详见《14》§3.1）。
+> v2.39（2026-11-23，ID 命名统一）：业务表主键 `ID` → `Id`、外键 `XxxID` → `XxxId`、集合 `XxxIDs` → `XxxIds`，共 35 列 + 14 索引（详见《09》§3.1）。
 > **对 SPA 契约的影响**：JSON 键随属性名变化 —— `orderID` → `orderId`、`itemID`/`planID`/`receiptID`/`objectID`/`defaultPlanID` → 对应 `xxxId`、`orderIDs` → `orderIds`；
 > 主键 `id` 与 `createIP`/`updateIP` 不变。**前端与后端必须同版本发布**（旧前端读不到 `orderID`）。
 > **对外接口不受影响**：`/api/integrations/*` 的出参 `ExternalInspectionResultDto` 与入参 `ReceiptSync*` / `*SyncItem` 全部使用业务码（`OrderNo`/`RCNumber`/`ItemCode`），不含 Id 字段，ERP/OA 侧零改动。
@@ -39,7 +39,7 @@
 > v2.29（2026-11-23）：录入页恢复「RC 搜索 → 列表选行带入」主入口（`GET /api/receipt/lookup` 重新成为前端主调用，详见 §5.1），带入后 RC / RC 行号 / 料号 / 供应商 / PO 行五个抬头字段锁定；前端删除「收货建单」菜单、路由与 `ReceiptView.vue`，后端 `POST /api/receipt` 与 `GET /api/receipt/lookup` 保留不变。纯前端变更，后端测试仍 252 项全通过。
 > v2.28（2026-11-23）：新增匿名 `GET /health`（存活）与 `GET /health/ready`（DB 就绪，失败 503）；新增可配置、默认关闭的文件日志归档 Worker（`Iqc:LogArchive`）。新增 7 项单测，合计 252 项全通过。
 > v2.27（2026-11-23）：新增 `GET /api/inspection-order/export` 检验台账导出——与列表查询共用 `BuildSearchExpression`，`FindCount` 算总数、`FindAll(..., skip=0, size≤5000)` 只取有限行，ClosedXML 生成 20 列可筛选 xlsx；无匹配 404、超限 400。新增 5 项单测，合计 245 项全通过。
-> 关联文档：《04》页面结构与交互设计 §接口契约、《07》应用服务层设计、《03》数据模型  
+> 关联文档：《04》页面结构与交互设计 §接口契约、《05》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
 
@@ -87,19 +87,19 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/plan-binding/publish`              | POST     | `PlanBindingController` | 发布方案版本（本行 `Published`，同编码其它已发布版本自动 `Freezed`）                  |
 | `/api/plan-binding/bind`                 | POST     | `PlanBindingController` | 批量设置料号默认方案（`planId=0` 解绑；任一条非法则整批不落库）                         |
 | `/api/plan-binding/rebind`               | POST     | `PlanBindingController` | 按版本批量换绑（引用原版本的全部料号切到目标版本）                                     |
-| `/api/dimension-spec/template`           | GET      | `DimensionSpecController` | 下载尺寸规格长表 Excel 模板（含示例行与填写说明，见《20》）                            |
+| `/api/dimension-spec/template`           | GET      | `DimensionSpecController` | 下载尺寸规格长表 Excel 模板（含示例行与填写说明，见《14》）                            |
 | `/api/dimension-spec/import`             | POST     | `DimensionSpecController` | 上传长表 xlsx 导入（multipart `file`；逐行校验、整批落库、错误行反馈）                  |
 | `/api/dimension-spec/sources`            | GET      | `DimensionSpecController` | 已有规格的源料号列表（规格数 + 测量模板标题）                                            |
 | `/api/dimension-spec/rows?itemCode=`     | GET      | `DimensionSpecController` | 源料号规格行（页面勾选复制项目）                                                        |
 | `/api/dimension-spec/copy`               | POST     | `DimensionSpecController` | 从源料号复制到多目标（勾选项目 / 覆盖·跳过·报错 / 连带测量模板）                          |
 | `/api/dimension-spec/export?itemCode=`   | GET      | `DimensionSpecController` | 导出单料号规格 xlsx（改料号后再导入）                                                    |
-| `/api/plan-resolve/missing-specs?itemCode=` | GET   | `PlanResolveController` | 缺规格预检：测量模板适用但规格缺失/停用的测量项清单（Doc/26 P2；续录/继续检验场景补录面板用）        |
-| `/api/dimension-spec/quick`              | POST     | `DimensionSpecController` | 就地补录尺寸规格（检验录入页弹窗；一次一料号全部缺项，偏差↔上下限互推，整批落库；Doc/26 P2）       |
-| `/api/dimension-spec/spec-families`      | GET      | `DimensionSpecController` | 规格族下拉数据源（补录面板「归入规格族」；Doc/26 P2）                                   |
-| `/api/dimension-spec/family-reference`   | GET      | `DimensionSpecController` | 同规格族其他料号的已录规格（补录面板参照，不作默认；Doc/26 P3）                              |
-| `/api/dimension-spec/stats`              | GET      | `DimensionSpecController` | 规格维护统计条（落在规格导入自建页顶部；Doc/26 §4.3）                                     |
-| `/api/gauge/options`                     | GET      | `GaugeController` | 量具下拉数据源：启用且在用的量具 + 校准状态徽标口径（Doc/27 C-6；EnterResult）             |
-| `/api/gauge/stats`                       | GET      | `GaugeController` | 量具台账统计条：在用 / 30 天内到期 / 已过期（Doc/27；ConfigurePlan）                       |
+| `/api/plan-resolve/missing-specs?itemCode=` | GET   | `PlanResolveController` | 缺规格预检：测量模板适用但规格缺失/停用的测量项清单（Doc/18 P2；续录/继续检验场景补录面板用）        |
+| `/api/dimension-spec/quick`              | POST     | `DimensionSpecController` | 就地补录尺寸规格（检验录入页弹窗；一次一料号全部缺项，偏差↔上下限互推，整批落库；Doc/18 P2）       |
+| `/api/dimension-spec/spec-families`      | GET      | `DimensionSpecController` | 规格族下拉数据源（补录面板「归入规格族」；Doc/18 P2）                                   |
+| `/api/dimension-spec/family-reference`   | GET      | `DimensionSpecController` | 同规格族其他料号的已录规格（补录面板参照，不作默认；Doc/18 P3）                              |
+| `/api/dimension-spec/stats`              | GET      | `DimensionSpecController` | 规格维护统计条（落在规格导入自建页顶部；Doc/18 §4.3）                                     |
+| `/api/gauge/options`                     | GET      | `GaugeController` | 量具下拉数据源：启用且在用的量具 + 校准状态徽标口径（Doc/19 C-6；EnterResult）             |
+| `/api/gauge/stats`                       | GET      | `GaugeController` | 量具台账统计条：在用 / 30 天内到期 / 已过期（Doc/19；ConfigurePlan）                       |
 | `/api/change-log`                          | GET      | `ChangeLogController` | 变更日志分页查询（FR-11，C3；时间窗口默认 7 天、上限 366 天） |
 | `/api/change-log/options`                  | GET      | `ChangeLogController` | 对象类型与各类型留痕字段清单（页面下拉用） |
 | `/api/change-log/history`                  | GET      | `ChangeLogController` | 单对象的变更历史（详情页追溯，默认 50 条） |
@@ -160,7 +160,7 @@ Controller 层是**最薄的一层**，只做四件事：
 - IP 白名单支持精确 IPv4 与 CIDR（如 `10.0.0.0/8`），`*` 表示不限；开发环境 `RequireIpWhitelist=false` 便于联调，生产必须开启并填实际内网 IP。
 - 生产部署前必须替换 `Accounts` 中的 `CHANGE_ME_EXTERNAL_API_TOKEN` 占位符，并限制 appsettings 文件权限。
 - 过滤器 `[ExternalApiAuth]` 放在控制器上；不与 `EntityAuthorize`/`IqcPermission` 叠加（否则会被 Cube 登录态拦截）。
-- 反向代理后部署须启用 `Iqc:ForwardedHeaders:Enabled=true` 并把代理 IP 列进 `KnownProxies`（`Program.cs` 已支持，默认关）；否则 IP 白名单拿到的是代理地址。详见《18》§1.2。
+- 反向代理后部署须启用 `Iqc:ForwardedHeaders:Enabled=true` 并把代理 IP 列进 `KnownProxies`（`Program.cs` 已支持，默认关）；否则 IP 白名单拿到的是代理地址。详见《12》§1.2。
 - Upsert 保护边界：物料 `DefaultSupplierCode` 等本地质量字段、供应商 `SupplierContact` 均不被同步覆盖。
 
 > **路由必须写死 kebab-case**。`[Route("api/[controller]")]` 的 `[controller]` 令牌取的是**类名原文**（`InspectPlanController` → `/api/InspectPlan`），与《04》约定的 `/api/inspect-plan` 不符。三个控制器均已改为显式模板。
@@ -369,7 +369,7 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 | --- | --- | --- | --- |
 | 收货单 | `Iqc:ReceiptSync:PullPath`（默认 `/api/iqc/receipts`） | `ReceiptSyncItem`（含 `lines`） | 收货单抬头 + 行 |
 | 供应商 | `Iqc:MasterDataPull:SupplierPath`（默认 `/api/iqc/suppliers`） | `SupplierSyncItem` | 供应商编码/名称/启停 |
-| 物料 | `Iqc:MasterDataPull:ItemMasterPath`（默认 `/api/iqc/item-masters`） | `ItemMasterSyncItem` | 物料编码/名称/规格/单位/**物料组**（`itemGroup`，Doc/26 P1 归族用，可选） |
+| 物料 | `Iqc:MasterDataPull:ItemMasterPath`（默认 `/api/iqc/item-masters`） | `ItemMasterSyncItem` | 物料编码/名称/规格/单位/**物料组**（`itemGroup`，Doc/18 P1 归族用，可选） |
 
 供应商与物料的元素类型**直接复用推送模式的契约**（`SupplierSyncItem` / `ItemMasterSyncItem`）——
 同一份数据不该因为方向不同定义两套字段；上游推过来的行与本系统拉回来的行结构一致。
@@ -491,7 +491,7 @@ X-IQC-Token: {Token}
 }
 ```
 
-- **`items`**：适用检验项（已排除物料级 N/A）。**v2.53（Doc/26 P2）起缺规格的测量项不再让请求 400，而是从 `items` 剔除、进 `missingSpecs`**——收货预建单同口径（缺项跳过不建快照行，警告记入 `MissingSpecWarnings`），否则收货建单会整单失败、就地补录没有入场机会。
+- **`items`**：适用检验项（已排除物料级 N/A）。**v2.53（Doc/18 P2）起缺规格的测量项不再让请求 400，而是从 `items` 剔除、进 `missingSpecs`**——收货预建单同口径（缺项跳过不建快照行，警告记入 `MissingSpecWarnings`），否则收货建单会整单失败、就地补录没有入场机会。
 - **`missingSpecs`**：缺规格测量项清单（`inspectItemCode` / `itemName` / `equipment` 字典默认检具），空 = 全部就绪。前端在尺寸区显示「规格待补 N 项」并在阶段三出补录横幅，点开就地补录弹窗（见 §3.1.1 补录端点）。
 - **`specFamilyId`**：料号当前规格族 Id（0=未归属），作为补录面板「归入规格族」的预选值。
 
@@ -509,7 +509,7 @@ X-IQC-Token: {Token}
 
 ## 3.1 GET /api/item-masters（P1-1）
 
-物料主数据查询，供前端阶段一「物料下拉」选择（替换骨架期 Mock，见《09》§2.1）。
+物料主数据查询，供前端阶段一「物料下拉」选择（替换骨架期 Mock）。
 
 ### 请求
 
@@ -569,7 +569,7 @@ X-IQC-Token: {Token}
 
 **看板字段说明**：`plans[].bindingCount` 为该版本被多少料号引用；`items[].planAvailable` 为 `false` 且 `defaultPlanId>0` 表示「绑了但不可用」（方案被冻结/停用），这类料号建单会挂起，页面用红点标出。
 
-### 尺寸规格长表导入端点（2026-11-25，Doc/20）
+### 尺寸规格长表导入端点（2026-11-25，Doc/14）
 
 | 端点 | 方法 | 请求 | 返回 |
 | --- | --- | --- | --- |
@@ -582,7 +582,7 @@ X-IQC-Token: {Token}
 - **落库**：按 `(ItemCode, InspectItemCode)` upsert（幂等），写 ChangeLog；成功后清 `ItemDimensionSpec` 缓存，否则建单仍按旧数据报缺规格。
 - **权限**：`IqcPermission.ConfigurePlan`；页面为 `GET /Basics/DimensionSpecImport`（Menu 69）。
 
-**批量维护端点（v2.42，Doc/20 §5）**
+**批量维护端点（v2.42，Doc/14 §5）**
 
 | 端点 | 方法 | 请求 | 返回 |
 | --- | --- | --- | --- |
@@ -594,7 +594,7 @@ X-IQC-Token: {Token}
 - **复制**：目标料号文本框支持多分隔符批量粘贴（去重、≤500）；项目可勾选（空=全部）；策略 `Overwrite`/`Skip`/`Error`（Error 命中冲突整批取消）；连带测量模板写源**实际生效**模板 Id 到目标例外槽位。
 - **导出**：列序同模板，公差列留空、上下限填实际值，可直接改料号列再走 `/import`。
 
-### 缺规格预检与就地补录端点（2026-12-03，Doc/26 P2/P3）
+### 缺规格预检与就地补录端点（2026-12-03，Doc/18 P2/P3）
 
 检验录入页尺寸区的「规格待补」闭环：预检 → 弹窗补录 → 就地并入。权限口径：**补录是检验动作的一部分，用 `EnterResult`**（质检员没有后台配置权限也能补）；`stats` 归后台配置域用 `ConfigurePlan`。
 
@@ -642,7 +642,7 @@ X-IQC-Token: {Token}
 
 **前端闭环**：方案响应 `missingSpecs` / 预检拉取 → 阶段二尺寸区「规格待补 N 项」按钮 + 阶段三横幅 → 补录弹窗（规格族下拉预选 + 同族参考折叠表）→ 成功后 `applyQuickAddedItems` **就地并入本次检验项集合**（不整体刷新，保住手工配置；预建单快照缺项也由此补加）。提交端兜底：`POST /api/inspection-order` 拒绝「Dimension 且标准值/上下限全空」的项（§4）。
 
-### 量具台账端点（2026-12-03，Doc/27 C-6）
+### 量具台账端点（2026-12-03，Doc/19 C-6）
 
 台账维护走 Cube 后台「量具台账」（Menu 71，EntityController 自动页面）；这里只有两个只读端点。
 权限口径：下拉是检验动作的一部分用 `EnterResult`；统计归后台基础数据域用 `ConfigurePlan`。
@@ -675,7 +675,7 @@ X-IQC-Token: {Token}
 
 ## 3.1.2 /api/workbench/summary + /api/stats/overview（工作台 / 统计分析，2026-11-20）
 
-对应《12》缺口 **C1**（待检 / 检验中 / 待审核独立视图）与 **B4**（P1-4 统计分析，FR-10）。两个端点都只读、不落库，口径全部下沉到 Service，控制器只做参数解析与区间保护。
+对应《07》缺口 **C1**（待检 / 检验中 / 待审核独立视图）与 **B4**（P1-4 统计分析，FR-10）。两个端点都只读、不落库，口径全部下沉到 Service，控制器只做参数解析与区间保护。
 
 ### GET /api/workbench/summary
 
@@ -727,7 +727,7 @@ X-IQC-Token: {Token}
 
 ### GET /api/stats/defect-pareto（缺陷分析，2026-11-23，C-11）
 
-对应《12》候选增强 **C-11**。合格率告诉你「有多少批不合格」，这个端点回答「具体坏在哪里」——
+对应《07》候选增强 **C-11**。合格率告诉你「有多少批不合格」，这个端点回答「具体坏在哪里」——
 数据源是 C-2 落库的 `DefectRecord.DefectCode`，所以必须先把缺陷类型字典用起来，这张图才有意义。
 
 | 参数 | 类型 | 默认 | 说明 |
@@ -762,7 +762,7 @@ X-IQC-Token: {Token}
 
 ## 3.1.3 /api/supplier-contact（供应商联系人维护，2026-11-20）
 
-对应《12》缺口 **P2-2 / C2**。联系人属**本地质量数据**：主数据同步（API-02）不覆盖它（`MasterDataSyncService` 明确保护），
+对应《07》缺口 **P2-2 / C2**。联系人属**本地质量数据**：主数据同步（API-02）不覆盖它（`MasterDataSyncService` 明确保护），
 而报告发送的默认收件人正是本表的主联系人邮箱 —— 所以必须有业务侧维护入口，不能只依赖 Cube 后台
 （检验员/主管没有后台账号）。
 
@@ -794,7 +794,7 @@ X-IQC-Token: {Token}
 
 ## 3.1.4 /api/change-log（变更日志，2026-11-20）
 
-对应《12》缺口 **P2-3 / C3**（FR-11）。`ChangeLog` 实体从立项起一直闲置，这一轮补上写侧埋点与查询。
+对应《07》缺口 **P2-3 / C3**（FR-11）。`ChangeLog` 实体从立项起一直闲置，这一轮补上写侧埋点与查询。
 
 | 端点 | 方法 | 参数 | 返回 |
 | --- | --- | --- | --- |
@@ -870,7 +870,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToS
 
 ## 3.1.6 /api/rectification（轻量整改，2026-11-23，C-10）
 
-对应《12》缺口 **C-10**。定位是「**轻量**」：只回答三件事 —— 为什么不合格（`Cause`）、当场怎么处理（`InterimAction`）、
+对应《07》缺口 **C-10**。定位是「**轻量**」：只回答三件事 —— 为什么不合格（`Cause`）、当场怎么处理（`InterimAction`）、
 下次到货怎么确认改好了（`LongTermAction` + 下批验证）。深度 8D / CAPA 流程（组长、阶段评审、逐阶段签核）**不进这一版**。
 
 与 `DisposalRecord` 的分工：`DisposalRecord` 是**这一次**处置的留痕（审核时落库、随单锁定），
@@ -1355,7 +1355,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 | 渠道 | 注册方式 | 附件 | 备注 |
 |---|---|---|---|
 | `Screen` | `ReportSendService` 默认兜底注册 | 否 | 只生成屏幕回执，不对外投递 |
-| `Email` | `Program.cs` 从 DI 注入 `SmtpReportChannel`（绑定 `Iqc:Smtp`） | **是**，自动渲染 PDF | 2026-11-21 落地，参数见《13》§8.1；未启用时仍注册，投递阶段给明确失败 |
+| `Email` | `Program.cs` 从 DI 注入 `SmtpReportChannel`（绑定 `Iqc:Smtp`） | **是**，自动渲染 PDF | 2026-11-21 落地，参数见《08》§8.1；未启用时仍注册，投递阶段给明确失败 |
 
 配置形如（**密码生产用环境变量 `Iqc__Smtp__Password` 覆盖**）：
 
@@ -1396,7 +1396,7 @@ API-00 入口，把仓库收货单转成检验单 + 空白逐件网格，供检�
 
 > **对外请用 `POST /api/integrations/receipts`**：建单逻辑完全相同（同一个 `ReceiptService.Import`），
 > 差别只在认证 —— 外部端点走 `X-IQC-AppId` / `X-IQC-Token` + IP 白名单并写 `ApiLog`；
-> 本节这个内部端点走 Cube 会话 + `IqcPermission`，供 SPA 与人工补录。详见《17》第 6 章。
+> 本节这个内部端点走 Cube 会话 + `IqcPermission`，供 SPA 与人工补录。详见《11》第 6 章。
 
 ### 请求体要点
 
@@ -2209,7 +2209,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 | `NewLife.AI` | 1.7.2026.1026-beta0221 | 全生态最新**只有 beta**（无稳定版），保持 |
 | `NewLife.IP` | 2.6.2026.1024 | 已是最新稳定 |
 | `System.Data.SqlClient` | 4.9.1 | **显式钉版**，见下方「驱动离线化」 |
-| `xcodetool` | 11.25.2026.1201 | 工具清单同步升级（见《13》§5.4） |
+| `xcodetool` | 11.25.2026.1201 | 工具清单同步升级（见《08》§5.4） |
 
 **第二轮：把「传递依赖」也拉到最新稳定（2026-12-01 追加）**
 
@@ -2225,7 +2225,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 | `NewLife.Cube.Vue` | 1.0.2026.1128-beta0715 | **1.1.2026.1202** |
 | `NewLife.AI` | 1.7.2026.1026-beta0221（传递） | **1.8.2026.1202**（随 Cube 传递升级，无需手动引用） |
 
-关键事实：Cube `6.17.2026.1202` 的 nuspec 已把 Office / Remoting / Stardust 钉到 `1201` 稳定版（不再钉旧 beta），**第二轮加的显式覆盖依然保留**（无害且承载「驱动离线化」等同批策略）。顺带收益：皮肤 axios 白名单缺 `/Notify/` 导致的站内信 404（Doc/24 Issue 2）在新版 `1.1.2026.1202` 中已随官方修复。
+关键事实：Cube `6.17.2026.1202` 的 nuspec 已把 Office / Remoting / Stardust 钉到 `1201` 稳定版（不再钉旧 beta），**第二轮加的显式覆盖依然保留**（无害且承载「驱动离线化」等同批策略）。顺带收益：皮肤 axios 白名单缺 `/Notify/` 导致的站内信 404（Doc/16 Issue 2）在新版 `1.1.2026.1202` 中已随官方修复。
 
 实测（2026-12-02）：`dotnet build` 0 警告 0 错误；后端 **366/366**；前端 vitest **59/59**；宿主 `/health` 200、皮肤首页 200、`/Basics/DataPull` 未登录 401 JSON（认证链路不变）；启动日志仅存量已知噪声（`SqlGuidCaster` 反射噪声、列描述 DDL 提示）。适配代码：**零行**。
 
@@ -2292,7 +2292,7 @@ Driver file [System.Data.SqlClient.dll] SHA-256 is [...]; pin it in DriverLoader
 
 **遗留验证项**：登录后目视三个后台页（需真实账号）；皮肤 SPA 的菜单跳转是否会把实体维护页菜单正确落到 `/api/Basics/*`。
 
-*文档 08 v2.4 结束（2026-11-17 切魔方 MVC 版 + OAuth2 会话认证 + 业务层与宿主解耦）。API 层已落地，**138** 项单测 + 端到端冒烟全绿；判定仍以 `InspectionJudger` 为单一事实源，Controller 保持薄层。P0-1/P0-2 已修复，P1-1（GET /api/item-masters）、P1-2（缺陷照片上传/取图）、P1-3（处置/审核端点 FR-06/FR-07）、P2-1（检验单查询）、P2-2（存草稿）、P2-3（检验报告）、P3-①（草稿续录详情/删除）、P3-②（报告推送 send，FR-08）、P3-③（Cube 基础数据 7 个 EntityController）、认证与权限/供应商报告隔离、**A1～A5（外部接口认证 / 主数据同步 / 对外结果查询 / 收货单取消 / 复检单）**、**B1（接口日志写入 + 查询 + 手工重放）**、**B2（报告 Excel/PDF 导出 + 批量 ZIP + 双语模板）**、**B3（报告发送 SendLog + 二次确认 + 渠道可插拔）**均已新增并前端接入，详见《09》《12》。*
+*文档 06 v2.4 结束（2026-11-17 切魔方 MVC 版 + OAuth2 会话认证 + 业务层与宿主解耦）。API 层已落地，**138** 项单测 + 端到端冒烟全绿；判定仍以 `InspectionJudger` 为单一事实源，Controller 保持薄层。P0-1/P0-2 已修复，P1-1（GET /api/item-masters）、P1-2（缺陷照片上传/取图）、P1-3（处置/审核端点 FR-06/FR-07）、P2-1（检验单查询）、P2-2（存草稿）、P2-3（检验报告）、P3-①（草稿续录详情/删除）、P3-②（报告推送 send，FR-08）、P3-③（Cube 基础数据 7 个 EntityController）、认证与权限/供应商报告隔离、**A1～A5（外部接口认证 / 主数据同步 / 对外结果查询 / 收货单取消 / 复检单）**、**B1（接口日志写入 + 查询 + 手工重放）**、**B2（报告 Excel/PDF 导出 + 批量 ZIP + 双语模板）**、**B3（报告发送 SendLog + 二次确认 + 渠道可插拔）**均已新增并前端接入，详见《07》及已归档的契约评审文档。*
 
 ---
 
@@ -2326,7 +2326,7 @@ Driver file [System.Data.SqlClient.dll] SHA-256 is [...]; pin it in DriverLoader
 ### 数据迁移
 
 旧列（`Creator`/`Uploader`/`UploadTime`/`Generator`/`GenerateTime`/`Handler`/`HandleTime`）数据已于 2026-11-18
-搬迁到新列并**物理 DROP**（脚本与坑位说明见《14》§7）。历史单据的「创建人」现已正常显示。
+搬迁到新列并**物理 DROP**（脚本与坑位说明见《09》§7）。历史单据的「创建人」现已正常显示。
 
 ### 数据库级约束（v2.8，2026-11-18 补）
 
@@ -2343,4 +2343,4 @@ Driver file [System.Data.SqlClient.dll] SHA-256 is [...]; pin it in DriverLoader
 若显式向这些列写 `NULL`，SQL Server 会直接报错而不是静默留空。
 
 > 开发阶段不保留存量升级脚本：上述约束已写进 `Model.xml`（`Nullable="False"` + `DefaultValue`），删库重建时由 XCode 自动建出；
-> 时间列 `CreateTime`/`UpdateTime` 例外（XCode 无法表达 `DEFAULT GETDATE()`，由实体层 `AuditStamp` 写入），详见《14》§7。
+> 时间列 `CreateTime`/`UpdateTime` 例外（XCode 无法表达 `DEFAULT GETDATE()`，由实体层 `AuditStamp` 写入），详见《09》§7。

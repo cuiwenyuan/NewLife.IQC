@@ -5,7 +5,7 @@ using NewLife.Cube;
 namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
 /// <summary>
-/// 料号尺寸规格维护页（Cube 后台）：从料号复制、单料号导出、长表 Excel 导入（Doc/20）。
+/// 料号尺寸规格维护页（Cube 后台）：从料号复制、单料号导出、长表 Excel 导入（Doc/14）。
 /// </summary>
 /// <remarks>
 /// 页面使用 Razor 视图 <c>Areas/Basics/Views/DimensionSpecImport/Index.cshtml</c>；交互走 <c>/api/dimension-spec</c>，

@@ -12,7 +12,7 @@ using NewLife.IQC.Web.Security;
 namespace NewLife.IQC.Web.Controllers.Api;
 
 /// <summary>
-/// 统计分析接口（对应 Doc/12 P1-4 / FR-10）：按时间、供应商、物料的批次合格率。
+/// 统计分析接口（对应 Doc/07 P1-4 / FR-10）：按时间、供应商、物料的批次合格率。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -98,7 +98,7 @@ public class StatisticsController : ControllerBase
     }
 
     /// <summary>
-    /// 缺陷类型 Pareto + 关键项不合格 Top N（对应 Doc/12 C-11，依赖 C-2 落库的 <c>DefectRecord.DefectCode</c>）。
+    /// 缺陷类型 Pareto + 关键项不合格 Top N（对应 Doc/07 C-11，依赖 C-2 落库的 <c>DefectRecord.DefectCode</c>）。
     /// </summary>
     /// <param name="dateFrom">起始日期 yyyy-MM-dd；省略则取截止日前 30 天。</param>
     /// <param name="dateTo">截止日期 yyyy-MM-dd；省略则取今天。</param>

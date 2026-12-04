@@ -127,7 +127,7 @@ public partial class ApiLog : Entity<ApiLog>
     /// <remarks>
     /// 用 <c>FindAll(exp, "Id Desc", null, skip, size)</c> + <c>FindCount(exp)</c> 做**数据库侧分页**：
     /// XCode 12.3 的 <c>FindAll(exp, PageParameter, null)</c> 在临时 SQLite 隔离库里 TotalCount 恒为 0，
-    /// 不能直接用；但显式 skip/size + FindCount 在 SQLite 与 SQL Server 下都正常（《12》C3 已验证）。
+    /// 不能直接用；但显式 skip/size + FindCount 在 SQLite 与 SQL Server 下都正常（《07》C3 已验证）。
     /// 此前是全量取回后在内存里 Skip/Take，日志表增长后每次查询都把整张表读进内存，属真实瓶颈。
     /// </remarks>
     public static IList<ApiLog> SearchPaged(String apiName, String appId, String path, String result,

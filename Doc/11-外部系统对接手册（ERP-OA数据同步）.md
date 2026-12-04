@@ -1,9 +1,9 @@
-﻿# 17 · 外部系统对接手册（ERP/OA → IQC 数据同步）
+# 11 · 外部系统对接手册（ERP/OA → IQC 数据同步）
 
 > 版本：v1.3 ｜ 日期：2026-12-03 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
-> 增量（v1.3）：API-03 物料主数据新增可选字段 `itemGroup`（物料组编码，Doc/26 P1 自动归族）——§8 字段表与示例、§12 契约 DTO 同步；取数代理零改码，只需在 `ItemMasterSql` 补一列（见 SyncAgent README）
+> 增量（v1.3）：API-03 物料主数据新增可选字段 `itemGroup`（物料组编码，Doc/18 P1 自动归族）——§8 字段表与示例、§12 契约 DTO 同步；取数代理零改码，只需在 `ItemMasterSql` 补一列（见 SyncAgent README）
 > 增量（v1.2）：§12.1 补说明——本仓库内报文契约已统一到零依赖工程 `NewLife.IQC.Contracts`，服务端与取数代理引用同一份类型；下方 DTO 代码仅供**外部厂商**参考，仓库内部不要照抄
-> 关联：《01》FR-09 ·《04》接口契约 ·《08》§2.5（两种对接形态）·《09》契约评审
+> 关联：《01》FR-09 ·《04》接口契约 ·《06》§2.5（两种对接形态）· 契约评审文档（已归档）
 > 代码基线：`POST /api/integrations/receipts`、`/suppliers`、`/item-masters`、`/receipts/cancel`、`GET /results`
 > 取数代理实现：`src/NewLife.IQC.SyncAgent`（附录 A 的设计已落地，见该目录 README）
 
@@ -19,7 +19,7 @@ ERP / OA  ──HTTP POST──▶  IQC（落库、生成检验单）
 ERP / OA  ◀──HTTP GET──────  IQC（查检验结果，只读）
 ```
 
-- 反方向（IQC 去上游取数，拉取模式）不在本手册：见《08》§2.5，端点是 `/api/integrations/{receipts,suppliers,item-masters}/pull`。
+- 反方向（IQC 去上游取数，拉取模式）不在本手册：见《06》§2.5，端点是 `/api/integrations/{receipts,suppliers,item-masters}/pull`。
 - IQC **不会**把检验结果推回 ERP。要结果就调 API-04 主动查。
 - 两条链路共用同一套落库逻辑，口径一致：推来的、拉来的、人工补的，行为不会有差异。
 
@@ -329,7 +329,7 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 
 - **不覆盖本地质量字段**：`DefaultSupplierCode`（默认供应商）等本地维护字段保持不动。
 - 物料必须先于收货单同步，否则收货单里只有编码、没有名称（不影响建单，只影响展示）。
-- **物料组与自动归族**（Doc/26）：`itemGroup` 只落库，映射关系在 IQC 后台「物料组映射」维护（一组编码对应一个产品族，可多个编码指向同一族）。存量料号补归族走「ERP 重推一次物料主数据（带 itemGroup）→ IQC 重算归族按钮」，重算与同步同语义：只填空缺、不覆盖人工。
+- **物料组与自动归族**（Doc/18）：`itemGroup` 只落库，映射关系在 IQC 后台「物料组映射」维护（一组编码对应一个产品族，可多个编码指向同一族）。存量料号补归族走「ERP 重推一次物料主数据（带 itemGroup）→ IQC 重算归族按钮」，重算与同步同语义：只填空缺、不覆盖人工。
 
 ---
 
@@ -436,7 +436,7 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 > **★ 2026-12-01 起：本仓库内的取数代理不再抄一份 DTO。**
 > 全部报文契约已收敛到零依赖工程 `src/NewLife.IQC/NewLife.IQC.Contracts`（命名空间 `NewLife.IQC.Contracts`），
 > 服务端（Web / Services）与取数代理（SyncAgent）引用同一份类型，字段漂移会在编译期直接失败。
-> 由 `ContractSingleSourceTests` 守卫「不得再长出第二份定义」，契约归属理由见《07》§2 末尾。
+> 由 `ContractSingleSourceTests` 守卫「不得再长出第二份定义」，契约归属理由见《05》§2 末尾。
 > 下面这段代码是**给外部厂商抄的**（他们不引本项目工程），仓库内部不要照抄。
 
 ```csharp
@@ -849,4 +849,4 @@ Invoke-RestMethod -Method Post -Uri "http://iqc-host:5000/api/integrations/suppl
 
 ---
 
-*文档 17 v1.0 结束。接口以代码为准：任何字段或路径变更，请同步更新本文与《08》。*
+*文档 11 v1.0 结束。接口以代码为准：任何字段或路径变更，请同步更新本文与《06》。*

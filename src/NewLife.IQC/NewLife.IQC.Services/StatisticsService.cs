@@ -7,7 +7,7 @@ using XCode;
 namespace NewLife.IQC.Services;
 
 /// <summary>
-/// 统计分析：按时间 / 供应商 / 物料的批次合格率趋势（对应 Doc/12 P1-4，FR-10）。
+/// 统计分析：按时间 / 供应商 / 物料的批次合格率趋势（对应 Doc/07 P1-4，FR-10）。
 /// </summary>
 /// <remarks>
 /// <para><b>统计口径（写进页面说明，避免各部门自算一套）</b>：</para>
@@ -236,7 +236,7 @@ public class StatisticsService
     private const Int32 BatchSize = 800;
 
     /// <summary>
-    /// 缺陷类型 Pareto + 关键项不合格 Top N（对应 Doc/12 C-11，依赖 C-2 的 <c>DefectRecord.DefectCode</c>）。
+    /// 缺陷类型 Pareto + 关键项不合格 Top N（对应 Doc/07 C-11，依赖 C-2 的 <c>DefectRecord.DefectCode</c>）。
     /// </summary>
     /// <param name="from">起始日期（含，按天归一）。</param>
     /// <param name="to">截止日期（含）。</param>

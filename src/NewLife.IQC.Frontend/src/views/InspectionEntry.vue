@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref, watch, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { ElMessage } from 'element-plus';
@@ -18,7 +18,7 @@ const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 
-/** 检验员姓名：只用于界面展示——创建人由服务端按登录会话留痕，前端不再提交（见 Doc/14）。 */
+/** 检验员姓名：只用于界面展示——创建人由服务端按登录会话留痕，前端不再提交（见 Doc/09）。 */
 const operatorName = computed(() => auth.user?.displayName || auth.user?.name || '—');
 
 /**
@@ -345,7 +345,7 @@ onMounted(async () => {
   rcInputRef.value?.focus?.();
   // 缺陷类型下拉是辅助能力：失败只影响下拉，不阻断录入（store 内已吞异常）
   store.loadDefects();
-  // 量具台账下拉（Doc/27）：失败静默，空台账时检具下拉退化成手输
+  // 量具台账下拉（Doc/19）：失败静默，空台账时检具下拉退化成手输
   store.loadGaugeOptions();
   await applyEntryQuery();
   // 续录 / 继续检验进来时 rcNumber 可能已与初值相同，watch 不会触发，这里补一次
@@ -462,7 +462,7 @@ function onAddDimension() {
   dimTolerance.value = '';
 }
 
-/* ---------------- 缺规格就地补录（Doc/26 P2：现场查图纸、当场录入、当天检验完） ---------------- */
+/* ---------------- 缺规格就地补录（Doc/18 P2：现场查图纸、当场录入、当天检验完） ---------------- */
 
 /** 补录面板的一行输入。 */
 interface QuickSpecRow {
@@ -482,7 +482,7 @@ const quickSaving = ref(false);
 /** 归入规格族 Id（规格族决定测量模板来源；料号未归属时必选一次，选一次永久记住）。 */
 const quickFamilyId = ref(0);
 const specFamilies = ref<SpecFamilyOptionDto[]>([]);
-/** 同规格族其他料号的已录规格（Doc/26 P3，作参照不作默认）。 */
+/** 同规格族其他料号的已录规格（Doc/18 P3，作参照不作默认）。 */
 const familyRefs = ref<DimensionSpecFamilyRowDto[]>([]);
 
 /** 补录行选公差后按标准值换算上下偏差（与手动添加测量项同款交互）。 */
@@ -574,7 +574,7 @@ async function onSaveQuickSpecs() {
   }
 }
 
-/* ---------------- 检具下拉与量具台账联动（Doc/27，C-6） ---------------- */
+/* ---------------- 检具下拉与量具台账联动（Doc/19，C-6） ---------------- */
 
 /**
  * 检具下拉选项：台账有量具 → 显示「名称（编号·校准状态）」，值仍取名称（快照文本不变）；
@@ -1058,7 +1058,7 @@ watch(stage, () => {
         <span>「项目判定」由系统自动计算，无需操作</span>
       </div>
 
-      <!-- 缺规格待补提示（收货预建单按宽松模式跳过缺规格项，Doc/26 P2）：就地补录后自动加入本单 -->
+      <!-- 缺规格待补提示（收货预建单按宽松模式跳过缺规格项，Doc/18 P2）：就地补录后自动加入本单 -->
       <div v-if="missingSpecs.length" class="quick-banner">
         <span>
           ⚠ 该料号还有 <b>{{ missingSpecs.length }}</b> 项测量缺规格（收货预建时跳过，暂不参与本单）：
@@ -1292,7 +1292,7 @@ watch(stage, () => {
       </div>
     </el-card>
 
-    <!-- 缺规格就地补录面板（Doc/26 P2）：现场查图纸、当场录入、当天检验完；保存后永久复用 -->
+    <!-- 缺规格就地补录面板（Doc/18 P2）：现场查图纸、当场录入、当天检验完；保存后永久复用 -->
     <el-dialog
       v-model="quickVisible"
       title="补录尺寸规格（查图纸录入，保存后永久复用）"
@@ -1389,7 +1389,7 @@ watch(stage, () => {
 </template>
 
 <style scoped>
-/* 缺规格就地补录（Doc/26 P2） */
+/* 缺规格就地补录（Doc/18 P2） */
 .quick-hint {
   margin: 8px 0;
   padding: 8px 12px;
@@ -1399,7 +1399,7 @@ watch(stage, () => {
   font-size: 13px;
   color: #92400e;
 }
-/* 量具台账下拉徽标（Doc/27）：过期红、临期黄；正常/未登记不加色 */
+/* 量具台账下拉徽标（Doc/19）：过期红、临期黄；正常/未登记不加色 */
 .gauge-expired {
   color: var(--el-color-danger);
 }

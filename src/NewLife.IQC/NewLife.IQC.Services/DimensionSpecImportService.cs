@@ -93,7 +93,7 @@ public class DimensionSpecImportResult
 }
 
 /// <summary>
-/// 料号尺寸规格长表导入（Doc/20）：一行 = 一料号一测量项。
+/// 料号尺寸规格长表导入（Doc/14）：一行 = 一料号一测量项。
 /// </summary>
 /// <remarks>
 /// <para><b>全有或全无</b>：任一行校验失败即整批不落库，返回全部错误行让用户一次改完再重导；
@@ -316,7 +316,7 @@ public class DimensionSpecImportService
                     badValue = true;
                 }
                 if (badValue) continue;
-                // 0 表示不设限（Doc/14 判定约定），此时偏差没有意义，写 0
+                // 0 表示不设限（Doc/09 判定约定），此时偏差没有意义，写 0
                 upperDev = upper == 0m || std == 0m ? 0m : Round4(upper - std);
                 lowerDev = lower == 0m || std == 0m ? 0m : Round4(lower - std);
             }

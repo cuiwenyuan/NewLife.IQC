@@ -83,7 +83,7 @@ public class DimensionSpecCopyTargetResult
 }
 
 /// <summary>
-/// 料号尺寸规格「从源料号复制到多个目标料号」（Doc/20）：Cube 后台批量维护入口。
+/// 料号尺寸规格「从源料号复制到多个目标料号」（Doc/14）：Cube 后台批量维护入口。
 /// </summary>
 /// <remarks>
 /// <para><b>四要素</b>：源料号（提供规格）、目标料号（批量粘贴，支持逗号/分号/换行/空格分隔）、

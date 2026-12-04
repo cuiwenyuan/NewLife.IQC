@@ -5,7 +5,7 @@ namespace NewLife.IQC.SyncAgent;
 /// <summary>程序入口。</summary>
 /// <remarks>
 /// 本项目是 <b>取数代理</b>：部署在 ERP/OA 一侧，定时读取其数据库，再把数据推送到 IQC 的对外接口
-/// （<c>POST /api/integrations/*</c>，契约见 Doc/17）。它只管搬运，不做业务判定——
+/// （<c>POST /api/integrations/*</c>，契约见 Doc/11）。它只管搬运，不做业务判定——
 /// 建单、方案匹配、抽样、判定口径全部留在 IQC 侧，避免规则变更时两头改。
 /// </remarks>
 internal class Program

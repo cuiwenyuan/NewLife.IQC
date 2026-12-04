@@ -27,7 +27,7 @@ async function logout(): Promise<void> {
           <el-menu-item index="/entry">检验录入</el-menu-item>
           <el-menu-item index="/history">检验查询</el-menu-item>
           <el-menu-item index="/statistics">统计看板</el-menu-item>
-          <!-- 低频管理工具收纳为下拉（Doc/14 同款收纳思路：作业流一级直达，管理页二级）。
+          <!-- 低频管理工具收纳为下拉（Doc/09 同款收纳思路：作业流一级直达，管理页二级）。
                外层按 canConfigure 收敛（最宽权限），内部项各自保留 canConfigure/isAdmin。 -->
           <el-sub-menu v-if="auth.canConfigure" index="admin-tools">
             <template #title>管理</template>

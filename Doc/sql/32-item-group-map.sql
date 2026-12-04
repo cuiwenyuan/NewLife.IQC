@@ -1,14 +1,14 @@
 /*
   32-item-group-map.sql
   ----------------------------------------------------------------------------
-  物料组自动归族（Doc/26 P1）：把「几千料号 × 检验项目」的外观/功能维护自动化。
+  物料组自动归族（Doc/18 P1）：把「几千料号 × 检验项目」的外观/功能维护自动化。
 
   ① IQC_ItemMaster 加列 ItemGroup（LN 物料组编码，ERP tcibd001.t_citg 下发）；
   ② 新建 IQC_ItemGroupMap（物料组 → 产品族映射，一组一行）；
   ③ 唯一索引 ItemGroup；普通索引 ProductFamilyId；
-  ④ 审计列带 DB 级 DEFAULT + NOT NULL（Doc/14 规范）。
+  ④ 审计列带 DB 级 DEFAULT + NOT NULL（Doc/09 规范）。
 
-  注意：主键铁律（Doc/14）——自增 Int Id 主键，ItemGroup 是业务码做唯一索引，不做主键。
+  注意：主键铁律（Doc/09）——自增 Int Id 主键，ItemGroup 是业务码做唯一索引，不做主键。
 
   特性：幂等（OBJECT_ID / sys.indexes / sys.columns 守卫）。
   执行：sqlcmd -S . -E -d IQC -f 65001 -b -i "Doc/sql/32-item-group-map.sql"

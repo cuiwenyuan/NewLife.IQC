@@ -17,7 +17,7 @@ namespace NewLife.IQC.Web.Controllers.Api;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 方案是分类模板库（Doc/19）：外观/功能按产品族、测量按规格族复用，料号三槽位可例外覆盖，
+/// 方案是分类模板库（Doc/13）：外观/功能按产品族、测量按规格族复用，料号三槽位可例外覆盖，
 /// 所有指针锁定具体版本行。本组端点做四件事——发布版本、料号三槽位绑定、族默认绑定、按版本换绑，
 /// 业务约束全部在 <see cref="PlanBindingService"/> 里。
 /// </para>

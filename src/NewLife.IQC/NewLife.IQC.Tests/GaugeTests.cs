@@ -9,7 +9,7 @@ using Xunit;
 namespace NewLife.IQC.Tests;
 
 /// <summary>
-/// 量具台账与校准有效期约束（Doc/27，C-6）。
+/// 量具台账与校准有效期约束（Doc/19，C-6）。
 /// </summary>
 /// <remarks>
 /// 覆盖三层：<see cref="GaugeService"/> 的状态解析/下拉数据源/统计条、

@@ -6,7 +6,7 @@ using NewLife.IQC.Entities;
 
 namespace NewLife.IQC.Services;
 
-/// <summary>就地补录的单条规格行（Doc/26 P2 录入页快速录入面板）。</summary>
+/// <summary>就地补录的单条规格行（Doc/18 P2 录入页快速录入面板）。</summary>
 public class DimensionSpecQuickRow
 {
     /// <summary>检验项目编码（必填，须为该料号测量模板适用项）。</summary>
@@ -76,7 +76,7 @@ public class DimensionSpecQuickResult
 }
 
 /// <summary>
-/// 尺寸规格就地补录服务（Doc/26 P2）：质检员在检验录入页遇到缺规格测量项时，
+/// 尺寸规格就地补录服务（Doc/18 P2）：质检员在检验录入页遇到缺规格测量项时，
 /// 查图纸当场录入标准值/公差，落 <see cref="ItemDimensionSpec"/> 永久复用——
 /// 「现场查图纸、当场录入、当天检验完」（2026-12-03 拍板），不阻塞建单。
 /// </summary>
@@ -198,7 +198,7 @@ public class DimensionSpecQuickService
                 }
             }
 
-            // 归入规格族：只填空缺，不覆盖人工归属（与产品族归族同语义，Doc/26 §3.2）
+            // 归入规格族：只填空缺，不覆盖人工归属（与产品族归族同语义，Doc/18 §3.2）
             if (request.SpecFamilyId > 0 && item.SpecFamilyId == 0 && item.SpecFamilyId != request.SpecFamilyId)
             {
                 item.SpecFamilyId = request.SpecFamilyId;

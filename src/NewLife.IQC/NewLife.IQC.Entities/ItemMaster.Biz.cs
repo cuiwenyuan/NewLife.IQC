@@ -150,7 +150,7 @@ public partial class ItemMaster : Entity<ItemMaster>
         return list;
     }
 
-    /// <summary>查询待归族的物料：有 LN 物料组编码且产品族空缺（Doc/26 P1「重算归族」）</summary>
+    /// <summary>查询待归族的物料：有 LN 物料组编码且产品族空缺（Doc/18 P1「重算归族」）</summary>
     /// <returns>物料列表（ItemGroup 已填、ProductFamilyId=0），无匹配时返回空列表</returns>
     /// <remarks>
     /// 归族语义见 <c>MasterDataSyncService.RecalculateItemFamilies</c>（Services 层，本工程不引用其类型）：

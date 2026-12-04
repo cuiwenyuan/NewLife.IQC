@@ -1,4 +1,4 @@
-﻿// 与后端 DTO（NewLife.IQC.Web/Dtos/*）严格对齐的 TypeScript 契约。
+// 与后端 DTO（NewLife.IQC.Web/Dtos/*）严格对齐的 TypeScript 契约。
 // 字段命名采用 camelCase（axios + 默认 JSON 序列化与 .NET 契约一致）。
 
 export type Category = 'Visual' | 'Dimension' | 'Function';
@@ -39,7 +39,7 @@ export interface InspectPlanDto {
   planCode: string | null;
   version: number;
   items: InspectPlanLineDto[];
-  /** 缺规格的测量项清单（空 = 全部就绪；非空时尺寸区显示「规格待补」并就地补录，Doc/26 P2）。 */
+  /** 缺规格的测量项清单（空 = 全部就绪；非空时尺寸区显示「规格待补」并就地补录，Doc/18 P2）。 */
   missingSpecs: MissingSpecDto[];
   /** 料号当前规格族 Id（0=未归属；补录面板「归入规格族」预选值）。 */
   specFamilyId: number;
@@ -94,7 +94,7 @@ export interface DimensionSpecQuickResultDto {
   errors: string[];
 }
 
-/** 同规格族参考规格行（Doc/26 P3，作参照不作默认）。 */
+/** 同规格族参考规格行（Doc/18 P3，作参照不作默认）。 */
 export interface DimensionSpecFamilyRowDto {
   itemCode: string;
   itemName: string;
@@ -107,7 +107,7 @@ export interface DimensionSpecFamilyRowDto {
   equipment: string | null;
 }
 
-/* ===================== GET /api/gauge（量具台账，Doc/27 C-6） ===================== */
+/* ===================== GET /api/gauge（量具台账，Doc/19 C-6） ===================== */
 
 /** 量具下拉选项（检验录入页检具列数据源；只含启用且在用的量具）。 */
 export interface GaugeOptionDto {
@@ -164,7 +164,7 @@ export interface OrderItemSubmitDto {
   category: Category;
   source: ItemSource;
   equipment: string | null;
-  /** 量具编号（Doc/27）：从台账下拉选中时由提交装配按检具文本反查；手输不在台账的为 null。 */
+  /** 量具编号（Doc/19）：从台账下拉选中时由提交装配按检具文本反查；手输不在台账的为 null。 */
   gaugeCode?: string | null;
   stdValue: number | null;
   upperLimit: number | null;
@@ -239,7 +239,7 @@ export interface OrderSubmitResultDto {
   forbidConcession: boolean;
   hasKeyItemFail: boolean;
   items: ItemResultDto[];
-  /** 非阻断性提示（Doc/27）：如所选量具未登记校准到期日；有值时提交已成功，前端弹一次提示。 */
+  /** 非阻断性提示（Doc/19）：如所选量具未登记校准到期日；有值时提交已成功，前端弹一次提示。 */
   warnings?: string[];
 }
 

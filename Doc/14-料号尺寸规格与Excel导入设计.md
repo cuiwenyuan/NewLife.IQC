@@ -1,11 +1,11 @@
-# 20 - 料号尺寸规格与 Excel 导入设计
+# 14 - 料号尺寸规格与 Excel 导入设计
 
 > 版本：v1.1 ｜ 日期：2026-11-30 ｜ 状态：**已实施**（用户确认四点决策后开工：长表 / 缺规格报错中断 / 测量项按类别不同 / 加 ChangeLog 不设生效日期；v1.1 新增「从料号复制」批量派生与「导出单料号规格」两种 UI 维护路径，见 §5）
-> 关联文档：《01》FR-03 检验方案、《03》数据模型（§3.2 方案与尺寸规格）、《04》§4.4 后台运维页、《12》开发进度、《18》迁移清单 27 号、《19》分类模板与族复用
+> 关联文档：《01》FR-03 检验方案、《03》数据模型（§3.2 方案与尺寸规格）、《04》§4.4 后台运维页、《07》开发进度、《12》迁移清单 27 号、《13》分类模板与族复用
 
 ## 1. 背景与决策
 
-分类模板落地后（《19》），外观/功能模板按产品族复用、测量模板按规格族复用。但**测量项的标准值因料号而异**（长宽高内径等），3000 款原材料逐条在界面上设置不现实。用户确认四点：
+分类模板落地后（《13》），外观/功能模板按产品族复用、测量模板按规格族复用。但**测量项的标准值因料号而异**（长宽高内径等），3000 款原材料逐条在界面上设置不现实。用户确认四点：
 
 | # | 决策点 | 结论 |
 |---|---|---|
@@ -32,7 +32,7 @@
 | Equipment | nvarchar(50) | 检具，空 = 取测量模板原值 |
 | ReferenceValue | nvarchar(100) | 接受标准，空 = 取模板原值 |
 | Enable / Enabled | bit / tinyint | 启停（停用规格按「缺规格」处理） |
-| SortCode / Deleted + 8 审计列 | — | Doc/14 统一审计字段 |
+| SortCode / Deleted + 8 审计列 | — | Doc/09 统一审计字段 |
 
 **唯一索引** `IU_IQC_ItemDimensionSpec_ItemCode_InspectItemCode` 保证一料号一测量项一行；**普通索引** `IX_IQC_ItemDimensionSpec_ItemCode` 支撑 `FindAllByItemCode` 批量取数。
 
@@ -40,7 +40,7 @@
 
 ## 3. 建单合并逻辑（PlanResolveService）
 
-`FindEffectiveItems(itemCode)` 按《19》的「外观 → 测量 → 功能」汇总三份模板明细：
+`FindEffectiveItems(itemCode)` 按《13》的「外观 → 测量 → 功能」汇总三份模板明细：
 
 1. 一次性 `ItemDimensionSpec.FindAllByItemCode(itemCode)` 建字典，避免 3000 料号 × N 项逐条查询；
 2. 仅对 `Category == Dimension` 的明细，用规格行的 `StdValue / UpperDeviation / LowerDeviation / UpperLimit / LowerLimit / Unit / DecimalPlaces / IncludeUpper / IncludeLower` 覆盖模板原值；`Equipment` / `ReferenceValue` 仅在规格行非空时覆盖（空表示沿用模板）；
@@ -134,4 +134,4 @@
 4. 后台「尺寸规格导入」下载模板，按料号填测量项标准值后上传；
 5. 录入页建单验证：有规格的料号正常带出标准值，缺规格的料号报错中断并列出缺项。
 
-*文档 20 v1.1 结束。*
+*文档 14 v1.1 结束。*

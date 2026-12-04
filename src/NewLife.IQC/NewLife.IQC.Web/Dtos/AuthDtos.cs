@@ -31,7 +31,7 @@ public class AuthMeDto
     /// 权限是否由 Cube 授权体系解析。
     /// </summary>
     /// <remarks>
-    /// false 表示权限资源菜单尚未登记，后端正在回退角色名映射（见《14》/《08》权限章节）。
+    /// false 表示权限资源菜单尚未登记，后端正在回退角色名映射（见《09》/《06》权限章节）。
     /// 前端不需要区分，按 <see cref="Permissions"/> 判断即可；此字段只用于运维排查。
     /// </remarks>
     public Boolean PermissionsResolved { get; set; }

@@ -9,7 +9,7 @@ using NewLife.IQC.Web.Security;
 
 namespace NewLife.IQC.Web.Controllers.Api;
 
-/// <summary>量具台账只读端点（Doc/27，C-6）。</summary>
+/// <summary>量具台账只读端点（Doc/19，C-6）。</summary>
 /// <remarks>
 /// 检验录入页检具下拉数据源 + 台账统计条；台账维护走 Cube 后台「量具台账」（Menu 71）。
 /// 提交端的校准有效期硬拦截在 <c>InspectionOrderSubmitService.Validate</c>（权威口径），本端点只做展示与预提示。
@@ -26,7 +26,7 @@ public class GaugeController : ControllerBase
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult<IList<GaugeOptionDto>> GetOptions() => Ok(new GaugeService().GetOptions());
 
-    /// <summary>台账统计条（Doc/27 决议③）：在用 / 30 天内到期 / 已过期。</summary>
+    /// <summary>台账统计条（Doc/19 决议③）：在用 / 30 天内到期 / 已过期。</summary>
     /// <remarks>权限用 <c>ConfigurePlan</c>（后台基础数据域，与尺寸规格统计条同口径）。</remarks>
     [HttpGet("stats")]
     [IqcPermission(IqcPermission.ConfigurePlan)]

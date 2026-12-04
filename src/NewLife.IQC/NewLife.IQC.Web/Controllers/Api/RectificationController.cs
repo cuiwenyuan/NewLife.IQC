@@ -12,7 +12,7 @@ using NewLife.IQC.Web.Security;
 namespace NewLife.IQC.Web.Controllers.Api;
 
 /// <summary>
-/// 整改记录接口（对应 Doc/12 C-10）：不合格单上的「原因 → 临时措施 → 长期措施 → 下批验证」闭环。
+/// 整改记录接口（对应 Doc/07 C-10）：不合格单上的「原因 → 临时措施 → 长期措施 → 下批验证」闭环。
 /// </summary>
 /// <remarks>
 /// <para>业务规则全部在 <see cref="RectificationService"/>（只能挂不合格单、快照服务端填、闭环不可改、验证必须给批号），

@@ -1,12 +1,12 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.68 ｜ 最后更新：2026-12-04（v1.68：**新增 Doc/28《业务表前端字段规范》**——列表/新增/编辑字段规则升格为独立规范（兼容字段三处全隐形、Enable 与业务状态新增移除编辑保留、审计留痕 8 列一律移除），以后所有业务表 CRUD 控制器照抄模板；Doc/14 v1.27 §11 保留决策记录；v1.67：**收货建单无方案降级**——推送 API-00 与拉取 API-07 共用建单口径，无方案/未发布/停用不再 400 中断，降级建空单（PlanId=0、无快照行）+ `noPlanWarnings[]` 警告，QE 录入页首次手动配置，与前端「未配置方案可手动添加检验项」口径对齐；缺物料主数据仍 400；Doc/01 v1.4、Doc/02 v1.5、Doc/08 v2.56；v1.66：34 号脚本——检验项目字典与检验方案模板初始化（从开发库抽离生成器 tools/gen-inspect-init.sh））｜ 状态：**功能完备、生产已部署**。技术栈：ASP.NET Core 8 + NewLife.Cube（魔方 WebAPI 版 + Vue 皮肤）+ XCode + SQL Server；前端 Vue 3 + Element Plus。功能：收货/检验全流程（录入 → 审核 → 处置 → 复检）、检验方案模板化（外观/功能/测量三类按产品族/规格族复用）、料号尺寸规格 Excel 导入、统计看板与工作台、报告导出（Excel/PDF/批量 ZIP，含水印）与多渠道发送、供应商联系人/变更日志/接口日志重放、ERP/OA 对接（推送 + 拉取双模式）、业务权限点受控、业务表统一审计字段（26 张表）、几千米料检验维护提效（LN 物料组自动归族 + 缺规格就地补录，Doc/26）、量具台账与校准有效期约束（Doc/27，提交硬拦截过期量具）。增量迁移脚本 `Doc/sql/18-*.sql`～`34-*.sql`（主键铁律：自增 Id + 业务码唯一索引；ID 命名统一 Id/XxxId；检验项目与检验方案模板基础数据预置——34 号基础数据初始化：34 检验项/4 方案/56 明细（冒烟测试数据已剔除）+ 11 条检具台账（IQC检验模板.xls 检具下拉预置）+ 16 条缺陷字典，幂等防重）。 ｜ 后端单测 **380 项全通过** ｜ 前端单测 **65 项全通过**
+> 版本：v1.69 ｜ 最后更新：2026-12-04（v1.69：**Doc 目录连续重排 01~20**——删除留下的空洞抹平（07→05、08→06、12→07、13→08、14→09、15→10、17→11、18→12、19→13、20→14、21→15、24→16、25→17、26→18、27→19、28→20），全仓约 450 处引用（文档互引/代码注释/前端/SQL 脚本）单遍映射同步，各文档自标题同步；v1.68：**新增 Doc/20《业务表前端字段规范》**——列表/新增/编辑字段规则升格为独立规范（兼容字段三处全隐形、Enable 与业务状态新增移除编辑保留、审计留痕 8 列一律移除），以后所有业务表 CRUD 控制器照抄模板；Doc/09 v1.27 §11 保留决策记录；v1.67：**收货建单无方案降级**——推送 API-00 与拉取 API-07 共用建单口径，无方案/未发布/停用不再 400 中断，降级建空单（PlanId=0、无快照行）+ `noPlanWarnings[]` 警告，QE 录入页首次手动配置，与前端「未配置方案可手动添加检验项」口径对齐；缺物料主数据仍 400；Doc/01 v1.4、Doc/02 v1.5、Doc/06 v2.56；v1.66：34 号脚本——检验项目字典与检验方案模板初始化（从开发库抽离生成器 tools/gen-inspect-init.sh））｜ 状态：**功能完备、生产已部署**。技术栈：ASP.NET Core 8 + NewLife.Cube（魔方 WebAPI 版 + Vue 皮肤）+ XCode + SQL Server；前端 Vue 3 + Element Plus。功能：收货/检验全流程（录入 → 审核 → 处置 → 复检）、检验方案模板化（外观/功能/测量三类按产品族/规格族复用）、料号尺寸规格 Excel 导入、统计看板与工作台、报告导出（Excel/PDF/批量 ZIP，含水印）与多渠道发送、供应商联系人/变更日志/接口日志重放、ERP/OA 对接（推送 + 拉取双模式）、业务权限点受控、业务表统一审计字段（26 张表）、几千米料检验维护提效（LN 物料组自动归族 + 缺规格就地补录，Doc/18）、量具台账与校准有效期约束（Doc/19，提交硬拦截过期量具）。增量迁移脚本 `Doc/sql/18-*.sql`～`34-*.sql`（主键铁律：自增 Id + 业务码唯一索引；ID 命名统一 Id/XxxId；检验项目与检验方案模板基础数据预置——34 号基础数据初始化：34 检验项/4 方案/56 明细（冒烟测试数据已剔除）+ 11 条检具台账（IQC检验模板.xls 检具下拉预置）+ 16 条缺陷字典，幂等防重）。 ｜ 后端单测 **380 项全通过** ｜ 前端单测 **65 项全通过**
 
 > 程序集版本：`1.0.2026.1201`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；与本文件的文档版本号 v1.65 不同）。
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube 6.17.2026.1202（魔方 WebAPI 版）+ NewLife.Cube.Vue 1.1.2026.1202（皮肤包）** + NewLife.XCode 12.4.2026.1201（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包；**Cube 与 Cube.Vue 必须同批次升级**。
-  - **版本现状（2026-12-02 起全量稳定版）**：`Core 12.1.2026.1201` / `XCode 12.4.2026.1201` / `Cube + Cube.Vue 6.17/1.1.2026.1202` / `Agent 10.19.2026.1201` / `AI 1.8.2026.1202`。这几者是一个**绑定组合**，单独升任一个都会崩：只升 XCode → 启动 `MissingMethodException: Meta.get_Interceptors`；只升 Core → `TypeLoadException: get_Id`；只升 Agent → 把 Core 12.1 拖进测试进程导致大批失败。升级验证必须「真起宿主 + `/health`」，`dotnet build` 0 错误不代表能跑。详见《08》§12.7。
+  - **版本现状（2026-12-02 起全量稳定版）**：`Core 12.1.2026.1201` / `XCode 12.4.2026.1201` / `Cube + Cube.Vue 6.17/1.1.2026.1202` / `Agent 10.19.2026.1201` / `AI 1.8.2026.1202`。这几者是一个**绑定组合**，单独升任一个都会崩：只升 XCode → 启动 `MissingMethodException: Meta.get_Interceptors`；只升 Core → `TypeLoadException: get_Id`；只升 Agent → 把 Core 12.1 拖进测试进程导致大批失败。升级验证必须「真起宿主 + `/health`」，`dotnet build` 0 错误不代表能跑。详见《06》§12.7。
   - **查询条件写法（强制）**：Services/Web 一律调 `实体.Finder.方法(...)`（如 `InspectionOrder.Finder.FindAllInRange(start, end)`），条件组装收在实体工程 `Queries/EntityQueries.cs` 内——XCode 12.4 的 `XC0001` 分析器要求「字段句柄只能在实体程序集内使用，应用层改调实体查询方法」。`实体.Col.字段` 降级为**测试专用**断言句柄（`Fields/EntityFields.cs`）。不用生成器 `FindAllByXxx` 替代是因为它会先命中实体缓存（水位由 SyncAgent 另进程写，读缓存会旧）；不用基类 `Entity<T>.Query`（IQueryable）是因为其翻译器翻不出条件时会**静默丢条件**。`EntityFieldsTests` 三道守卫 + `EntityFinderTests` 5 项锁语义。
   - **SQL Server 驱动随包走**：XCode 找不到 `System.Data.SqlClient.dll` 时会**启动期联网**下载（内网不通）。已显式引用 `System.Data.SqlClient 4.9.1`，驱动落在发布产物，实测不再联网、不再生成 `bin/Plugins/`。
 - **数据库（全部默认 SQL Server）**：
@@ -18,18 +18,18 @@
 - **前端**：Vue 3 + Element Plus + Vite（自建业务 SPA，位于 `src/NewLife.IQC.Frontend/`）。
   - 页面：`/workbench`（**首页**，待办工作台）· `/entry`（检验录入，阶段一 **RC 搜索 → 列表选行带入** + 手工兜底）· `/history`（检验查询）· `/statistics`（统计看板，旧 `/stats` 重定向）· `/report/:orderId`（检验报告）· `/supplier-report`（供应商只读报告）· `/supplier-contact`（供应商联系人，管理员/主管/QE）· `/change-log`（变更日志，管理员/主管/QE）· `/integration-log`（接口日志 + 手工重放，仅管理员）；`/` 重定向到 `/workbench`。
   - 需要 **Node.js 18+**。
-- **Cube 后台**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，账号 `admin`（Cube 初始密码为 `admin`，**部署后务必改为非默认密码**）；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。与本项目业务 SPA 相互独立。包选型与路由约束见《08》§10.1，自建区域两条硬约束见 §10.2。
-- **业务 SPA 认证**：业务 API 不引用任何 Cube 认证类型，只依赖 `Security/ICurrentUserProvider`；WebAPI 模式（默认）走 `/Auth/Login` 拿 Bearer 令牌，前端 `VITE_AUTH_MODE=mvc|webapi` 可切换宿主形态。详见《08》§11、§12.7。
-- **外部系统接口**：`api/integrations/*` 走独立认证（请求头 `X-IQC-AppId` + `X-IQC-Token`，IP 白名单可选），配置在 `Iqc:ExternalApi`；生产部署前必须替换 `CHANGE_ME_EXTERNAL_API_TOKEN` 占位并填实际白名单 IP。详见《08》§2.1。
-- **两种对接形态**：推送（ERP/OA 调 `POST /api/receipt`、`/api/integrations/suppliers|item-masters`，A1～A5）+ 拉取（IQC 按水位调上游接口取数：`POST /api/integrations/{receipts,suppliers,item-masters}/pull`，内部按钮走 `POST /api/sync/receipts`）；定时任务默认关闭，配置在 `Iqc:ReceiptSync` / `Iqc:MasterDataPull`。三条链路的手动触发入口：录入页同步横幅（收货单）+ Cube 后台「基础数据 → 主数据拉取」`/Basics/DataPull`（三类全有）。详见《08》§2.5。
-- **部署**：内网 Windows Server，私有化部署；IIS 宿主（ANCM inprocess）与 Kestrel 直跑两种形态均有实测记录，见《18》§4.5。
+- **Cube 后台**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，账号 `admin`（Cube 初始密码为 `admin`，**部署后务必改为非默认密码**）；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。与本项目业务 SPA 相互独立。包选型与路由约束见《06》§10.1，自建区域两条硬约束见 §10.2。
+- **业务 SPA 认证**：业务 API 不引用任何 Cube 认证类型，只依赖 `Security/ICurrentUserProvider`；WebAPI 模式（默认）走 `/Auth/Login` 拿 Bearer 令牌，前端 `VITE_AUTH_MODE=mvc|webapi` 可切换宿主形态。详见《06》§11、§12.7。
+- **外部系统接口**：`api/integrations/*` 走独立认证（请求头 `X-IQC-AppId` + `X-IQC-Token`，IP 白名单可选），配置在 `Iqc:ExternalApi`；生产部署前必须替换 `CHANGE_ME_EXTERNAL_API_TOKEN` 占位并填实际白名单 IP。详见《06》§2.1。
+- **两种对接形态**：推送（ERP/OA 调 `POST /api/receipt`、`/api/integrations/suppliers|item-masters`，A1～A5）+ 拉取（IQC 按水位调上游接口取数：`POST /api/integrations/{receipts,suppliers,item-masters}/pull`，内部按钮走 `POST /api/sync/receipts`）；定时任务默认关闭，配置在 `Iqc:ReceiptSync` / `Iqc:MasterDataPull`。三条链路的手动触发入口：录入页同步横幅（收货单）+ Cube 后台「基础数据 → 主数据拉取」`/Basics/DataPull`（三类全有）。详见《06》§2.5。
+- **部署**：内网 Windows Server，私有化部署；IIS 宿主（ANCM inprocess）与 Kestrel 直跑两种形态均有实测记录，见《12》§4.5。
 
 ## 目录结构
 ```
 <仓库根>/
 ├─ .config/dotnet-tools.json     # ★ 开发工具版本清单（rollForward=false，换机器 dotnet tool restore）
 ├─ tools/
-│  ├─ gen-entities.sh            # ★ 重新生成实体（锁定落点与生成器版本，见《13》§5.4）
+│  ├─ gen-entities.sh            # ★ 重新生成实体（锁定落点与生成器版本，见《08》§5.4）
 │  └─ release.sh                 # 发布打包
 └─ src/
    ├─ NewLife.IQC/               # 主解决方案
@@ -39,8 +39,8 @@
    │  │  ├─ *.cs / *.Biz.cs           # xcode 生成的实体（勿手改）
    │  │  ├─ Model.htm                 # 自动生成的数据字典
    │  │  ├─ Audit/                    # ★ 审计字段填充层：AuditUser / AuditContext / AuditStamp + {Entity}.Audit.cs
-   │  │  ├─ Fields/                   # ★ 字段句柄别名 Col（仅单元测试断言用，见《07》§1.1）
-   │  │  ├─ Queries/                  # ★ 数据层查询 Finder（Services/Web 拼条件的唯一入口，见《07》§1.1）
+   │  │  ├─ Fields/                   # ★ 字段句柄别名 Col（仅单元测试断言用，见《05》§1.1）
+   │  │  ├─ Queries/                  # ★ 数据层查询 Finder（Services/Web 拼条件的唯一入口，见《05》§1.1）
    │  │  └─ State/                    # 启停默认值兜底（EnableStamp / EntityDefaults）
    │  ├─ NewLife.IQC.Contracts/       # ★ 对外接口契约（零依赖纯 POCO）：服务端与取数代理共用同一份定义
    │  │  ├─ ReceiptContracts.cs       #   收货链路 API-00/05/07：ReceiptSyncItem / Line / Page、ReceiptCancelRequest
@@ -50,7 +50,7 @@
    │  └─ NewLife.IQC.Web/             # Web 工程（入口 + Cube 后台）
    │     ├─ Program.cs
    │     ├─ Areas/Basics/             # ★ Cube 后台「基础数据」区：BasicsArea + Controllers/ 下 7 个 EntityController<T>
-   │     │                            #   命名空间须满足 <区域类命名空间>.Controllers，且控制器打 [BasicsArea]（见《08》§10.2）
+   │     │                            #   命名空间须满足 <区域类命名空间>.Controllers，且控制器打 [BasicsArea]（见《06》§10.2）
    │     ├─ Reporting/                # 报告导出/发送：ReportText/ReportFormat/Excel/PDF/ZIP/字体解析/邮件正文
    │     ├─ Controllers/Api/          # 业务 API（属性路由，IqcPermission 授权）
    │     ├─ Security/                 # 宿主无关认证 + 审计上下文中间件（AuditContextMiddleware）
@@ -77,9 +77,9 @@ dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj
 
 ## 本地运行（默认 SQL Server）
 
-> 📖 **前后端一起启动的完整步骤、端口约定、自检命令与排错清单见《[13-本地开发与调试指南](Doc/13-本地开发与调试指南.md)》；上线步骤、环境变量、密钥轮换与验收见《[18-生产部署清单](Doc/18-生产部署清单.md)》。**
+> 📖 **前后端一起启动的完整步骤、端口约定、自检命令与排错清单见《[08-本地开发与调试指南](Doc/08-本地开发与调试指南.md)》；上线步骤、环境变量、密钥轮换与验收见《[12-生产部署清单](Doc/12-生产部署清单.md)》。**
 
-> 📖 **所有业务表（26 张，含接口/发送日志）的创建人/创建时间/最后更新人/最后更新时间等 8 个字段是统一规范，业务代码不要手写；这些列在数据库层面已 `NOT NULL` + `DEFAULT`，绕过实体层的写入也不会留空；另有统一启停标志 `Enable`（26 表，停用而非删除）、3 个通用标志字段（`SortCode`/`Deleted`/`Enabled`，与 `Enable` 独立不联动）+ 物理表名统一 `IQC_` 前缀（与魔方表区分，类名不变）。规则见《[14-业务表审计字段规范](Doc/14-业务表审计字段规范.md)》。**
+> 📖 **所有业务表（26 张，含接口/发送日志）的创建人/创建时间/最后更新人/最后更新时间等 8 个字段是统一规范，业务代码不要手写；这些列在数据库层面已 `NOT NULL` + `DEFAULT`，绕过实体层的写入也不会留空；另有统一启停标志 `Enable`（26 表，停用而非删除）、3 个通用标志字段（`SortCode`/`Deleted`/`Enabled`，与 `Enable` 独立不联动）+ 物理表名统一 `IQC_` 前缀（与魔方表区分，类名不变）。规则见《[09-业务表审计字段规范](Doc/09-业务表审计字段规范.md)》。**
 
 ```
 cd src/NewLife.IQC
@@ -99,7 +99,7 @@ ConnectionStrings__Default="Data Source=/path/to/iqc.db" dotnet run --project Ne
 bash tools/gen-entities.sh
 ```
 > 落点与生成器版本都写死在脚本里：`xcodetool` 由 `.config/dotnet-tools.json` 钉死（`rollForward: false`），生成物固定落在 `src/NewLife.IQC/NewLife.IQC.Entities/`，不用手敲 `xcode`、也不用记该 cd 到哪。
-> `bash tools/gen-entities.sh --check` 校验生成物与 `Model.xml` 是否同步（有差异退出码 2，可接 CI）。详见《13》§5.4。
+> `bash tools/gen-entities.sh --check` 校验生成物与 `Model.xml` 是否同步（有差异退出码 2，可接 CI）。详见《08》§5.4。
 
 ## 测试命令
 - 单元测试 / 集成测试：xUnit，位于 `NewLife.IQC.Tests/`
@@ -107,7 +107,7 @@ bash tools/gen-entities.sh
   cd src/NewLife.IQC
   dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj
   ```
-  若宿主进程锁定 `bin`，按《12》改用 `dotnet build -o /c/tmp/iqctest --no-incremental` + `dotnet vstest`。
+  若宿主进程锁定 `bin`，按《07》改用 `dotnet build -o /c/tmp/iqctest --no-incremental` + `dotnet vstest`。
 - 前端单元测试（Vitest + jsdom，2026-11-23 新增）：
   ```bash
   cd src/NewLife.IQC.Frontend
@@ -145,15 +145,15 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 ## AI 协作声明
 - 本仓库后端严格遵循 NewLife Skill 规范（官方仓库：https://github.com/newlifex/newlife.skills），工作区技能集位于 `.workbuddy/skills/`（`newlife-global-standards` / `project-architecture` / `testing-strategy` / `code-review` / `xml-comment-enrichment` 等）。
 - 数据模型以 `NewLife.IQC.Entities/Model.xml` 为唯一事实源，实体类一律由 `xcode -gen` 生成，禁止手工修改 `*.cs`。
-- 设计文档位于 `Doc/`（`01` 需求规格、`02` 系统架构、`03` 数据模型、`04` 页面结构、`07` 应用服务层、`08` Web API 实现、`12` 开发进度与缺口清单、`13` 本地开发与调试、`14` 审计字段规范、`17` 外部系统对接、`18` 生产部署清单、`19` 分类模板与族复用、`20` 料号尺寸规格、`21` 生产上线执行清单、`24` Cube 官方 Issue 草稿、`25` 业务表关联关系图、`26` 几千米料检验维护提效、`27` 量具台账设计、`28` 业务表前端字段规范；增量迁移脚本 `Doc/sql/`。2026-12-04 瘦身：删除已全部落地的一次性审计/评审文档 05/06/09/16/22/23）。
+- 设计文档位于 `Doc/`（`01` 需求规格、`02` 系统架构、`03` 数据模型、`04` 页面结构、`05` 应用服务层、`06` Web API 实现、`07` 开发进度与缺口清单、`08` 本地开发与调试、`09` 审计字段规范、`10` 竞品分析、`11` 外部系统对接、`12` 生产部署清单、`13` 分类模板与族复用、`14` 料号尺寸规格、`15` 生产上线执行清单、`16` Cube 官方 Issue 草稿、`17` 业务表关联关系图、`18` 几千米料检验维护提效、`19` 量具台账设计、`20` 业务表前端字段规范；增量迁移脚本 `Doc/sql/`。2026-12-04 瘦身：删除已全部落地的一次性审计/评审文档 05/06/09/16/22/23，同日连续重排为 01~20）。
 - **标准文档名映射**：`development-conventions` 规定的标准文件名与本文档库的编号名对应如下。按 `newlife-global-standards` 第 3 条「文件/目录遵循项目现有约定」，保留编号命名，不做重命名；按标准名检索时按此表换算。
 
   | 技能标准名 | 本项目实际文件 |
   |---|---|
   | `Doc/需求文档.md` | `Doc/01-需求规格说明书.md` |
-  | `Doc/功能清单.md` | `Doc/12-开发进度与缺口清单.md`（**进度唯一事实源**） |
-  | `Doc/架构设计.md` | `Doc/02-系统架构与技术方案.md` + `Doc/03-数据模型设计.md` + `Doc/07-应用服务层设计.md` |
-- **对外对接**：《[17-外部系统对接手册](Doc/17-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
+  | `Doc/功能清单.md` | `Doc/07-开发进度与缺口清单.md`（**进度唯一事实源**） |
+  | `Doc/架构设计.md` | `Doc/02-系统架构与技术方案.md` + `Doc/03-数据模型设计.md` + `Doc/05-应用服务层设计.md` |
+- **对外对接**：《[11-外部系统对接手册](Doc/11-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
 - **编译命令**：`cd src/NewLife.IQC && dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj`
 - **测试命令**：`cd src/NewLife.IQC && dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj`
 - **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外接口契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC.Frontend`（Vue3 前端）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。

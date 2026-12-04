@@ -7,7 +7,7 @@ using NewLife.IQC.Services;
 namespace NewLife.IQC.Web.Reporting;
 
 /// <summary>
-/// 料号尺寸规格长表 Excel：模板下载与上传解析（Doc/20）。
+/// 料号尺寸规格长表 Excel：模板下载与上传解析（Doc/14）。
 /// </summary>
 /// <remarks>
 /// 本类只做「单元格 ⇄ 字符串」的转换与表头定位，所有业务校验都在

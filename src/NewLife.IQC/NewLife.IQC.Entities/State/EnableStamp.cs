@@ -13,7 +13,7 @@ namespace NewLife.IQC.Entities.State;
 /// <para><c>Enable</c>（bit，IQC 业务启停标志）与 <c>Enabled</c>（tinyint，通用标志字段）是两套独立字段，
 /// 各自只兜自己的默认值、互不联动；业务侧改动 <c>Enable</c> 不会改写 <c>Enabled</c>，反之亦然。
 /// <c>SortCode</c>/<c>Deleted</c> 的 CLR 默认值恰好是 0，无需兜底。</para>
-/// <para>规范见 <c>Doc/03-数据模型设计.md</c> §1.2 与 <c>Doc/14</c> §2。</para>
+/// <para>规范见 <c>Doc/03-数据模型设计.md</c> §1.2 与 <c>Doc/09</c> §2。</para>
 /// </remarks>
 public static class EnableStamp
 {

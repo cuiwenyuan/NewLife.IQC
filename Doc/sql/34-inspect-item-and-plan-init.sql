@@ -6,8 +6,8 @@
 --       检具 GaugeCode、缺陷 DefectCode；重复执行全部跳过，只补缺失行。
 --       明细的 PlanId 经 PlanCode 动态解析，Id 漂移无影响。冒烟测试数据（PLAN-MSMOKE%）
 --       与历史软删数据已排除。
--- 审计列：INSERT 省略 Create*/Update* 8 列，落库走列 DEFAULT（Doc/14 §9.7）；
---       兼容列显式给值（Enable=1、Enabled=1、Deleted=0），见 Doc/14 §11。
+-- 审计列：INSERT 省略 Create*/Update* 8 列，落库走列 DEFAULT（Doc/09 §9.7）；
+--       兼容列显式给值（Enable=1、Enabled=1、Deleted=0），见 Doc/09 §11。
 -- 执行：sqlcmd -S . -E -d IQC -f 65001 -i Doc/sql/34-inspect-item-and-plan-init.sql
 --   ⚠️ 必须带 -f 65001（本文件为无 BOM UTF-8，sqlcmd 15 默认 ANSI(GBK) 会静默不执行）。
 --   ⚠️ Git Bash 下用相对路径（含 -o 输出路径），不要写 C:\ 开头的 Windows 绝对路径。

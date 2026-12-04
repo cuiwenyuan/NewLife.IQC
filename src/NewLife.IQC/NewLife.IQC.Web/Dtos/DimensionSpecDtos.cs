@@ -126,7 +126,7 @@ public class DimensionSpecCopyResultDto
     public List<String> Errors { get; set; } = [];
 }
 
-/// <summary>就地补录请求（Doc/26 P2，检验录入页尺寸区「补录规格」面板）。</summary>
+/// <summary>就地补录请求（Doc/18 P2，检验录入页尺寸区「补录规格」面板）。</summary>
 public class DimensionSpecQuickDto
 {
     /// <summary>料号（必填）。</summary>
@@ -211,7 +211,7 @@ public class SpecFamilyOptionDto
     public String DimensionPlanTitle { get; set; }
 }
 
-/// <summary>同规格族参考规格行（Doc/26 P3，作参照不作默认）。</summary>
+/// <summary>同规格族参考规格行（Doc/18 P3，作参照不作默认）。</summary>
 public class DimensionSpecFamilyRowDto
 {
     /// <summary>来源料号。</summary>
@@ -242,7 +242,7 @@ public class DimensionSpecFamilyRowDto
     public String Equipment { get; set; }
 }
 
-/// <summary>尺寸规格维护统计条（Doc/26 §4.3 轻量待办口径）。</summary>
+/// <summary>尺寸规格维护统计条（Doc/18 §4.3 轻量待办口径）。</summary>
 public class DimensionSpecStatsDto
 {
     /// <summary>已归规格族的启用料号数。</summary>

@@ -9,7 +9,7 @@ namespace NewLife.IQC.Entities.Audit;
 /// （当前用户/IP/时间）统一填充。且编辑表单里显式改 <c>CreateTime</c> 会被落库保留
 /// （<c>AuditStamp.Fill(false)</c> 更新侧只动 Update*、创建侧「不动」= 保留传入脏值），是真实数据风险。</para>
 /// <para>使用方：Areas/Basics 下各 <c>EntityController</c> 的 static ctor
-/// （兼容字段表单规则，见 Doc/14 §11）；列表页已由 <c>RemoveCreateField().RemoveUpdateField()</c> 覆盖。</para>
+/// （兼容字段表单规则，见 Doc/09 §11）；列表页已由 <c>RemoveCreateField().RemoveUpdateField()</c> 覆盖。</para>
 /// </remarks>
 public static class AuditFields
 {

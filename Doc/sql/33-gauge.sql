@@ -1,14 +1,14 @@
 /*
   33-gauge.sql
   ----------------------------------------------------------------------------
-  量具台账与校准有效期约束（Doc/27，C-6）。
+  量具台账与校准有效期约束（Doc/19，C-6）。
 
   ① 新建 IQC_Gauge（量具台账：编号/名称/类型/量程/校准周期/最近与下次校准/证书号/状态/保管人/位置）；
   ② 唯一索引 GaugeCode；普通索引 Status、NextCalibrationDate（到期提醒扫描）；
   ③ IQC_InspectOrderItem 加列 GaugeCode（检验项快照所选量具编号；空=手输未登记）；
-  ④ 审计列带 DB 级 DEFAULT + NOT NULL（Doc/14 规范）。
+  ④ 审计列带 DB 级 DEFAULT + NOT NULL（Doc/09 规范）。
 
-  注意：主键铁律（Doc/14）——自增 Int Id 主键，GaugeCode 是业务码做唯一索引，不做主键。
+  注意：主键铁律（Doc/09）——自增 Int Id 主键，GaugeCode 是业务码做唯一索引，不做主键。
 
   特性：幂等（OBJECT_ID / sys.indexes / sys.columns 守卫）。
   执行：sqlcmd -S . -E -d IQC -f 65001 -b -i "Doc/sql/33-gauge.sql"

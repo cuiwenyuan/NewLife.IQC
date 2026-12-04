@@ -16,7 +16,7 @@ interface ImportMetaEnv {
   /**
    * 令牌 Cookie（`iqc_at`）的 Domain。默认留空 = 当前站点，仅本域可用。
    * 魔方后台部署在子域（如 `admin.iqc.example.com`）时填 `.iqc.example.com`，
-   * 业务域登录后子域的后台运维页才能读到该 Cookie（见《18》§4）。
+   * 业务域登录后子域的后台运维页才能读到该 Cookie（见《12》§4）。
    */
   readonly VITE_COOKIE_DOMAIN?: string;
 }

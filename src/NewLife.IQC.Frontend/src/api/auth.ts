@@ -185,7 +185,7 @@ const mvcStrategy: AuthStrategy = {
 
 const webApiHttp = axios.create({ baseURL: '', timeout: 30000 });
 
-/** WebAPI 版魔方的认证端点（实测于 6.16.2026.1030，见 Doc/08 §12.6）。 */
+/** WebAPI 版魔方的认证端点（实测于 6.16.2026.1030，见 Doc/06 §12.6）。 */
 const webApiStrategy: AuthStrategy = {
   mode: 'webapi',
 

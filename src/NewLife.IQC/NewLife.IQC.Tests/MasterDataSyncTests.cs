@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NewLife.IQC.Entities;
@@ -133,7 +133,7 @@ public class MasterDataSyncTests
         Assert.Contains(result.Items, i => i.Action == "Skip" && i.Message!.Contains("编码为空"));
     }
 
-    [Fact(DisplayName = "物料组归族：同步落库按映射补空缺产品族，人工已设归属不被覆盖（Doc/26 P1）")]
+    [Fact(DisplayName = "物料组归族：同步落库按映射补空缺产品族，人工已设归属不被覆盖（Doc/18 P1）")]
     public void Sync_AppliesFamilyFromItemGroup_OnlyWhenEmpty()
     {
         TestDb.NewDb();
@@ -188,7 +188,7 @@ public class MasterDataSyncTests
         Assert.Null(ItemMaster.FindByItemCode("M303").ItemGroup);
     }
 
-    [Fact(DisplayName = "物料组归族：重算只填空缺并给出未命中统计（Doc/26 P1 重算按钮）")]
+    [Fact(DisplayName = "物料组归族：重算只填空缺并给出未命中统计（Doc/18 P1 重算按钮）")]
     public void RecalculateItemFamilies_FillsEmptyOnly()
     {
         TestDb.NewDb();

@@ -16,10 +16,10 @@ namespace NewLife.IQC.Entities;
 // ★ 维护约定：新增实体必须在此补一个 partial 构造（与 Audit/ 钩子、Tests/TestDb.cs、
 //   表数量断言同属「新增实体同步清单」）。XCode 生成器不生成构造函数，本文件不会被
 //   重新生成覆盖；一个类只能有一个无参构造，若生成器将来开始生成 ctor，需把默认值合并过去。
-//   配套显示侧规则（兼容字段表单处理）见 Doc/14 §11：Deleted/Enabled 新增/编辑表单一律移除、
+//   配套显示侧规则（兼容字段表单处理）见 Doc/09 §11：Deleted/Enabled 新增/编辑表单一律移除、
 //   Enable 新增移除编辑保留、业务状态字段（如 Gauge.Status）新增移除编辑保留。
 //
-// 规范见 Doc/03 §1.2、Doc/14 §2。
+// 规范见 Doc/03 §1.2、Doc/09 §2。
 //
 // ★ 注释形状（2026-12-01，复审 S2）：实体工程已打开 GenerateDocumentationFile，CS1591 生效。
 //   类上的 <summary> 不会覆盖构造函数，构造必须单独带 <summary>，否则报 CS1591。
@@ -55,7 +55,7 @@ public partial class ItemGroupMap
     /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
     public ItemGroupMap() { Enable = true; Enabled = 1; }
 }
-/// <summary>初始化量具台账实体默认启停与状态值（Doc/27）。</summary>
+/// <summary>初始化量具台账实体默认启停与状态值（Doc/19）。</summary>
 public partial class Gauge
 {
     /// <summary>初始化默认值（Enable=true、Enabled=1、Status=InUse）。</summary>

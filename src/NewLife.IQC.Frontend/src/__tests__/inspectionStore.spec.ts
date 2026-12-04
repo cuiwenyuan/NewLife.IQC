@@ -348,7 +348,7 @@ describe('检验录入 store：抽检件数（性能默认 0）', () => {
   });
 });
 
-describe('检验录入 store：缺规格就地补录并入（Doc/26 P2）', () => {
+describe('检验录入 store：缺规格就地补录并入（Doc/18 P2）', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
@@ -426,7 +426,7 @@ describe('检验录入 store：缺规格就地补录并入（Doc/26 P2）', () =
   });
 });
 
-describe('检验录入 store：量具台账联动（Doc/27）', () => {
+describe('检验录入 store：量具台账联动（Doc/19）', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();

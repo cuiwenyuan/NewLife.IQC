@@ -1,4 +1,4 @@
-﻿#nullable disable
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -14,13 +14,13 @@ using XCode.DataAccessLayer;
 
 namespace NewLife.IQC.Entities;
 
-/// <summary>物料组→产品族映射(LN ItemGroup 自动归族，Doc/26 P1)</summary>
+/// <summary>物料组→产品族映射(LN ItemGroup 自动归族，Doc/18 P1)</summary>
 [Serializable]
 [DataObject]
-[Description("物料组→产品族映射(LN ItemGroup 自动归族，Doc/26 P1)")]
+[Description("物料组→产品族映射(LN ItemGroup 自动归族，Doc/18 P1)")]
 [BindIndex("IU_IQC_ItemGroupMap_ItemGroup", true, "ItemGroup")]
 [BindIndex("IX_IQC_ItemGroupMap_ProductFamilyId", false, "ProductFamilyId")]
-[BindTable("IQC_ItemGroupMap", Description = "物料组→产品族映射(LN ItemGroup 自动归族，Doc/26 P1)", ConnName = "Default", DbType = DatabaseType.None)]
+[BindTable("IQC_ItemGroupMap", Description = "物料组→产品族映射(LN ItemGroup 自动归族，Doc/18 P1)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class ItemGroupMap
 {
     #region 属性

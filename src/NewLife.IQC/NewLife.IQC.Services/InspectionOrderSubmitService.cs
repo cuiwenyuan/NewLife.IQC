@@ -51,7 +51,7 @@ public class InspectionOrderSubmitService
         var invalid = Validate(dto);
         if (invalid != null) return ServiceResult<OrderSubmitResultDto>.Invalid(invalid);
 
-        // 非阻断提示（Doc/27 决议②）：台账量具未登记校准到期日 → 放行但随结果带回，前端弹一次提示
+        // 非阻断提示（Doc/19 决议②）：台账量具未登记校准到期日 → 放行但随结果带回，前端弹一次提示
         var gaugeWarnings = CollectGaugeWarnings(dto);
 
         // 继续检验：对已存在的 Pending/InProgress/Draft 单就地提交，不新建、不删旧单。
@@ -338,7 +338,7 @@ public class InspectionOrderSubmitService
         if (longDefectCode != null)
             return $"缺陷类型编码最多 50 个字符：{longDefectCode}";
 
-        // 缺规格兜底（Doc/26 P2）：测量项必须有标准值/上下限，否则落库快照全是 0/空，
+        // 缺规格兜底（Doc/18 P2）：测量项必须有标准值/上下限，否则落库快照全是 0/空，
         // 数值判定会把任何实测值误判成不合格（或全合格），这是质量事故隐患。
         // 兜底文案带就地补录指引，质检员在录入页尺寸区补录（POST /api/dimension-spec/quick）后重试。
         var noSpec = dto.Items.FirstOrDefault(i =>
@@ -347,7 +347,7 @@ public class InspectionOrderSubmitService
         if (noSpec != null)
             return $"检验项「{noSpec.ItemName}」缺少尺寸规格（标准值/上下限为空）：请在检验录入页「尺寸」区就地补录后重试（补录一次永久复用）";
 
-        // 量具台账校验（Doc/27 决议②硬拦截）：只校验 DTO 带了台账量具编号的项——
+        // 量具台账校验（Doc/19 决议②硬拦截）：只校验 DTO 带了台账量具编号的项——
         // 手输检具（GaugeCode 为空）与改造前行为等价，不强推台账。提交与存草稿共用本方法：
         // 草稿同样拦，避免「草稿存了、提交时才发现检具过期」的返工。
         foreach (var group in dto.Items
@@ -368,7 +368,7 @@ public class InspectionOrderSubmitService
     }
 
     /// <summary>
-    /// 收集量具相关的非阻断提示（Doc/27 决议②）：台账量具已选但未登记校准到期日 → 放行但提示，
+    /// 收集量具相关的非阻断提示（Doc/19 决议②）：台账量具已选但未登记校准到期日 → 放行但提示，
     /// 推动补录台账，不卡现场检验。每个量具编号只提示一次。
     /// </summary>
     /// <param name="dto">提交内容。</param>
@@ -466,7 +466,7 @@ public class InspectionOrderSubmitService
 
     /// <summary>
     /// 落库检验项与逐件记录（提交与存草稿共用）；返回每项及其逐件记录，供三级判定。
-    /// 设计决策 D-01：录入状态由 MeasureValue 是否有值决定（见 Doc/07）。
+    /// 设计决策 D-01：录入状态由 MeasureValue 是否有值决定（见 Doc/05）。
     /// </summary>
     /// <param name="order">已落库的检验单。</param>
     /// <param name="dto">提交内容。</param>
@@ -485,7 +485,7 @@ public class InspectionOrderSubmitService
                 Category = itemDto.Category,
                 Source = itemDto.Source,
                 Equipment = itemDto.Equipment,
-                // 量具编号随单据快照落库（Doc/27）：报告详情可追溯到具体台账量具与校准状态
+                // 量具编号随单据快照落库（Doc/19）：报告详情可追溯到具体台账量具与校准状态
                 GaugeCode = itemDto.GaugeCode?.Trim(),
                 StdValue = itemDto.StdValue ?? 0m,
                 UpperLimit = itemDto.UpperLimit ?? 0m,

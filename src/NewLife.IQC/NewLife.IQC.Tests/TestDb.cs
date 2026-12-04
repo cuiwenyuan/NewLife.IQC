@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Threading;
 using NewLife.IQC.Entities;
@@ -9,7 +9,7 @@ namespace NewLife.IQC.Tests;
 
 /// <summary>
 /// 测试用 SQLite 库夹具：每个测试使用唯一连接名，规避 XCode 跨测试缓存 "Default" DAL 导致新库无表。
-/// 同时把 Model.xml 中全部 20 个实体的全局 + 线程级连接名双写到该唯一连接名（Doc/07 §XCode 12 关键事实）。
+/// 同时把 Model.xml 中全部 20 个实体的全局 + 线程级连接名双写到该唯一连接名（Doc/05 §XCode 12 关键事实）。
 /// </summary>
 public static class TestDb
 {
@@ -85,7 +85,7 @@ public static class TestDb
     /// <summary>
     /// 写入物料 + 检验项目字典 + 已发布默认方案（含外观/尺寸两项），供方案查询与收货建单测试。
     /// </summary>
-    /// <remarks>方案已分类模板化（2026-11-25，Doc/19）：绑定关系落在料号三个模板槽位或族默认上。</remarks>
+    /// <remarks>方案已分类模板化（2026-11-25，Doc/13）：绑定关系落在料号三个模板槽位或族默认上。</remarks>
     public static void SeedPlanWithItems()
     {
         var item = new ItemMaster { ItemCode = "M001", ItemName = "测试物料", Enable = true };
@@ -117,7 +117,7 @@ public static class TestDb
             Ac = 0
         }.Insert();
 
-        // 测量项标准值来自料号规格表（Doc/20）；补种子让建单测试继续验证原有行为
+        // 测量项标准值来自料号规格表（Doc/14）；补种子让建单测试继续验证原有行为
         SeedDimensionSpec("M001", "D001", 50m, 50.10m, 49.90m);
     }
 

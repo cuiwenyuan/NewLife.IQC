@@ -12,7 +12,7 @@ namespace NewLife.IQC.Services.Dtos;
 /// JSON 形状与字段名未变，前端零影响。
 /// <para>
 /// 检验项由前端动态配置（可来自方案默认项，也可自定义），故每项携带完整标准快照；
-/// 数值/性能型逐件记录由 <c>MeasureValue</c> 判定，<c>PassFail</c> 仅作“已录入”标记（见 Doc/07 D-01）。
+/// 数值/性能型逐件记录由 <c>MeasureValue</c> 判定，<c>PassFail</c> 仅作“已录入”标记（见 Doc/05 D-01）。
 /// </para>
 /// </remarks>
 public class InspectionOrderSubmitDto
@@ -102,7 +102,7 @@ public class OrderItemSubmitDto
     public String Equipment { get; set; }
 
     /// <summary>
-    /// 量具编号（可空，Doc/27）。前端检具列从量具台账下拉选中时回填；
+    /// 量具编号（可空，Doc/19）。前端检具列从量具台账下拉选中时回填；
     /// 手输检具（不在台账）为空，不做校准校验。提交时服务端校验台账状态与校准有效期（硬拦截过期）。
     /// </summary>
     public String GaugeCode { get; set; }
@@ -172,7 +172,7 @@ public class PieceValueDto
 
     /// <summary>
     /// 判定标记：目视型传 Pass/Fail/NA；数值/性能型留 None（未录）或 Pass（已录入标记）。
-    /// 服务端以 <c>MeasureValue</c> 是否有值判定录入状态（见 Doc/07 D-01）。
+    /// 服务端以 <c>MeasureValue</c> 是否有值判定录入状态（见 Doc/05 D-01）。
     /// </summary>
     public String PassFail { get; set; }
 
@@ -217,7 +217,7 @@ public class OrderSubmitResultDto
     public List<ItemResultDto> Items { get; set; } = new List<ItemResultDto>();
 
     /// <summary>
-    /// 非阻断性提示（Doc/27）：如所选量具未登记校准到期日。有空值也代表提交成功，前端弹一次提示即可。
+    /// 非阻断性提示（Doc/19）：如所选量具未登记校准到期日。有空值也代表提交成功，前端弹一次提示即可。
     /// </summary>
     public List<String> Warnings { get; set; } = new List<String>();
 }

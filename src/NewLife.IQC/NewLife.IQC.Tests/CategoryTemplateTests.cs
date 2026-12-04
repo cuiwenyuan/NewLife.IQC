@@ -8,7 +8,7 @@ using Xunit;
 
 namespace NewLife.IQC.Tests;
 
-/// <summary>分类模板（外观/功能/测量）按族复用与汇总规则，见 Doc/19。</summary>
+/// <summary>分类模板（外观/功能/测量）按族复用与汇总规则，见 Doc/13。</summary>
 public class CategoryTemplateTests
 {
     #region 夹具

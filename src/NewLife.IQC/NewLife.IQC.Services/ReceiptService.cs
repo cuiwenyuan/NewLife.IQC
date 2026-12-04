@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -54,7 +54,7 @@ public class ReceiptService
         public Receipt Receipt { get; set; }
         /// <summary>本次生成的检验单集合（幂等命中时为空）。</summary>
         public IList<InspectionOrder> Orders { get; set; } = new List<InspectionOrder>();
-        /// <summary>缺规格警告（Doc/26 P2）：按单据行记录「料号缺 N 项尺寸规格」；宽松模式下不阻塞建单，质检员就地补录后可检。</summary>
+        /// <summary>缺规格警告（Doc/18 P2）：按单据行记录「料号缺 N 项尺寸规格」；宽松模式下不阻塞建单，质检员就地补录后可检。</summary>
         public IList<String> MissingSpecWarnings { get; set; } = new List<String>();
 
         /// <summary>无方案降级警告（2026-12-04 用户定调）：按单据行记录「料号暂无可用检验方案，已建空单」；
@@ -70,7 +70,7 @@ public class ReceiptService
     /// <returns>建单结果（含生成或已存在的检验单）。</returns>
     /// <remarks>
     /// 创建人/创建时间不在这里传参：由实体 <c>OnInsert</c> 钩子从 <c>AuditContext</c> 统一填充，
-    /// 避免控制器、外部接口、复检、后台维护页各写一套口径（见 Doc/14）。
+    /// 避免控制器、外部接口、复检、后台维护页各写一套口径（见 Doc/09）。
     /// </remarks>
     /// <exception cref="ArgumentException">收货单号为空或行集合为空。</exception>
     /// <exception cref="IqcBusinessException">某行物料缺少已发布检验方案。</exception>
@@ -105,7 +105,7 @@ public class ReceiptService
                 line.ReceiptId = receipt.Id;
                 line.RCNumber = receipt.RCNumber;
 
-                // 分类模板解析：料号例外 > 族默认，三模板汇总成一张检验单（Doc/19）。
+                // 分类模板解析：料号例外 > 族默认，三模板汇总成一张检验单（Doc/13）。
                 // 宽松化（2026-12-04 用户定调）：前端录入页已支持「未配置方案 → 首次手动添加检验项」，
                 // 收货建单不再因无方案/未发布/停用中断——降级建空单（PlanId=0、无快照行）+ 警告提示。
                 // 料号主数据缺失仍失败：那是上游同步问题，建了空单录入页也无法配置。
@@ -137,7 +137,7 @@ public class ReceiptService
                 line.Insert();
 
                 // 汇总后的适用明细 → 检验项标准快照 + 逐件网格。
-                // 宽松模式（Doc/26 P2）：缺规格测量项跳过不建快照行（不按 0 建快照，0 会误判合格），
+                // 宽松模式（Doc/18 P2）：缺规格测量项跳过不建快照行（不按 0 建快照，0 会误判合格），
                 // 收货建单不再因缺规格中断；质检员在录入页就地补录后，配置区可补加该项。
                 // 无方案降级单：无快照行，录入页手动添加检验项后提交。
                 if (plans != null)

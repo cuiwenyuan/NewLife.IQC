@@ -14,7 +14,7 @@ using NewLife.IQC.Web.Security;
 namespace NewLife.IQC.Web.Controllers.Api;
 
 /// <summary>
-/// 检验方案解析辅助端点（Doc/26 P2）：建单配置阶段的缺规格预检。
+/// 检验方案解析辅助端点（Doc/18 P2）：建单配置阶段的缺规格预检。
 /// </summary>
 /// <remarks>
 /// 与 <c>GET /api/inspect-plan</c> 的差别：本端点只回答「缺哪些测量项规格」，

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using NewLife.IQC.Entities;
 using XCode;
@@ -6,7 +6,7 @@ using Xunit;
 
 namespace NewLife.IQC.Tests;
 
-/// <summary>通用标志字段（SortCode/Deleted/Enabled）测试，见 Doc/14 §2。</summary>
+/// <summary>通用标志字段（SortCode/Deleted/Enabled）测试，见 Doc/09 §2。</summary>
 public class DotNetCompatFieldTests
 {
     [Fact(DisplayName = "兼容字段：插入时未指定，SortCode/Deleted 默认 0、Enabled 默认 1")]

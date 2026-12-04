@@ -44,7 +44,7 @@ public class ExternalApiAuthAttribute : Attribute, IAuthorizationFilter
             return;
         }
 
-        // 认证通过后把审计身份改写成接口账号：这批数据不是人录的，留痕要能一眼区分（Doc/14 §5.3）。
+        // 认证通过后把审计身份改写成接口账号：这批数据不是人录的，留痕要能一眼区分（Doc/09 §5.3）。
         // 不还原：同一请求内后续所有写入都属于这个应用，请求结束时由 AuditContextMiddleware 统一还原。
         // 留痕 IP 走中间件的归一化口径，避免同一台机器上出现 ::1 与 127.0.0.1 两种写法。
         AuditContext.Current = AuditUser.Create(0, "api:" + appId, AuditContextMiddleware.ResolveClientIp(context.HttpContext));

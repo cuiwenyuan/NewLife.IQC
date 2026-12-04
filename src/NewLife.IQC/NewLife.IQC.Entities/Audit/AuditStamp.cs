@@ -8,7 +8,7 @@ namespace NewLife.IQC.Entities.Audit;
 /// <para>为什么不用 XCode 内置拦截器：<c>TimeInterceptor</c> 可用，但 <c>UserInterceptor</c>/<c>IPInterceptor</c>
 /// 只认 <c>CreateUser</c>/<c>UpdateUser</c> 这一组名字，**不认 <c>CreateUserName</c>/<c>UpdateUserName</c>**；
 /// 而本项目要求同时记编号与姓名（姓名冗余存储，用户改名后历史记录保留当时的名字）。
-/// 详见 <c>Doc/14-业务表审计字段规范.md</c> §5.1。</para>
+/// 详见 <c>Doc/09-业务表审计字段规范.md</c> §5.1。</para>
 /// <para>为什么在 <c>OnInsert</c>/<c>OnUpdate</c> 里做：这两个钩子在 <c>Valid</c> 之后、真正落库之前、且处于事务内，
 /// 此时改字段能稳稳写进 INSERT/UPDATE 语句；放在控制器里则必然漏掉后台维护页、外部接口、复检等旁路写入点。</para>
 /// </remarks>

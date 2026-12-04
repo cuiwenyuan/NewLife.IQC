@@ -18,12 +18,12 @@ public class ReceiptLineController : EntityController<ReceiptLine>
     {
         ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
 
-        // 兼容字段表单规则（Doc/14 §11）：SortCode/Deleted/Enabled 兼容列列表页默认隐藏。
+        // 兼容字段表单规则（Doc/09 §11）：SortCode/Deleted/Enabled 兼容列列表页默认隐藏。
         ListFields.RemoveField(nameof(ReceiptLine.SortCode));
         ListFields.RemoveField(nameof(ReceiptLine.Deleted));
         ListFields.RemoveField(nameof(ReceiptLine.Enabled));
 
-        // 兼容字段表单规则（Doc/14 §11）：Deleted/Enabled 兼容字段在新增/编辑表单一律移除；
+        // 兼容字段表单规则（Doc/09 §11）：Deleted/Enabled 兼容字段在新增/编辑表单一律移除；
         // Enable 新增移除（默认启用，EntityDefaults/EnableStamp 兜底）、编辑保留供停用流转。
         AddFormFields.RemoveField(nameof(ReceiptLine.Deleted));
         AddFormFields.RemoveField(nameof(ReceiptLine.Enabled));
@@ -31,7 +31,7 @@ public class ReceiptLineController : EntityController<ReceiptLine>
         EditFormFields.RemoveField(nameof(ReceiptLine.Deleted));
         EditFormFields.RemoveField(nameof(ReceiptLine.Enabled));
 
-        // 审计留痕字段规则（Doc/14 §11.5）：Create*/Update* 8 列由 AuditStamp 统一填充——
+        // 审计留痕字段规则（Doc/09 §11.5）：Create*/Update* 8 列由 AuditStamp 统一填充——
         // 创建信息不可改、更新信息来自当前用户/IP/时间，新增/编辑表单一律移除。
         foreach (var f in AuditFields.StampFields)
         {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace NewLife.IQC.Web.Dtos;
@@ -7,7 +7,7 @@ namespace NewLife.IQC.Web.Dtos;
 /// 物料默认检验方案（已发布）及其适用项，对应 Doc/04 端点 <c>GET /api/inspect-plan?itemCode=</c>。
 /// 供前端“检验项动态配置”阶段预载默认勾选项。
 /// </summary>
-/// <remarks>缺规格测量项不阻塞（Doc/26 P2）：清单在 <see cref="MissingSpecs"/>，前端就地补录。</remarks>
+/// <remarks>缺规格测量项不阻塞（Doc/18 P2）：清单在 <see cref="MissingSpecs"/>，前端就地补录。</remarks>
 public class InspectPlanDto
 {
     /// <summary>物料编码。</summary>

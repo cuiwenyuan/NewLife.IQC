@@ -122,7 +122,7 @@ public partial class InspectPlan : Entity<InspectPlan>
 
     #region 业务操作
 
-    #region 分类模板解析（2026-11-25，Doc/19）
+    #region 分类模板解析（2026-11-25，Doc/13）
     /// <summary>外观模板类别。</summary>
     public const String CategoryVisual = "Visual";
 
