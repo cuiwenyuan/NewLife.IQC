@@ -15,7 +15,7 @@ namespace NewLife.IQC.Web.Controllers.Api;
 /// 物料主数据查询接口（对应 Doc/04 端点 <c>GET /api/item-masters</c>）。
 /// </summary>
 /// <remarks>
-/// 返回启用中的物料主数据列表，供前端物料下拉选择（替换骨架期 Mock，见 Doc/09 契约调整 P1-1）。
+/// 返回启用中的物料主数据列表，供前端物料下拉选择（替换骨架期 Mock）。
 /// 支持按物料编码 / 名称关键字模糊过滤（不区分大小写）；过滤与排序收敛在 <see cref="NewLife.IQC.Entities.ItemMaster.FindAllActiveByKeyword"/>，Controller 保持薄层。
 /// </remarks>
 [ApiController]

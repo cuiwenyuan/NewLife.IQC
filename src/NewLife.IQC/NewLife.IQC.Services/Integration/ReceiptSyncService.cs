@@ -15,7 +15,8 @@ namespace NewLife.IQC.Services.Integration;
 /// <remarks>
 /// <para>流程：解析水位 → 逐页 <see cref="IReceiptSource.PullAsync"/> → 逐单 <see cref="ReceiptService.Import"/> → 推进水位。</para>
 /// <para>
-/// 失败处理分两层：单据级失败（缺检验方案、料号为空）只计数并收集明细，不中断整批；
+/// 失败处理分两层：单据级失败（料号缺主数据）只计数并收集明细，不中断整批；
+/// 无方案行已降级建空单（2026-12-04 用户定调，与前端「首次手动设置」口径一致），不再失败；
 /// 网络/协议级失败直接结束本次同步，**且不推进水位**，下次（手动或定时）从同一起点重试。
 /// </para>
 /// <para>

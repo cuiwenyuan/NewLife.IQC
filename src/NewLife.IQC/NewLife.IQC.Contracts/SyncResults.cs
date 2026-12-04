@@ -16,6 +16,10 @@ public class ReceiptGenResult
 
     /// <summary>本次生成的检验单号集合；幂等命中时为空。</summary>
     public IList<String> OrderNos { get; set; } = new List<String>();
+
+    /// <summary>无方案降级警告（2026-12-04 用户定调）：料号暂无可用检验方案时已建空单（PlanId=0、无快照行），
+    /// 提示 QE 在录入页手动添加检验项；非空不影响建单成功（200）。</summary>
+    public IList<String> NoPlanWarnings { get; set; } = new List<String>();
 }
 
 /// <summary>主数据批量同步结果（API-02 / API-03 的响应契约）。</summary>

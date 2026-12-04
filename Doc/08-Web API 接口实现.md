@@ -1,6 +1,6 @@
 ﻿# 08 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.55 ｜ 日期：2026-12-04（v2.55：**前端主动拉取入口移除（架构定调：对接以 ERP 主动推送 IQC 为主，IQC 不在前端主动拉 ERP）**——录入页阶段一「同步收货单」横幅与按钮移除、前端 `api/sync.ts` 删除；`/api/sync/*` 端点保留（Cube 后台 `/Basics/DataPull` 运维页承接手动触发，见 §4.4）；RC 未查到提示文案改「请确认 ERP 已推送」；§4.4/§5.1 表述同步，前端 65/65；v2.54：**量具台账端点入册（Doc/27 C-6）**——§2 总览补 `/api/gauge/options`（EnterResult，校准状态徽标口径）与 `/api/gauge/stats`（ConfigurePlan）两行、§3.1.1 新增「量具台账端点」节（提交端硬拦截/警告/快照/复检带出四件套）；检验项 DTO 加可选 `gaugeCode`、提交结果加 `warnings[]`；v2.53：**Doc/26 新端点入册**——§2 端点总览补 5 行（missing-specs / quick / spec-families / family-reference / stats）、§3 方案查询补宽松化行为与 `missingSpecs`/`specFamilyId` 字段、§3.1.1 新增「缺规格预检与就地补录端点」详细节（权限口径 EnterResult / ConfigurePlan、行校验与回落、归族同语义、前端闭环与提交兜底）；v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/26 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/17 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
+> 版本：v2.56 ｜ 日期：2026-12-04（v2.56：**收货建单无方案降级（用户定调：前端已支持「首次手动设置」，同步链路不得强制要求方案）**——API-00 推送与 API-07 拉取共用建单口径 `ReceiptService.GenerateFromReceipt`：无方案/未发布/停用不再抛 400，降级建空单（PlanId=0、PlanVersion=0、三槽位 0、无快照行）并在结果 `noPlanWarnings[]` 提示，QE 在录入页手动添加检验项；缺物料主数据仍 400（上游同步问题，建了空单也无法配置）；响应 DTO 增 `noPlanWarnings` 字段；后端 380/380（新增降级建空单用例）；v2.55：**前端主动拉取入口移除（架构定调：对接以 ERP 主动推送 IQC 为主，IQC 不在前端主动拉 ERP）**——录入页阶段一「同步收货单」横幅与按钮移除、前端 `api/sync.ts` 删除；`/api/sync/*` 端点保留（Cube 后台 `/Basics/DataPull` 运维页承接手动触发，见 §4.4）；RC 未查到提示文案改「请确认 ERP 已推送」；§4.4/§5.1 表述同步，前端 65/65；v2.54：**量具台账端点入册（Doc/27 C-6）**——§2 总览补 `/api/gauge/options`（EnterResult，校准状态徽标口径）与 `/api/gauge/stats`（ConfigurePlan）两行、§3.1.1 新增「量具台账端点」节（提交端硬拦截/警告/快照/复检带出四件套）；检验项 DTO 加可选 `gaugeCode`、提交结果加 `warnings[]`；v2.53：**Doc/26 新端点入册**——§2 端点总览补 5 行（missing-specs / quick / spec-families / family-reference / stats）、§3 方案查询补宽松化行为与 `missingSpecs`/`specFamilyId` 字段、§3.1.1 新增「缺规格预检与就地补录端点」详细节（权限口径 EnterResult / ConfigurePlan、行校验与回落、归族同语义、前端闭环与提交兜底）；v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/26 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/17 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
 > v2.40（2026-11-23，权限受控）：**审核 / 删除 / 整改等动作改为复用魔方授权体系判定**，不再只看角色名。
 > 11 个业务权限点各对应 `Menu` 表一条**隐藏菜单**（`IQC_` 前缀，`Visible=0`，`Sort` 9001–9011），宿主启动时由
 > `IqcPermissionMenuHostedService` → `IqcPermissionCatalog.EnsureMenus()` **幂等登记**；角色授权写在 `Role.Permission`
@@ -910,7 +910,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToS
 
 ## 3.2 POST /api/defect-photo（P1-2）
 
-缺陷照片上传 / 查询（对应 Doc/04「逐件级 + 可多张」与 Doc/09 §2.3）。关联维度 = 检验单 + 检验项 + 第几件（与 `DefectPhoto` 实体一致）。
+缺陷照片上传 / 查询（对应 Doc/04「逐件级 + 可多张」）。关联维度 = 检验单 + 检验项 + 第几件（与 `DefectPhoto` 实体一致）。
 
 ### 上传请求（multipart/form-data）
 
@@ -1031,7 +1031,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ## 4.1. POST /api/inspection-order/{id}/disposition（处置/审核，FR-06/FR-07）
 
-提交只产生系统判定结论（`InspectionOrder.Disposition` = Accept/Reject，`Status` = Review 待审核）；**最终处置由本端点经人工审核落库并锁定**（Doc/09 决策 A）。反向覆盖（拒收改接收 / 接收改拒收）不被允许，须走复检流程。
+提交只产生系统判定结论（`InspectionOrder.Disposition` = Accept/Reject，`Status` = Review 待审核）；**最终处置由本端点经人工审核落库并锁定**。反向覆盖（拒收改接收 / 接收改拒收）不被允许，须走复检流程。
 
 **请求体 `DispositionReviewDto`**：
 
@@ -1090,7 +1090,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ## 4.2. GET /api/inspection-order（检验单查询，P2-1）
 
-检验记录查询页（Doc/09 P2-1）的列表数据源：状态 + 四维筛选（物料/供应商/处置）+ 创建日期范围 + 分页，按 `CreateTime` 倒序。
+检验记录查询页的列表数据源：状态 + 四维筛选（物料/供应商/处置）+ 创建日期范围 + 分页，按 `CreateTime` 倒序。
 
 ### 请求（Query）
 
@@ -1109,7 +1109,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 ### 处理
 
 1. `WhereExpression` 拼接六个可选条件（空值跳过；`ProductionBatchNo` 用 `Contains` 而非等值——ERP 批号大小写/前后缀不统一，等值会筛不到）。
-2. `InspectionOrder.FindAll(exp)` 取全量后 LINQ `OrderByDescending(CreateTime).Skip((pageIndex-1)*pageSize).Take(pageSize)`（XCode 12 无 `PageParameter`，采用手写分页，见 Doc/09 §3 踩坑）。
+2. `InspectionOrder.FindAll(exp)` 取全量后 LINQ `OrderByDescending(CreateTime).Skip((pageIndex-1)*pageSize).Take(pageSize)`（XCode 12 无 `PageParameter`，采用手写分页）。
 3. `SubmitTime` 未录入（`== default(DateTime)`）以 `null` 返回，前端显式区分草稿/已提交。
 
 ### 响应（200，`PagedResult<InspectionOrderListItemDto>`）
@@ -1646,6 +1646,8 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | 2  | `GET /api/inspect-plan?itemCode=NOTEXIST`                     | 404          | ✅ `{"code":404,...}`                           |
 | 3  | `POST /api/inspection-order`                                  | 200 + Reject | ✅ `disposition:"Reject"`、`hasKeyItemFail:true` |
 | 4  | `POST /api/receipt`（物料无方案）                                    | 400 业务提示     | ✅ 业务文案，无堆栈                                     |
+
+> 注：#4 为 v2.56 前口径的历史实测。v2.56 起「物料无方案」改为**降级建空单 200**（响应带 `noPlanWarnings[]`），缺物料主数据仍 400——与前端录入页「未配置方案可手动添加检验项」口径对齐。
 | 5  | `POST /api/inspection-order`（重复 RC 行）                         | 409          | ✅ 含已存在单号提示                                     |
 | 6  | `POST /api/receipt`（首次）                                       | 200 + 单号     | ✅ `IQC-20260808-003`                           |
 | 7  | `POST /api/receipt`（重放）                                       | 200 + 幂等     | ✅ `isDuplicate:true`                           |

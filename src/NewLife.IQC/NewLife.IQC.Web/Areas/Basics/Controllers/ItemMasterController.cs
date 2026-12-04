@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
+using NewLife.IQC.Entities.Audit;
 using NewLife.IQC.Services;
 
 namespace NewLife.IQC.Web.Areas.Basics.Controllers;
@@ -61,6 +62,14 @@ public class ItemMasterController : EntityController<ItemMaster>
         AddFormFields.RemoveField(nameof(ItemMaster.Enable));
         EditFormFields.RemoveField(nameof(ItemMaster.Deleted));
         EditFormFields.RemoveField(nameof(ItemMaster.Enabled));
+
+        // 审计留痕字段规则（Doc/14 §11.5）：Create*/Update* 8 列由 AuditStamp 统一填充——
+        // 创建信息不可改、更新信息来自当前用户/IP/时间，新增/编辑表单一律移除。
+        foreach (var f in AuditFields.StampFields)
+        {
+            AddFormFields.RemoveField(f);
+            EditFormFields.RemoveField(f);
+        }
     }
 
     /// <summary>渲染重算归族运维页（Doc/26 P1）。</summary>

@@ -555,7 +555,7 @@ public class InspectionOrderSubmitService
 
     /// <summary>
     /// 归一化逐件值类型：契约允许英文（Visual/Numeric/Function）或内部中文（目视/数值/性能），
-    /// 统一映射为 <see cref="InspectionJudger"/> 内部中文常量，避免前端词表与存储词表强耦合（Doc/09 P0-2）。
+    /// 统一映射为 <see cref="InspectionJudger"/> 内部中文常量，避免前端词表与存储词表强耦合。
     /// </summary>
     /// <param name="valueType">原始值类型。</param>
     /// <returns>内部中文常量。</returns>

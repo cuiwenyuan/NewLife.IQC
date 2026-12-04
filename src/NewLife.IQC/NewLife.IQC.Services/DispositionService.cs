@@ -5,7 +5,7 @@ using NewLife.IQC.Services.Dtos;
 namespace NewLife.IQC.Services;
 
 /// <summary>
-/// 处置（审核）服务：落最终处置结论并锁定检验单（FR-06 / FR-07，对应 Doc/09 决策 A）。
+/// 处置（审核）服务：落最终处置结论并锁定检验单（FR-06 / FR-07）。
 /// </summary>
 /// <remarks>
 /// 提交只产生系统判定，最终「接收 / 拒收 / 让步接收」由人工决定。本服务负责该动作的规则与落库：

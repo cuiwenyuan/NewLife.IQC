@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 namespace NewLife.IQC.Web.Dtos;
 
 /// <summary>
-/// 缺陷照片上传请求（multipart/form-data），对应 Doc/04「逐件级 + 可多张」与 Doc/09 P1-2。
+/// 缺陷照片上传请求（multipart/form-data），对应 Doc/04「逐件级 + 可多张」。
 /// 关联维度 = 检验单 + 检验项 + 第几件（与数据模型 <see cref="NewLife.IQC.Entities.DefectPhoto"/> 一致）。
 /// </summary>
 public class DefectPhotoUploadDto

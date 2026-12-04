@@ -203,8 +203,8 @@ public class ReceiptServiceTests
         }
     }
 
-    [Fact(DisplayName = "无方案：物料缺已发布默认方案时抛出业务异常（挂起告警）")]
-    public void Generate_NoPlan_Throws()
+    [Fact(DisplayName = "无方案：降级建空单（PlanId=0、无快照行），不再中断收货建单")]
+    public void Generate_NoPlan_CreatesEmptyOrder()
     {
         var dbPath = NewDb();
         try
@@ -231,8 +231,23 @@ public class ReceiptServiceTests
                 ReceivedQty = 50
             };
 
-            Assert.Throws<IqcBusinessException>(() =>
-                new ReceiptService(10).GenerateFromReceipt(receipt, new List<ReceiptLine> { line }));
+            var result = new ReceiptService(10).GenerateFromReceipt(receipt, new List<ReceiptLine> { line });
+
+            Assert.False(result.IsDuplicate);
+            var order = Assert.Single(result.Orders);
+            Assert.Equal(0, order.PlanId);
+            Assert.Equal(0, order.PlanVersion);
+            Assert.Equal(0, order.VisualPlanId);
+            Assert.Equal(0, order.FunctionPlanId);
+            Assert.Equal(0, order.DimensionPlanId);
+            Assert.Equal("Pending", order.Status);
+
+            // 无快照行：录入页首次手动添加检验项
+            Assert.Empty(InspectOrderItem.FindAllByOrderId(order.Id));
+
+            var warning = Assert.Single(result.NoPlanWarnings);
+            Assert.Contains("暂无可用检验方案", warning);
+            Assert.Contains("M002", warning);
         }
         finally
         {

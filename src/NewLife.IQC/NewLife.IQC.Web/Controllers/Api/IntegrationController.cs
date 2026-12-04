@@ -90,7 +90,8 @@ public class IntegrationController : ControllerBase
         return Ok(new ReceiptGenResult
         {
             IsDuplicate = result.IsDuplicate,
-            OrderNos = result.Orders.Select(o => o.OrderNo).ToList()
+            OrderNos = result.Orders.Select(o => o.OrderNo).ToList(),
+            NoPlanWarnings = result.NoPlanWarnings
         });
     }
 

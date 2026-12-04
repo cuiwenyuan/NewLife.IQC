@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Threading;
@@ -134,13 +135,15 @@ public class ReceiptSyncTests
         }
     }
 
-    [Fact(DisplayName = "拉取同步：单条缺检验方案计入失败，不影响同批其它单据")]
-    public async Task Pull_Failure_DoesNotBlockBatch()
+    [Fact(DisplayName = "拉取同步：无方案行降级建空单，不阻塞同批其它单据")]
+    public async Task Pull_NoPlan_DegradesToEmptyOrder()
     {
         var dbPath = TestDb.NewDb();
         try
         {
             TestDb.SeedPlanWithItems();
+            // 有主数据但未绑定任何方案 → 降级建空单（2026-12-04 用户定调，与前端「首次手动设置」口径一致）
+            new ItemMaster { ItemCode = "NO-PLAN", ItemName = "无方案物料", Enable = true }.Insert();
 
             var source = new FakeReceiptSource();
             source.Pages.Add(new ReceiptSyncPage
@@ -153,11 +156,49 @@ public class ReceiptSyncTests
 
             Assert.True(result.Success);
             Assert.Equal(2, result.Fetched);
+            Assert.Equal(2, result.Created);
+            Assert.Equal(0, result.Failed);
+            Assert.Empty(result.Failures);
+
+            // 空单落库：PlanId=0、无快照行，等 QE 在录入页首次手动配置
+            var badOrders = InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-SYNC-BAD").ToList();
+            var bad = Assert.Single(badOrders);
+            Assert.Equal(0, bad.PlanId);
+            Assert.Empty(InspectOrderItem.FindAllByOrderId(bad.Id));
+            Assert.NotNull(Receipt.FindByRCNumber("RC-SYNC-BAD"));
+            Assert.NotNull(Receipt.FindByRCNumber("RC-SYNC-OK"));
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "拉取同步：料号缺主数据仍计失败，不影响同批其它单据")]
+    public async Task Pull_Failure_DoesNotBlockBatch()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            TestDb.SeedPlanWithItems();
+
+            var source = new FakeReceiptSource();
+            source.Pages.Add(new ReceiptSyncPage
+            {
+                Total = 2,
+                // NO-PLAN 无物料主数据 → 建了空单也无法配置，保持失败语义（上游同步问题）
+                Items = { MakeItem("RC-SYNC-BAD", "NO-PLAN"), MakeItem("RC-SYNC-OK") }
+            });
+
+            var result = await new ReceiptSyncService(source, PullOptions()).SyncAsync();
+
+            Assert.True(result.Success);
+            Assert.Equal(2, result.Fetched);
             Assert.Equal(1, result.Created);
             Assert.Equal(1, result.Failed);
             var failure = Assert.Single(result.Failures);
             Assert.Equal("RC-SYNC-BAD", failure.Key);
-            Assert.Contains("检验方案", failure.Message);
+            Assert.Contains("不存在", failure.Message);
 
             // 失败单整体回滚，不留半成品收货单
             Assert.Null(Receipt.FindByRCNumber("RC-SYNC-BAD"));

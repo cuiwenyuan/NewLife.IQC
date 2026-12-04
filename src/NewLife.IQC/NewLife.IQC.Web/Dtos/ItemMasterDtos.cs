@@ -5,7 +5,7 @@ namespace NewLife.IQC.Web.Dtos;
 
 /// <summary>
 /// 物料主数据摘要，对应 Doc/04 端点 <c>GET /api/item-masters</c>。
-/// 供前端物料下拉选择，替换骨架期的 Mock（见 Doc/09 契约调整 P1-1）。
+/// 供前端物料下拉选择，替换骨架期的 Mock。
 /// </summary>
 public class ItemMasterDto
 {

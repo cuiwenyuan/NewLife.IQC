@@ -15,7 +15,9 @@ namespace NewLife.IQC.Services;
 /// <list type="number">
 ///   <item><description>幂等：外部单据标识（<c>ExternalReceiptId</c>）重复推送返回已存在结果。</description></item>
 ///   <item><description>查物料默认“已发布”检验方案并冻结版本号到检验单（标准快照，历史可重现）。</description></item>
-///   <item><description>无方案 → 抛出 <see cref="IqcBusinessException"/>（挂起告警，由上层捕获提示 QE）。</description></item>
+///   <item><description>无方案 → 降级建空单（PlanId=0、无快照行，警告提示），不中断收货建单——
+///   前端录入页已支持「未配置方案 → 首次手动添加检验项」，两条路径口径一致（2026-12-04 用户定调）；
+///   料号主数据缺失仍失败（上游同步问题，建了空单也无法配置）。</description></item>
 ///   <item><description>按抽样双模式计算三类件数（默认 5/3/1，钳制到系统上限），生成检验单项标准快照与逐件空网格（默认合格）。</description></item>
 ///   <item><description>物料级 N/A（<c>InspectPlanLine.IsApplicable=false</c>）项目排除，不进网格、不进判定分母。</description></item>
 /// </list>
@@ -54,6 +56,10 @@ public class ReceiptService
         public IList<InspectionOrder> Orders { get; set; } = new List<InspectionOrder>();
         /// <summary>缺规格警告（Doc/26 P2）：按单据行记录「料号缺 N 项尺寸规格」；宽松模式下不阻塞建单，质检员就地补录后可检。</summary>
         public IList<String> MissingSpecWarnings { get; set; } = new List<String>();
+
+        /// <summary>无方案降级警告（2026-12-04 用户定调）：按单据行记录「料号暂无可用检验方案，已建空单」；
+        /// 建单不再因方案缺失中断，QE 在检验录入页手动添加检验项或在后台绑定方案后下次建单自动带出。</summary>
+        public IList<String> NoPlanWarnings { get; set; } = new List<String>();
     }
 
     /// <summary>
@@ -99,17 +105,33 @@ public class ReceiptService
                 line.ReceiptId = receipt.Id;
                 line.RCNumber = receipt.RCNumber;
 
-                // 分类模板解析：料号例外 > 族默认，三模板汇总成一张检验单（Doc/19）
-                var resolver = new PlanResolveService();
-                var plans = resolver.FindEffectivePlans(line.ItemCode);
-                var primaryPlan = plans.Primary;
+                // 分类模板解析：料号例外 > 族默认，三模板汇总成一张检验单（Doc/19）。
+                // 宽松化（2026-12-04 用户定调）：前端录入页已支持「未配置方案 → 首次手动添加检验项」，
+                // 收货建单不再因无方案/未发布/停用中断——降级建空单（PlanId=0、无快照行）+ 警告提示。
+                // 料号主数据缺失仍失败：那是上游同步问题，建了空单录入页也无法配置。
+                if (ItemMaster.FindByItemCode(line.ItemCode?.Trim()) == null)
+                    throw new IqcBusinessException($"料号 {line.ItemCode} 不存在，请先同步物料主数据后再建单");
 
-                line.PlanId = primaryPlan.Id;
+                var resolver = new PlanResolveService();
+                EffectivePlanSet plans;
+                try
+                {
+                    plans = resolver.FindEffectivePlans(line.ItemCode);
+                }
+                catch (IqcBusinessException ex)
+                {
+                    plans = null;
+                    result.NoPlanWarnings.Add(
+                        $"{line.RCNumber}/{line.RCLineNo} 料号 {line.ItemCode} 暂无可用检验方案（{ex.Message}），已建空单，请在检验录入页手动添加检验项");
+                }
+
+                var primaryPlan = plans?.Primary;
+                line.PlanId = primaryPlan?.Id ?? 0;
 
                 var order = BuildOrder(receipt, line, primaryPlan);
-                order.VisualPlanId = plans.Visual?.Id ?? 0;
-                order.FunctionPlanId = plans.Function?.Id ?? 0;
-                order.DimensionPlanId = plans.Dimension?.Id ?? 0;
+                order.VisualPlanId = plans?.Visual?.Id ?? 0;
+                order.FunctionPlanId = plans?.Function?.Id ?? 0;
+                order.DimensionPlanId = plans?.Dimension?.Id ?? 0;
                 order.Insert();
                 line.InspectCount = order.InspectCount;
                 line.Insert();
@@ -117,26 +139,30 @@ public class ReceiptService
                 // 汇总后的适用明细 → 检验项标准快照 + 逐件网格。
                 // 宽松模式（Doc/26 P2）：缺规格测量项跳过不建快照行（不按 0 建快照，0 会误判合格），
                 // 收货建单不再因缺规格中断；质检员在录入页就地补录后，配置区可补加该项。
-                var missing = new List<MissingSpecItem>();
-                var planItems = resolver.FindEffectiveItemsLenient(line.ItemCode, missing);
-                if (missing.Count > 0)
-                    result.MissingSpecWarnings.Add(
-                        $"{line.RCNumber}/{line.RCLineNo} 料号 {line.ItemCode} 缺 {missing.Count} 项尺寸规格（{String.Join("、", missing.Select(m => m.ItemName))}），已在录入页就地补录后可用");
-                foreach (var pi in planItems)
+                // 无方案降级单：无快照行，录入页手动添加检验项后提交。
+                if (plans != null)
                 {
-                    if (pi.IsApplicable == false) continue;
+                    var missing = new List<MissingSpecItem>();
+                    var planItems = resolver.FindEffectiveItemsLenient(line.ItemCode, missing);
+                    if (missing.Count > 0)
+                        result.MissingSpecWarnings.Add(
+                            $"{line.RCNumber}/{line.RCLineNo} 料号 {line.ItemCode} 缺 {missing.Count} 项尺寸规格（{String.Join("、", missing.Select(m => m.ItemName))}），已在录入页就地补录后可用");
+                    foreach (var pi in planItems)
+                    {
+                        if (pi.IsApplicable == false) continue;
 
-                    var dict = InspectItem.FindByInspectItemCode(pi.InspectItemCode);
-                    var itemName = dict?.ItemName ?? pi.InspectItemCode;
-                    var sampleCount = ResolveItemSampleCount(pi, order);
+                        var dict = InspectItem.FindByInspectItemCode(pi.InspectItemCode);
+                        var itemName = dict?.ItemName ?? pi.InspectItemCode;
+                        var sampleCount = ResolveItemSampleCount(pi, order);
 
-                    var oi = SamplingService.CreateOrderItemFromPlan(pi, itemName, sampleCount, SamplingService.SourceFromPlan);
-                    oi.OrderId = order.Id;
-                    oi.Insert();
+                        var oi = SamplingService.CreateOrderItemFromPlan(pi, itemName, sampleCount, SamplingService.SourceFromPlan);
+                        oi.OrderId = order.Id;
+                        oi.Insert();
 
-                    var valueType = SamplingService.ResolveValueType(pi.Category);
-                    var grid = SamplingService.CreateRecordGrid(order.Id, oi.Id, sampleCount, valueType);
-                    foreach (var rec in grid) rec.Insert();
+                        var valueType = SamplingService.ResolveValueType(pi.Category);
+                        var grid = SamplingService.CreateRecordGrid(order.Id, oi.Id, sampleCount, valueType);
+                        foreach (var rec in grid) rec.Insert();
+                    }
                 }
 
                 result.Orders.Add(order);
@@ -168,7 +194,7 @@ public class ReceiptService
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentException">收货单号或行集合为空。</exception>
-    /// <exception cref="IqcBusinessException">某行物料缺少已发布检验方案。</exception>
+    /// <exception cref="IqcBusinessException">某行物料缺少主数据（方案缺失已降级建空单，不再失败）。</exception>
     public ReceiptImportResult Import(ReceiptSyncItem item)
     {
         if (item == null) throw new ArgumentNullException(nameof(item));
@@ -213,6 +239,7 @@ public class ReceiptService
     /// <summary>
     /// 构造一张检验单抬头（状态 Pending，抽样双模式默认 5/3/1，钳制上限）。
     /// </summary>
+    /// <param name="plan">主方案快照来源；null 表示无方案降级单（PlanId=0、版本 0，录入页首次手动配置）。</param>
     private InspectionOrder BuildOrder(Receipt receipt, ReceiptLine line, InspectPlan plan)
     {
         var counts = SamplingService.ResolveSampleCounts(
@@ -237,8 +264,8 @@ public class ReceiptService
             SupplierCode = receipt.SupplierCode,
             // 生产批号随行快照：同批到货可能拆多个 RC 行，抬头上带着才能跨行追溯
             ProductionBatchNo = line.ProductionBatchNo?.Trim(),
-            PlanId = plan.Id,
-            PlanVersion = plan.Version,
+            PlanId = plan?.Id ?? 0,
+            PlanVersion = plan?.Version ?? 0,
             SampleMode = SamplingService.ModeCategory,
             SampleCountVisual = counts.Visual,
             SampleCountDimension = counts.Dimension,

@@ -6,7 +6,7 @@ namespace NewLife.IQC.Services.Dtos;
 // 留在 NewLife.IQC.Web/Dtos 会让 Services 反向依赖 Web。JSON 形状与字段名未变，前端零影响。
 
 /// <summary>
-/// 处置/审核请求体（FR-06/FR-07，独立审核动作，对应 Doc/09 决策 A）。
+/// 处置/审核请求体（FR-06/FR-07，独立审核动作）。
 /// 与提交判定解耦：提交只产生系统判定结论，最终处置由本端点经人工审核落库并锁定。
 /// </summary>
 public class DispositionReviewDto

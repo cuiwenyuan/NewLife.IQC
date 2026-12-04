@@ -788,7 +788,7 @@ public class ApiControllerTests
 
     #endregion
 
-    #region P2：查询 / 草稿 / 报告（Doc/09 §3）
+    #region P2：查询 / 草稿 / 报告
 
     [Fact(DisplayName = "API·检验单查询：四维筛选 + 分页")]
     public void InspectionOrder_Get_FiltersAndPaginates()

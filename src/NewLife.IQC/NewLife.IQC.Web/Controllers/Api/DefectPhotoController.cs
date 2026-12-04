@@ -16,7 +16,7 @@ using NewLife.IQC.Web.Security;
 namespace NewLife.IQC.Web.Controllers.Api;
 
 /// <summary>
-/// 缺陷照片接口（对应 Doc/04「逐件级 + 可多张」与 Doc/09 P1-2）。
+/// 缺陷照片接口（对应 Doc/04「逐件级 + 可多张」）。
 /// </summary>
 /// <remarks>
 /// 关联维度 = 检验单 + 检验项 + 第几件（与数据模型 <see cref="DefectPhoto"/> 一致）。

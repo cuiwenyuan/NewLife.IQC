@@ -176,7 +176,7 @@ public class InspectionOrderController : ControllerBase
 
     /// <summary>
     /// 检验单详情：还原完整提交内容（含检验项与逐件网格），
-    /// 供前端「载入草稿续录」回填（Doc/09 决策；FR-续录）。不存在返回 404。
+    /// 供前端「载入草稿续录」回填（FR-续录）。不存在返回 404。
     /// </summary>
     /// <param name="id">检验单 Id。</param>
     /// <returns>可重新提交的完整表单 DTO；不存在返回 404。</returns>
@@ -264,7 +264,7 @@ public class InspectionOrderController : ControllerBase
 
     #region 审核与复检
     /// <summary>
-    /// 提交处置/审核结论（FR-06/FR-07，独立审核动作，对应 Doc/09 决策 A）。
+    /// 提交处置/审核结论（FR-06/FR-07，独立审核动作）。
     /// 接收人工最终处置（接收 / 拒收 / 让步接收 + 批准人），落库并锁定检验单。
     /// 反向覆盖（拒收改接收 / 接收改拒收）不被允许，须走复检流程。
     /// </summary>

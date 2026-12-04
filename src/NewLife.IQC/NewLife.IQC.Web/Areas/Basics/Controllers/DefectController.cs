@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
+using NewLife.IQC.Entities.Audit;
 
 namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
@@ -40,5 +41,13 @@ public class DefectController : EntityController<Defect>
         AddFormFields.RemoveField(nameof(Defect.Enable));
         EditFormFields.RemoveField(nameof(Defect.Deleted));
         EditFormFields.RemoveField(nameof(Defect.Enabled));
+
+        // 审计留痕字段规则（Doc/14 §11.5）：Create*/Update* 8 列由 AuditStamp 统一填充——
+        // 创建信息不可改、更新信息来自当前用户/IP/时间，新增/编辑表单一律移除。
+        foreach (var f in AuditFields.StampFields)
+        {
+            AddFormFields.RemoveField(f);
+            EditFormFields.RemoveField(f);
+        }
     }
 }
