@@ -32,6 +32,18 @@ export const TOKEN_KEY = 'iqc_access_token';
 
 export type AuthMode = 'mvc' | 'webapi';
 
+// 认证端点的后端站点根（2026-12-04 随免 URL Rewrite 独立部署一起引入）：
+//   · config.js 的 apiBase 约定为「后端站点地址（含 /api）」，业务接口直接用；
+//   · 但登录端点 /Auth/*、/Sso/* 在后端**根路径**（无 /api 前缀），
+//     所以这里剥掉末尾 /api 得到后端站点根，供下方两个认证 axios 实例使用。
+//   · apiBase 留空 = 同域部署（方案 A）或 vite dev proxy（开发期），此时根为 ''，行为与旧版一致。
+const runtimeApiBase = typeof window !== 'undefined'
+  ? window.__IQC_CONFIG__?.apiBase?.trim() || ''
+  : '';
+
+const backendOrigin = (runtimeApiBase || import.meta.env.VITE_API_BASE || '')
+  .replace(/\/api\/?$/i, '');
+
 /** 认证模式：环境变量优先，默认按 WebAPI 版（当前部署形态，2026-12-01 由 MVC 版切换而来）。 */
 export const authMode: AuthMode = (import.meta.env.VITE_AUTH_MODE || 'webapi').toLowerCase() === 'mvc'
   ? 'mvc'
@@ -106,7 +118,7 @@ function normalizeUser(payload: any): AuthUserInfo {
 // ===== MVC 版（NewLife.Cube.Core）：OAuth2 换会话 Cookie =====
 
 // 会话 Cookie 是认证载体，必须 withCredentials；开发期由 vite 代理成同源，生产期建议同域部署。
-const mvcHttp = axios.create({ baseURL: '', timeout: 30000, withCredentials: true });
+const mvcHttp = axios.create({ baseURL: backendOrigin, timeout: 30000, withCredentials: true });
 
 // 客户端凭据来自魔方后台「Cube 区域 → 应用」（OAuthApp）：需 Enable=1 且 Scopes 含 password。
 const CLIENT_Id = import.meta.env.VITE_IQC_CLIENT_Id || 'iqc-spa';
@@ -183,7 +195,7 @@ const mvcStrategy: AuthStrategy = {
 
 // ===== WebAPI 版（NewLife.Cube）：Bearer 令牌 =====
 
-const webApiHttp = axios.create({ baseURL: '', timeout: 30000 });
+const webApiHttp = axios.create({ baseURL: backendOrigin, timeout: 30000, withCredentials: true });
 
 /** WebAPI 版魔方的认证端点（实测于 6.16.2026.1030，见 Doc/06 §12.6）。 */
 const webApiStrategy: AuthStrategy = {

@@ -21,9 +21,16 @@ declare module 'axios' {
   }
 }
 
-// baseURL 指向 /api，由 vite dev proxy 转发到后端宿主（见 vite.config.ts）。
+// baseURL 三级解析（2026-12-04 支持前端独立部署免 URL Rewrite）：
+//   1. 运行时配置 public/config.js 的 apiBase（部署后改文件即生效，优先级最高）；
+//   2. 构建时环境变量 VITE_API_BASE；
+//   3. 兜底同域 /api（IIS 同站或 vite dev proxy 场景）。
+// 跨域直连时需后端开 CORS（appsettings Cors:AllowedOrigins）并包含前端站点地址。
+const runtimeApiBase =
+  typeof window !== 'undefined' ? window.__IQC_CONFIG__?.apiBase?.trim() || '' : '';
+
 const http = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE || '/api',
+  baseURL: runtimeApiBase || import.meta.env.VITE_API_BASE || '/api',
   timeout: 30000,
   // 携带凭据：MVC 版魔方靠 .Cube.Session 会话 Cookie 认证时必须带；
   // WebAPI 版走 Bearer，多带 Cookie 无副作用。开发期 vite 把 /api 代理成同源，生产期建议同域部署。

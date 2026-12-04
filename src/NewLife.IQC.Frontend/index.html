@@ -7,6 +7,9 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- 运行时配置（public/config.js 随 dist 发布）：apiBase 指向后端 API，留空=同域 /api。
+         必须在入口模块之前加载，IIS 独立部署改此文件即可切换后端地址，免 URL Rewrite。 -->
+    <script src="/config.js"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

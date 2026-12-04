@@ -24,3 +24,11 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** 运行时配置（public/config.js，随 dist 发布；部署后改文件即生效，无需重新构建）。 */
+interface Window {
+  __IQC_CONFIG__?: {
+    /** 后端 API 地址（以 /api 结尾）；留空 = 同域 /api。跨域时后端 Cors:AllowedOrigins 须含前端站点地址。 */
+    apiBase?: string;
+  };
+}
