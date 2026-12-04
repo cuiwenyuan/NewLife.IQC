@@ -48,6 +48,14 @@ public class ItemMasterController : EntityController<ItemMaster>
         EditFormFields.RemoveField(nameof(ItemMaster.DefaultVisualPlanId));
         EditFormFields.RemoveField(nameof(ItemMaster.DefaultFunctionPlanId));
         EditFormFields.RemoveField(nameof(ItemMaster.DefaultDimensionPlanId));
+
+        // 兼容字段表单规则（Doc/14 §11）：Deleted/Enabled 兼容字段在新增/编辑表单一律移除；
+        // Enable 新增移除（默认启用，EntityDefaults/EnableStamp 兜底）、编辑保留供停用流转。
+        AddFormFields.RemoveField(nameof(ItemMaster.Deleted));
+        AddFormFields.RemoveField(nameof(ItemMaster.Enabled));
+        AddFormFields.RemoveField(nameof(ItemMaster.Enable));
+        EditFormFields.RemoveField(nameof(ItemMaster.Deleted));
+        EditFormFields.RemoveField(nameof(ItemMaster.Enabled));
     }
 
     /// <summary>渲染重算归族运维页（Doc/26 P1）。</summary>

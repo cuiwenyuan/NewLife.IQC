@@ -18,5 +18,13 @@ public class ProductFamilyController : EntityController<ProductFamily>
         AddFormFields.RemoveField(nameof(ProductFamily.DefaultFunctionPlanId));
         EditFormFields.RemoveField(nameof(ProductFamily.DefaultVisualPlanId));
         EditFormFields.RemoveField(nameof(ProductFamily.DefaultFunctionPlanId));
+
+        // 兼容字段表单规则（Doc/14 §11）：Deleted/Enabled 兼容字段在新增/编辑表单一律移除；
+        // Enable 新增移除（默认启用，EntityDefaults/EnableStamp 兜底）、编辑保留供停用流转。
+        AddFormFields.RemoveField(nameof(ProductFamily.Deleted));
+        AddFormFields.RemoveField(nameof(ProductFamily.Enabled));
+        AddFormFields.RemoveField(nameof(ProductFamily.Enable));
+        EditFormFields.RemoveField(nameof(ProductFamily.Deleted));
+        EditFormFields.RemoveField(nameof(ProductFamily.Enabled));
     }
 }

@@ -16,5 +16,13 @@ public class ReceiptLineController : EntityController<ReceiptLine>
     static ReceiptLineController()
     {
         ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
+
+        // 兼容字段表单规则（Doc/14 §11）：Deleted/Enabled 兼容字段在新增/编辑表单一律移除；
+        // Enable 新增移除（默认启用，EntityDefaults/EnableStamp 兜底）、编辑保留供停用流转。
+        AddFormFields.RemoveField(nameof(ReceiptLine.Deleted));
+        AddFormFields.RemoveField(nameof(ReceiptLine.Enabled));
+        AddFormFields.RemoveField(nameof(ReceiptLine.Enable));
+        EditFormFields.RemoveField(nameof(ReceiptLine.Deleted));
+        EditFormFields.RemoveField(nameof(ReceiptLine.Enabled));
     }
 }

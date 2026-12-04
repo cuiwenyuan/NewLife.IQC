@@ -21,5 +21,13 @@ public class ReceiptController : EntityController<Receipt>
     {
         // 列表页只保留业务字段，隐藏创建/更新/备注等扩展列（Cube 约定优于配置）。
         ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
+
+        // 兼容字段表单规则（Doc/14 §11）：Deleted/Enabled 兼容字段在新增/编辑表单一律移除；
+        // Enable 新增移除（默认启用，EntityDefaults/EnableStamp 兜底）、编辑保留供停用流转。
+        AddFormFields.RemoveField(nameof(Receipt.Deleted));
+        AddFormFields.RemoveField(nameof(Receipt.Enabled));
+        AddFormFields.RemoveField(nameof(Receipt.Enable));
+        EditFormFields.RemoveField(nameof(Receipt.Deleted));
+        EditFormFields.RemoveField(nameof(Receipt.Enabled));
     }
 }

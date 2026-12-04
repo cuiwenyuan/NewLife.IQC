@@ -16,5 +16,13 @@ public class SpecFamilyController : EntityController<SpecFamily>
         ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
         AddFormFields.RemoveField(nameof(SpecFamily.DefaultDimensionPlanId));
         EditFormFields.RemoveField(nameof(SpecFamily.DefaultDimensionPlanId));
+
+        // 兼容字段表单规则（Doc/14 §11）：Deleted/Enabled 兼容字段在新增/编辑表单一律移除；
+        // Enable 新增移除（默认启用，EntityDefaults/EnableStamp 兜底）、编辑保留供停用流转。
+        AddFormFields.RemoveField(nameof(SpecFamily.Deleted));
+        AddFormFields.RemoveField(nameof(SpecFamily.Enabled));
+        AddFormFields.RemoveField(nameof(SpecFamily.Enable));
+        EditFormFields.RemoveField(nameof(SpecFamily.Deleted));
+        EditFormFields.RemoveField(nameof(SpecFamily.Enabled));
     }
 }

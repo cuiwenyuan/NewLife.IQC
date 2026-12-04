@@ -18,5 +18,13 @@ public class ItemGroupMapController : EntityController<ItemGroupMap>
     static ItemGroupMapController()
     {
         ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
+
+        // 兼容字段表单规则（Doc/14 §11）：Deleted/Enabled 兼容字段在新增/编辑表单一律移除；
+        // Enable 新增移除（默认启用，EntityDefaults/EnableStamp 兜底）、编辑保留供停用流转。
+        AddFormFields.RemoveField(nameof(ItemGroupMap.Deleted));
+        AddFormFields.RemoveField(nameof(ItemGroupMap.Enabled));
+        AddFormFields.RemoveField(nameof(ItemGroupMap.Enable));
+        EditFormFields.RemoveField(nameof(ItemGroupMap.Deleted));
+        EditFormFields.RemoveField(nameof(ItemGroupMap.Enabled));
     }
 }
