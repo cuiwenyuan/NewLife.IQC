@@ -1,6 +1,7 @@
 #nullable disable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NewLife;
 using XCode;
 using XCode.DataAccessLayer;
@@ -69,6 +70,16 @@ public partial class InspectionOrder
         /// <returns>该状态的单据数量。</returns>
         public static Int32 CountByStatus(String status)
             => (Int32)FindCount(_.Status == status);
+
+        /// <summary>按收货单号集合批量取检验单（收货单查询页标注「行已有检验单」用，避免逐行查询）。</summary>
+        /// <param name="rcNumbers">收货单号集合（一页最多几十个）。</param>
+        /// <returns>命中的检验单；空集合返回空列表。</returns>
+        public static IList<InspectionOrder> FindAllByRCNumbers(IList<String> rcNumbers)
+        {
+            if (rcNumbers == null || rcNumbers.Count == 0) return [];
+
+            return FindAll(_.RCNumber.In(rcNumbers)) ?? [];
+        }
     }
 }
 
@@ -246,5 +257,87 @@ public partial class InspectPlan
                 & _.Category == category
                 & _.Status == "Published"
                 & _.Id != excludeId);
+    }
+}
+
+/// <summary>收货单的数据层查询。</summary>
+public partial class Receipt
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>收货单查询页主查询：收货单号/供应商编码模糊 + 料号（经收货单行）过滤，分页。</summary>
+        /// <remarks>
+        /// 料号不在收货单抬头，而在收货单行上——先查命中料号的行的 ReceiptId 集合，再用 In 过滤抬头。
+        /// 查询页是全员的只读入口，用 FindCount + 按页取的真·分页（与 ChangeLog.SearchPaged 同款），
+        /// 不做「整表读进内存再 Skip/Take」。
+        /// </remarks>
+        /// <param name="rcNumber">收货单号（模糊，可空）。</param>
+        /// <param name="supplierCode">供应商编码（模糊，可空）。</param>
+        /// <param name="itemCode">料号（模糊，可空；经收货单行过滤）。</param>
+        /// <param name="pageIndex">页码，从 1 开始。</param>
+        /// <param name="pageSize">页大小（调用方钳制上限）。</param>
+        /// <param name="total">符合条件的总行数。</param>
+        /// <returns>当前页收货单，按编号倒序（近似创建倒序）。</returns>
+        public static IList<Receipt> SearchForQuery(String rcNumber, String supplierCode, String itemCode,
+            Int32 pageIndex, Int32 pageSize, out Int32 total)
+        {
+            var exp = new WhereExpression();
+
+            if (!rcNumber.IsNullOrEmpty()) exp &= _.RCNumber.Contains(rcNumber.Trim());
+            if (!supplierCode.IsNullOrEmpty()) exp &= _.SupplierCode.Contains(supplierCode.Trim());
+
+            if (!itemCode.IsNullOrEmpty())
+            {
+                // 料号过滤下沉到收货单行：先取命中行的 ReceiptId 集合，再用 In 过滤抬头。
+                // 集合为空说明没有任何行含该料号 → 直接短路返回，避免无谓的抬头查询。
+                var receiptIds = ReceiptLine.Finder.FindReceiptIdsByItemCode(itemCode);
+                if (receiptIds.Count == 0)
+                {
+                    total = 0;
+                    return [];
+                }
+                exp &= _.Id.In(receiptIds);
+            }
+
+            total = (Int32)FindCount(exp, null, null, 0, 0);
+            if (total == 0) return [];
+
+            var skip = (pageIndex - 1) * pageSize;
+            if (skip >= total) return [];
+
+            return FindAll(exp, "Id Desc", null, skip, pageSize) ?? [];
+        }
+    }
+}
+
+/// <summary>收货单行的数据层查询。</summary>
+public partial class ReceiptLine
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>查含指定料号（模糊）的收货单行的 ReceiptId 去重集合（收货单查询页的料号过滤用）。</summary>
+        /// <param name="itemCode">料号（模糊匹配）。</param>
+        /// <returns>去重后的 ReceiptId 集合；无命中返回空集合。</returns>
+        public static IList<Int32> FindReceiptIdsByItemCode(String itemCode)
+        {
+            if (itemCode.IsNullOrEmpty()) return [];
+
+            return FindAll(_.ItemCode.Contains(itemCode.Trim()))
+                .Select(l => l.ReceiptId)
+                .Distinct()
+                .ToList();
+        }
+
+        /// <summary>按收货单 Id 集合批量取收货单行（收货单查询页展示行明细用，避免逐单查询）。</summary>
+        /// <param name="receiptIds">收货单 Id 集合（一页最多几十个）。</param>
+        /// <returns>命中的收货单行；空集合返回空列表。</returns>
+        public static IList<ReceiptLine> FindAllByReceiptIds(IList<Int32> receiptIds)
+        {
+            if (receiptIds == null || receiptIds.Count == 0) return [];
+
+            return FindAll(_.ReceiptId.In(receiptIds)) ?? [];
+        }
     }
 }

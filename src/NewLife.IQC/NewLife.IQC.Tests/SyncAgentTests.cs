@@ -59,14 +59,28 @@ public class SyncAgentTests
     {
         public IList<ReceiptSyncItem> Receipts { get; } = new List<ReceiptSyncItem>();
 
+        /// <summary>最近一次各类取数收到的 since（独立时间范围用例的断言依据）。</summary>
+        public DateTime? SupplierSince { get; private set; }
+        public DateTime? ItemMasterSince { get; private set; }
+        public DateTime? ReceiptSince { get; private set; }
+
         public Task<IList<SupplierSyncItem>> ReadSuppliersAsync(DateTime since, CancellationToken cancellationToken = default)
-            => Task.FromResult<IList<SupplierSyncItem>>(new List<SupplierSyncItem>());
+        {
+            SupplierSince = since;
+            return Task.FromResult<IList<SupplierSyncItem>>(new List<SupplierSyncItem>());
+        }
 
         public Task<IList<ItemMasterSyncItem>> ReadItemMastersAsync(DateTime since, CancellationToken cancellationToken = default)
-            => Task.FromResult<IList<ItemMasterSyncItem>>(new List<ItemMasterSyncItem>());
+        {
+            ItemMasterSince = since;
+            return Task.FromResult<IList<ItemMasterSyncItem>>(new List<ItemMasterSyncItem>());
+        }
 
         public Task<IList<ReceiptSyncItem>> ReadReceiptsAsync(DateTime since, CancellationToken cancellationToken = default)
-            => Task.FromResult(Receipts);
+        {
+            ReceiptSince = since;
+            return Task.FromResult(Receipts);
+        }
     }
 
     private static IqcClient NewClient(StubHandler handler)
@@ -282,5 +296,59 @@ public class SyncAgentTests
 
         Assert.Contains("ReceiptSql", ex.Message);
     }
+
+    [Fact(DisplayName = "取数代理_独立回溯天数_覆盖项生效未配置项沿用全局")]
+    public async Task 独立回溯天数_覆盖项生效未配置项沿用全局()
+    {
+        // 首次运行（水位全空）：收货单单独回溯 30 天，供应商/物料未配置 → 沿用全局 7 天
+        var setting = NewSetting();
+        setting.EnableSupplier = true;
+        setting.EnableItemMaster = true;
+        setting.ReceiptInitialBackfillDays = 30;
+
+        var erp = new FakeErp();
+        var runner = new ErpSyncRunner(setting, NewClient(new StubHandler()), erp, new SyncState());
+
+        await runner.RunOnceAsync();
+
+        AssertCloseDays(erp.ReceiptSince!.Value, 30);
+        AssertCloseDays(erp.SupplierSince!.Value, 7);
+        AssertCloseDays(erp.ItemMasterSince!.Value, 7);
+    }
+
+    [Fact(DisplayName = "取数代理_独立重叠分钟_覆盖项生效未配置项沿用全局")]
+    public async Task 独立重叠分钟_覆盖项生效未配置项沿用全局()
+    {
+        // 水位已存在：供应商重叠 45 分钟（覆盖），收货单/物料未配置 → 沿用全局 10 分钟
+        var setting = NewSetting();
+        setting.EnableSupplier = true;
+        setting.EnableItemMaster = true;
+        setting.SupplierOverlapMinutes = 45;
+
+        var state = new SyncState
+        {
+            SupplierLastTime = DateTime.Now.AddMinutes(-100),
+            ItemMasterLastTime = DateTime.Now.AddMinutes(-100),
+            ReceiptLastTime = DateTime.Now.AddMinutes(-100),
+        };
+        var erp = new FakeErp();
+        var runner = new ErpSyncRunner(setting, NewClient(new StubHandler()), erp, state);
+
+        await runner.RunOnceAsync();
+
+        AssertCloseMinutes(erp.SupplierSince!.Value, state.SupplierLastTime, 45);
+        AssertCloseMinutes(erp.ItemMasterSince!.Value, state.ItemMasterLastTime, 10);
+        AssertCloseMinutes(erp.ReceiptSince!.Value, state.ReceiptLastTime, 10);
+    }
+
+    /// <summary>since 应约等于「当前时间 - 天数」（容忍 30 秒时钟抖动）。</summary>
+    private static void AssertCloseDays(DateTime actual, Int32 days)
+        => Assert.True(Math.Abs((actual - DateTime.Now.AddDays(-days)).TotalSeconds) < 30,
+            $"回溯天数不符：实际 {actual:yyyy-MM-dd HH:mm:ss}，期望约 {DateTime.Now.AddDays(-days):yyyy-MM-dd HH:mm:ss}");
+
+    /// <summary>since 应约等于「水位 - 分钟数」（容忍 30 秒时钟抖动）。</summary>
+    private static void AssertCloseMinutes(DateTime actual, DateTime watermark, Int32 minutes)
+        => Assert.True(Math.Abs((actual - watermark.AddMinutes(-minutes)).TotalSeconds) < 30,
+            $"重叠分钟不符：实际 {actual:HH:mm:ss}，期望约 {watermark.AddMinutes(-minutes):HH:mm:ss}");
     #endregion
 }

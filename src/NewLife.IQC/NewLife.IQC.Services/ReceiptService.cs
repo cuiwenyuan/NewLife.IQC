@@ -239,6 +239,8 @@ public class ReceiptService
     /// <summary>
     /// 构造一张检验单抬头（状态 Pending，抽样双模式默认 5/3/1，钳制上限）。
     /// </summary>
+    /// <param name="receipt">收货单抬头（单号快照来源）。</param>
+    /// <param name="line">收货单行（行号/料号/数量快照来源，InspectCount 就地递增回写）。</param>
     /// <param name="plan">主方案快照来源；null 表示无方案降级单（PlanId=0、版本 0，录入页首次手动配置）。</param>
     private InspectionOrder BuildOrder(Receipt receipt, ReceiptLine line, InspectPlan plan)
     {

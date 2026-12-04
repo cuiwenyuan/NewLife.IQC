@@ -186,3 +186,97 @@ public class ReceiptLookupLineDto
     /// <summary>该行是否已冻结检验方案版本（ReceiptLine.PlanId&gt;0）。</summary>
     public Boolean HasFrozenPlan { get; set; }
 }
+
+/// <summary>
+/// 收货单查询页的返回项（GET /api/receipt/query）。
+/// 只读全员查询：抬头 + 行明细，每行附带其全部检验单（含复检多张），供前端链接直达。
+/// </summary>
+public class ReceiptQueryDto
+{
+    /// <summary>收货单号。</summary>
+    public String RCNumber { get; set; }
+
+    /// <summary>采购订单号。</summary>
+    public String PONumber { get; set; }
+
+    /// <summary>供应商编码。</summary>
+    public String SupplierCode { get; set; }
+
+    /// <summary>供应商名称（主数据查得到时带出，否则为空）。</summary>
+    public String SupplierName { get; set; }
+
+    /// <summary>实收总数量。</summary>
+    public Int32 ReceivedQty { get; set; }
+
+    /// <summary>收货日期。</summary>
+    public DateTime ReceiptDate { get; set; }
+
+    /// <summary>收货状态：Pending / Voided。</summary>
+    public String Status { get; set; }
+
+    /// <summary>来源：Api / Manual。</summary>
+    public String Source { get; set; }
+
+    /// <summary>收货单行列表（按行号升序）。</summary>
+    public List<ReceiptQueryLineDto> Lines { get; set; } = new List<ReceiptQueryLineDto>();
+}
+
+/// <summary>
+/// 收货单查询页的行明细项，附带该行全部关联检验单（一次收货 + N 次复检 = N+1 张）。
+/// </summary>
+public class ReceiptQueryLineDto
+{
+    /// <summary>收货单行号。</summary>
+    public Int32 RCLineNo { get; set; }
+
+    /// <summary>采购订单号。</summary>
+    public String PONumber { get; set; }
+
+    /// <summary>采购订单行号。</summary>
+    public String POLineNo { get; set; }
+
+    /// <summary>到货序次。</summary>
+    public Int32 SequenceNo { get; set; }
+
+    /// <summary>料号。</summary>
+    public String ItemCode { get; set; }
+
+    /// <summary>物料名称（主数据查得到时带出，否则为空）。</summary>
+    public String ItemName { get; set; }
+
+    /// <summary>生产批号。</summary>
+    public String ProductionBatchNo { get; set; }
+
+    /// <summary>订单行数量。</summary>
+    public Int32 OrderQty { get; set; }
+
+    /// <summary>本行实收数量。</summary>
+    public Int32 ReceivedQty { get; set; }
+
+    /// <summary>该行全部关联检验单（按创建时间正序；无检验单为空列表）。</summary>
+    public List<ReceiptQueryOrderDto> InspectionOrders { get; set; } = new List<ReceiptQueryOrderDto>();
+}
+
+/// <summary>
+/// 收货单查询页的关联检验单项（链接直达目标的最小信息集）。
+/// </summary>
+public class ReceiptQueryOrderDto
+{
+    /// <summary>检验单 Id（前端路由参数）。</summary>
+    public Int32 Id { get; set; }
+
+    /// <summary>检验单号。</summary>
+    public String OrderNo { get; set; }
+
+    /// <summary>单据状态：Draft/Pending/InProgress/Locked/Completed/Voided。</summary>
+    public String Status { get; set; }
+
+    /// <summary>处置结论（审核后才有）。</summary>
+    public String Disposition { get; set; }
+
+    /// <summary>检验次序（0=首检，复检递增）。</summary>
+    public Int32 InspectCount { get; set; }
+
+    /// <summary>是否已锁定（审核完成）。</summary>
+    public Boolean IsLocked { get; set; }
+}

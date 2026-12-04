@@ -61,6 +61,8 @@ dotnet run -- -install
 | `Interval` | 定时周期（分钟），默认 30 |
 | `Overlap` | 水位回退重叠（分钟），默认 10，防边界漏单；靠幂等键吸收重复 |
 | `InitialBackfillDays` | 首次运行回溯天数，默认 7 |
+| `SupplierInitialBackfillDays` / `ItemMasterInitialBackfillDays` / `ReceiptInitialBackfillDays` | **按数据类型覆盖首次回溯天数**（2026-12-04 新增）；0 = 未设置，沿用 `InitialBackfillDays`。典型用法：收货单回溯 30 天补历史、主数据沿用 7 天 |
+| `SupplierOverlapMinutes` / `ItemMasterOverlapMinutes` / `ReceiptOverlapMinutes` | **按数据类型覆盖水位重叠分钟**（同上新增）；0 = 未设置，沿用 `Overlap`。变更频繁的数据可加大重叠，如供应商 30 分钟 |
 | `BatchSize` | 主数据单次推送条数，默认 200 |
 | `EnableSupplier` / `EnableItemMaster` / `EnableReceipt` | 分开关；**首次上线建议先只开主数据**，确认料号齐了再开收货单 |
 | `ManualOnly` | 打开后不自动跑，只响应 `s` / `-sync`，试运行期用 |
@@ -133,7 +135,9 @@ WHERE h.UpdateTime >= @since OR l.UpdateTime >= @since
 
 ## 水位与失败语义
 
-水位记的是「这一轮从哪个时间点开始取」，不是「取到哪条记录」。每轮起点 = 水位 − `Overlap`。
+水位记的是「这一轮从哪个时间点开始取」，不是「取到哪条记录」。每轮起点 = 水位 − 重叠分钟。
+三种数据的**回溯天数与重叠分钟各自独立**：优先取按类型的配置（`Supplier*/ItemMaster*/Receipt*` 前缀的六项），
+未设置（0）时回退全局 `InitialBackfillDays` / `Overlap`——首次部署水位为空时按回溯天数起步，之后每轮按重叠分钟回看。
 
 | 失败类型 | 判定 | 处理 |
 | --- | --- | --- |

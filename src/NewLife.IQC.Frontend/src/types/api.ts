@@ -305,6 +305,48 @@ export interface ReceiptLookupDto {
   lines: ReceiptLookupLineDto[];
 }
 
+/* ===================== GET /api/receipt/query（收货单查询页，全员只读） ===================== */
+
+/** 收货单查询页的关联检验单项（链接直达目标的最小信息集）。 */
+export interface ReceiptQueryOrderDto {
+  id: number;
+  orderNo: string;
+  /** Draft/Pending/InProgress/Locked/Completed/Voided。 */
+  status: string;
+  /** 处置结论（审核后才有）。 */
+  disposition: string | null;
+  /** 检验次序（首检 1，复检递增）。 */
+  inspectCount: number;
+  isLocked: boolean;
+}
+
+/** 收货单查询页的行明细项，附带该行全部关联检验单（首检 + 历次复检）。 */
+export interface ReceiptQueryLineDto {
+  rcLineNo: number;
+  poNumber: string | null;
+  poLineNo: string | null;
+  sequenceNo: number;
+  itemCode: string;
+  itemName: string | null;
+  productionBatchNo: string | null;
+  orderQty: number;
+  receivedQty: number;
+  inspectionOrders: ReceiptQueryOrderDto[];
+}
+
+/** 收货单查询页返回项（抬头 + 行明细）。 */
+export interface ReceiptQueryDto {
+  rcNumber: string;
+  poNumber: string | null;
+  supplierCode: string | null;
+  supplierName: string | null;
+  receivedQty: number;
+  receiptDate: string;
+  status: string;
+  source: string | null;
+  lines: ReceiptQueryLineDto[];
+}
+
 /* ===================== GET /api/item-masters ===================== */
 
 /** 物料主数据摘要，与后端 ItemMasterDto 对齐（GET /api/item-masters，Doc/09 P1-1）。 */

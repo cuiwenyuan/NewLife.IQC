@@ -108,7 +108,9 @@ public class ErpSyncRunner
         var summary = new SyncSummary();
 
         XTrace.WriteLine("[同步] 开始，起点：供应商 {0:yyyy-MM-dd HH:mm:ss} / 料号 {1:yyyy-MM-dd HH:mm:ss} / 收货单 {2:yyyy-MM-dd HH:mm:ss}",
-            Since(_state.SupplierLastTime), Since(_state.ItemMasterLastTime), Since(_state.ReceiptLastTime));
+            Since(_state.SupplierLastTime, _set.SupplierInitialBackfillDays, _set.SupplierOverlapMinutes),
+            Since(_state.ItemMasterLastTime, _set.ItemMasterInitialBackfillDays, _set.ItemMasterOverlapMinutes),
+            Since(_state.ReceiptLastTime, _set.ReceiptInitialBackfillDays, _set.ReceiptOverlapMinutes));
 
         if (_set.EnableSupplier) await SyncSuppliersAsync(now, summary, cancellationToken).ConfigureAwait(false);
         if (_set.EnableItemMaster) await SyncItemMastersAsync(now, summary, cancellationToken).ConfigureAwait(false);
@@ -126,7 +128,7 @@ public class ErpSyncRunner
 
     private async Task SyncSuppliersAsync(DateTime now, SyncSummary summary, CancellationToken cancellationToken)
     {
-        var since = Since(_state.SupplierLastTime);
+        var since = Since(_state.SupplierLastTime, _set.SupplierInitialBackfillDays, _set.SupplierOverlapMinutes);
         var items = await _erp.ReadSuppliersAsync(since, cancellationToken).ConfigureAwait(false);
         if (items.Count == 0) return;
 
@@ -146,7 +148,7 @@ public class ErpSyncRunner
 
     private async Task SyncItemMastersAsync(DateTime now, SyncSummary summary, CancellationToken cancellationToken)
     {
-        var since = Since(_state.ItemMasterLastTime);
+        var since = Since(_state.ItemMasterLastTime, _set.ItemMasterInitialBackfillDays, _set.ItemMasterOverlapMinutes);
         var items = await _erp.ReadItemMastersAsync(since, cancellationToken).ConfigureAwait(false);
         if (items.Count == 0) return;
 
@@ -164,7 +166,7 @@ public class ErpSyncRunner
 
     private async Task SyncReceiptsAsync(DateTime now, SyncSummary summary, CancellationToken cancellationToken)
     {
-        var since = Since(_state.ReceiptLastTime);
+        var since = Since(_state.ReceiptLastTime, _set.ReceiptInitialBackfillDays, _set.ReceiptOverlapMinutes);
         var items = await _erp.ReadReceiptsAsync(since, cancellationToken).ConfigureAwait(false);
         if (items.Count == 0) return;
 
@@ -199,11 +201,21 @@ public class ErpSyncRunner
     }
 
     /// <summary>本轮取数起点：水位为空时按回溯天数，否则回退重叠分钟数。</summary>
-    private DateTime Since(DateTime last)
+    /// <remarks>
+    /// 三种数据各自可配独立时间范围（2026-12-04）：<paramref name="initialBackfillDays"/> /
+    /// <paramref name="overlapMinutes"/> 传对应数据类型的覆盖值，&gt;0 时生效；
+    /// 否则回退全局 <c>InitialBackfillDays</c> / <c>Overlap</c>（旧配置文件不含新节点时行为不变）。
+    /// </remarks>
+    private DateTime Since(DateTime last, Int32 initialBackfillDays, Int32 overlapMinutes)
     {
-        if (last.Year < 2000) return DateTime.Now.AddDays(_set.InitialBackfillDays > 0 ? -_set.InitialBackfillDays : -1);
+        if (last.Year < 2000)
+        {
+            var days = initialBackfillDays > 0 ? initialBackfillDays : (_set.InitialBackfillDays > 0 ? _set.InitialBackfillDays : 1);
+            return DateTime.Now.AddDays(-days);
+        }
 
-        return last.AddMinutes(_set.Overlap > 0 ? -_set.Overlap : 0);
+        var minutes = overlapMinutes > 0 ? overlapMinutes : _set.Overlap;
+        return last.AddMinutes(minutes > 0 ? -minutes : 0);
     }
 
     private static IEnumerable<List<T>> Split<T>(IList<T> source, Int32 size)

@@ -1,6 +1,6 @@
 # 06 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.56 ｜ 日期：2026-12-04（v2.56：**收货建单无方案降级（用户定调：前端已支持「首次手动设置」，同步链路不得强制要求方案）**——API-00 推送与 API-07 拉取共用建单口径 `ReceiptService.GenerateFromReceipt`：无方案/未发布/停用不再抛 400，降级建空单（PlanId=0、PlanVersion=0、三槽位 0、无快照行）并在结果 `noPlanWarnings[]` 提示，QE 在录入页手动添加检验项；缺物料主数据仍 400（上游同步问题，建了空单也无法配置）；响应 DTO 增 `noPlanWarnings` 字段；后端 380/380（新增降级建空单用例）；v2.55：**前端主动拉取入口移除（架构定调：对接以 ERP 主动推送 IQC 为主，IQC 不在前端主动拉 ERP）**——录入页阶段一「同步收货单」横幅与按钮移除、前端 `api/sync.ts` 删除；`/api/sync/*` 端点保留（Cube 后台 `/Basics/DataPull` 运维页承接手动触发，见 §4.4）；RC 未查到提示文案改「请确认 ERP 已推送」；§4.4/§5.1 表述同步，前端 65/65；v2.54：**量具台账端点入册（Doc/19 C-6）**——§2 总览补 `/api/gauge/options`（EnterResult，校准状态徽标口径）与 `/api/gauge/stats`（ConfigurePlan）两行、§3.1.1 新增「量具台账端点」节（提交端硬拦截/警告/快照/复检带出四件套）；检验项 DTO 加可选 `gaugeCode`、提交结果加 `warnings[]`；v2.53：**Doc/18 新端点入册**——§2 端点总览补 5 行（missing-specs / quick / spec-families / family-reference / stats）、§3 方案查询补宽松化行为与 `missingSpecs`/`specFamilyId` 字段、§3.1.1 新增「缺规格预检与就地补录端点」详细节（权限口径 EnterResult / ConfigurePlan、行校验与回落、归族同语义、前端闭环与提交兜底）；v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/18 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/11 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
+> 版本：v2.57 ｜ 日期：2026-12-04（v2.57：**新增收货单查询端点 `GET /api/receipt/query`（§5.2）**——全员只读（仅类级 EntityAuthorize，需求口径「所有人可查」）：收货单号/供应商编码/料号（经收货单行，Finder 先查行 ReceiptId 再 In 短路）三条件模糊 + FindCount/FindAll 真分页（pageSize 上限 50），行批查 + 检验单按 RC 号批查免 N+1，每行附带全部关联检验单（首检+复检）供前端链接直达（未完成单→/entry 需 EnterResult、已流转单→/report 需 ViewReport，无权限降级纯文本）；前端路由 /receipts + 一级菜单「收货单查询」；后端 386/386（+6）、前端 67/67（+2）；v2.56：**收货建单无方案降级（用户定调：前端已支持「首次手动设置」，同步链路不得强制要求方案）**——API-00 推送与 API-07 拉取共用建单口径 `ReceiptService.GenerateFromReceipt`：无方案/未发布/停用不再抛 400，降级建空单（PlanId=0、PlanVersion=0、三槽位 0、无快照行）并在结果 `noPlanWarnings[]` 提示，QE 在录入页手动添加检验项；缺物料主数据仍 400（上游同步问题，建了空单也无法配置）；响应 DTO 增 `noPlanWarnings` 字段；后端 380/380（新增降级建空单用例）；v2.55：**前端主动拉取入口移除（架构定调：对接以 ERP 主动推送 IQC 为主，IQC 不在前端主动拉 ERP）**——录入页阶段一「同步收货单」横幅与按钮移除、前端 `api/sync.ts` 删除；`/api/sync/*` 端点保留（Cube 后台 `/Basics/DataPull` 运维页承接手动触发，见 §4.4）；RC 未查到提示文案改「请确认 ERP 已推送」；§4.4/§5.1 表述同步，前端 65/65；v2.54：**量具台账端点入册（Doc/19 C-6）**——§2 总览补 `/api/gauge/options`（EnterResult，校准状态徽标口径）与 `/api/gauge/stats`（ConfigurePlan）两行、§3.1.1 新增「量具台账端点」节（提交端硬拦截/警告/快照/复检带出四件套）；检验项 DTO 加可选 `gaugeCode`、提交结果加 `warnings[]`；v2.53：**Doc/18 新端点入册**——§2 端点总览补 5 行（missing-specs / quick / spec-families / family-reference / stats）、§3 方案查询补宽松化行为与 `missingSpecs`/`specFamilyId` 字段、§3.1.1 新增「缺规格预检与就地补录端点」详细节（权限口径 EnterResult / ConfigurePlan、行校验与回落、归族同语义、前端闭环与提交兜底）；v2.52：拉取模式物料契约补 `itemGroup`——§6 上游契约表「物料」行补物料组字段说明，Doc/18 P1 自动归族配套；契约 `ItemMasterSyncItem` 已在零依赖工程加列，推送/拉取/取数代理三链路共用同一份类型自动透传，服务端零改码，Doc/11 §8 与 SyncAgent README 取数 SQL 样例同步；v2.51：**官方稳定版发布，beta 绑定组合退役**——`Cube 6.16.2026.1128-beta0715→6.17.2026.1202`、`Cube.Vue 1.0.2026.1128-beta0715→1.1.2026.1202`、`AI 传递升 1.8.2026.1202`，Core/XCode/Agent 等保持 1201；皮肤 axios 白名单缺 `/Notify/` 404 已随官方修复；编译 0/0、366/366、59/59、宿主 200，适配代码零行，见 §12.7 第三轮。v2.50：§12.7 第 3 条重写为两轮迭代——v2.49 的 `Col` 别名经复核属「改名绕过」（分析器只判容器类名是否叫 `_`），本轮改为把条件组装真正搬进实体工程 `Entities/Queries/EntityQueries.cs` 的嵌套 `Finder`（14 方法 / 9 实体），Services/Web 的 `.Col.` 归零，`Col` 降级为测试专用并裁剪至 13 项；同时记录为何弃用基类 `Entity<T>.Query`（IQueryable 翻译器翻不出条件时静默丢条件）；v2.43～v2.49：魔方切 WebAPI 版 + 皮肤包、Review/Recheck 编排下沉、生成目录并入实体工程、NewLife 包全量升级（绑定组合 + 驱动离线化 + 升级红线扩边）、`XC0001` 从抑制到 Finder 下沉的整改迭代——全部收敛到 §12.7 升级记录）｜ 早期 v2.13～v2.42（2026-11-19～11-23）：权限受控、检验方案模板化与绑定运维页、数据拉取自建页、B4 统计与 C1 工作台、C 批次（供应商联系人/变更日志/报告水印）、SMTP 渠道、接口日志分页、反代真实 IP、RC 快速带入、A1 外部接口等接口演进（明细见 §1 端点清单与各节）；当前基线：后端 366 + 前端 59
 > v2.40（2026-11-23，权限受控）：**审核 / 删除 / 整改等动作改为复用魔方授权体系判定**，不再只看角色名。
 > 11 个业务权限点各对应 `Menu` 表一条**隐藏菜单**（`IQC_` 前缀，`Visible=0`，`Sort` 9001–9011），宿主启动时由
 > `IqcPermissionMenuHostedService` → `IqcPermissionCatalog.EnsureMenus()` **幂等登记**；角色授权写在 `Role.Permission`
@@ -128,6 +128,7 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/integrations/receipts`             | POST     | `IntegrationController` | 外部接口：推送收货单生成检验单（API-00 外部凭证版；AppId/Token + `ApiLog`；内部同功能端点 `POST /api/receipt` 走会话 + `IqcPermission`） |
 | `/api/receipt`                           | POST     | `ReceiptController` | 推送收货单，自动生成检验单与逐件网格                                            |
 | `/api/receipt/lookup`                    | GET      | `ReceiptController` | 按 RC 号查询已落库收货单抬头与行（录入页「RC 搜索 → 列表选行带入」主入口；404 由前端黄条提示）                    |
+| `/api/receipt/query`                     | GET      | `ReceiptController` | 收货单查询页（全员只读，仅登录即可）：收货单号/供应商编码/料号（经收货单行）三条件模糊 + 分页，每行附带全部关联检验单（含复检多张），见 §5.x |
 | `/api/sync/receipts`                     | POST     | `SyncController` | 内部接口：手动拉取 ERP/OA 收货单并生成待检验单（API-07 拉取模式；`CreateOrder` 权限）        |
 | `/api/sync/suppliers`                    | POST     | `SyncController` | 内部接口：手动拉取供应商主数据（API-08；`ConfigurePlan` 权限）                            |
 | `/api/sync/item-masters`                 | POST     | `SyncController` | 内部接口：手动拉取物料主数据（API-09；`ConfigurePlan` 权限）                              |
@@ -1495,6 +1496,66 @@ GET /api/receipt/lookup?rcNumber=RC-20260808-001
 | 404 | 未找到收货单（前端 `suppress404Message` 静默全局红条，自行给黄色提示） |
 
 前端约定：带入成功后 RC、RC 行号、料号、供应商、PO 五个字段锁定为只读，用户需点「清除选择，手工填写」才能回到手工路径；作废单（`status=Voided`）与已有检验单的行不可带入。
+
+### 5.2 GET /api/receipt/query（收货单查询页，2026-12-04 引入）
+
+全员的只读查询入口，对应前端路由 `/receipts`（App.vue 一级菜单「收货单查询」）：按**收货单号 / 供应商编码 / 料号**三条件模糊查询收货单（抬头 + 行明细），每行附带其全部关联检验单（首检 + 历次复检多张全部列出），供「行已有检验单 → 链接直达」。
+
+```
+GET /api/receipt/query?rcNumber=&supplierCode=&itemCode=&pageIndex=1&pageSize=20
+权限：仅类级 [EntityAuthorize]（登录即可，不加 IqcPermission——需求口径是「所有人只读查询」）
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `rcNumber` | 收货单号，模糊（Contains），可空 |
+| `supplierCode` | 供应商编码，模糊，可空 |
+| `itemCode` | 料号，模糊，可空；**经收货单行过滤**（抬头无料号列）：先查命中行的 ReceiptId 集合，再 `In` 过滤抬头，集合为空直接短路返回空分页 |
+| `pageIndex`/`pageSize` | 分页；pageSize 默认 20、上限 50；全空条件 = 查最近收货单 |
+
+实现要点（`Entities/Queries/EntityQueries.cs`）：
+
+- `Receipt.Finder.SearchForQuery`：`FindCount + FindAll(exp, "Id Desc", null, skip, take)` 真·分页（与 `ChangeLog.SearchPaged` 同款），不做整表进内存；
+- `ReceiptLine.Finder.FindReceiptIdsByItemCode` / `FindAllByReceiptIds`：料号过滤与一页行明细批查（免逐单 N+1）；
+- `InspectionOrder.Finder.FindAllByRCNumbers`：按一页的 RC 号集合批查检验单，内存按 `RCNumber|RCLineNo` 分组挂到行上；
+- 供应商名/物料名按编码带一次内存缓存解析（一页内同编码只查一次主数据）。
+
+响应形态（键名为 .NET8 CamelCase 实际输出）：
+
+```json
+{
+  "total": 1, "pageIndex": 1, "pageSize": 20, "totalPages": 1,
+  "items": [
+    {
+      "rcNumber": "RC-001", "poNumber": "PO-001",
+      "supplierCode": "S001", "supplierName": "测试供应商",
+      "receivedQty": 10, "receiptDate": "2026-12-04T00:00:00",
+      "status": "Pending", "source": "Api",
+      "lines": [
+        {
+          "rcLineNo": 1, "poNumber": "PO-001", "poLineNo": "10", "sequenceNo": 1,
+          "itemCode": "M001", "itemName": "测试物料", "productionBatchNo": "B001",
+          "orderQty": 10, "receivedQty": 10,
+          "inspectionOrders": [
+            { "id": 42, "orderNo": "IQC-2026-0042", "status": "Completed",
+              "disposition": "Accept", "inspectCount": 1, "isLocked": true }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+前端链接收敛（`ReceiptQueryView.vue` 的 `orderLinkTarget`，后端权限仍为权威）：
+
+| 检验单状态 | 目标 | 所需前端权限 | 无权限时 |
+| --- | --- | --- | --- |
+| Draft | `/entry?draftId={id}` | `EnterResult` | 纯文本单号 |
+| Pending / InProgress | `/entry?orderId={id}` | `EnterResult` | 纯文本单号 |
+| Review / Completed 等已流转单 | `/report/{id}` | `ViewReport` | 纯文本单号 |
+
+状态码：200（含空分页，不返回 404）。
 
 ---
 

@@ -38,6 +38,27 @@ public class SyncAgentSetting : Config<SyncAgentSetting>
     /// <summary>首次运行回溯天数。水位为空（首次部署）时，从「当前时间 - 本值」开始取</summary>
     public Int32 InitialBackfillDays { get; set; } = 7;
 
+    // ---- 以下 6 项为按数据类型的独立覆盖（2026-12-04）：0 = 未设置，沿用上面的全局值 ----
+    // 典型用法：收货单回溯 30 天补历史，主数据沿用 7 天；供应商变更频繁可加大重叠分钟。
+
+    /// <summary>供应商首次回溯天数。0 = 沿用 InitialBackfillDays</summary>
+    public Int32 SupplierInitialBackfillDays { get; set; } = 0;
+
+    /// <summary>物料首次回溯天数。0 = 沿用 InitialBackfillDays</summary>
+    public Int32 ItemMasterInitialBackfillDays { get; set; } = 0;
+
+    /// <summary>收货单首次回溯天数。0 = 沿用 InitialBackfillDays</summary>
+    public Int32 ReceiptInitialBackfillDays { get; set; } = 0;
+
+    /// <summary>供应商水位回退重叠分钟。0 = 沿用 Overlap</summary>
+    public Int32 SupplierOverlapMinutes { get; set; } = 0;
+
+    /// <summary>物料水位回退重叠分钟。0 = 沿用 Overlap</summary>
+    public Int32 ItemMasterOverlapMinutes { get; set; } = 0;
+
+    /// <summary>收货单水位回退重叠分钟。0 = 沿用 Overlap</summary>
+    public Int32 ReceiptOverlapMinutes { get; set; } = 0;
+
     /// <summary>主数据单次推送条数上限，超过则分批推送</summary>
     public Int32 BatchSize { get; set; } = 200;
 

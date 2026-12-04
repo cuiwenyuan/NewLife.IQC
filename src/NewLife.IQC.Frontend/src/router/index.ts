@@ -9,6 +9,7 @@ import StatisticsView from '../views/StatisticsView.vue';
 import IntegrationLogView from '../views/IntegrationLogView.vue';
 import SupplierContactView from '../views/SupplierContactView.vue';
 import ChangeLogView from '../views/ChangeLogView.vue';
+import ReceiptQueryView from '../views/ReceiptQueryView.vue';
 import { useAuthStore } from '../stores/auth';
 
 const router = createRouter({
@@ -34,6 +35,13 @@ const router = createRouter({
       name: 'history',
       component: InspectionHistory,
       meta: { title: '检验查询' },
+    },
+    {
+      // 收货单查询：全员只读（登录即可，无权限 meta）；后端 /api/receipt/query 同口径只挂 EntityAuthorize
+      path: '/receipts',
+      name: 'receipts',
+      component: ReceiptQueryView,
+      meta: { title: '收货单查询' },
     },
     {
       // 路由用英文全拼 /statistics，不用 stats 简写；/stats 保留为重定向，旧书签与文档链接不失效
