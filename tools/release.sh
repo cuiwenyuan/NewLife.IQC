@@ -160,7 +160,7 @@ sha256sum *.zip > SHA256SUMS.txt
 - Web 包内 `start-web.cmd` 固定监听 `http://localhost:5131`；也可在 IIS / 反向代理后运行。
 - SyncAgent 包内 `start-syncagent.cmd` 可直接启动；配置见 `Config/SyncAgent.config`。
 - 后端不托管 SPA 静态文件，前端 `dist` 必须单独部署并反代 `/api`。
-- 已有库升级必须按《18-生产部署清单》顺序执行增量迁移脚本，发布包不会自动改表。
+- 已有库升级必须按《12-生产部署清单》§1.2 的顺序执行增量迁移脚本（18→31、32→33、35→34），发布包不会自动改表。
 - 生产上线前必须替换 OAuthApp.Secret、外部接口 Token、SMTP 密码等占位值。
 
 ## 校验和（SHA256）
