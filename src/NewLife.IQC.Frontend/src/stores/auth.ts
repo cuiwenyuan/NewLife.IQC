@@ -2,7 +2,6 @@ import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import {
   TOKEN_KEY,
-  authMode,
   fetchAuthInfo,
   login as apiLogin,
   logout as apiLogout,
@@ -12,8 +11,6 @@ import { getAuthMe } from '../api/authMe';
 import { resolvePermission, type IqcPermissionName } from '../utils/permission';
 
 const USER_KEY = 'iqc_user';
-/** 与后端 Security/TokenCookieBridgeMiddleware.CookieName 对齐：给浏览器导航打开的后台页还原 Bearer 用。 */
-const TOKEN_COOKIE = 'iqc_at';
 const ADMIN_ROLES = ['管理员', '系统管理员', 'admin', 'systemadmin'];
 const SUPPLIER_ROLES = ['供应商', 'supplier', 'vendor'];
 // 主数据配置类页面（方案、料号绑定、供应商联系人）只对管理员 / 主管 / QE 有意义，
@@ -34,32 +31,8 @@ function readCachedUser(): AuthUserInfo | null {
   }
 }
 
-/**
- * 把令牌同步到 Cookie，供魔方后台运维页使用。
- *
- * 后台页（/Basics/DataPull 等）是服务端渲染、由浏览器导航打开的，带不了 Authorization 头；
- * 后端 TokenCookieBridgeMiddleware 会把这里的 Cookie 还原成 Bearer，页面与页面内 fetch 才认得出人。
- * 仅 WebAPI 模式需要（MVC 模式本来就靠会话 Cookie）。SameSite=Lax：跨站请求不带。
- */
-function syncTokenCookie(value: string): void {
-  if (authMode !== 'webapi') return;
-  // 后台（魔方皮肤）部署在子域时，Cookie 要挂到父域，否则子域的后台运维页读不到。
-  const domain = import.meta.env.VITE_COOKIE_DOMAIN;
-  const scope = `path=/; SameSite=Lax${domain ? `; Domain=${domain}` : ''}`;
-  try {
-    document.cookie = value
-      ? `${TOKEN_COOKIE}=${encodeURIComponent(value)}; ${scope}`
-      : `${TOKEN_COOKIE}=; Max-Age=0; ${scope}`;
-  } catch {
-    // 隐私模式下 document.cookie 可能被禁用：后台页降级为需手动登录，不影响主流程。
-  }
-}
-
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string>(localStorage.getItem(TOKEN_KEY) ?? '');
-  // 刷新页面时令牌来自 localStorage，Cookie 可能已被浏览器清理，这里补写一次，
-  // 保证「刷新后从菜单点进后台运维页」依然认得出人。
-  syncTokenCookie(token.value);
   const user = ref<AuthUserInfo | null>(readCachedUser());
   const roles = computed<string[]>(() => user.value?.roles ?? []);
   const isAdmin = computed(() => roles.value.some((r) => ADMIN_ROLES.includes(r.toLowerCase())));
@@ -106,7 +79,6 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = value;
     if (value) localStorage.setItem(TOKEN_KEY, value);
     else localStorage.removeItem(TOKEN_KEY);
-    syncTokenCookie(value);
   }
 
   async function login(username: string, password: string): Promise<void> {

@@ -178,7 +178,7 @@ public static class ReportExcelExporter
                 }
 
                 // 不合格项整行标红，便于打印后一眼定位
-                if (item.ItemResult == Services.InspectionJudger.Fail)
+                if (item.ItemResult == NewLife.IQC.Services.InspectionJudger.Fail)
                     sheet.Range(line, 1, line, _headers.Length).Style.Font.SetFontColor(XLColor.FromArgb(0xC0, 0x00, 0x00));
 
                 row++;

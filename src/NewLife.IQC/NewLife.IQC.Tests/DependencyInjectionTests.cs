@@ -12,7 +12,7 @@ namespace NewLife.IQC.Tests;
 /// <remarks>
 /// 背景（2026-11-23）：`SyncController` 曾把 <c>ReceiptSyncOptions</c>（裸 Options 类型）写进构造函数，
 /// 而 `Program.cs` 只注册了 <c>Configure&lt;T&gt;()</c>（即 <c>IOptionsMonitor&lt;T&gt;</c> / <c>IOptions&lt;T&gt;</c>），
-/// 从未注册 T 本身。于是进入「检验录入」页时页面会探测 `GET /api/sync/status`，
+/// 从未注册 T 本身。当时页面探测 `GET /api/sync/status`（现为 `GET /api/Basics/DataPull/Status`），
 /// 控制器无法被激活 → `InvalidOperationException: Unable to resolve service ...` → 500，
 /// 用户看到的是「服务器内部错误，请联系管理员」。
 /// 这里用反射把这条约定钉死：Options 配置一律通过 IOptions* 注入，不再出现裸类型参数。

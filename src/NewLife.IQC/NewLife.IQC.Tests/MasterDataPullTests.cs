@@ -146,23 +146,14 @@ public class MasterDataPullTests
     #endregion
 
     #region 后台页
-    [Fact(DisplayName = "后台页：主数据拉取页返回自包含 HTML，含三个拉取入口")]
-    public void DataPullPage_RendersSelfContainedHtml()
+    [Fact(DisplayName = "后台页：主数据拉取页跳转到自建皮肤同名路由")]
+    public void DataPullPage_RedirectsToSkinRoute()
     {
-        // 页面用 ContentResult 直出（不走视图引擎），因此可直接断言产物内容
-        var result = Assert.IsType<ContentResult>(new DataPullController().Index());
+        // 页面改由 IQC 自建皮肤承载（Doc/21）：控制器只做菜单跳转，动作全走 JSON 接口
+        var result = Assert.IsType<RedirectResult>(new DataPullController(null, null, null, null).Index());
 
-        // Content(..., "text/html", Encoding.UTF8) 会带上 charset 后缀
-        Assert.StartsWith("text/html", result.ContentType);
-        Assert.Contains("拉取收货单", result.Content);
-        Assert.Contains("拉取供应商", result.Content);
-        Assert.Contains("拉取物料", result.Content);
-        // 三个入口以 data-target 标识，统一走 /api/sync/{key}
-        Assert.Contains("data-target=\"receipts\"", result.Content);
-        Assert.Contains("data-target=\"suppliers\"", result.Content);
-        Assert.Contains("data-target=\"item-masters\"", result.Content);
-        Assert.Contains("/api/sync/' + key", result.Content);
-        Assert.Contains("/api/sync/status", result.Content);
+        Assert.Equal("/Basics/DataPull", result.Url);
+        Assert.False(result.Permanent);
     }
     #endregion
 

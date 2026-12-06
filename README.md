@@ -1,7 +1,7 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.75 ｜ 最后更新：2026-12-04（v1.75：**SyncAgent 三种数据独立时间范围**——`SyncAgent.config` 新增 6 个按类型覆盖项（Supplier/ItemMaster/Receipt × InitialBackfillDays/OverlapMinutes），0=沿用全局旧配置零变化；v1.74：**新增收货单查询页 `/receipts`**（全员只读，三条件模糊，行关联检验单按权限直达）；v1.73：**独立部署方案 B 生产实测跑通定版**（config.js apiBase + 后端 CORS 预填，登录 404 踩坑判据入册 Doc/12 §4.5.6）
-> 历史演进（里程碑）：独立部署免 URL Rewrite（v1.71~v1.73）→ 35 号脚本修 XCode 毒 DEFAULT、部署序列定版 18~31→32→33→35→34（v1.70）→ Doc 目录重排 01~20（v1.69）→ Doc/20 业务表前端字段规范（v1.68）→ 收货建单无方案降级（v1.67）→ 34 号基础数据初始化（v1.66）→ 更早为系统主体功能演进（FR 全量落地、ERP/OA 对接、报表水印、权限受控、量具台账、提效等）。**各版本明细见 Git 历史**：`git log --follow README.md`
+> 版本：v1.76 ｜ 最后更新：2026-12-06（v1.76：**IQC 自建 Cube 皮肤 + 四运维页迁微应用**——新增 `NewLife.IQC.CubeSkin`，菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|FamilyRecalc}`；旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`，删除 Cookie 桥，见《21》；v1.75：SyncAgent 三种数据独立时间范围；v1.74：收货单查询页 `/receipts`；v1.73：独立部署方案 B 生产实测跑通定版）
+> 历史演进（里程碑）：自建皮肤运维页（v1.76）→ 独立部署免 URL Rewrite（v1.71~v1.73）→ 35 号脚本修 XCode 毒 DEFAULT、部署序列定版 18~31→32→33→35→34（v1.70）→ Doc 目录重排 01~20（v1.69）→ Doc/20 业务表前端字段规范（v1.68）→ 收货建单无方案降级（v1.67）→ 34 号基础数据初始化（v1.66）→ 更早为系统主体功能演进（FR 全量落地、ERP/OA 对接、报表水印、权限受控、量具台账、提效等）。**各版本明细见 Git 历史**：`git log --follow README.md`
 
 > 程序集版本：`1.0.2026.1201`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；与本文件的文档版本号 v1.75 不同）。
 
@@ -16,13 +16,13 @@
   - 关键：XCode 不会从 MSSQL 连接串自动推断驱动类型（缺省为 SQLite），`Program.cs` 对 `Default`/`Membership`/`Log` 均显式 `DAL.AddConnStr(name, conn, null, "SqlServer")`；启动日志出现 `Default`/`Membership`/`Log`/`Cube` 四行 `/SqlServer` 才算切换成功。
   - 临时覆盖：环境变量 `ConnectionStrings__Default` 等（如需 SQLite 联调）。
   - 单元测试：仍用每测试唯一连接的临时 SQLite（`TestDb.NewDb()`），与运行库解耦。
-- **前端**：Vue 3 + Element Plus + Vite（自建业务 SPA，位于 `src/NewLife.IQC.Frontend/`）。
+- **前端**：Vue 3 + Element Plus + Vite。业务 SPA 位于 `src/NewLife.IQC.Frontend/`；Cube 后台自建皮肤微应用位于 `src/NewLife.IQC.CubeSkin/web/apps/iqc/`（官方基座 vendored，产物 `web/dist` 嵌入 DLL，见《21》）。
   - 页面：`/workbench`（**首页**，待办工作台）· `/entry`（检验录入，阶段一 **RC 搜索 → 列表选行带入** + 手工兜底）· `/history`（检验查询）· `/statistics`（统计看板，旧 `/stats` 重定向）· `/report/:orderId`（检验报告）· `/supplier-report`（供应商只读报告）· `/supplier-contact`（供应商联系人，管理员/主管/QE）· `/change-log`（变更日志，管理员/主管/QE）· `/integration-log`（接口日志 + 手工重放，仅管理员）；`/` 重定向到 `/workbench`。
   - 需要 **Node.js 18+**。
-- **Cube 后台**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，账号 `admin`（Cube 初始密码为 `admin`，**部署后务必改为非默认密码**）；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。与本项目业务 SPA 相互独立。包选型与路由约束见《06》§10.1，自建区域两条硬约束见 §10.2。
+- **Cube 后台**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，账号 `admin`（Cube 初始密码为 `admin`，**部署后务必改为非默认密码**）；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。四个运维页同在菜单内直达，由 `Iqc:SpaSkin=IQC` 选择自建皮肤；`Iqc:SpaSkin=Vue` 可回退官方皮肤（四页不可用）。详见《21》。
 - **业务 SPA 认证**：业务 API 不引用任何 Cube 认证类型，只依赖 `Security/ICurrentUserProvider`；WebAPI 模式（默认）走 `/Auth/Login` 拿 Bearer 令牌，前端 `VITE_AUTH_MODE=mvc|webapi` 可切换宿主形态。详见《06》§11、§12.7。
 - **外部系统接口**：`api/integrations/*` 走独立认证（请求头 `X-IQC-AppId` + `X-IQC-Token`，IP 白名单可选），配置在 `Iqc:ExternalApi`；生产部署前必须替换 `CHANGE_ME_EXTERNAL_API_TOKEN` 占位并填实际白名单 IP。详见《06》§2.1。
-- **两种对接形态**：推送（ERP/OA 调 `POST /api/receipt`、`/api/integrations/suppliers|item-masters`，A1～A5）+ 拉取（IQC 按水位调上游接口取数：`POST /api/integrations/{receipts,suppliers,item-masters}/pull`，内部按钮走 `POST /api/sync/receipts`）；定时任务默认关闭，配置在 `Iqc:ReceiptSync` / `Iqc:MasterDataPull`。三条链路的手动触发入口：录入页同步横幅（收货单）+ Cube 后台「基础数据 → 主数据拉取」`/Basics/DataPull`（三类全有）。详见《06》§2.5。
+- **两种对接形态**：推送（ERP/OA 调 `POST /api/receipt`、`/api/integrations/suppliers|item-masters`，A1～A5）+ 拉取（IQC 按水位调上游接口取数：`POST /api/integrations/{receipts,suppliers,item-masters}/pull`，后台手动触发走 `POST /api/Basics/DataPull/PullReceipts` 等）；定时任务默认关闭，配置在 `Iqc:ReceiptSync` / `Iqc:MasterDataPull`。三条链路的手动触发统一在 Cube 后台「基础数据 → 主数据拉取」`/Basics/DataPull`；录入页同步横幅已移除（ERP 主动推送为主）。详见《06》§2.5。
 - **部署**：内网 Windows Server，私有化部署；IIS 宿主（ANCM inprocess）与 Kestrel 直跑两种形态均有实测记录，见《12》§4.5。
 
 ## 目录结构
@@ -31,8 +31,16 @@
 ├─ .config/dotnet-tools.json     # ★ 开发工具版本清单（rollForward=false，换机器 dotnet tool restore）
 ├─ tools/
 │  ├─ gen-entities.sh            # ★ 重新生成实体（锁定落点与生成器版本，见《08》§5.4）
-│  └─ release.sh                 # 发布打包
+│  ├─ release.sh                 # 发布打包
+│  ├─ check-skin-base.sh         # ★ 校验 vendored 官方前端基座是否漂移（Doc/21）
+│  └─ update-skin-base.sh        # 按上游 commit 更新基座（dry-run 先行）
 └─ src/
+   ├─ NewLife.IQC.CubeSkin/      # ★ IQC 自建 Cube 皮肤（官方基座 vendored + apps/iqc 微应用 + web/dist 嵌入 DLL）
+   │  ├─ IqcSkin.cs              # ICubeSkin 实现：资源前缀 NewLife.IQC.CubeSkin.wwwroot
+   │  ├─ UPSTREAM.md             # 上游 commit / NuGet 绑定 / 5 个定制白名单
+   │  ├─ upstream-manifest.json  # 官方文件哈希清单（git hash-object）
+   │  ├─ web/apps/iqc/src/       # 四个运维页 + api/composables/components/styles
+   │  └─ web/dist/               # ★ 构建产物入库，dotnet build 不依赖 Node
    ├─ NewLife.IQC/               # 主解决方案
    │  ├─ NewLife.IQC.sln              # 解决方案
    │  ├─ NewLife.IQC.Entities/        # 实体工程：生成物与手写区同处一目录，靠命名区分

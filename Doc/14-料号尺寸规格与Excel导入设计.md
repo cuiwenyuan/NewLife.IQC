@@ -114,10 +114,10 @@
 
 | 端点 | 方法 | 用途 |
 |---|---|---|
-| `/api/dimension-spec/sources` | GET | 已有规格的源料号列表（含规格数、测量模板标题） |
-| `/api/dimension-spec/rows?itemCode=` | GET | 源料号规格行，供页面勾选 |
-| `/api/dimension-spec/copy` | POST | `{ sourceItemCode, targetItemCodes, inspectItemCodes[], strategy, copyDimensionPlan }` |
-| `/api/dimension-spec/export?itemCode=` | GET | 单料号规格 xlsx |
+| `/api/Basics/DimensionSpecImport/sources` | GET | 已有规格的源料号列表（含规格数、测量模板标题） |
+| `/api/Basics/DimensionSpecImport/rows?itemCode=` | GET | 源料号规格行，供页面勾选 |
+| `/api/Basics/DimensionSpecImport/copy` | POST | `{ sourceItemCode, targetItemCodes, inspectItemCodes[], strategy, copyDimensionPlan }` |
+| `/api/Basics/DimensionSpecImport/export?itemCode=` | GET | 单料号规格 xlsx |
 
 ## 6. 测试与验证
 

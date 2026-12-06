@@ -9,11 +9,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NewLife.Cube;
+using NewLife.IQC.CubeSkin;
 using NewLife.IQC.Services;
 using NewLife.IQC.Services.Integration;
 using NewLife.IQC.Web.Background;
 using NewLife.IQC.Web.Filters;
 using NewLife.IQC.Web.Security;
+using NewLife.IQC.Web.Services;
 using NewLife.Log;
 using XCode.DataAccessLayer;
 
@@ -178,14 +180,24 @@ if (useForwardedHeaders) app.UseForwardedHeaders();
 if (corsOrigins.Length > 0) app.UseCors("IqcFrontend");
 
 // 审计上下文：把当前登录用户与来源 IP 压入 AuditContext，实体 OnInsert/OnUpdate 钩子据此写留痕字段。
-// 必须在 UseCube 之前，保证 SPA 接口、魔方后台维护页、外部接口三条链路都能取到同一份身份。
-// 令牌 Cookie 桥必须再往前：后台运维页靠浏览器导航打开，带不了 Authorization 头，
-// 由它把前台 SPA 写入的 iqc_at Cookie 还原成 Bearer，后面的审计与鉴权才认得出人。
-app.UseMiddleware<TokenCookieBridgeMiddleware>();
+// 必须在 UseCube 之前，保证业务 SPA、Cube 后台、外部接口三条链路都能取到同一份身份。
+// 自建运维页已迁入 Cube 皮肤 SPA，统一走 Bearer，不再需要 iqc_at Cookie 桥（见 Doc/21）。
 app.UseMiddleware<AuditContextMiddleware>();
 
 // 启用 Cube 自动后台；IWebHostEnvironment 用于视图/静态资源定位
 app.UseCube(app.Environment);
+
+// 皮肤选择：官方 Vue 与 IQC 自建皮肤 DLL 共存，UseCube 已完成注册，这里只设置 Forced。
+// 留空 = 由 CubeSetting.SpaSkin 决定；显式 Vue = 回退官方皮肤（自建四页不可用）。
+var spaSkin = app.Configuration["Iqc:SpaSkin"];
+if (String.Equals(spaSkin, IqcSkinService.SkinName, StringComparison.OrdinalIgnoreCase))
+    app.UseIqcSkin(app.Environment);
+else if (!String.IsNullOrWhiteSpace(spaSkin))
+    app.UseCubeSkin(app.Environment, spaSkin);
+
+// Cube 扫描生成菜单后校正四个自建页入口；保留菜单 ID，只改 Url/Visible/NewWindow（Doc/21）。
+IqcMenuMigrator.RemovePhantomMenus();
+IqcMenuMigrator.RestoreSpaMenus();
 
 // 官方模板（dotnet new cube）同款：UseCube 之后必须 UseAuthorization，随后才是约定路由。
 app.UseAuthorization();
@@ -196,22 +208,8 @@ app.UseAuthorization();
 //    缺这一行这些端点会一律 404。区域控制器（/Admin/...、/Basics/...）由魔方内部注册，不受影响。
 app.MapControllerRoute(name: "default", pattern: "{controller=CubeHome}/{action=Index}/{id?}");
 
-// 本项目自建的 3 个魔方后台运维页（数据拉取 / 分类模板绑定 / 尺寸规格导入）不是 EntityController，
-// 也没有特性路由。MVC 版由魔方内部注册区域约定路由自动兜住；WebAPI 版魔方不再注册区域约定路由
-//（实体维护页改由 /api/[area]/[controller] + Vue 皮肤承载），这三页会掉进皮肤 SPA 的兜底路由变成空白页，
-// 因此必须显式映射。实体维护页不受影响：它们的 /Basics/Supplier 仍由皮肤 SPA 接管。
-app.MapControllerRoute("iqc_page_data_pull", "Basics/DataPull/{action=Index}/{id?}",
-    new { controller = "DataPull", action = "Index", area = "Basics" });
-app.MapControllerRoute("iqc_page_plan_binding", "Basics/InspectPlanBinding/{action=Index}/{id?}",
-    new { controller = "InspectPlanBinding", action = "Index", area = "Basics" });
-app.MapControllerRoute("iqc_page_dimension_spec", "Basics/DimensionSpecImport/{action=Index}/{id?}",
-    new { controller = "DimensionSpecImport", action = "Index", area = "Basics" });
-// 物料页上的「重算归族」自包含小页（Doc/18 P1）：挂在 EntityController 上的自定动作，
-// WebAPI 版魔方同样不兜底，须按精确 URL 显式映射；通配会把实体页 /Basics/ItemMaster 一起劫走，不能用 {action} 占位。
-app.MapControllerRoute("iqc_page_family_recalc", "Basics/ItemMaster/FamilyRecalc",
-    new { controller = "ItemMaster", action = "FamilyRecalc", area = "Basics" });
-app.MapControllerRoute("iqc_page_family_recalc_post", "Basics/ItemMaster/FamilyRecalcPost",
-    new { controller = "ItemMaster", action = "FamilyRecalcPost", area = "Basics" });
+// 自建运维页已迁入 IQC 皮肤 SPA（apps/iqc），菜单 URL /Basics/{Controller} 由皮肤动态路由承接。
+// 这里不能再映射显式页面路由：控制器 Index() 只做 Redirect，显式路由会让同一 URL 进入 MVC 形成自环（Doc/21）。
 
 // 注册属性路由的 API 控制器（[ApiController] + [Route("api/...")]），
 // 与 Cube 后台约定路由并存，互不影响。

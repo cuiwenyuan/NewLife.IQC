@@ -62,7 +62,7 @@ export interface SpecFamilyOptionDto {
   dimensionPlanTitle: string | null;
 }
 
-/** 就地补录的单条规格行（POST /api/dimension-spec/quick）。 */
+/** 就地补录的单条规格行（POST /api/Basics/DimensionSpecImport/Quick）。 */
 export interface DimensionSpecQuickRowDto {
   inspectItemCode: string;
   stdValue: number;

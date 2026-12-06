@@ -1,7 +1,7 @@
 # 06 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.57 ｜ 日期：2026-12-04（v2.57：**新增收货单查询端点 `GET /api/receipt/query`（§5.2，全员只读）**——三条件模糊 + FindCount/FindAll 真分页 + 行/检验单批查免 N+1，行关联检验单（首检+复检）按权限直达）
-> 历史演进：收货单查询端点（v2.57）→ 收货建单无方案降级（v2.56）→ 前端拉取入口移除、ERP 推送为主（v2.55）→ 量具台账端点（v2.54）→ 提效端点（v2.53）→ 官方稳定版绑定组合（v2.51）→ XC0001 查询下沉 Finder（v2.50，§12.7）→ 更早（v2.13~v2.49）为权限受控、方案模板化、拉取自建页、统计/工作台、报告水印、SMTP 渠道、接口日志、反代真实 IP、RC 快速带入、A1 外部接口等接口演进。**明细见 Git 历史**：`git log --follow "Doc/06-Web API 接口实现.md"`；当前基线：后端 388 + 前端 67
+> 版本：v2.58 ｜ 日期：2026-12-06（v2.58：四个运维页迁入 IQC 自建 Cube 皮肤；旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|FamilyRecalc}/*`，统一 `Capability` + `{code,message,data}` + Bearer，删除 Cookie 桥）
+> 历史演进：自建皮肤运维页收敛（v2.58）→ 收货单查询端点（v2.57）→ 收货建单无方案降级（v2.56）→ 前端拉取入口移除、ERP 推送为主（v2.55）→ 量具台账端点（v2.54）→ 提效端点（v2.53）→ 官方稳定版绑定组合（v2.51）→ XC0001 查询下沉 Finder（v2.50，§12.7）→ 更早（v2.13~v2.49）为权限受控、方案模板化、拉取自建页、统计/工作台、报告水印、SMTP 渠道、接口日志、反代真实 IP、RC 快速带入、A1 外部接口等接口演进。**明细见 Git 历史**：`git log --follow "Doc/06-Web API 接口实现.md"`；当前基线：后端 387 + 前端 67
 > 关联文档：《04》页面结构与交互设计 §接口契约、《05》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -46,21 +46,21 @@ Controller 层是**最薄的一层**，只做四件事：
 | ---------------------------------------- | -------- | --------------------------- | ------------------------------------------------------------- |
 | `/api/inspect-plan?itemCode={code}`      | GET      | `InspectPlanController` | 查询物料默认已发布方案的适用项                                               |
 | `/api/item-masters`                      | GET      | `ItemMasterController` | 物料主数据列表（启用项 + 关键字过滤）                                          |
-| `/api/plan-binding`                      | GET      | `PlanBindingController` | 方案绑定看板：方案库（含引用计数）+ 全部料号的绑定现状（供后台 `/Basics/InspectPlanBinding`） |
-| `/api/plan-binding/publish`              | POST     | `PlanBindingController` | 发布方案版本（本行 `Published`，同编码其它已发布版本自动 `Freezed`）                  |
-| `/api/plan-binding/bind`                 | POST     | `PlanBindingController` | 批量设置料号默认方案（`planId=0` 解绑；任一条非法则整批不落库）                         |
-| `/api/plan-binding/rebind`               | POST     | `PlanBindingController` | 按版本批量换绑（引用原版本的全部料号切到目标版本）                                     |
-| `/api/dimension-spec/template`           | GET      | `DimensionSpecController` | 下载尺寸规格长表 Excel 模板（含示例行与填写说明，见《14》）                            |
-| `/api/dimension-spec/import`             | POST     | `DimensionSpecController` | 上传长表 xlsx 导入（multipart `file`；逐行校验、整批落库、错误行反馈）                  |
-| `/api/dimension-spec/sources`            | GET      | `DimensionSpecController` | 已有规格的源料号列表（规格数 + 测量模板标题）                                            |
-| `/api/dimension-spec/rows?itemCode=`     | GET      | `DimensionSpecController` | 源料号规格行（页面勾选复制项目）                                                        |
-| `/api/dimension-spec/copy`               | POST     | `DimensionSpecController` | 从源料号复制到多目标（勾选项目 / 覆盖·跳过·报错 / 连带测量模板）                          |
-| `/api/dimension-spec/export?itemCode=`   | GET      | `DimensionSpecController` | 导出单料号规格 xlsx（改料号后再导入）                                                    |
+| `/api/Basics/InspectPlanBinding`                      | GET      | `InspectPlanBindingController` | 方案绑定看板：方案库（含引用计数）+ 全部料号的绑定现状（供后台 `/Basics/InspectPlanBinding`） |
+| `/api/Basics/InspectPlanBinding/publish`              | POST     | `InspectPlanBindingController` | 发布方案版本（本行 `Published`，同编码其它已发布版本自动 `Freezed`）                  |
+| `/api/Basics/InspectPlanBinding/bind`                 | POST     | `InspectPlanBindingController` | 批量设置料号默认方案（`planId=0` 解绑；任一条非法则整批不落库）                         |
+| `/api/Basics/InspectPlanBinding/rebind`               | POST     | `InspectPlanBindingController` | 按版本批量换绑（引用原版本的全部料号切到目标版本）                                     |
+| `/api/Basics/DimensionSpecImport/template`           | GET      | `DimensionSpecImportController` | 下载尺寸规格长表 Excel 模板（含示例行与填写说明，见《14》）                            |
+| `/api/Basics/DimensionSpecImport/import`             | POST     | `DimensionSpecImportController` | 上传长表 xlsx 导入（multipart `file`；逐行校验、整批落库、错误行反馈）                  |
+| `/api/Basics/DimensionSpecImport/sources`            | GET      | `DimensionSpecImportController` | 已有规格的源料号列表（规格数 + 测量模板标题）                                            |
+| `/api/Basics/DimensionSpecImport/rows?itemCode=`     | GET      | `DimensionSpecImportController` | 源料号规格行（页面勾选复制项目）                                                        |
+| `/api/Basics/DimensionSpecImport/copy`               | POST     | `DimensionSpecImportController` | 从源料号复制到多目标（勾选项目 / 覆盖·跳过·报错 / 连带测量模板）                          |
+| `/api/Basics/DimensionSpecImport/export?itemCode=`   | GET      | `DimensionSpecImportController` | 导出单料号规格 xlsx（改料号后再导入）                                                    |
 | `/api/plan-resolve/missing-specs?itemCode=` | GET   | `PlanResolveController` | 缺规格预检：测量模板适用但规格缺失/停用的测量项清单（Doc/18 P2；续录/继续检验场景补录面板用）        |
-| `/api/dimension-spec/quick`              | POST     | `DimensionSpecController` | 就地补录尺寸规格（检验录入页弹窗；一次一料号全部缺项，偏差↔上下限互推，整批落库；Doc/18 P2）       |
-| `/api/dimension-spec/spec-families`      | GET      | `DimensionSpecController` | 规格族下拉数据源（补录面板「归入规格族」；Doc/18 P2）                                   |
-| `/api/dimension-spec/family-reference`   | GET      | `DimensionSpecController` | 同规格族其他料号的已录规格（补录面板参照，不作默认；Doc/18 P3）                              |
-| `/api/dimension-spec/stats`              | GET      | `DimensionSpecController` | 规格维护统计条（落在规格导入自建页顶部；Doc/18 §4.3）                                     |
+| `/api/Basics/DimensionSpecImport/quick`              | POST     | `DimensionSpecImportController` | 就地补录尺寸规格（检验录入页弹窗；一次一料号全部缺项，偏差↔上下限互推，整批落库；Doc/18 P2）       |
+| `/api/Basics/DimensionSpecImport/spec-families`      | GET      | `DimensionSpecImportController` | 规格族下拉数据源（补录面板「归入规格族」；Doc/18 P2）                                   |
+| `/api/Basics/DimensionSpecImport/family-reference`   | GET      | `DimensionSpecImportController` | 同规格族其他料号的已录规格（补录面板参照，不作默认；Doc/18 P3）                              |
+| `/api/Basics/DimensionSpecImport/stats`              | GET      | `DimensionSpecImportController` | 规格维护统计条（落在规格导入自建页顶部；Doc/18 §4.3）                                     |
 | `/api/gauge/options`                     | GET      | `GaugeController` | 量具下拉数据源：启用且在用的量具 + 校准状态徽标口径（Doc/19 C-6；EnterResult）             |
 | `/api/gauge/stats`                       | GET      | `GaugeController` | 量具台账统计条：在用 / 30 天内到期 / 已过期（Doc/19；ConfigurePlan）                       |
 | `/api/change-log`                          | GET      | `ChangeLogController` | 变更日志分页查询（FR-11，C3；时间窗口默认 7 天、上限 366 天） |
@@ -92,10 +92,10 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/receipt`                           | POST     | `ReceiptController` | 推送收货单，自动生成检验单与逐件网格                                            |
 | `/api/receipt/lookup`                    | GET      | `ReceiptController` | 按 RC 号查询已落库收货单抬头与行（录入页「RC 搜索 → 列表选行带入」主入口；404 由前端黄条提示）                    |
 | `/api/receipt/query`                     | GET      | `ReceiptController` | 收货单查询页（全员只读，仅登录即可）：收货单号/供应商编码/料号（经收货单行）三条件模糊 + 分页，每行附带全部关联检验单（含复检多张），见 §5.x |
-| `/api/sync/receipts`                     | POST     | `SyncController` | 内部接口：手动拉取 ERP/OA 收货单并生成待检验单（API-07 拉取模式；`CreateOrder` 权限）        |
-| `/api/sync/suppliers`                    | POST     | `SyncController` | 内部接口：手动拉取供应商主数据（API-08；`ConfigurePlan` 权限）                            |
-| `/api/sync/item-masters`                 | POST     | `SyncController` | 内部接口：手动拉取物料主数据（API-09；`ConfigurePlan` 权限）                              |
-| `/api/sync/status`                       | GET      | `SyncController` | 内部接口：拉取配置是否就绪 + 三条链路上次水位与摘要                                    |
+| `/api/Basics/DataPull/PullReceipts`                     | POST     | `DataPullController` | 内部接口：手动拉取 ERP/OA 收货单并生成待检验单（API-07 拉取模式；`CreateOrder` 权限）        |
+| `/api/Basics/DataPull/PullSuppliers`                    | POST     | `DataPullController` | 内部接口：手动拉取供应商主数据（API-08；`ConfigurePlan` 权限）                            |
+| `/api/Basics/DataPull/PullItemMasters`                 | POST     | `DataPullController` | 内部接口：手动拉取物料主数据（API-09；`ConfigurePlan` 权限）                              |
+| `/api/Basics/DataPull/Status`                       | GET      | `DataPullController` | 内部接口：拉取配置是否就绪 + 三条链路上次水位与摘要                                    |
 | `/api/report/supplier`                   | GET      | `ReportController` | 供应商只读报告（按 SupplierCode 精确隔离，PO Line 层级，不含 Sequence/逐件/内部判定）             |
 | `/api/integrations/suppliers`            | POST     | `IntegrationController` | 外部接口：供应商主数据批量 Upsert（FR-09 API-02，A2）                              |
 | `/api/integrations/item-masters`         | POST     | `IntegrationController` | 外部接口：物料主数据批量 Upsert（FR-09 API-03，A3）                               |
@@ -309,7 +309,7 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 | 形态 | 谁主动 | 链路 | 端点 | 落地时间 |
 | --- | --- | --- | --- | --- |
 | **推送模式** | ERP/OA | 上游调 IQC 接口，把数据推过来 | `POST /api/integrations/receipts` 或内部 `POST /api/receipt`（收货单）、`/api/integrations/suppliers`、`/api/integrations/item-masters`、`/api/integrations/receipts/cancel` | A1～A5（既有） |
-| **拉取模式** | IQC | 本系统按水位调上游接口取数 | 外部触发：`/api/integrations/receipts/pull`、`/suppliers/pull`、`/item-masters/pull`；内部触发：`/api/sync/receipts`、`/suppliers`、`/item-masters` | 本轮新增（API-07 / API-08 / API-09） |
+| **拉取模式** | IQC | 本系统按水位调上游接口取数 | 外部触发：`/api/integrations/receipts/pull`、`/suppliers/pull`、`/item-masters/pull`；内部触发：`/api/Basics/DataPull/PullReceipts`、`/suppliers`、`/item-masters` | 本轮新增（API-07 / API-08 / API-09） |
 
 两条路都**只往 IQC 里写**，不存在「IQC 把检验结果推回 ERP」的链路 —— ERP 要看结果走 `GET /api/integrations/results`（API-04）主动查即可。
 
@@ -394,25 +394,23 @@ X-IQC-Token: {Token}
 
 ### 权限与日志
 
-- 内部端点 `/api/sync/*`：`[EntityAuthorize]` + `IqcPermission`（收货单 `CreateOrder`、主数据 `ConfigurePlan`、状态 `EnterResult`）。
+- 内部端点 `/api/Basics/DataPull/*`：`[EntityAuthorize]` + `IqcPermission`（收货单 `CreateOrder`、主数据 `ConfigurePlan`、状态 `EnterResult`）。
   前端按钮走内部端点，是因为 SPA 只持登录 Cookie，不该再存一套外部接口凭证。
 - 外部端点 `/api/integrations/{receipts,suppliers,item-masters}/pull`：`[ExternalApiAuth]` + `[ApiLog]`，与其余外部接口同口径可追溯、可重放。
 
 ### 后台运维页 `/Basics/DataPull`（「主数据拉取」）
 
-前端录入页曾把「同步收货单」按钮放在阶段一顶部；**2026-12-04 架构定调：对接以 ERP 主动推送 IQC 为主，IQC 不在前端主动拉 ERP——按钮已移除**（`api/sync.ts` 删除，`/api/sync/*` 端点保留）。三条链路的手动触发由本运维页统一承接。
+前端录入页曾把「同步收货单」按钮放在阶段一顶部；**2026-12-04 架构定调：对接以 ERP 主动推送 IQC 为主，IQC 不在前端主动拉 ERP——按钮已移除**（`api/sync.ts` 删除）。三条链路的手动触发由后台运维页统一承接；**2026-12-06 起页面迁入 IQC 自建 Cube 皮肤微应用，见《21》**。
 
 | 项 | 实现 |
 | --- | --- |
-| 控制器 | `NewLife.IQC.Web/Areas/Basics/Controllers/DataPullController.cs`，`[BasicsArea]` + `[Menu(65, true, Icon="fa-cloud-download")]` + `[DisplayName("主数据拉取")]` |
-| 渲染 | `Controller` + `ContentResult` **直出内联 HTML/CSS/JS**（工程内无 Razor 视图目录，不引入视图引擎）；`[EntityAuthorize]` 兜底鉴权 |
-| 交互 | 三张卡片（收货单 / 供应商 / 物料）+ 本次操作结果区；`GET /api/sync/status` 渲染水位，按钮 `POST /api/sync/{receipts|suppliers|item-masters}` |
-| 结果文案 | 收货单按 `fetched/created/duplicated/failed`、主数据按 `fetched/inserted/updated/skipped` 拼装；收货单触发前 `confirm()` 提示会生成待检验单 |
+| 控制器 | `NewLife.IQC.Web/Areas/Basics/Controllers/DataPullController.cs`，继承 `IqcOpsController`，`[BasicsArea]` + `[Menu(65, true)]` + `[DisplayName("主数据拉取")]` |
+| 渲染 | `Index()` 只 `Redirect("/Basics/DataPull")`；页面由 `NewLife.IQC.CubeSkin/web/apps/iqc/src/views/Basics/DataPull/` 渲染，不再输出内联 HTML |
+| 接口 | `GET /api/Basics/DataPull/Status`、`Capability`；`POST /api/Basics/DataPull/PullReceipts`、`PullSuppliers`、`PullItemMasters`（可选查询参数 `since`） |
+| 交互 | 页面按 `Capability.canWrite` 显隐写按钮；执行前二次确认；结果统一 `{code,message,data}`，成功后刷新水位 |
+| 结果文案 | 收货单按 `fetched/created/duplicated/failed`、主数据按 `fetched/inserted/updated/skipped` 拼装；权限、幂等、水位全部复用 Services 既有实现 |
 
-页面不新增任何服务端逻辑，只是一个薄壳，因此权限、幂等、水位全部复用 `/api/sync/*` 既有实现。
-实测（未登录）：`/Basics/DataPull` 与 `/Basics/Supplier`、`/api/sync/status` 三个地址行为一致 —— 均 `302 → /Admin/User/Login?r=...`，说明区域发现与路由注册正常。
-
-> **踩坑（2026-11-23 修复）**：`SyncController` 曾在构造函数里注入裸的 `ReceiptSyncOptions` / `MasterDataPullOptions`，而 `Program.cs` 只注册了 `Configure<T>()`（容器里只有 `IOptions<T>` / `IOptionsMonitor<T>`，没有 `T` 本身）。结果是**控制器无法激活**：一进「检验录入」页，页面探测 `GET /api/sync/status` 就抛 `InvalidOperationException: Unable to resolve service ...`，被 `ApiExceptionFilter` 兜成 `500 服务器内部错误，请联系管理员`（日志 `bin/DebugLog/yyyy_MM_dd.log` 里有完整堆栈）。修法：构造函数改注入 `IOptionsMonitor<T>`，动作里取 `.CurrentValue`（与各 Service 的取值口径一致，且支持配置热更新）。同时新增 `DependencyInjectionTests.Controllers_MustNotInjectRawOptions` 反射守卫，禁止任何控制器再出现裸 `*Options` 参数。
+> **踩坑（2026-11-23 修复，契约仍有效）**：`DataPullController` 曾在构造函数里注入裸的 `ReceiptSyncOptions` / `MasterDataPullOptions`，而 `Program.cs` 只注册了 `Configure<T>()`（容器里只有 `IOptions<T>` / `IOptionsMonitor<T>`，没有 `T` 本身），导致控制器无法激活 → 500。修法：构造函数改注入 `IOptionsMonitor<T>`，动作里取 `.CurrentValue`；`DependencyInjectionTests.Controllers_MustNotInjectRawOptions` 反射守卫禁止任何控制器再出现裸 `*Options` 参数。
 
 ---
 
@@ -508,16 +506,16 @@ X-IQC-Token: {Token}
 
 ---
 
-## 3.1.1 /api/plan-binding（方案绑定看板 + 发布 / 绑定 / 换版，2026-11-19）
+## 3.1.1 /api/Basics/InspectPlanBinding（方案绑定看板 + 发布 / 绑定 / 换版，2026-11-19）
 
 方案改为模板库后（《01》§FR-03-02d），`ItemMaster.DefaultPlanId` 指向**具体方案版本行**，Cube 自动生成的编辑页只能填裸数字、`Status` 也只能手改，因此补两个维护动作 + 一个看板端点。业务规则全部在 `PlanBindingService`，控制器薄层。
 
 | 端点 | 方法 | 请求体 | 返回 |
 | --- | --- | --- | --- |
-| `/api/plan-binding` | GET | — | `{ serverTime, plans[], items[] }` |
-| `/api/plan-binding/publish` | POST | `{ planId }` | `{ message, changed }`，`changed` = 被冻结的旧版本数 |
-| `/api/plan-binding/bind` | POST | `{ bindings: [{ itemCode, planId }] }` | `{ message, changed }`，`planId=0` 表示解绑 |
-| `/api/plan-binding/rebind` | POST | `{ fromPlanId, toPlanId }` | `{ message, changed }`，`changed` = 被换绑料号数 |
+| `/api/Basics/InspectPlanBinding` | GET | — | `{ serverTime, plans[], items[] }` |
+| `/api/Basics/InspectPlanBinding/publish` | POST | `{ planId }` | `{ message, changed }`，`changed` = 被冻结的旧版本数 |
+| `/api/Basics/InspectPlanBinding/bind` | POST | `{ bindings: [{ itemCode, planId }] }` | `{ message, changed }`，`planId=0` 表示解绑 |
+| `/api/Basics/InspectPlanBinding/rebind` | POST | `{ fromPlanId, toPlanId }` | `{ message, changed }`，`changed` = 被换绑料号数 |
 
 **约束（服务层强制，端点不重复判断）**
 
@@ -537,8 +535,8 @@ X-IQC-Token: {Token}
 
 | 端点 | 方法 | 请求 | 返回 |
 | --- | --- | --- | --- |
-| `/api/dimension-spec/template` | GET | — | xlsx 文件流（`IQC-尺寸规格导入模板-yyyyMMdd.xlsx`） |
-| `/api/dimension-spec/import` | POST | multipart/form-data，字段名 `file`，仅 `.xlsx` ≤10MB | `{ success, totalRows, inserted, updated, message, errors[] }`；有错误行返回 400 + 同一 DTO |
+| `/api/Basics/DimensionSpecImport/template` | GET | — | xlsx 文件流（`IQC-尺寸规格导入模板-yyyyMMdd.xlsx`） |
+| `/api/Basics/DimensionSpecImport/import` | POST | multipart/form-data，字段名 `file`，仅 `.xlsx` ≤10MB | `{ success, totalRows, inserted, updated, message, errors[] }`；有错误行返回 400 + 同一 DTO |
 
 - **长表**：一行 = 一料号一测量项；列序 = 料号 / 检验项目编码 / 标准值 / `公差(±绝对值/±%)` / 上限 / 下限 / 单位 / 小数位数 / 含上限 / 含下限 / 检具 / 接受标准 / 启用。
 - **公差与上下限二选一**：公差按标准值换算（百分比同前端 `toleranceToDeviations`），非对称公差直接填上下限；都留空 = 该侧 0（不设限）。
@@ -550,10 +548,10 @@ X-IQC-Token: {Token}
 
 | 端点 | 方法 | 请求 | 返回 |
 | --- | --- | --- | --- |
-| `/api/dimension-spec/sources` | GET | — | `[{ itemCode, itemName, specCount, dimensionPlanTitle }]` |
-| `/api/dimension-spec/rows?itemCode=` | GET | — | `[{ inspectItemCode, itemName, stdValue, upperLimit, lowerLimit, unit, enable }]` |
-| `/api/dimension-spec/copy` | POST | `{ sourceItemCode, targetItemCodes, inspectItemCodes[], strategy, copyDimensionPlan }` | `{ success, message, inserted, updated, skipped, planBound, errors[] }` |
-| `/api/dimension-spec/export?itemCode=` | GET | — | xlsx 单料号长表（无规格返回 404） |
+| `/api/Basics/DimensionSpecImport/sources` | GET | — | `[{ itemCode, itemName, specCount, dimensionPlanTitle }]` |
+| `/api/Basics/DimensionSpecImport/rows?itemCode=` | GET | — | `[{ inspectItemCode, itemName, stdValue, upperLimit, lowerLimit, unit, enable }]` |
+| `/api/Basics/DimensionSpecImport/copy` | POST | `{ sourceItemCode, targetItemCodes, inspectItemCodes[], strategy, copyDimensionPlan }` | `{ success, message, inserted, updated, skipped, planBound, errors[] }` |
+| `/api/Basics/DimensionSpecImport/export?itemCode=` | GET | — | xlsx 单料号长表（无规格返回 404） |
 
 - **复制**：目标料号文本框支持多分隔符批量粘贴（去重、≤500）；项目可勾选（空=全部）；策略 `Overwrite`/`Skip`/`Error`（Error 命中冲突整批取消）；连带测量模板写源**实际生效**模板 Id 到目标例外槽位。
 - **导出**：列序同模板，公差列留空、上下限填实际值，可直接改料号列再走 `/import`。
@@ -577,7 +575,7 @@ X-IQC-Token: {Token}
 | 400 | `itemCode` 为空 / 料号或其分类模板配置不完整 |
 | 404 | 料号不存在 |
 
-**2）就地补录 `POST /api/dimension-spec/quick`**（`DimensionSpecController`）
+**2）就地补录 `POST /api/Basics/DimensionSpecImport/quick`**（`DimensionSpecImportController`）
 
 一次补齐**一个料号的全部**缺规格测量项（上限 50 行），全有或全无事务；按 `(ItemCode, InspectItemCode)` upsert，幂等可重试。
 
@@ -598,11 +596,11 @@ X-IQC-Token: {Token}
 - **落库**：upsert + ChangeLog（键 `itemCode|inspectItemCode`，与 Excel 导入同口径）；成功后清 `ItemDimensionSpec` 与 `ItemMaster` 缓存。
 - 响应：`{ success, message, inserted, updated, specFamilyBound, errors[] }`；任一行校验失败 → 400 + 同一 DTO（`errors` 为明细），整批未落库。
 
-**3）规格族下拉 `GET /api/dimension-spec/spec-families`**：`[{ id, familyCode, familyName, dimensionPlanTitle }]`（启用族 + 其默认测量模板标题）。
+**3）规格族下拉 `GET /api/Basics/DimensionSpecImport/spec-families`**：`[{ id, familyCode, familyName, dimensionPlanTitle }]`（启用族 + 其默认测量模板标题）。
 
-**4）同族参考 `GET /api/dimension-spec/family-reference?specFamilyId=&excludeItemCode=`**（P3）：同规格族**其他料号**已录的启用规格行 `[{ itemCode, itemName, inspectItemCode, inspectItemName, stdValue, upperLimit, lowerLimit, unit, equipment }]`——只作参照不作默认（数值随料号不同不可照抄）；`specFamilyId=0` 返回空数组。
+**4）同族参考 `GET /api/Basics/DimensionSpecImport/family-reference?specFamilyId=&excludeItemCode=`**（P3）：同规格族**其他料号**已录的启用规格行 `[{ itemCode, itemName, inspectItemCode, inspectItemName, stdValue, upperLimit, lowerLimit, unit, equipment }]`——只作参照不作默认（数值随料号不同不可照抄）；`specFamilyId=0` 返回空数组。
 
-**5）统计条 `GET /api/dimension-spec/stats`**（`ConfigurePlan`）：`{ enabledItems, withSpecFamily, incompleteItems }`。`incompleteItems` 口径 = 已归规格族、且其测量模板适用的 Dimension 测量项数 > 已有启用规格行数的料号数；落在规格导入自建页 `/Basics/DimensionSpecImport` 顶部（批量取数分组，不逐料号查询）。
+**5）统计条 `GET /api/Basics/DimensionSpecImport/stats`**（`ConfigurePlan`）：`{ enabledItems, withSpecFamily, incompleteItems }`。`incompleteItems` 口径 = 已归规格族、且其测量模板适用的 Dimension 测量项数 > 已有启用规格行数的料号数；落在规格导入自建页 `/Basics/DimensionSpecImport` 顶部（批量取数分组，不逐料号查询）。
 
 **前端闭环**：方案响应 `missingSpecs` / 预检拉取 → 阶段二尺寸区「规格待补 N 项」按钮 + 阶段三横幅 → 补录弹窗（规格族下拉预选 + 同族参考折叠表）→ 成功后 `applyQuickAddedItems` **就地并入本次检验项集合**（不整体刷新，保住手工配置；预建单快照缺项也由此补加）。提交端兜底：`POST /api/inspection-order` 拒绝「Dimension 且标准值/上下限全空」的项（§4）。
 
@@ -2167,6 +2165,8 @@ VITE_PROXY_TARGET=http://localhost:5131
 ### 12.7 2026-12-01 正式切到 WebAPI 版（实测记录）
 
 按用户决策「WebAPI 版是魔方大方向」，正式把包从 `NewLife.Cube.Core` 换成 `NewLife.Cube` + 皮肤包 `NewLife.Cube.Vue`。切换前重做了全库复核（当时 330 项单测），结论与改动如下。
+
+> **历史提示**：本节记录的「三条显式路由 + `iqc_at` Cookie 桥」是 2026-12-01 的过渡方案，**2026-12-06 已被 IQC 自建皮肤微应用取代**（Doc/21）：显式路由已删、Cookie 桥与 5 项测试已删、四页改走菜单 SPA 路由 + Bearer。保留本节仅用于追溯切换决策与打包矩阵，不要按此实施。
 
 **复核方式**：临时换包编译 → 跑单测 → 起两个版本宿主（同机同库）做端点 A/B → 还原。之后按结论正式切换。
 
