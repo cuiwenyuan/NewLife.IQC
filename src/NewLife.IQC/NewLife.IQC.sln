@@ -15,7 +15,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NewLife.IQC.SyncAgent", "..
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NewLife.IQC.Contracts", "NewLife.IQC.Contracts\NewLife.IQC.Contracts.csproj", "{FB2AFAF1-CB38-4518-9C82-42B13A381EFF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NewLife.IQC.CubeSkin", "..\NewLife.IQC.CubeSkin\NewLife.IQC.CubeSkin.csproj", "{1923218E-B990-4E97-A3D9-933D41AD3176}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NewLife.IQC.CubeSkin", "NewLife.IQC.CubeSkin\NewLife.IQC.CubeSkin.csproj", "{1923218E-B990-4E97-A3D9-933D41AD3176}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 REPO="NewLifeX/NewLife.Cube"
-MANIFEST="src/NewLife.IQC.CubeSkin/upstream-manifest.json"
+MANIFEST="src/NewLife.IQC/NewLife.IQC.CubeSkin/upstream-manifest.json"
 
 PY=python3
 command -v "$PY" >/dev/null 2>&1 || PY=python
@@ -56,8 +56,8 @@ web_entry = next(x for x in tree(vue_entry['sha'])['tree'] if x['path'] == 'web'
 cube_entry = next(x for x in tree(pkgs_entry['sha'])['tree'] if x['path'] == 'cube')
 
 sources = [
-    ('src/NewLife.IQC.CubeSkin/web', 'NewLife.Cube.Vue/web/', web_entry['sha']),
-    ('src/NewLife.IQC.CubeSkin/packages/cube', 'packages/cube/', cube_entry['sha']),
+    ('src/NewLife.IQC/NewLife.IQC.CubeSkin/web', 'NewLife.Cube.Vue/web/', web_entry['sha']),
+    ('src/NewLife.IQC/NewLife.IQC.CubeSkin/packages/cube', 'packages/cube/', cube_entry['sha']),
 ]
 
 old = json.load(open(manifest_path, encoding='utf-8'))
@@ -138,6 +138,6 @@ with open(manifest_path, 'w', encoding='utf-8', newline='\n') as f:
     json.dump(old, f, ensure_ascii=False, indent=2)
     f.write('\n')
 print(f'\n基线清单已更新：{commit_sha[:12]}，共 {total_changed} 处变更。')
-print('下一步：更新 src/NewLife.IQC.CubeSkin/UPSTREAM.md 的基线表与 NuGet 版本号，')
+print('下一步：更新 src/NewLife.IQC/NewLife.IQC.CubeSkin/UPSTREAM.md 的基线表与 NuGet 版本号，')
 print('        然后按 UPSTREAM.md 重建 dist + dotnet，跑门禁与浏览器抽查。')
 PY

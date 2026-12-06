@@ -62,7 +62,7 @@
     <!-- 对外接口契约（零依赖纯 POCO）：控制器出入参与 ApiError 都来自这里，见 Doc/17 -->
     <ProjectReference Include="..\NewLife.IQC.Contracts\NewLife.IQC.Contracts.csproj" />
     <!-- IQC 自建 Cube 皮肤：与官方 Vue 皮肤 DLL 共存，由 Iqc:SpaSkin 选择，详见 Doc/21 -->
-    <ProjectReference Include="..\..\NewLife.IQC.CubeSkin\NewLife.IQC.CubeSkin.csproj" />
+    <ProjectReference Include="..\NewLife.IQC.CubeSkin\NewLife.IQC.CubeSkin.csproj" />
   </ItemGroup>
 
 </Project>

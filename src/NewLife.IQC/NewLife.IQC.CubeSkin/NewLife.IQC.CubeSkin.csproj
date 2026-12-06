@@ -12,6 +12,12 @@
     <Version>1.0.2026.1206</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
+    <!-- 本工程只编译 IqcSkin.cs 与嵌入 web/dist，node_modules 必须彻底排除在 SDK 通配枚举之外。
+         若 node_modules 里的 pnpm junction 断链，MSBuild 的 FileMatcher 会枚举失败，进而把 `**/*.cs`、
+         `**/*.resx` 这类通配字符串原样传给 CSC/GenerateResource，报 MSB3552 或 CS2001。
+         注意：只能用 DefaultItemExcludes，不要用 EnableDefault*Items=false —— 后者会连带禁掉默认项生成，
+         症状同样是把通配字符串当文件名交给编译器。 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;web/node_modules/**;web/apps/*/node_modules/**;packages/*/node_modules/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -31,7 +37,7 @@
     <!-- dist 已在 .gitignore 里开了白名单，必须入库；缺失时立刻失败，
          否则会安静地产出一个不含任何静态资源的皮肤 DLL，现场只表现为 /assets/* 全 404。 -->
     <Error Condition="!Exists('$(MSBuildProjectDirectory)\web\dist\index.html')"
-           Text="缺少前端产物 web\dist\index.html。皮肤资源由 csproj 嵌入 DLL，必须先构建前端：在 src/NewLife.IQC.CubeSkin 执行 pnpm install --frozen-lockfile 后 pnpm build（或只跑 pnpm --filter ./web build）。" />
+           Text="缺少前端产物 web\dist\index.html。皮肤资源由 csproj 嵌入 DLL，必须先构建前端：在 src/NewLife.IQC/NewLife.IQC.CubeSkin 执行 pnpm install --frozen-lockfile 后 pnpm build（或只跑 pnpm --filter ./web build）。" />
   </Target>
 
 </Project>

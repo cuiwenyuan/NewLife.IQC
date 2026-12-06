@@ -15,7 +15,7 @@
   - 关键：XCode 不会从 MSSQL 连接串自动推断驱动类型（缺省为 SQLite），`Program.cs` 对 `Default`/`Membership`/`Log` 均显式 `DAL.AddConnStr(name, conn, null, "SqlServer")`；启动日志出现 `Default`/`Membership`/`Log`/`Cube` 四行 `/SqlServer` 才算切换成功。
   - 临时覆盖：环境变量 `ConnectionStrings__Default` 等（如需 SQLite 联调）。
   - 单元测试：仍用每测试唯一连接的临时 SQLite（`TestDb.NewDb()`），与运行库解耦。
-- **前端**：Vue 3 + Element Plus + Vite。业务 SPA 位于 `src/NewLife.IQC.Frontend/`；Cube 后台自建皮肤微应用位于 `src/NewLife.IQC.CubeSkin/web/apps/iqc/`（官方基座 vendored，产物 `web/dist` 嵌入 DLL，见《21》）。
+- **前端**：Vue 3 + Element Plus + Vite。业务 SPA 位于 `src/NewLife.IQC.Frontend/`；Cube 后台自建皮肤微应用位于 `src/NewLife.IQC/NewLife.IQC.CubeSkin/web/apps/iqc/`（官方基座 vendored，产物 `web/dist` 嵌入 DLL，见《21》）。
   - 页面：`/workbench`（**首页**，待办工作台）· `/entry`（检验录入，阶段一 **RC 搜索 → 列表选行带入** + 手工兜底）· `/history`（检验查询）· `/statistics`（统计看板，旧 `/stats` 重定向）· `/report/:orderId`（检验报告）· `/supplier-report`（供应商只读报告）· `/supplier-contact`（供应商联系人，管理员/主管/QE）· `/change-log`（变更日志，管理员/主管/QE）· `/integration-log`（接口日志 + 手工重放，仅管理员）；`/` 重定向到 `/workbench`。
   - 需要 **Node.js 18+**。
 - **Cube 后台**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，账号 `admin`（Cube 初始密码为 `admin`，**部署后务必改为非默认密码**）；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。四个运维页同在菜单内直达，由 `Iqc:SpaSkin=IQC` 选择自建皮肤；`Iqc:SpaSkin=Vue` 可回退官方皮肤（四页不可用）。详见《21》。
@@ -34,14 +34,14 @@
 │  ├─ check-skin-base.sh         # ★ 校验 vendored 官方前端基座是否漂移（Doc/21）
 │  └─ update-skin-base.sh        # 按上游 commit 更新基座（dry-run 先行）
 └─ src/
-   ├─ NewLife.IQC.CubeSkin/      # ★ IQC 自建 Cube 皮肤（官方基座 vendored + apps/iqc 微应用 + web/dist 嵌入 DLL）
-   │  ├─ IqcSkin.cs              # ICubeSkin 实现：资源前缀 NewLife.IQC.CubeSkin.wwwroot
-   │  ├─ UPSTREAM.md             # 上游 commit / NuGet 绑定 / 5 个定制白名单
-   │  ├─ upstream-manifest.json  # 官方文件哈希清单（git hash-object）
-   │  ├─ web/apps/iqc/src/       # 四个运维页 + api/composables/components/styles
-   │  └─ web/dist/               # ★ 构建产物入库，dotnet build 不依赖 Node
    ├─ NewLife.IQC/               # 主解决方案
    │  ├─ NewLife.IQC.sln              # 解决方案
+   │  ├─ NewLife.IQC.CubeSkin/        # ★ IQC 自建 Cube 皮肤（与 Web 同级的工程目录）
+   │  │  ├─ IqcSkin.cs                # ICubeSkin 实现：资源前缀 NewLife.IQC.CubeSkin.wwwroot
+   │  │  ├─ UPSTREAM.md               # 上游 commit / NuGet 绑定 / 5 个定制白名单
+   │  │  ├─ upstream-manifest.json    # 官方文件哈希清单（git hash-object）
+   │  │  ├─ web/apps/iqc/src/         # 四个运维页 + api/composables/components/styles
+   │  │  └─ web/dist/                 # ★ 构建产物入库，dotnet build 不依赖 Node
    │  ├─ NewLife.IQC.Entities/        # 实体工程：生成物与手写区同处一目录，靠命名区分
    │  │  ├─ Model.xml                 # ★ 数据模型单一事实源，任何表/字段变更先改这里
    │  │  ├─ *.cs / *.Biz.cs           # xcode 生成的实体（勿手改）

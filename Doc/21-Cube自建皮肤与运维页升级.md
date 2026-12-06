@@ -55,7 +55,7 @@ Cube 菜单 URL /Basics/X
 
 ### 4.2 构建与资源
 
-6. `web/dist` 必须入库；`dotnet build` 不依赖 Node 现场构建。仓库根 `.gitignore` 的 `dist/` 规则已对 `src/NewLife.IQC.CubeSkin/web/dist/` 开白名单，csproj 另有 `EnsureSkinDistExists` 前置校验：缺 `index.html` 直接编译失败，避免安静产出一个没有静态资源的皮肤 DLL（现场只表现为 `/assets/*` 全 404）。
+6. `web/dist` 必须入库；`dotnet build` 不依赖 Node 现场构建。仓库根 `.gitignore` 的 `dist/` 规则已对 `src/NewLife.IQC/NewLife.IQC.CubeSkin/web/dist/` 开白名单，csproj 另有 `EnsureSkinDistExists` 前置校验：缺 `index.html` 直接编译失败，避免安静产出一个没有静态资源的皮肤 DLL（现场只表现为 `/assets/*` 全 404）。
 7. 嵌入资源 LogicalName 前缀 `NewLife.IQC.CubeSkin.wwwroot.` 必须与 `IqcSkin.CreateFileProvider()` 一致；目录分隔符用点号，Windows `%(RecursiveDir)` 的反斜杠必须替换，否则 `/assets/*` 全 404。
 8. `IQC:SpaSkin` 非空时覆盖数据库 `CubeSetting.SpaSkin`；启动日志显示的皮肤名不能作为判据，必须看 `GET /` 返回的 `index-*.js` 哈希。
 9. 发布目录必须同时存在 `NewLife.Cube.Vue.dll` 与 `NewLife.IQC.CubeSkin.dll`，这是现场回退开关。

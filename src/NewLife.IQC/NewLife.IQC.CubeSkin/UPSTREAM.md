@@ -60,7 +60,7 @@ bash tools/update-skin-base.sh --dry-run <上游commit或tag>
 bash tools/update-skin-base.sh <上游commit或tag>
 
 # 3. 重建产物（前端 dist → .NET 嵌入资源）
-cd src/NewLife.IQC.CubeSkin
+cd src/NewLife.IQC/NewLife.IQC.CubeSkin
 pnpm --config.verifyDepsBeforeRun=false --filter @newlifex/cube build
 pnpm --config.verifyDepsBeforeRun=false --filter ./web build
 cd ../.. && dotnet build src/NewLife.IQC/NewLife.IQC.sln

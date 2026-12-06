@@ -10,7 +10,7 @@
   },
   "sources": [
     {
-      "local": "src/NewLife.IQC.CubeSkin/web",
+      "local": "src/NewLife.IQC/NewLife.IQC.CubeSkin/web",
       "upstream": "NewLife.Cube.Vue/web",
       "tree": "5673f9d63ea32c084e860e50edd56f53f98f1ec3",
       "files": {
@@ -502,7 +502,7 @@
       }
     },
     {
-      "local": "src/NewLife.IQC.CubeSkin/packages/cube",
+      "local": "src/NewLife.IQC/NewLife.IQC.CubeSkin/packages/cube",
       "upstream": "packages/cube",
       "tree": "4078b86ccbb36fcbe8ec3d554ad30cd43b051f67",
       "files": {

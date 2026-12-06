@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 校验 vendored 官方前端基座是否被改动/丢失（纯本地，不联网）
 #
-# 对比 src/NewLife.IQC.CubeSkin/{web,packages/cube} 下每个官方文件的内容哈希与
+# 对比 src/NewLife.IQC/NewLife.IQC.CubeSkin/{web,packages/cube} 下每个官方文件的内容哈希与
 # upstream-manifest.json 里记录的上游 blob SHA。UPSTREAM.md 列出的 5 个定制文件
 # 以及 apps/iqc、dist 等本项目新增文件不参与比对。
 #
@@ -18,7 +18,7 @@ command -v "$PY" >/dev/null 2>&1 || PY=python
 import json, os, subprocess, sys
 
 root = sys.argv[1]
-manifest_path = os.path.join(root, 'src/NewLife.IQC.CubeSkin/upstream-manifest.json')
+manifest_path = os.path.join(root, 'src/NewLife.IQC/NewLife.IQC.CubeSkin/upstream-manifest.json')
 
 
 def blob_sha(path: str) -> str:
@@ -68,7 +68,7 @@ if broken:
         print('  ' + line)
     if len(broken) > 40:
         print(f'  ... 还有 {len(broken) - 40} 条')
-    print('\n处理：按 src/NewLife.IQC.CubeSkin/UPSTREAM.md 升级或还原；若为有意的定制，同步更新基线清单。')
+    print('\n处理：按 src/NewLife.IQC/NewLife.IQC.CubeSkin/UPSTREAM.md 升级或还原；若为有意的定制，同步更新基线清单。')
     sys.exit(2)
 
 print(f'官方基座干净：基线 {commit[:10]}，校验 {checked} 个文件，跳过 {len(customized)} 个定制文件。')
