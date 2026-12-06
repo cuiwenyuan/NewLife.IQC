@@ -1,7 +1,7 @@
 # 11 · 外部系统对接手册（ERP/OA → IQC 数据同步）
 
 > 版本：v1.4 ｜ 日期：2026-12-04 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
-> 增量（v1.4）：取数代理**三种数据独立时间范围**——`SyncAgent.config` 新增 6 个按类型覆盖项（`Supplier/ItemMaster/Receipt` × `InitialBackfillDays/OverlapMinutes`），0 = 沿用全局，旧配置文件零变化（明细见 SyncAgent README）；v1.3：API-03 物料补 `itemGroup` 字段（Doc/18 自动归族配套）；v1.2：报文契约统一到 `NewLife.IQC.Contracts`
+> 要点：取数代理支持**三种数据独立时间范围**——`SyncAgent.config` 的 6 个按类型覆盖项（`Supplier/ItemMaster/Receipt` × `InitialBackfillDays/OverlapMinutes`），0 = 沿用全局，旧配置文件零变化（明细见 SyncAgent README）；API-03 物料含 `itemGroup`（《18》自动归族配套）
 > 关联：《01》FR-09 ·《04》接口契约 ·《06》§2.5（两种对接形态）· 契约评审文档（已归档）
 > 代码基线：`POST /api/integrations/receipts`、`/suppliers`、`/item-masters`、`/receipts/cancel`、`GET /results`
 > 取数代理实现：`src/NewLife.IQC.SyncAgent`（附录 A 的设计已落地，见该目录 README）

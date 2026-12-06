@@ -4,9 +4,7 @@
 > 参考：`cuiwenyuan/NewLife.EFBM` 的 `Doc/前端皮肤基线升级计划.md`、`src/EFBM.CubeSkin` 及四个运维页源码。
 > 历史版本记录：仅保留本轮决策，后续演进见 Git 历史 `git log --follow Doc/21-Cube自建皮肤与运维页升级.md`。
 
-> v1.2 变更：复查发现四个运维页把分层权限口径从「`IqcPermission` 细粒度动作」退化成「菜单权限位」，
-> 会让只有 `IQC_ConfigurePlan` 的角色（QE/主管）在页面上看不到按钮、接口也 403。已恢复两层权限口径，
-> 并把「动作 ↔ 业务权限点」的一一对应写进契约测试；同时修正下载端点把错误 JSON 存成 `.xlsx` 的问题。
+> v1.2 要点：恢复「登录态 + 细粒度业务权限点」两层口径（`canWrite` 与端点同判据，20 个动作口径表见 §4.6，契约测试锁定）；`web/dist` 入库并加编译期校验；下载端点先判 `content-type` 再落盘。
 
 ## 1. 背景与结论
 
@@ -66,7 +64,7 @@ Cube 菜单 URL /Basics/X
 
 10. 每个自定义页必须有 `DefaultListPage.vue`（菜单 Section 覆盖）和 `index.vue`（深链 customView）两份入口，缺一不可。
 11. Section 文件名必须 PascalCase；目录路径必须与菜单 URL 完全一致。
-12. 菜单 URL 固定 `/Basics/{Controller}`，`NewWindow=false`，`Visible=true`；幂等校正，不删除重建菜单，保留 Menu ID 与角色权限串。
+12. 菜单 URL 固定 `/Basics/{Controller}`，`NewWindow=false`，`Visible=true`；幂等校正，不删除重建菜单，保留 Menu ID 与角色权限串。校正按控制器全名匹配，**不依赖菜单 Id**（Id 各库自增不同）。
 13. 删除 `Program.cs` 中 5 条运维页显式路由；保留会使 `Index()` 的 Redirect 形成自环。
 14. 不手写 `router.addRoute()`；隐藏页用 `externalRoutes` 声明；不得覆盖 `/login`、`/loading`、`/unauthorized` 和 catch-all。
 

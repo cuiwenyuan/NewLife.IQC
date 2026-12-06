@@ -1,7 +1,7 @@
 # 06 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.58 ｜ 日期：2026-12-06（v2.58：四个运维页迁入 IQC 自建 Cube 皮肤；旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|FamilyRecalc}/*`，统一 `Capability` + `{code,message,data}` + Bearer，删除 Cookie 桥）
-> 历史演进：自建皮肤运维页收敛（v2.58）→ 收货单查询端点（v2.57）→ 收货建单无方案降级（v2.56）→ 前端拉取入口移除、ERP 推送为主（v2.55）→ 量具台账端点（v2.54）→ 提效端点（v2.53）→ 官方稳定版绑定组合（v2.51）→ XC0001 查询下沉 Finder（v2.50，§12.7）→ 更早（v2.13~v2.49）为权限受控、方案模板化、拉取自建页、统计/工作台、报告水印、SMTP 渠道、接口日志、反代真实 IP、RC 快速带入、A1 外部接口等接口演进。**明细见 Git 历史**：`git log --follow "Doc/06-Web API 接口实现.md"`；当前基线：后端 387 + 前端 67
+> 版本：v2.59 ｜ 日期：2026-12-06 ｜ 本版：四个运维页权限恢复「登录态 + 细粒度业务权限点」两层口径（`Capability.canWrite` 与端点同判据）；旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/{Controller}/*`
+> 当前基线：后端 388 / 前端 67
 > 关联文档：《04》页面结构与交互设计 §接口契约、《05》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -46,21 +46,23 @@ Controller 层是**最薄的一层**，只做四件事：
 | ---------------------------------------- | -------- | --------------------------- | ------------------------------------------------------------- |
 | `/api/inspect-plan?itemCode={code}`      | GET      | `InspectPlanController` | 查询物料默认已发布方案的适用项                                               |
 | `/api/item-masters`                      | GET      | `ItemMasterController` | 物料主数据列表（启用项 + 关键字过滤）                                          |
-| `/api/Basics/InspectPlanBinding`                      | GET      | `InspectPlanBindingController` | 方案绑定看板：方案库（含引用计数）+ 全部料号的绑定现状（供后台 `/Basics/InspectPlanBinding`） |
-| `/api/Basics/InspectPlanBinding/publish`              | POST     | `InspectPlanBindingController` | 发布方案版本（本行 `Published`，同编码其它已发布版本自动 `Freezed`）                  |
-| `/api/Basics/InspectPlanBinding/bind`                 | POST     | `InspectPlanBindingController` | 批量设置料号默认方案（`planId=0` 解绑；任一条非法则整批不落库）                         |
-| `/api/Basics/InspectPlanBinding/rebind`               | POST     | `InspectPlanBindingController` | 按版本批量换绑（引用原版本的全部料号切到目标版本）                                     |
-| `/api/Basics/DimensionSpecImport/template`           | GET      | `DimensionSpecImportController` | 下载尺寸规格长表 Excel 模板（含示例行与填写说明，见《14》）                            |
-| `/api/Basics/DimensionSpecImport/import`             | POST     | `DimensionSpecImportController` | 上传长表 xlsx 导入（multipart `file`；逐行校验、整批落库、错误行反馈）                  |
-| `/api/Basics/DimensionSpecImport/sources`            | GET      | `DimensionSpecImportController` | 已有规格的源料号列表（规格数 + 测量模板标题）                                            |
-| `/api/Basics/DimensionSpecImport/rows?itemCode=`     | GET      | `DimensionSpecImportController` | 源料号规格行（页面勾选复制项目）                                                        |
-| `/api/Basics/DimensionSpecImport/copy`               | POST     | `DimensionSpecImportController` | 从源料号复制到多目标（勾选项目 / 覆盖·跳过·报错 / 连带测量模板）                          |
-| `/api/Basics/DimensionSpecImport/export?itemCode=`   | GET      | `DimensionSpecImportController` | 导出单料号规格 xlsx（改料号后再导入）                                                    |
+| `/api/Basics/{四页}/Capability` | GET | `IqcOpsController` | 四运维页共通：权限探测 `canWrite/canDelete/operatorName`；页面只按此显隐写按钮，不硬编码菜单 ID |
+| `/api/Basics/InspectPlanBinding/Board`                      | GET      | `InspectPlanBindingController` | 方案绑定看板：方案库（含引用计数）+ 全部料号的绑定现状（供后台 `/Basics/InspectPlanBinding`） |
+| `/api/Basics/InspectPlanBinding/Publish` | POST | `InspectPlanBindingController` | 发布方案版本（本行 `Published`，同编码其它已发布版本自动 `Freezed`；`ConfigurePlan`） |
+| `/api/Basics/InspectPlanBinding/Bind` | POST | `InspectPlanBindingController` | 批量设置料号默认方案（`planId=0` 解绑；任一条非法则整批不落库；`ConfigurePlan`） |
+| `/api/Basics/InspectPlanBinding/BindFamilyDefault` | POST | `InspectPlanBindingController` | 设置族默认模板（产品族：外观/功能；规格族：测量；`planId=0` 清空；`ConfigurePlan`） |
+| `/api/Basics/InspectPlanBinding/Rebind` | POST | `InspectPlanBindingController` | 按版本批量换绑（引用原版本的全部料号切到目标版本；`ConfigurePlan`） |
+| `/api/Basics/DimensionSpecImport/Template` | GET | `DimensionSpecImportController` | 下载尺寸规格长表 Excel 模板（含示例行与填写说明，见《14》；`ConfigurePlan`） |
+| `/api/Basics/DimensionSpecImport/Import` | POST | `DimensionSpecImportController` | 上传长表 xlsx 导入（multipart `file`；逐行校验、整批落库、错误行反馈；`ConfigurePlan`） |
+| `/api/Basics/DimensionSpecImport/Sources` | GET | `DimensionSpecImportController` | 已有规格的源料号列表（规格数 + 测量模板标题；`ConfigurePlan`） |
+| `/api/Basics/DimensionSpecImport/Rows?itemCode=` | GET | `DimensionSpecImportController` | 源料号规格行（页面勾选复制项目；`ConfigurePlan`） |
+| `/api/Basics/DimensionSpecImport/Copy` | POST | `DimensionSpecImportController` | 从源料号复制到多目标（勾选项目 / 覆盖·跳过·报错 / 连带测量模板；`ConfigurePlan`） |
+| `/api/Basics/DimensionSpecImport/Export?itemCode=` | GET | `DimensionSpecImportController` | 导出单料号规格 xlsx（改料号后再导入；`ConfigurePlan`） |
 | `/api/plan-resolve/missing-specs?itemCode=` | GET   | `PlanResolveController` | 缺规格预检：测量模板适用但规格缺失/停用的测量项清单（Doc/18 P2；续录/继续检验场景补录面板用）        |
-| `/api/Basics/DimensionSpecImport/quick`              | POST     | `DimensionSpecImportController` | 就地补录尺寸规格（检验录入页弹窗；一次一料号全部缺项，偏差↔上下限互推，整批落库；Doc/18 P2）       |
-| `/api/Basics/DimensionSpecImport/spec-families`      | GET      | `DimensionSpecImportController` | 规格族下拉数据源（补录面板「归入规格族」；Doc/18 P2）                                   |
-| `/api/Basics/DimensionSpecImport/family-reference`   | GET      | `DimensionSpecImportController` | 同规格族其他料号的已录规格（补录面板参照，不作默认；Doc/18 P3）                              |
-| `/api/Basics/DimensionSpecImport/stats`              | GET      | `DimensionSpecImportController` | 规格维护统计条（落在规格导入自建页顶部；Doc/18 §4.3）                                     |
+| `/api/Basics/DimensionSpecImport/Quick` | POST | `DimensionSpecImportController` | 就地补录尺寸规格（检验录入页弹窗；一次一料号全部缺项，偏差↔上下限互推；`EnterResult`；Doc/18 P2） |
+| `/api/Basics/DimensionSpecImport/SpecFamilies` | GET | `DimensionSpecImportController` | 规格族下拉数据源（补录面板「归入规格族」；`EnterResult`；Doc/18 P2） |
+| `/api/Basics/DimensionSpecImport/FamilyReference` | GET | `DimensionSpecImportController` | 同规格族其他料号的已录规格（补录面板参照，不作默认；`EnterResult`；Doc/18 P3） |
+| `/api/Basics/DimensionSpecImport/Stats` | GET | `DimensionSpecImportController` | 规格维护统计条（落在规格导入自建页顶部；`ConfigurePlan`；Doc/18 §4.3） |
 | `/api/gauge/options`                     | GET      | `GaugeController` | 量具下拉数据源：启用且在用的量具 + 校准状态徽标口径（Doc/19 C-6；EnterResult）             |
 | `/api/gauge/stats`                       | GET      | `GaugeController` | 量具台账统计条：在用 / 30 天内到期 / 已过期（Doc/19；ConfigurePlan）                       |
 | `/api/change-log`                          | GET      | `ChangeLogController` | 变更日志分页查询（FR-11，C3；时间窗口默认 7 天、上限 366 天） |
@@ -96,6 +98,7 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/Basics/DataPull/PullSuppliers`                    | POST     | `DataPullController` | 内部接口：手动拉取供应商主数据（API-08；`ConfigurePlan` 权限）                            |
 | `/api/Basics/DataPull/PullItemMasters`                 | POST     | `DataPullController` | 内部接口：手动拉取物料主数据（API-09；`ConfigurePlan` 权限）                              |
 | `/api/Basics/DataPull/Status`                       | GET      | `DataPullController` | 内部接口：拉取配置是否就绪 + 三条链路上次水位与摘要                                    |
+| `/api/Basics/FamilyRecalc/Recalc` | POST | `FamilyRecalcController` | 重算归族：按物料组映射给空缺料号补产品族（只填空缺、不覆盖人工）；`ConfigurePlan` + `X-Confirm: Recalc` |
 | `/api/report/supplier`                   | GET      | `ReportController` | 供应商只读报告（按 SupplierCode 精确隔离，PO Line 层级，不含 Sequence/逐件/内部判定）             |
 | `/api/integrations/suppliers`            | POST     | `IntegrationController` | 外部接口：供应商主数据批量 Upsert（FR-09 API-02，A2）                              |
 | `/api/integrations/item-masters`         | POST     | `IntegrationController` | 外部接口：物料主数据批量 Upsert（FR-09 API-03，A3）                               |
@@ -512,10 +515,10 @@ X-IQC-Token: {Token}
 
 | 端点 | 方法 | 请求体 | 返回 |
 | --- | --- | --- | --- |
-| `/api/Basics/InspectPlanBinding` | GET | — | `{ serverTime, plans[], items[] }` |
-| `/api/Basics/InspectPlanBinding/publish` | POST | `{ planId }` | `{ message, changed }`，`changed` = 被冻结的旧版本数 |
-| `/api/Basics/InspectPlanBinding/bind` | POST | `{ bindings: [{ itemCode, planId }] }` | `{ message, changed }`，`planId=0` 表示解绑 |
-| `/api/Basics/InspectPlanBinding/rebind` | POST | `{ fromPlanId, toPlanId }` | `{ message, changed }`，`changed` = 被换绑料号数 |
+| `/api/Basics/InspectPlanBinding/Board` | GET | — | `{ serverTime, plans[], items[] }` |
+| `/api/Basics/InspectPlanBinding/Publish` | POST | `{ planId }` | `{ message, changed }`，`changed` = 被冻结的旧版本数 |
+| `/api/Basics/InspectPlanBinding/Bind` | POST | `{ bindings: [{ itemCode, planId }] }` | `{ message, changed }`，`planId=0` 表示解绑 |
+| `/api/Basics/InspectPlanBinding/Rebind` | POST | `{ fromPlanId, toPlanId }` | `{ message, changed }`，`changed` = 被换绑料号数 |
 
 **约束（服务层强制，端点不重复判断）**
 
@@ -527,7 +530,7 @@ X-IQC-Token: {Token}
 
 **权限**：全部要求 `IqcPermission.ConfigurePlan`（QE / 主管），与「配置检验方案」同口径。
 
-**页面**：`GET /Basics/InspectPlanBinding`（Cube 后台，Menu 66「方案绑定」），`ContentResult` 直出内联 HTML —— 左「方案库」（含引用计数、发布按钮）、右「料号绑定」（逐行下拉改绑 + 搜索），底部「批量换版」，改动标黄、保存前不落库。
+**页面**：`GET /Basics/InspectPlanBinding`（Cube 后台，Menu 61「方案绑定」）由 IQC 自建皮肤 SPA 承载（`web/apps/iqc/src/views/Basics/InspectPlanBinding/`），`ContentResult` 内联页已于 2026-12-06 删除 —— 页面分四段页签「方案库（含引用计数、发布）/ 产品族默认 / 规格族默认 / 料号例外」，改动标黄存为待存变更集，底部「批量换版」二次确认后落库；`Index()` 只 `Redirect` 到 SPA 路由，数据走 `GET /api/Basics/InspectPlanBinding/Board`。
 
 **看板字段说明**：`plans[].bindingCount` 为该版本被多少料号引用；`items[].planAvailable` 为 `false` 且 `defaultPlanId>0` 表示「绑了但不可用」（方案被冻结/停用），这类料号建单会挂起，页面用红点标出。
 
@@ -535,23 +538,23 @@ X-IQC-Token: {Token}
 
 | 端点 | 方法 | 请求 | 返回 |
 | --- | --- | --- | --- |
-| `/api/Basics/DimensionSpecImport/template` | GET | — | xlsx 文件流（`IQC-尺寸规格导入模板-yyyyMMdd.xlsx`） |
-| `/api/Basics/DimensionSpecImport/import` | POST | multipart/form-data，字段名 `file`，仅 `.xlsx` ≤10MB | `{ success, totalRows, inserted, updated, message, errors[] }`；有错误行返回 400 + 同一 DTO |
+| `/api/Basics/DimensionSpecImport/Template` | GET | — | xlsx 文件流（`IQC-尺寸规格导入模板-yyyyMMdd.xlsx`） |
+| `/api/Basics/DimensionSpecImport/Import` | POST | multipart/form-data，字段名 `file`，仅 `.xlsx` ≤10MB | `{ success, totalRows, inserted, updated, message, errors[] }`；有错误行返回 400 + 同一 DTO |
 
 - **长表**：一行 = 一料号一测量项；列序 = 料号 / 检验项目编码 / 标准值 / `公差(±绝对值/±%)` / 上限 / 下限 / 单位 / 小数位数 / 含上限 / 含下限 / 检具 / 接受标准 / 启用。
 - **公差与上下限二选一**：公差按标准值换算（百分比同前端 `toleranceToDeviations`），非对称公差直接填上下限；都留空 = 该侧 0（不设限）。
 - **校验**：料号存在、项目为 Dimension 类别、文件内不重复、数值合法、上限 ≥ 下限、≤10000 行；任一行失败 → **整批不落库**，返回全部错误行（行号 + 料号 + 项目 + 原因）。
 - **落库**：按 `(ItemCode, InspectItemCode)` upsert（幂等），写 ChangeLog；成功后清 `ItemDimensionSpec` 缓存，否则建单仍按旧数据报缺规格。
-- **权限**：`IqcPermission.ConfigurePlan`；页面为 `GET /Basics/DimensionSpecImport`（Menu 69）。
+- **权限**：`IqcPermission.ConfigurePlan`；页面为 `GET /Basics/DimensionSpecImport`（Menu 85）。
 
 **批量维护端点（v2.42，Doc/14 §5）**
 
 | 端点 | 方法 | 请求 | 返回 |
 | --- | --- | --- | --- |
-| `/api/Basics/DimensionSpecImport/sources` | GET | — | `[{ itemCode, itemName, specCount, dimensionPlanTitle }]` |
-| `/api/Basics/DimensionSpecImport/rows?itemCode=` | GET | — | `[{ inspectItemCode, itemName, stdValue, upperLimit, lowerLimit, unit, enable }]` |
-| `/api/Basics/DimensionSpecImport/copy` | POST | `{ sourceItemCode, targetItemCodes, inspectItemCodes[], strategy, copyDimensionPlan }` | `{ success, message, inserted, updated, skipped, planBound, errors[] }` |
-| `/api/Basics/DimensionSpecImport/export?itemCode=` | GET | — | xlsx 单料号长表（无规格返回 404） |
+| `/api/Basics/DimensionSpecImport/Sources` | GET | — | `[{ itemCode, itemName, specCount, dimensionPlanTitle }]` |
+| `/api/Basics/DimensionSpecImport/Rows?itemCode=` | GET | — | `[{ inspectItemCode, itemName, stdValue, upperLimit, lowerLimit, unit, enable }]` |
+| `/api/Basics/DimensionSpecImport/Copy` | POST | `{ sourceItemCode, targetItemCodes, inspectItemCodes[], strategy, copyDimensionPlan }` | `{ success, message, inserted, updated, skipped, planBound, errors[] }` |
+| `/api/Basics/DimensionSpecImport/Export?itemCode=` | GET | — | xlsx 单料号长表（无规格返回 404） |
 
 - **复制**：目标料号文本框支持多分隔符批量粘贴（去重、≤500）；项目可勾选（空=全部）；策略 `Overwrite`/`Skip`/`Error`（Error 命中冲突整批取消）；连带测量模板写源**实际生效**模板 Id 到目标例外槽位。
 - **导出**：列序同模板，公差列留空、上下限填实际值，可直接改料号列再走 `/import`。
@@ -606,7 +609,7 @@ X-IQC-Token: {Token}
 
 ### 量具台账端点（2026-12-03，Doc/19 C-6）
 
-台账维护走 Cube 后台「量具台账」（Menu 71，EntityController 自动页面）；这里只有两个只读端点。
+台账维护走 Cube 后台「量具台账」（EntityController 自动页面；菜单 Id 由各库自增决定，不硬编码）；这里只有两个只读端点。
 权限口径：下拉是检验动作的一部分用 `EnterResult`；统计归后台基础数据域用 `ConfigurePlan`。
 
 **1）检具下拉数据源 `GET /api/gauge/options`**（EnterResult）
@@ -804,7 +807,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToS
 
 ## 3.1.5 GET /api/defect（缺陷类型字典，2026-11-23）
 
-录入页「不合格处理」区缺陷类型下拉的取数端点。字典本身在魔方后台维护（`/Basics/Defect`，Menu 67「缺陷类型字典」），业务侧只读。
+录入页「不合格处理」区缺陷类型下拉的取数端点。字典本身在魔方后台维护（`/Basics/Defect`，Menu 62「缺陷类型字典」），业务侧只读。
 
 ### 请求
 
@@ -1658,7 +1661,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | DI 守卫 1 项：反射扫描全部控制器构造函数，禁止裸 `*Options` 参数（容器里只有 `IOptions<T>`）；并断言确实扫到了参数，避免测试形同虚设 | `DependencyInjectionTests` |
 | 整改 8 项：登记快照与默认值 / 只有拒收或让步单可登记 / `Cause` 必填与超长 / `Pass` 闭环 `Fail` 保持 Open / 验证必须给批号且结论限定枚举 / 闭环后不可改不可重复验证 / 按 RC 行带出未闭环跨单 / 控制器 400-404-正常路径（`RectificationTests` 8 项） | C-10 `RectificationService` |
 
-> 测试总数演进：47（含 P3 三项）→ 56（A1 认证 9 项）→ 62（A2/A3 同步 6 项）→ 70（A4/A5 共 8 项）→ 86（B1 接口日志与重放 16 项）→ 109（B2 报告导出 23 项）→ 138（B3 报告发送 29 项）→ **139**（草稿续录就地更新 1 项）→ **147**（审计字段填充/更新/无上下文/全表接入 8 项）→ **148**（显式 null 兜底 1 项）→ **189**（拉取模式 API-07/08/09、方案模板化、RC 带入等批次累计）→ **203**（方案绑定、料号后台标题回显等再累计）→ **212**（B4 统计 6 + C1 工作台 3）→ **221**（C2 供应商联系人 9 项）→ **229**（C3 变更日志 8 项）→ **233**（C4 报告水印 4 项）→ **239**（A2 邮件渠道 6 项）→ **240**（A4 接口日志分页 1 项）→ **252**（台账导出 5 + 健康检查/日志归档 7 项）→ **253**（草稿 RC 行查重 409）→ **254**（不合格描述 1 项）→ **255**（草稿就地提交重挂照片 1 项）→ **256**（复检并行拦截 1 项）→ **257**（DI 守卫：控制器不得注入裸 Options 1 项）→ **270**（C-2 缺陷字典 / C-3 照片分类 / C-4 关键项依据 / C-5 让步边界 13 项）→ **276**（C-11 缺陷分析 6 项）→ **282**（C-9 生产批号 6 项）→ **290**（C-10 轻量整改 8 项）。
+> 测试总数的逐批递增（47 → 290 → … → 388）不再逐条罗列，**明细见 Git 历史**；当前基线 388/388，分项守护见《07》。
 
 ### 端到端冒烟（真实宿主 + SQLite，7 项全通）
 
@@ -1953,6 +1956,9 @@ X-Token: <token>                → 401
 > **为何不直接用 `EntityAuthorize(PermissionFlags)`**：Cube 6.16 的 `PermissionFlags` 仅 `None/Detail/Insert/Update/Delete/All`
 > 五个粗粒度位，无法区分「提交」与「审核」、「查看报告」与「发送报告」；带权限位的 `EntityAuthorize` 还要求菜单存在，否则拒绝。
 > 把每个动作映射成一条隐藏菜单既保留了魔方的授权模型，又能表达细粒度动作 —— 管理员在同一个界面里配，不需要理解两套权限。
+> **两层口径（2026-12-06 复查定稿，四个运维页踩过坑）**：`[EntityAuthorize]` 只管**登录态**，动作权限一律由 `[IqcPermission]` 判定，两者叠加、不可互相替代。
+> 四个 Cube 运维页是非实体控制器，菜单上的「查看/修改」位只表达「能否进这一页」，用它替代业务权限点会让只有 `IQC_ConfigurePlan` 的 QE/主管按钮消失、接口 403。
+> 因此 `IqcOpsController.CanWrite` = 本页 `WritePermissions` 命中 ∪ 菜单「修改」位（兜底换库场景），与端点特性同判据；20 个动作的口径表见《21》§4.6，并由 `IqcOpsContractTests` 逐动作锁定。
 >
 > **注意**：`RolePermissionHelper.OwnedFlags` 在 6.16.x 里是 `internal`（XML 文档有、调不到，编译报 `CS0117`），
 > 故一律改用等价的公开 API `User.Has(menu, flags)`——这条与具体版本无关，升级后无需再验。
@@ -2050,7 +2056,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 
 ### 11.9 验证结果（2026-11-17 MVC 版）
 
-- `dotnet build` 0 警告 0 错误；`dotnet test` **257/257**（含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送、草稿续录就地更新、草稿就地提交重挂照片、复检并行拦截、DI 裸 Options 守卫）。
+- `dotnet build` 0 警告 0 错误；`dotnet test` 全通过（当时 257 项，当前基点 388，见《07》；覆盖含角色映射、供应商隔离、MSSQL 配置契约、外部接口认证、主数据同步、对外结果查询与复检、接口日志写入与重放、报告导出、报告发送、草稿续录就地更新、草稿就地提交重挂照片、复检并行拦截、DI 裸 Options 守卫）。
 - 前端 `vue-tsc --noEmit` 0 error；`vite build` 成功（1.14 MB，仅体积提示）。
 - **端到端链路实测**（vite 5173 代理 → 后端 5134，全部同源）：
   1. `POST /Sso/Token`（`iqc-spa` / `IQC-SPA-DEV-SECRET` / `admin` / `admin`）→ **200** + `access_token`（JWT，`expires_in=7200`）
@@ -2134,7 +2140,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 **人工确认**
 
 8. MVC 版配 `OAuthApp`（`Enable=1` + `Scopes` 含 `password`）；WebAPI 版配 `CubeSetting` 的令牌项。
-9. 切换后重跑：`dotnet build` → `dotnet test`（应仍 138/138）→ 前端 `npm run typecheck && npm run build` → 登录冒烟。
+9. 切换后重跑：`dotnet build` → `dotnet test`（当前基线 388/388，见《07》）→ 前端 `npm run typecheck && npm run build` → 登录冒烟。
 
 ### 12.5 已知残留（不影响切换，但要知道）
 
@@ -2173,7 +2179,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 | 检查项 | 结果 |
 |---|---|
 | Web / Tests 编译（WebAPI 版） | 0 警告 0 错误，业务代码一行未改 |
-| 后端单测 | 330/330（切完补令牌桥测试后 335/335，再补契约唯一性守卫后 337/337，抽完写入编排服务后 343/343，抽完审核/复检编排后 353/353，补生成链路守卫后 358/358） |
+| 后端单测 | 切换时 330/330，随后续功能与守卫逐步累积，当前基线 **388/388**（见《07》） |
 | 宿主启动 | 正常连 SQL Server，日志 `Enabled SPA skin: Vue3 + Element Plus (Vue)` |
 
 **运行期 A/B（未登录）**
@@ -2189,7 +2195,11 @@ VITE_PROXY_TARGET=http://localhost:5131
 
 **切换带来的两个真问题与处理**
 
-1. **三个自建后台运维页失去路由**。`/Basics/DataPull`（Menu 65）、`/Basics/InspectPlanBinding`（Menu 66）、`/Basics/DimensionSpecImport`（Menu 69）不是 `EntityController`、也没有特性路由，MVC 版由魔方内部注册的区域约定路由自动兜住；WebAPI 版不再注册区域约定路由，三条路径会掉进皮肤 SPA 的兜底路由变成空白页。
+> **这两条临时方案已于 2026-12-06 撤销**：四个运维页改由 IQC 自建 Cube 皮肤承载、菜单直达（见《21》），
+> `TokenCookieBridgeMiddleware`、`iqc_at` Cookie 桥、`Program.cs` 里三条显式 `MapControllerRoute` 与 `TokenCookieBridgeTests` **全部删除**。
+> 下面保留的是当时的原因与判据（排错时仍会遇到「导航带不了 Bearer」这一类问题），现行做法以《21》§3 为准。
+
+1. **三个自建后台运维页失去路由**。`/Basics/DataPull`（Menu 60）、`/Basics/InspectPlanBinding`（Menu 61）、`/Basics/DimensionSpecImport`（Menu 85）不是 `EntityController`、也没有特性路由，MVC 版由魔方内部注册的区域约定路由自动兜住；WebAPI 版不再注册区域约定路由，三条路径会掉进皮肤 SPA 的兜底路由变成空白页。
    → 在 `Program.cs` 用三条 `MapControllerRoute` 显式映射（带 `area = "Basics"` 默认值），只映射这三个控制器，实体维护页仍交给皮肤 SPA。实测三条路径由「200 + 457B SPA 外壳」变为「401 JSON」（`[EntityAuthorize]` 生效，说明路由已命中）。
 2. **浏览器导航带不了 Bearer 头**。业务凭证在 WebAPI 版是 `Authorization: Bearer`，而点菜单打开后台页是浏览器导航，页面与页面内的 `fetch` 都会 401。
    → 新增 `Security/TokenCookieBridgeMiddleware`：前台 SPA 登录后把令牌同时写一份到同源 Cookie `iqc_at`（`SameSite=Lax`），中间件在管道最前面把它还原成 Bearer 头，于是「后台页导航 + 页面内 fetch」与「SPA 的 XHR」共用一套认证，不需要给后台页开匿名，`[EntityAuthorize]` 与 `[IqcPermission]` 原样保留。跨站来源（`Sec-Fetch-Site: cross-site|same-site`）不注入，避免被第三方借 Cookie 发请求；令牌真伪仍由魔方校验。中间件有 5 项单测。
@@ -2216,42 +2226,31 @@ VITE_PROXY_TARGET=http://localhost:5131
 | B 只升 XCode | 12.1.2026.1201 | 12.4.2026.1201 | 6.16.2026.1030 | 10.18.2026.1024 | ❌ 启动崩 `MissingMethodException: XCode.EntityInterceptors Meta.get_Interceptors()` |
 | C 只升 Core | 12.1.2026.1201 | 12.3.2026.1024 | 6.16.2026.1030 | 10.18.2026.1024 | ❌ `TypeLoadException: Method 'get_Id' in type 'XCode.Membership.User' ... does not have an implementation` |
 | D 只升 Agent | 12.1.2026.1201 | 12.3.2026.1024 | 6.16.2026.1030 | 10.19.2026.1201 | ❌ 单测 45 项失败（`Tests` 引用 `SyncAgent`，Core 12.1 被拖进同一测试进程） |
-| **E 全升（采用）** | **12.1.2026.1201** | **12.4.2026.1201** | **6.16.2026.1128-beta0715** | **10.19.2026.1201** | ✅ 宿主 `/health` 200、**358/358**、0 警告 |
+| **E 全升（当时采用，现为稳定版）** | **12.1.2026.1201** | **12.4.2026.1201** | **6.16.2026.1128-beta0715** | **10.19.2026.1201** | ✅ 宿主 `/health` 200、0 警告 |
 
-**最终版本集（E）**：
+**当前版本集（2026-12-06 实测，全稳定版）**：
 
 | 包 | 版本 | 说明 |
 |---|---|---|
 | `NewLife.Core` | 12.1.2026.1201 | 由 XCode 12.4 拉起 |
 | `NewLife.XCode` | 12.4.2026.1201 | Entities / Services |
-| `NewLife.Cube` | 6.16.2026.1128-beta0715 | **beta**：稳定版 6.16.2026.1030 不兼容 XCode 12.4 |
-| `NewLife.Cube.Vue` | 1.0.2026.1128-beta0715 | **beta**：与 Cube 同批次 |
+| `NewLife.Cube` | 6.17.2026.1202 | **稳定版**（beta 组合已于 2026-12-02 退役） |
+| `NewLife.Cube.Vue` | 1.1.2026.1202 | 与 Cube 同批次；官方皮肤回退用 |
 | `NewLife.Agent` | 10.19.2026.1201 | SyncAgent |
-| `NewLife.Office` | 1.6.2026.1201 | **显式钉版**：Cube beta 的 nuspec 只钉到 `1.5.2026.1120-beta`，稳定新版已发布 |
-| `NewLife.Remoting` | 4.1.2026.1201 | **显式钉版**：同上，Cube 钉的是 `4.0.2026.1122-beta` |
-| `NewLife.Stardust` / `.Extensions` | 3.11.2026.1201 | **显式钉版**：同上，Cube 钉的是 `3.10.2026.1126-beta` |
-| `NewLife.AI` | 1.7.2026.1026-beta0221 | 全生态最新**只有 beta**（无稳定版），保持 |
+| `NewLife.Office` | 1.6.2026.1201 | **显式钉版**：覆盖 Cube 更旧的传递版本 |
+| `NewLife.Remoting` | 4.1.2026.1201 | **显式钉版**：同上 |
+| `NewLife.Stardust` / `.Extensions` | 3.11.2026.1201 | **显式钉版**：同上 |
+| `NewLife.AI` | 1.8.2026.1202 | 随 Cube 传递升级，无需手动引用 |
 | `NewLife.IP` | 2.6.2026.1024 | 已是最新稳定 |
 | `System.Data.SqlClient` | 4.9.1 | **显式钉版**，见下方「驱动离线化」 |
 | `xcodetool` | 11.25.2026.1201 | 工具清单同步升级（见《08》§5.4） |
 
-**第二轮：把「传递依赖」也拉到最新稳定（2026-12-01 追加）**
+**为什么不能单升某一个包**：上表是一组绑定组合，任何单点抬版本都会在某处炸掉（矩阵里 B/C/D 三行是真跑出来的）。升级验证必须真起宿主打 `/health`，`dotnet build` 0 错误不代表能跑。两处与版本相关的历史结论：
 
-第一轮只升了直接依赖，留下一个半吊子状态：**主包是最新 beta，底座却是更旧的 beta**。Cube `6.16.2026.1128-beta0715` 的 nuspec 仍钉着 `Remoting 4.0.2026.1122-beta` / `Office 1.5.2026.1120-beta` / `Stardust 3.10.2026.1126-beta`，而这三个包当时**已有更新的稳定版**（4.1 / 1.6 / 3.11，日期都是 2026-12-01）。做法是在 `NewLife.IQC.Web.csproj` 里显式引用这三个包的最新稳定版覆盖传递版本——只是抬版本，不引入新能力；真有二进制不兼容会在编译或启动立刻炸。实测：编译 0 警告 0 错误、358/358、宿主 `/health` 200，无任何适配代码需要写。
+- **传递依赖也要钉**：Cube 的 nuspec 曾把 Office / Remoting / Stardust 钉在更旧的 beta 上，故在 `NewLife.IQC.Web.csproj` 里显式引用这三个包的稳定版覆盖传递版本——只是抬版本、不引入新能力，真有二进制不兼容会在编译或启动立刻炸。稳定版 `6.17.2026.1202` 把三者钉到 `1201` 后，这三条覆盖仍然保留（无害，且与「驱动离线化」同属钉版策略）。
+- **beta 组合退役**：官方发布兼容 XCode 12.4 的稳定版后只动了三个包（`Cube` → 6.17.2026.1202、`Cube.Vue` → 1.1.2026.1202、`AI` → 1.8.2026.1202 传递），其余在 `1201`/`1024` 批次已最新，**适配代码零行**；顺带修掉了皮肤白名单缺 `/Notify/` 导致的站内信 404（《16》Issue 2）。
 
-**第三轮：官方稳定版发布，beta 组合退役（2026-12-02 追加）**
-
-官方发布兼容 XCode 12.4 的稳定版，beta 绑定组合正式退役。**升级面极小**：Core / XCode / Agent / Office / Remoting / Stardust / IP 在 `1201`/`1024` 批次已是最新，只有三个包要动——
-
-| 包 | 升级前（beta） | 升级后（稳定） |
-|---|---|---|
-| `NewLife.Cube` | 6.16.2026.1128-beta0715 | **6.17.2026.1202** |
-| `NewLife.Cube.Vue` | 1.0.2026.1128-beta0715 | **1.1.2026.1202** |
-| `NewLife.AI` | 1.7.2026.1026-beta0221（传递） | **1.8.2026.1202**（随 Cube 传递升级，无需手动引用） |
-
-关键事实：Cube `6.17.2026.1202` 的 nuspec 已把 Office / Remoting / Stardust 钉到 `1201` 稳定版（不再钉旧 beta），**第二轮加的显式覆盖依然保留**（无害且承载「驱动离线化」等同批策略）。顺带收益：皮肤 axios 白名单缺 `/Notify/` 导致的站内信 404（Doc/16 Issue 2）在新版 `1.1.2026.1202` 中已随官方修复。
-
-实测（2026-12-02）：`dotnet build` 0 警告 0 错误；后端 **366/366**；前端 vitest **59/59**；宿主 `/health` 200、皮肤首页 200、`/Basics/DataPull` 未登录 401 JSON（认证链路不变）；启动日志仅存量已知噪声（`SqlGuidCaster` 反射噪声、列描述 DDL 提示）。适配代码：**零行**。
+实测（2026-12-02）：`dotnet build` 0 警告 0 错误；宿主 `/health` 200、皮肤首页 200、`/Basics/DataPull` 未登录 401 JSON（认证链路不变）；启动日志仅存量已知噪声（`SqlGuidCaster` 反射噪声、列描述 DDL 提示）。当前测试基线见《07》。
 
 排查方法（`--outdated` 只看直接依赖会漏，必须看解析结果）：
 
@@ -2303,7 +2302,7 @@ Driver file [System.Data.SqlClient.dll] SHA-256 is [...]; pin it in DriverLoader
 **升级验证协议（重要，别再只看 build）**：
 
 1. `dotnet build` 过 ≠ 能跑。组合 B **编译 0 错误 0 警告**，一启动就崩。必须真起宿主：
-   `dotnet run --project src/NewLife.IQC/NewLife.IQC.Web --urls http://127.0.0.1:5099`，再 `curl /health`（应 200），并检查日志里 24 张业务表与 `AppModule` 是否完成初始化。
+   `dotnet run --project src/NewLife.IQC/NewLife.IQC.Web --urls http://127.0.0.1:5099`，再 `curl /health`（应 200），并检查日志里 26 张业务表与 `AppModule` 是否完成初始化。
 2. 改包后必须核对测试进程实际拿到的 Core 版本：
    `dotnet list src/NewLife.IQC/NewLife.IQC.Tests/NewLife.IQC.Tests.csproj package --include-transitive | grep NewLife.Core`
    —— 它受 `SyncAgent` 牵引，很容易被悄悄换版，只看 csproj 会漏。

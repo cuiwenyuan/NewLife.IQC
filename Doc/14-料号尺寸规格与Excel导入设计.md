@@ -1,6 +1,6 @@
 # 14 - 料号尺寸规格与 Excel 导入设计
 
-> 版本：v1.1 ｜ 日期：2026-11-30 ｜ 状态：**已实施**（用户确认四点决策后开工：长表 / 缺规格报错中断 / 测量项按类别不同 / 加 ChangeLog 不设生效日期；v1.1 新增「从料号复制」批量派生与「导出单料号规格」两种 UI 维护路径，见 §5）
+> 版本：v1.1 ｜ 日期：2026-11-30 ｜ 状态：**已实施**（长表 / 缺规格报错中断 / 测量项按类别不同 / 加 ChangeLog 不设生效日期；含「从料号复制」与「导出单料号规格」两条维护路径，见 §5）
 > 关联文档：《01》FR-03 检验方案、《03》数据模型（§3.2 方案与尺寸规格）、《04》§4.4 后台运维页、《07》开发进度、《12》迁移清单 27 号、《13》分类模板与族复用
 
 ## 1. 背景与决策
@@ -58,7 +58,7 @@
 | Services | `DimensionSpecImportService.cs` | 纯解析/校验/落库 + ChangeLog，不依赖 ClosedXML，可脱离 Excel 单测 |
 | Web/Reporting | `DimensionSpecExcel.cs` | 模板生成 + 单元格读写（ClosedXML 0.105，`XLCellValue` 按 `XLDataType` 分支取值） |
 | Web/API | `DimensionSpecController.cs` | 模板下载、上传导入、源料号/规格查询、复制、单料号导出（端点见 §5.4） |
-| Cube 后台 | `/Basics/DimensionSpecImport`（Menu 69） | 自包含 HTML：从料号复制 / 导出单料号 / 模板下载 / 上传导入 / 结果反馈 |
+| Cube 后台 | `/Basics/DimensionSpecImport`（Menu 85） | IQC 自建皮肤 SPA（2026-12-06 起，见《21》）：从料号复制 / 导出单料号 / 模板下载 / 上传导入 / 结果反馈 |
 
 ### 4.2 Excel 列（顺序即模板列序）
 
@@ -124,7 +124,7 @@
 - 后端新增 **12 项**（v1.0）：`DimensionSpecImportTests` 8 项 + `DimensionSpecExcelTests` 4 项。
 - 后端新增 **8 项**（v1.1）：`DimensionSpecCopyTests` 7 项（多目标/勾选/跳过 vs 覆盖/报错回滚/模板连带/继承模板取实际 Id/停用行与目标解析）+ `DimensionSpecExcelTests` 1 项（导出→改料号→导入往返）。
 - 全量后端 **330/330** 通过；前端 59/59 保持（本次纯后台页面，无 SPA 改动）。
-- 前端无代码改动（后台导入页为自包含 HTML），前端 59/59 保持不变。
+- 前端无代码改动（当时后台导入页还是自包含 HTML；2026-12-06 已迁入自建皮肤 SPA，见《21》），业务前端测试数不变。
 
 ## 6. 上线操作
 

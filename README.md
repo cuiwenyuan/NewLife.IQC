@@ -1,9 +1,8 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.76 ｜ 最后更新：2026-12-06（v1.76：**IQC 自建 Cube 皮肤 + 四运维页迁微应用**——新增 `NewLife.IQC.CubeSkin`，菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|FamilyRecalc}`；旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`，删除 Cookie 桥，见《21》；v1.75：SyncAgent 三种数据独立时间范围；v1.74：收货单查询页 `/receipts`；v1.73：独立部署方案 B 生产实测跑通定版）
-> 历史演进（里程碑）：自建皮肤运维页（v1.76）→ 独立部署免 URL Rewrite（v1.71~v1.73）→ 35 号脚本修 XCode 毒 DEFAULT、部署序列定版 18~31→32→33→35→34（v1.70）→ Doc 目录重排 01~20（v1.69）→ Doc/20 业务表前端字段规范（v1.68）→ 收货建单无方案降级（v1.67）→ 34 号基础数据初始化（v1.66）→ 更早为系统主体功能演进（FR 全量落地、ERP/OA 对接、报表水印、权限受控、量具台账、提效等）。**各版本明细见 Git 历史**：`git log --follow README.md`
+> 版本：v1.77 ｜ 最后更新：2026-12-06 ｜ 本版：IQC 自建 Cube 皮肤 + 四运维页迁微应用（`NewLife.IQC.CubeSkin`，菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|FamilyRecalc}`，旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`）；四页权限恢复两层口径；`web/dist` 入库
 
-> 程序集版本：`1.0.2026.1201`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；与本文件的文档版本号 v1.75 不同）。
+> 程序集版本：`1.0.2026.1206`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；文档版本号与之独立）。
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube 6.17.2026.1202（魔方 WebAPI 版）+ NewLife.Cube.Vue 1.1.2026.1202（皮肤包）** + NewLife.XCode 12.4.2026.1201（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包；**Cube 与 Cube.Vue 必须同批次升级**。
@@ -120,7 +119,7 @@ bash tools/gen-entities.sh
 - 前端单元测试（Vitest + jsdom，2026-11-23 新增）：
   ```bash
   cd src/NewLife.IQC.Frontend
-  npm run test          # 基线 65 项；配置见 vitest.config.ts（复用 vite 的 alias 与 vue 插件）
+  npm run test          # 基线 67 项；配置见 vitest.config.ts（复用 vite 的 alias 与 vue 插件）
   ```
   覆盖纯逻辑（统计图几何、下载文件名/错误体解析、整改展示判定、尺寸公差换算 `toleranceToDeviations`）与录入 store 的关键行为（包装模板去重、让步四字段清空与校验、字典只拉一次、生产批号带入与 trim）。
   **不含 .vue 渲染测试**——那需要为 Element Plus 打一堆 stub，当前性价比低，模板正确性仍靠 `vue-tsc` + 人工点。
@@ -149,12 +148,12 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 - `iqc-<版本>-frontend-dist.zip`：Vue 前端静态站点
 - `SHA256SUMS.txt`：校验和
 
-本地试打包：`bash tools/release.sh 1.0.2026.1130`。产物落在 `publish/`（已 gitignore，不入库）。脚本对每一形态都发布到带时间戳的暂存目录（`publish/.staging-<时间戳>/`），前端也直接 `--outDir` 构建到暂存目录并强制清空，避免把本地 `dist/` 里的历次旧构建打进发布包。发布包不会自动改库，已有库升级仍按《18-生产部署清单》顺序执行增量迁移脚本。
+本地试打包：`bash tools/release.sh 1.0.2026.1130`。产物落在 `publish/`（已 gitignore，不入库）。脚本对每一形态都发布到带时间戳的暂存目录（`publish/.staging-<时间戳>/`），前端也直接 `--outDir` 构建到暂存目录并强制清空，避免把本地 `dist/` 里的历次旧构建打进发布包。发布包不会自动改库，已有库升级仍按《12-生产部署清单》§1.2 的顺序执行增量迁移脚本（18→31、32→33、**35→34**，35 必须先于 34）。
 
 ## AI 协作声明
 - 本仓库后端严格遵循 NewLife Skill 规范（官方仓库：https://github.com/newlifex/newlife.skills），工作区技能集位于 `.workbuddy/skills/`（`newlife-global-standards` / `project-architecture` / `testing-strategy` / `code-review` / `xml-comment-enrichment` 等）。
 - 数据模型以 `NewLife.IQC.Entities/Model.xml` 为唯一事实源，实体类一律由 `xcode -gen` 生成，禁止手工修改 `*.cs`。
-- 设计文档位于 `Doc/`（`01` 需求规格、`02` 系统架构、`03` 数据模型、`04` 页面结构、`05` 应用服务层、`06` Web API 实现、`07` 开发进度与缺口清单、`08` 本地开发与调试、`09` 审计字段规范、`10` 竞品分析、`11` 外部系统对接、`12` 生产部署清单、`13` 分类模板与族复用、`14` 料号尺寸规格、`15` 生产上线执行清单、`16` Cube 官方 Issue 草稿、`17` 业务表关联关系图、`18` 几千米料检验维护提效、`19` 量具台账设计、`20` 业务表前端字段规范；增量迁移脚本 `Doc/sql/`。2026-12-04 瘦身：删除已全部落地的一次性审计/评审文档 05/06/09/16/22/23，同日连续重排为 01~20）。
+- 设计文档位于 `Doc/`（`01` 需求规格、`02` 系统架构、`03` 数据模型、`04` 页面结构、`05` 应用服务层、`06` Web API 实现、`07` 开发进度与缺口清单、`08` 本地开发与调试、`09` 审计字段规范、`10` 竞品分析、`11` 外部系统对接、`12` 生产部署清单、`13` 分类模板与族复用、`14` 料号尺寸规格、`15` 生产上线执行清单、`16` Cube 官方 Issue 草稿、`17` 业务表关联关系图、`18` 几千米料检验维护提效、`19` 量具台账设计、`20` 业务表前端字段规范、`21` Cube 自建皮肤与运维页升级；增量迁移脚本 `Doc/sql/`。2026-12-04 瘦身：删除已全部落地的一次性审计/评审文档 05/06/09/16/22/23，同日连续重排为 01~20）。
 - **标准文档名映射**：`development-conventions` 规定的标准文件名与本文档库的编号名对应如下。按 `newlife-global-standards` 第 3 条「文件/目录遵循项目现有约定」，保留编号命名，不做重命名；按标准名检索时按此表换算。
 
   | 技能标准名 | 本项目实际文件 |
