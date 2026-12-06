@@ -1,8 +1,12 @@
 # Cube 自建皮肤与运维页升级
 
-> 版本：v1.1 ｜ 日期：2026-12-06 ｜ 状态：已落地（代码 + `web/dist` 入库；未提交 Git）
+> 版本：v1.2 ｜ 日期：2026-12-06 ｜ 状态：已落地（代码 + `web/dist` 入库；已提交 Git）
 > 参考：`cuiwenyuan/NewLife.EFBM` 的 `Doc/前端皮肤基线升级计划.md`、`src/EFBM.CubeSkin` 及四个运维页源码。
 > 历史版本记录：仅保留本轮决策，后续演进见 Git 历史 `git log --follow Doc/21-Cube自建皮肤与运维页升级.md`。
+
+> v1.2 变更：复查发现四个运维页把分层权限口径从「`IqcPermission` 细粒度动作」退化成「菜单权限位」，
+> 会让只有 `IQC_ConfigurePlan` 的角色（QE/主管）在页面上看不到按钮、接口也 403。已恢复两层权限口径，
+> 并把「动作 ↔ 业务权限点」的一一对应写进契约测试；同时修正下载端点把错误 JSON 存成 `.xlsx` 的问题。
 
 ## 1. 背景与结论
 
@@ -53,7 +57,7 @@ Cube 菜单 URL /Basics/X
 
 ### 4.2 构建与资源
 
-6. `web/dist` 必须入库；`dotnet build` 不依赖 Node 现场构建。
+6. `web/dist` 必须入库；`dotnet build` 不依赖 Node 现场构建。仓库根 `.gitignore` 的 `dist/` 规则已对 `src/NewLife.IQC.CubeSkin/web/dist/` 开白名单，csproj 另有 `EnsureSkinDistExists` 前置校验：缺 `index.html` 直接编译失败，避免安静产出一个没有静态资源的皮肤 DLL（现场只表现为 `/assets/*` 全 404）。
 7. 嵌入资源 LogicalName 前缀 `NewLife.IQC.CubeSkin.wwwroot.` 必须与 `IqcSkin.CreateFileProvider()` 一致；目录分隔符用点号，Windows `%(RecursiveDir)` 的反斜杠必须替换，否则 `/assets/*` 全 404。
 8. `IQC:SpaSkin` 非空时覆盖数据库 `CubeSetting.SpaSkin`；启动日志显示的皮肤名不能作为判据，必须看 `GET /` 返回的 `index-*.js` 哈希。
 9. 发布目录必须同时存在 `NewLife.Cube.Vue.dll` 与 `NewLife.IQC.CubeSkin.dll`，这是现场回退开关。
@@ -70,25 +74,29 @@ Cube 菜单 URL /Basics/X
 
 15. 一页一控制器，继承 `IqcOpsController`；`Index()` 只 `Redirect` 到 SPA 路由，不再 `Content(PageHtml)` / `View()`。
 16. 统一响应 `{code,message,data}`，`code=0` 表示成功；字段名保持小写，避免 Cube 改 JsonOptions 后前端静默取到 `undefined`。
-17. 权限由服务端 `Capability` 下发 `canWrite/canDelete/operatorName`，前端只按结果隐藏按钮，不硬编码菜单 ID。
-18. 写操作二次确认走 `X-Confirm` 头；确认与权限正交，确认防手滑，权限由 `[EntityAuthorize]` 判定。
-19. 旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 运维端点删除；业务前端调用同步改到新端点。
+17. 权限由服务端 `Capability` 下发 `canWrite/canDelete/operatorName`，前端只按结果隐藏按钮，不硬编码菜单 ID。`canWrite` 的判据必须与写动作上的授权特性**同源**，否则会出现「按钮能点、接口 403」。
+18. 写操作二次确认走 `X-Confirm` 头；确认与权限正交，确认防手滑，权限由授权特性判定。
+19. 权限分两层，缺一不可：`[EntityAuthorize]` 只管**登录态**，细粒度动作由 `[IqcPermission(IqcPermission.Xxx)]` 判定（`IQC_*` 隐藏权限菜单 + 角色授权）。四个运维页是**非实体控制器**，菜单位（查看/修改）只表达「能否进这一页」，表达不了「能否配置方案 / 能否创建检验单」，所以**不能用 `PermissionFlags` 代替业务权限点**。
+20. 迁移前后权限点必须一一对应：`PullReceipts`→`CreateOrder`、主数据拉取/方案绑定/规格导入导出→`ConfigurePlan`、`Status`/`Quick`/`SpecFamilies`/`FamilyReference`→`EnterResult`。已由 `IqcOpsContractTests.OpsActions_MustKeepLegacyBusinessPermission` 锁定，改特性会红。
+21. 旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 运维端点删除；业务前端调用同步改到新端点。
 
 ### 4.5 前端请求与安全
 
-20. 请求层复用官方 `client`、`getAccessToken()`、`resolveRequestUrl()`，不自建 axios 实例；兼容子路径部署。
-21. 401 由官方 client 清令牌并带 `redirect` 跳登录页；页面只归类错误文案，不自行弹「回首页重新登录」。
-22. 下载端点按 blob 读取并从 `content-disposition` 取文件名；令牌在头里，不能 `window.open`。
-23. Cookie 桥移除后，自建页与业务 SPA 统一 Bearer；跨站独立部署不再依赖 `iqc_at`。
+22. 请求层复用官方 `client`、`getAccessToken()`、`resolveRequestUrl()`，不自建 axios 实例；兼容子路径部署。
+23. 401 由官方 client 清令牌并带 `redirect` 跳登录页；页面只归类错误文案，不自行弹「回首页重新登录」。
+24. 下载端点按 blob 读取并从 `content-disposition` 取文件名；令牌在头里，不能 `window.open`。下载端点的业务失败仍是 `200 + JSON`，请求层必须先看 `content-type` 再落盘，否则会把错误 JSON 存成 `.xlsx`。
+25. Cookie 桥移除后，自建页与业务 SPA 统一 Bearer；跨站独立部署不再依赖 `iqc_at`。
 
 ### 4.6 落地后的端点清单
 
-| 页面 | 读接口 | 写接口 | 备注 |
-|---|---|---|---|
-| DataPull | `Capability`、`Status` | `PullReceipts`、`PullSuppliers`、`PullItemMasters` | `since` 为可选 query；成功刷新水位 |
-| InspectPlanBinding | `Capability`、`Board` | `Publish`、`Bind`、`BindFamilyDefault`、`Rebind` | 除 Publish 外走 JSON DTO；换版前端二次确认 |
-| DimensionSpecImport | `Capability`、`Sources`、`Rows`、`Stats`、`SpecFamilies`、`FamilyReference` | `Import`（multipart `file`）、`Copy`、`Quick` | 模板/导出走 `Template`、`Export` 文件流；blob + `content-disposition` 下载 |
-| FamilyRecalc | `Capability` | `Recalc` | 必须带 `X-Confirm: Recalc`；只填空缺产品族 |
+| 页面 | 读接口 | 写接口 | 业务权限点 | 备注 |
+|---|---|---|---|---|
+| DataPull | `Capability`、`Status` | `PullReceipts`、`PullSuppliers`、`PullItemMasters` | `Status`=EnterResult；`PullReceipts`=CreateOrder；主数据=ConfigurePlan | `since` 为可选 query；成功刷新水位 |
+| InspectPlanBinding | `Capability`、`Board` | `Publish`、`Bind`、`BindFamilyDefault`、`Rebind` | 全部 `ConfigurePlan` | 除 Publish 外走 JSON DTO；换版前端二次确认 |
+| DimensionSpecImport | `Capability`、`Sources`、`Rows`、`Stats`、`SpecFamilies`、`FamilyReference` | `Import`（multipart `file`）、`Copy`、`Quick` | 维护类 `ConfigurePlan`；`Quick`/`SpecFamilies`/`FamilyReference`=`EnterResult` | 模板/导出走 `Template`、`Export` 文件流；blob + `content-disposition` 下载 |
+| FamilyRecalc | `Capability` | `Recalc` | `ConfigurePlan`（迁移前仅要求登录，本次收紧） | 必须带 `X-Confirm: Recalc`；只填空缺产品族 |
+
+`Capability` 自身只要求登录 + 本页 `Detail`；`canWrite` = 命中本页声明的业务权限点，或拥有当前菜单「修改」位（兜底换库场景）。
 
 业务 SPA 仍在用的三个端点已同步改址：`POST /api/Basics/DimensionSpecImport/Quick`、`GET /api/Basics/DimensionSpecImport/SpecFamilies`、`GET /api/Basics/DimensionSpecImport/FamilyReference`。
 
@@ -98,7 +106,8 @@ Cube 菜单 URL /Basics/X
 - [x] `GET /` 实测：`IQC` → `index-DVLZA6Im.js`、`Vue` → `index-CFG7Bx-u.js`；`iqc-*.js` 与四页 chunk 在 IQC 下 200、Vue 下 404。
 - [x] 四个页面均有 `DefaultListPage.vue` + `index.vue`，菜单 URL 与深链共用组件；启动日志确认 3 项菜单被校正、幽灵基类菜单被清理；数据库核对 60/61/85/91 四条 URL 正确。
 - [ ] 管理员/只读账号按钮显隐、401 回跳带 redirect、模板下载/Excel 导入/二次确认浏览器实测（待现场账号验收）。
-- [x] 后端 0 警告 0 错误、测试 387/387；业务前端类型检查通过、67/67、构建成功；皮肤微应用 `vite build` 成功（`iqc-*.js` + 四页 chunk）。
+- [x] 后端 0 警告 0 错误、测试 388/388（含新增「每个动作同时挂登录态与细粒度业务权限」守卫）；业务前端类型检查通过、67/67、构建成功；皮肤微应用 `vite build` 成功（`iqc-*.js` + 四页 chunk）。
+- [x] 路由实测：`/api/Basics/{四页}/{Action}` 均可达（未登录 401 JSON），SPA 壳由皮肤对 `/Basics/{Controller}` 直出，`Index()` 的 Redirect 仅作官方皮肤回退时的入口。
 - [x] `Iqc:SpaSkin=Vue` 实测可回退官方皮肤，数据库无需改动；四个自建页在官方皮肤下资源 404。
 
 > 说明：`apps/iqc` 自身类型检查 0 错误；vendored 官方基线仍有 22 处既有 `vue-tsc` 报错（`DefaultRow` 与页面具体类型不匹配等），按基线治理规则不得修改官方文件，故不纳入本次修复。`vite build` 不依赖类型检查结果，已成功产出 `web/dist`。

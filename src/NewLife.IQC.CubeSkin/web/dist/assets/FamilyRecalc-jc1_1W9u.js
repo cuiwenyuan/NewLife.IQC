@@ -1,0 +1,1 @@
+import{_ as e}from"./DefaultListPage.vue_vue_type_script_setup_true_lang-BVcZmkUm.js";import{d as o,o as r,c as t}from"./index-DYvx32iE.js";/* empty css                *//* empty css                 */import"./iqc-CAungSuv.js";/* empty css                         */const d=o({name:"IqcFamilyRecalcIndex",__name:"index",setup(a){return(m,c)=>(r(),t(e))}});export{d as default};

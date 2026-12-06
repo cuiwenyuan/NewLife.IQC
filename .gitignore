@@ -14,6 +14,12 @@ dist/
 .vite/
 *.local
 
+# 例外：Cube 皮肤前端产物必须入库（Doc/21 §4.2 规则 6），
+# 它被 csproj 作为 EmbeddedResource 嵌入 NewLife.IQC.CubeSkin.dll，
+# 不入库则新克隆机器 `dotnet build` 会得到一个没有任何静态资源的空皮肤（且不报错）。
+!src/NewLife.IQC.CubeSkin/web/dist/
+!src/NewLife.IQC.CubeSkin/web/dist/**
+
 # ===== 发布打包产物（tools/release.sh 输出，不入库）=====
 publish/
 

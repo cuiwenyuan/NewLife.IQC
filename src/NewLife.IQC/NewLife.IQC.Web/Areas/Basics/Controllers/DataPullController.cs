@@ -7,14 +7,18 @@ using Microsoft.Extensions.Options;
 using NewLife.Cube;
 using NewLife.IQC.Services.Integration;
 using NewLife.IQC.Web.Dtos;
-using XCode.Membership;
+using NewLife.IQC.Web.Filters;
+using NewLife.IQC.Web.Security;
 
 namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
 /// <summary>主数据拉取运维页（Cube 后台，拉取模式的手动入口）。</summary>
 /// <remarks>
-/// 页面由 IQC 自建皮肤承载（Doc/21）：本控制器只提供菜单入口跳转与 JSON 动作，
-/// 不再输出内联 HTML。读取与写操作分别按 Detail / Update 权限位判定。
+/// <para>页面由 IQC 自建皮肤承载（Doc/21）：本控制器只提供菜单入口跳转与 JSON 动作，不再输出内联 HTML。</para>
+/// <para>权限沿用迁移前口径：登录态由 <see cref="EntityAuthorizeAttribute"/> 负责，动作细粒度由
+/// <see cref="IqcPermissionAttribute"/> 负责——收货建单 <see cref="IqcPermission.CreateOrder"/>、
+/// 主数据配置 <see cref="IqcPermission.ConfigurePlan"/>、状态查看 <see cref="IqcPermission.EnterResult"/>。
+/// 这三者与旧 <c>/api/sync/*</c> 完全一致，换成粗粒度菜单位会改变授权语义。</para>
 /// </remarks>
 [BasicsArea]
 [Menu(65, true, Icon = "fa-cloud-download")]
@@ -41,16 +45,20 @@ public class DataPullController : IqcOpsController
         _masterOptions = masterOptions;
     }
 
+    /// <summary>本页写操作涉及的业务权限点：建单与主数据配置是两条独立授权。</summary>
+    protected override IqcPermission[] WritePermissions => [IqcPermission.CreateOrder, IqcPermission.ConfigurePlan];
+
     /// <summary>菜单入口：跳到皮肤 SPA 同名路由。</summary>
     /// <returns>重定向到 /Basics/DataPull。</returns>
     [HttpGet]
-    [EntityAuthorize(PermissionFlags.Detail)]
+    [EntityAuthorize]
     public ActionResult Index() => Redirect("/Basics/DataPull");
 
     /// <summary>查询拉取同步状态（配置是否就绪 + 各链路上次水位与摘要）。</summary>
     /// <returns>同步状态。</returns>
     [HttpGet]
-    [EntityAuthorize(PermissionFlags.Detail)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult Status()
     {
         var receipt = _receiptOptions.CurrentValue;
@@ -75,7 +83,8 @@ public class DataPullController : IqcOpsController
     /// <param name="cancellationToken">请求取消令牌。</param>
     /// <returns>同步统计。</returns>
     [HttpPost]
-    [EntityAuthorize(PermissionFlags.Update)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.CreateOrder)]
     public async Task<ActionResult> PullReceipts([FromQuery] DateTime? since, CancellationToken cancellationToken)
     {
         var result = await _receiptSync.SyncAsync(since, cancellationToken);
@@ -87,7 +96,8 @@ public class DataPullController : IqcOpsController
     /// <param name="cancellationToken">请求取消令牌。</param>
     /// <returns>拉取统计。</returns>
     [HttpPost]
-    [EntityAuthorize(PermissionFlags.Update)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public async Task<ActionResult> PullSuppliers([FromQuery] DateTime? since, CancellationToken cancellationToken)
     {
         var result = await _masterPull.PullSuppliersAsync(since, cancellationToken);
@@ -99,7 +109,8 @@ public class DataPullController : IqcOpsController
     /// <param name="cancellationToken">请求取消令牌。</param>
     /// <returns>拉取统计。</returns>
     [HttpPost]
-    [EntityAuthorize(PermissionFlags.Update)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public async Task<ActionResult> PullItemMasters([FromQuery] DateTime? since, CancellationToken cancellationToken)
     {
         var result = await _masterPull.PullItemMastersAsync(since, cancellationToken);

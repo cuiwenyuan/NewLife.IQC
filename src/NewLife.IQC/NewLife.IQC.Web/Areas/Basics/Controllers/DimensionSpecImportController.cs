@@ -19,7 +19,12 @@ using XCode.Membership;
 namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
 /// <summary>料号尺寸规格维护页（Doc/14）：模板下载、复制、Excel 导入与就地补录。</summary>
-/// <remarks>页面由 IQC 自建皮肤承载（Doc/21）；本控制器只做文件与结果形态转换，业务校验在 Services。</remarks>
+/// <remarks>
+/// <para>页面由 IQC 自建皮肤承载（Doc/21）；本控制器只做文件与结果形态转换，业务校验在 Services。</para>
+/// <para>权限分两档，与迁移前 <c>/api/dimension-spec/*</c> 一致：后台维护动作（模板/查询/导出/复制/导入/统计）
+/// 要 <see cref="IqcPermission.ConfigurePlan"/>；检验现场动作（就地补录/规格族/同族参考）要
+/// <see cref="IqcPermission.EnterResult"/>，质检员没有后台配置权限也应能补录。</para>
+/// </remarks>
 [BasicsArea]
 [Menu(69, true, Icon = "fa-table")]
 [DisplayName("尺寸规格导入")]
@@ -31,6 +36,9 @@ public class DimensionSpecImportController : IqcOpsController
     private readonly DimensionSpecQuickService _quick = new();
     private readonly ILogger<DimensionSpecImportController> _logger;
 
+    /// <summary>本页写操作涉及的业务权限点：导入/复制属后台配置动作。</summary>
+    protected override IqcPermission[] WritePermissions => [IqcPermission.ConfigurePlan];
+
     /// <summary>构造控制器。</summary>
     /// <param name="logger">日志器，可由 DI 注入。</param>
     public DimensionSpecImportController(ILogger<DimensionSpecImportController> logger = null) => _logger = logger;
@@ -38,13 +46,14 @@ public class DimensionSpecImportController : IqcOpsController
     /// <summary>菜单入口：跳到皮肤 SPA 同名路由。</summary>
     /// <returns>重定向到 /Basics/DimensionSpecImport。</returns>
     [HttpGet]
-    [EntityAuthorize(PermissionFlags.Detail)]
+    [EntityAuthorize]
     public ActionResult Index() => Redirect("/Basics/DimensionSpecImport");
 
     /// <summary>下载长表 Excel 模板。</summary>
     /// <returns>xlsx 文件。</returns>
     [HttpGet]
-    [EntityAuthorize(PermissionFlags.Detail)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public IActionResult Template()
     {
         var bytes = DimensionSpecExcel.BuildTemplate();
@@ -55,7 +64,8 @@ public class DimensionSpecImportController : IqcOpsController
     /// <summary>列出可作为复制源的料号。</summary>
     /// <returns>按料号排序的源料号摘要。</returns>
     [HttpGet]
-    [EntityAuthorize(PermissionFlags.Detail)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult Sources()
     {
         var items = ItemMaster.FindAll().ToDictionary(e => e.ItemCode, StringComparer.OrdinalIgnoreCase);
@@ -83,7 +93,8 @@ public class DimensionSpecImportController : IqcOpsController
     /// <param name="itemCode">源料号。</param>
     /// <returns>规格行列表。</returns>
     [HttpGet]
-    [EntityAuthorize(PermissionFlags.Detail)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult Rows([FromQuery] String itemCode)
     {
         if (String.IsNullOrWhiteSpace(itemCode)) return Json(400, "itemCode 不能为空");
@@ -111,13 +122,14 @@ public class DimensionSpecImportController : IqcOpsController
     /// <param name="itemCode">料号。</param>
     /// <returns>xlsx 文件。</returns>
     [HttpGet]
-    [EntityAuthorize(PermissionFlags.Detail)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public IActionResult Export([FromQuery] String itemCode)
     {
-        if (String.IsNullOrWhiteSpace(itemCode)) return Json(400, "itemCode 不能为空") as IActionResult;
+        if (String.IsNullOrWhiteSpace(itemCode)) return Json(400, "itemCode 不能为空");
 
         var specs = ItemDimensionSpec.FindAllByItemCode(itemCode.Trim());
-        if (specs.Count == 0) return Json(404, $"料号 {itemCode} 没有可导出的规格") as IActionResult;
+        if (specs.Count == 0) return Json(404, $"料号 {itemCode} 没有可导出的规格");
 
         var bytes = DimensionSpecExcel.BuildForItem(itemCode.Trim(), specs);
         var name = $"IQC-尺寸规格-{itemCode.Trim()}-{DateTime.Now:yyyyMMdd}.xlsx";
@@ -128,7 +140,8 @@ public class DimensionSpecImportController : IqcOpsController
     /// <param name="dto">复制请求。</param>
     /// <returns>复制结果。</returns>
     [HttpPost]
-    [EntityAuthorize(PermissionFlags.Update)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult Copy([FromBody] DimensionSpecCopyDto dto)
     {
         if (dto == null || String.IsNullOrWhiteSpace(dto.SourceItemCode) || String.IsNullOrWhiteSpace(dto.TargetItemCodes))
@@ -157,7 +170,8 @@ public class DimensionSpecImportController : IqcOpsController
     /// <param name="file">xlsx 文件（表单字段名 file）。</param>
     /// <returns>导入结果。</returns>
     [HttpPost]
-    [EntityAuthorize(PermissionFlags.Update)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult Import(IFormFile file)
     {
         if (file == null || file.Length == 0) return Json(400, "请选择要导入的 Excel 文件");
@@ -211,6 +225,7 @@ public class DimensionSpecImportController : IqcOpsController
     /// <returns>补录结果。</returns>
     /// <remarks>权限用 EnterResult 而非后台配置位：补录属于检验动作的一部分。</remarks>
     [HttpPost]
+    [EntityAuthorize]
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult Quick([FromBody] DimensionSpecQuickDto dto)
     {
@@ -250,6 +265,7 @@ public class DimensionSpecImportController : IqcOpsController
     /// <summary>启用中的规格族清单（补录面板下拉数据源）。</summary>
     /// <returns>规格族选项。</returns>
     [HttpGet]
+    [EntityAuthorize]
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult SpecFamilies()
     {
@@ -270,6 +286,7 @@ public class DimensionSpecImportController : IqcOpsController
     /// <param name="excludeItemCode">排除的料号。</param>
     /// <returns>按料号分组的规格行。</returns>
     [HttpGet]
+    [EntityAuthorize]
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult FamilyReference([FromQuery] Int32 specFamilyId, [FromQuery] String excludeItemCode)
     {
@@ -306,7 +323,8 @@ public class DimensionSpecImportController : IqcOpsController
     /// <summary>尺寸规格维护统计（Doc/18 §4.3）。</summary>
     /// <returns>统计条数据。</returns>
     [HttpGet]
-    [EntityAuthorize(PermissionFlags.Detail)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult Stats()
     {
         var items = ItemMaster.FindAll().Where(m => m.Enable).ToList();

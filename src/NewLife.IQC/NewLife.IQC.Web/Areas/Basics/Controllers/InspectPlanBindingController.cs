@@ -8,13 +8,17 @@ using NewLife.IQC.Contracts;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Web.Filters;
 using NewLife.IQC.Web.Security;
-using XCode.Membership;
 
 namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
 /// <summary>分类模板绑定运维页：维护「族默认 → 料号例外」指针并发布/换版。</summary>
-/// <remarks>页面由 IQC 自建皮肤承载（Doc/21）；业务约束全部在 <see cref="PlanBindingService"/>。</remarks>
+/// <remarks>
+/// <para>页面由 IQC 自建皮肤承载（Doc/21）；业务约束全部在 <see cref="PlanBindingService"/>。</para>
+/// <para>本页是主数据配置动作，整页口径沿用 <see cref="IqcPermission.ConfigurePlan"/>（QE / 主管）；
+/// 检验员与供应商不应触达，故读写动作都挂同一权限点。</para>
+/// </remarks>
 [BasicsArea]
 [Menu(66, true, Icon = "fa-link")]
 [DisplayName("方案绑定")]
@@ -22,16 +26,21 @@ public class InspectPlanBindingController : IqcOpsController
 {
     private readonly PlanBindingService _service = new();
 
+    /// <summary>本页写操作涉及的业务权限点：方案绑定属于基础数据配置。</summary>
+    protected override IqcPermission[] WritePermissions => [IqcPermission.ConfigurePlan];
+
     /// <summary>菜单入口：跳到皮肤 SPA 同名路由。</summary>
     /// <returns>重定向到 /Basics/InspectPlanBinding。</returns>
     [HttpGet]
-    [EntityAuthorize(PermissionFlags.Detail)]
+    [EntityAuthorize]
     public ActionResult Index() => Redirect("/Basics/InspectPlanBinding");
 
     /// <summary>取方案库与全部料号的绑定现状（整屏数据）。</summary>
     /// <returns>方案列表 + 族默认 + 料号绑定列表。</returns>
+    /// <remarks>整屏含发布者、绑定计数等配置信息，读也按配置权限把关，与迁移前的 /api/plan-binding 一致。</remarks>
     [HttpGet]
-    [EntityAuthorize(PermissionFlags.Detail)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult Board()
     {
         var plans = _service.GetPlans();
@@ -93,7 +102,8 @@ public class InspectPlanBindingController : IqcOpsController
     /// <param name="dto">要发布的方案版本。</param>
     /// <returns>被冻结的旧版本数量。</returns>
     [HttpPost]
-    [EntityAuthorize(PermissionFlags.Update)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult Publish([FromBody] PublishPlanDto dto)
     {
         if (dto == null || dto.PlanId <= 0) return Json(400, "方案版本 Id 不能为空");
@@ -107,7 +117,8 @@ public class InspectPlanBindingController : IqcOpsController
     /// <param name="dto">绑定变更集合。</param>
     /// <returns>实际变更的料号数。</returns>
     [HttpPost]
-    [EntityAuthorize(PermissionFlags.Update)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult Bind([FromBody] BindPlansDto dto)
     {
         if (dto?.Bindings == null || dto.Bindings.Count == 0) return Json(400, "没有要保存的绑定");
@@ -127,7 +138,8 @@ public class InspectPlanBindingController : IqcOpsController
     /// <param name="dto">族默认变更。</param>
     /// <returns>操作结果。</returns>
     [HttpPost]
-    [EntityAuthorize(PermissionFlags.Update)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult BindFamilyDefault([FromBody] BindFamilyDefaultDto dto)
     {
         if (dto == null || dto.FamilyId <= 0) return Json(400, "族 Id 不能为空");
@@ -141,7 +153,8 @@ public class InspectPlanBindingController : IqcOpsController
     /// <param name="dto">原版本与目标版本。</param>
     /// <returns>被换绑的料号数。</returns>
     [HttpPost]
-    [EntityAuthorize(PermissionFlags.Update)]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
     public ActionResult Rebind([FromBody] RebindPlanDto dto)
     {
         if (dto == null || dto.FromPlanId <= 0 || dto.ToPlanId <= 0) return Json(400, "原版本与目标版本都要指定");

@@ -163,6 +163,20 @@ export async function apiDownload(path: string): Promise<{ blob: Blob; fileName:
     throw toApiError(e);
   }
 
+  // 后端业务失败（如「没有可导出的规格」）仍按统一结构返回 200 + JSON，
+  // 若不拦，这里会把一段 JSON 当 xlsx 存盘，用户打开才发现打不开。
+  const contentType = String(res.headers?.['content-type'] || '');
+  if (contentType.includes('application/json')) {
+    let message = '下载失败';
+    try {
+      const body = JSON.parse(await (res.data as Blob).text());
+      if (body?.message) message = String(body.message);
+    } catch {
+      // 解析不出就沿用默认文案，不掩盖原始失败
+    }
+    throw new ApiError('non-json', message);
+  }
+
   const dispo = String(res.headers?.['content-disposition'] || '');
   const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(dispo);
   const fileName = m ? decodeURIComponent(m[1]) : `download-${Date.now()}`;
