@@ -41,6 +41,7 @@ public class ReportFontResolver : IFontResolver
         @"C:\Windows\Fonts\simkai.ttf",
         @"C:\Windows\Fonts\simfang.ttf",
         @"C:\Windows\Fonts\Deng.ttf",
+        "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
         "/usr/share/fonts/truetype/wqy/wqy-microhei.ttf",
         "/usr/share/fonts/truetype/arphic/uming.ttf",
         "/System/Library/Fonts/STHeiti Light.ttc"
