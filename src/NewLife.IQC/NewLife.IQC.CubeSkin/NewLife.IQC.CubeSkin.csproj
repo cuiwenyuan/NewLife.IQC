@@ -27,9 +27,14 @@
 
   <ItemGroup>
     <!-- 前端构建产物（web/dist）编译时嵌入程序集。LogicalName 前缀必须与 IqcSkin.ResourcePrefix 一致。
-         目录分隔符用点号而非斜杠；Windows %(RecursiveDir) 的反斜杠必须替换，否则 /assets/* 全 404。 -->
+         ★ 目录分隔符必须统一成点号，且**两种分隔符都要替换**：
+           Windows 的 %(RecursiveDir) 是 `assets\`（反斜杠），Linux/macOS（GitHub Actions 的 ubuntu runner）
+           是 `assets/`（正斜杠）。只替换反斜杠的话，CI 构建出的资源名会变成
+           `NewLife.IQC.CubeSkin.wwwroot.assets/index-xxx.js`，而魔方的 CubeEmbeddedFileProvider 按
+           「点号分层」查找，结果就是 index.html 能出、/assets/* 全 404（2026-12-07 v1.0.2026.1207
+           线上部署实测）。SkinResourceTests 在 CI 上锁定这条规则。 -->
     <EmbeddedResource Include="web\dist\**\*">
-      <LogicalName>NewLife.IQC.CubeSkin.wwwroot.$([System.String]::Copy('%(RecursiveDir)').Replace('\','.'))%(Filename)%(Extension)</LogicalName>
+      <LogicalName>NewLife.IQC.CubeSkin.wwwroot.$([System.String]::Copy('%(RecursiveDir)').Replace('\','.').Replace('/','.'))%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 

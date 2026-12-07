@@ -1,8 +1,10 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.FileProviders;
 using NewLife.Cube;
 using NewLife.Cube.Extensions;
+using NewLife.Log;
 
 namespace NewLife.IQC.CubeSkin;
 
@@ -39,5 +41,31 @@ internal sealed class IqcSkin : ICubeSkin
 
     /// <summary>创建静态资源文件提供者。前端编译产物编译时嵌入程序集，无需物理文件。</summary>
     /// <returns>读取嵌入资源的静态文件提供者。</returns>
-    public IFileProvider CreateFileProvider() => new CubeEmbeddedFileProvider(typeof(IqcSkin).Assembly, IqcSkinService.ResourcePrefix);
+    public IFileProvider CreateFileProvider()
+    {
+        var asm = typeof(IqcSkin).Assembly;
+        CheckResourceNames(asm);
+
+        return new CubeEmbeddedFileProvider(asm, IqcSkinService.ResourcePrefix);
+    }
+
+    /// <summary>启动自检：嵌入资源名必须用点号分层。</summary>
+    /// <remarks>
+    /// <see cref="CubeEmbeddedFileProvider"/> 按点号分层把请求路径映射到资源名，资源名里一旦混进斜杠，
+    /// 首页 <c>index.html</c> 仍能返回、但 <c>/assets/*</c> 全部 404，现场只表现为浏览器白屏，极难定位。
+    /// 2026-12-07 线上已真实踩过一次（CI 产出的资源名带正斜杠）。此处把问题提前写进日志。
+    /// </remarks>
+    /// <param name="asm">皮肤程序集。</param>
+    internal static void CheckResourceNames(Assembly asm)
+    {
+        var prefix = IqcSkinService.ResourcePrefix;
+        var bad = asm.GetManifestResourceNames()
+            .Where(e => e.StartsWith(prefix, StringComparison.Ordinal))
+            .Where(e => e.Contains('/') || e.Contains('\\'))
+            .Take(10)
+            .ToArray();
+
+        if (bad.Length > 0)
+            XTrace.WriteLine("【皮肤】嵌入资源名含路径分隔符，前端 /assets/* 会全部 404：{0}。请检查 NewLife.IQC.CubeSkin.csproj 的 LogicalName 是否替换了两种目录分隔符。", String.Join("; ", bad));
+    }
 }
