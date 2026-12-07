@@ -101,25 +101,43 @@ publish_dotnet() {
         -p:Version="$VERSION" -p:AssemblyVersion="$VERSION" -p:FileVersion="$VERSION" -v q --nologo
 }
 
+# ★ 两种形态都必须有 apphost（NewLife.IQC.Web.exe / NewLife.IQC.SyncAgent.exe），包括框架依赖版：
+#   -r 发布时 SDK 一定产出 apphost，它只有 ~150KB、不含运行时，启动时找机器上已装的 .NET 8 ——
+#   这正是「框架依赖」的定义，和「有没有 exe」无关。
+# 绝不能像以前那样 rm 掉：
+#   ① Web 包内的 web.config 是 SDK 按 apphost 生成的（processPath=".\NewLife.IQC.Web.exe"），
+#      exe 没了 IIS 直接 500.19/500.30，且和 start-web.cmd 的 exe 优先分支自相矛盾；
+#   ② SyncAgent 是控制台程序，没有 exe 只能 `dotnet xxx.dll` 跑，服务安装/进程名管理都别扭。
+assert_apphost() {
+    local exe="$1"
+    [ -f "$exe" ] || {
+        echo "错误：发布产物缺少 apphost：$exe" >&2
+        echo "      （若 csproj 里设了 UseAppHost=false 或 publish 未带 -r，请先修正）" >&2
+        exit 1
+    }
+}
+
 echo "==> [1/5] Web 后端（win-x64，框架依赖）"
 publish_dotnet "src/NewLife.IQC/NewLife.IQC.Web/NewLife.IQC.Web.csproj" win-x64 false "$WEB_FDD"
-rm -f "$WEB_FDD/NewLife.IQC.Web.exe" 2>/dev/null || true
+assert_apphost "$WEB_FDD/NewLife.IQC.Web.exe"
 write_start_web_cmd "$WEB_FDD"
 package_zip "$WEB_FDD" "publish/iqc-${VERSION}-web-win-x64-fdd.zip"
 
 echo "==> [2/5] Web 后端（win-x64，自包含）"
 publish_dotnet "src/NewLife.IQC/NewLife.IQC.Web/NewLife.IQC.Web.csproj" win-x64 true "$WEB_SC"
+assert_apphost "$WEB_SC/NewLife.IQC.Web.exe"
 write_start_web_cmd "$WEB_SC"
 package_zip "$WEB_SC" "publish/iqc-${VERSION}-web-win-x64-selfcontained.zip"
 
 echo "==> [3/5] SyncAgent（win-x64，框架依赖）"
 publish_dotnet "src/NewLife.IQC.SyncAgent/NewLife.IQC.SyncAgent.csproj" win-x64 false "$AGENT_FDD"
-rm -f "$AGENT_FDD/NewLife.IQC.SyncAgent.exe" 2>/dev/null || true
+assert_apphost "$AGENT_FDD/NewLife.IQC.SyncAgent.exe"
 write_start_agent_cmd "$AGENT_FDD"
 package_zip "$AGENT_FDD" "publish/iqc-${VERSION}-syncagent-win-x64-fdd.zip"
 
 echo "==> [4/5] SyncAgent（win-x64，自包含）"
 publish_dotnet "src/NewLife.IQC.SyncAgent/NewLife.IQC.SyncAgent.csproj" win-x64 true "$AGENT_SC"
+assert_apphost "$AGENT_SC/NewLife.IQC.SyncAgent.exe"
 write_start_agent_cmd "$AGENT_SC"
 package_zip "$AGENT_SC" "publish/iqc-${VERSION}-syncagent-win-x64-selfcontained.zip"
 
@@ -157,6 +175,7 @@ sha256sum *.zip > SHA256SUMS.txt
 ## 部署要点
 
 - 包内文件在压缩包根目录，解压到目标目录即可。
+- 两个形态都带启动器 `NewLife.IQC.Web.exe` / `NewLife.IQC.SyncAgent.exe`（框架依赖版也一样——apphost 不含运行时，只是启动时找机器上已装的 .NET 8）。`start-*.cmd` 与 IIS 的 `web.config` 都按 exe 启动；`dotnet NewLife.IQC.Web.dll` 是等价回退写法。
 - Web 包内 `start-web.cmd` 固定监听 `http://localhost:5131`；也可在 IIS / 反向代理后运行。
 - SyncAgent 包内 `start-syncagent.cmd` 可直接启动；配置见 `Config/SyncAgent.config`。
 - 后端不托管 SPA 静态文件，前端 `dist` 必须单独部署并反代 `/api`。

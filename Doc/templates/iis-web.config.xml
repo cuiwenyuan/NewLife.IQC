@@ -18,7 +18,12 @@
       <handlers>
         <add name="aspNetCore" path="*" verb="*" modules="AspNetCoreModuleV2" resourceType="Unspecified" />
       </handlers>
-      <aspNetCore processPath="dotnet" arguments=".\NewLife.IQC.Web.dll"
+      <!-- 启动器：发布包内一定有 NewLife.IQC.Web.exe（apphost，~150KB，不含运行时；
+           框架依赖版要求服务器已装 .NET 8 Hosting Bundle）。这与 SDK 自动生成的 web.config 一致。
+           写 exe 而不是 dotnet 的好处：不依赖应用池标识 PATH 里的 dotnet、IIS 里进程名可辨识
+           （Stop-Process -Name NewLife.IQC.Web 能直接停）。
+           若包被裁剪掉 exe，等价写法：processPath="dotnet" arguments=".\NewLife.IQC.Web.dll" -->
+      <aspNetCore processPath=".\NewLife.IQC.Web.exe"
                   stdoutLogEnabled="false" stdoutLogFile=".\logs\stdout"
                   hostingModel="inprocess">
         <environmentVariables>

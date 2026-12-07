@@ -141,9 +141,9 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 
 产物：
 
-- `iqc-<版本>-web-win-x64-fdd.zip`：Web 后端框架依赖版
+- `iqc-<版本>-web-win-x64-fdd.zip`：Web 后端框架依赖版（包内含 `NewLife.IQC.Web.exe` 启动器 + `web.config`）
 - `iqc-<版本>-web-win-x64-selfcontained.zip`：Web 后端自包含版
-- `iqc-<版本>-syncagent-win-x64-fdd.zip`：SyncAgent 框架依赖版
+- `iqc-<版本>-syncagent-win-x64-fdd.zip`：SyncAgent 框架依赖版（包内含 `NewLife.IQC.SyncAgent.exe` 控制台启动器）
 - `iqc-<版本>-syncagent-win-x64-selfcontained.zip`：SyncAgent 自包含版
 - `iqc-<版本>-frontend-dist.zip`：Vue 前端静态站点
 - `SHA256SUMS.txt`：校验和

@@ -33,7 +33,24 @@ dotnet run -- -sync
 dotnet run -- -install
 ```
 
-程序集版本遵循 NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`，当前为 `1.0.2026.1130`。
+程序集版本遵循 NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`，当前为 `1.0.2026.1206`。
+
+## 发布包启动（部署到 ERP/OA 一侧时）
+
+发布包（`iqc-<版本>-syncagent-win-x64-fdd.zip` / `-selfcontained.zip`）里都有 `NewLife.IQC.SyncAgent.exe`——它是 SDK 的 apphost（启动器，约 150KB，**不含运行时**），框架依赖版只是要求机器上已装 .NET 8。所以现场一律用 exe，不必 `dotnet xxx.dll`：
+
+```bat
+:: 控制台菜单（1 状态 / 2 安装卸载 / 5 模拟运行 / s 立即同步 / 0 退出）
+start-syncagent.cmd
+
+:: 或用 exe 直接带参数（等价，便于写计划任务）
+NewLife.IQC.SyncAgent.exe -status
+NewLife.IQC.SyncAgent.exe -i          :: 安装 Windows 服务（管理员）
+NewLife.IQC.SyncAgent.exe -run        :: 前台运行
+NewLife.IQC.SyncAgent.exe -sync       :: 只跑一轮，退出码 0/1/2
+```
+
+`start-syncagent.cmd` 是「有 exe 用 exe、没有才回退 `dotnet NewLife.IQC.SyncAgent.dll`」，所以两种形态、被裁剪过 exe 的包都能用。
 
 > 2026-12-03（Doc/18 P1）：物料主数据新增可选列 `ItemGroup`（LN 物料组编码，自动归族用）。**取数与推送代码零改动**——列名反射映射自动透传；ERP 侧只需在 `ItemMasterSql` 里补一列（见下方样例）。
 
