@@ -13,6 +13,7 @@ using NewLife.IQC.CubeSkin;
 using NewLife.IQC.Services;
 using NewLife.IQC.Services.Integration;
 using NewLife.IQC.Web.Background;
+using NewLife.IQC.Web.Database;
 using NewLife.IQC.Web.Filters;
 using NewLife.IQC.Web.Security;
 using NewLife.IQC.Web.Services;
@@ -198,6 +199,18 @@ else if (!String.IsNullOrWhiteSpace(spaSkin))
 // Cube 扫描生成菜单后校正四个自建页入口；保留菜单 ID，只改 Url/Visible/NewWindow（Doc/21）。
 IqcMenuMigrator.RemovePhantomMenus();
 IqcMenuMigrator.RestoreSpaMenus();
+
+// 审计时间列默认值守护：XCode 建表给的是 DEFAULT ('0001-01-01')，而 SQL Server datetime 下限是 1753，
+// 任何省略审计列的直连 INSERT 都会 Msg 242。这里统一改成 getdate()（只处理 MSSQL，幂等）。
+// 放在 UseCube 之后——建表已经完成；失败不阻断启动（表结构守护属于运维兜底，不该让宿主起不来）。
+try
+{
+    SchemaDefaultsGuard.Fix();
+}
+catch (Exception ex)
+{
+    XTrace.WriteException(ex);
+}
 
 // 官方模板（dotnet new cube）同款：UseCube 之后必须 UseAuthorization，随后才是约定路由。
 app.UseAuthorization();
