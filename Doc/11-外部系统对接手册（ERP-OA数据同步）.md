@@ -45,7 +45,8 @@ curl -s -X POST "$BASE/api/integrations/item-masters" \
   -H "X-IQC-AppId: $APPId" -H "X-IQC-Token: $TOKEN" \
   -d '[{"itemCode":"M001","itemName":"示例物料","specification":"φ10","unit":"pcs","isActive":true}]'
 
-# ③ 收货单（会生成检验单；M001 必须已配置「已发布」的默认检验方案，否则 400）
+# ③ 收货单（会生成检验单；料号必须已在物料主数据里，否则 400。
+#    没有可用检验方案不再报错——建空单，响应 noPlanWarnings 提示 QE 到录入页补方案）
 curl -s -X POST "$BASE/api/integrations/receipts" \
   -H "Content-Type: application/json" \
   -H "X-IQC-AppId: $APPId" -H "X-IQC-Token: $TOKEN" \
@@ -205,7 +206,7 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 | `poNumber` | string | | 采购订单号（行级，可与抬头不同） |
 | `poLineNo` | string | | 采购订单行号 |
 | `sequenceNo` | int | | 到货序次；同一 RC 行分批到货时递增 |
-| `itemCode` | string | ✅ | 物料编码。**必须有已发布的默认检验方案** |
+| `itemCode` | string | ✅ | 物料编码。**必须先存在于物料主数据**（`/api/integrations/item-masters` 同步过），否则整批 400。无可用检验方案不阻断——降级建空单并在响应 `noPlanWarnings` 里说明 |
 | `productionBatchNo` | string | | **生产批号（2026-11-23 新增，可空，≤50 字符）**。见下方说明 |
 | `orderQty` | int | | 订单行数量 |
 | `receivedQty` | int | | 本行实收数量 |
@@ -250,7 +251,8 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 ### 6.4 服务端规则
 
 1. **整批一个事务**：任意一行失败，整张收货单都不落库（收货单、行、检验单、逐件网格一起回滚）。
-2. **必须有序检验方案**：任一行物料没有「已发布 + 默认」方案 → 整批 400，message 指出是哪个物料。
+2. **料号必须在物料主数据里**：任一行料号查不到 → 整批 400，message 指出是哪个料号（先推 API-03）。
+   **方案不再是硬前置**（2026-12-04 起）：找不到有效方案（无方案 / 未发布 / 停用）时降级建**空单**（`PlanId=0`、无快照行），响应里用 `noPlanWarnings` 逐行说明，等 QE 在录入页手动配置。理由：ERP 先到货、方案后配是常态，强行 400 会让收货卡在接口上。
 3. **方案版本冻结**：建单时把方案版本快照进检验单，后续改方案不影响已建单。
 4. **抽样**：默认 5/3/1（外观/尺寸/性能），上限 10 件，由 IQC 系统参数控制。
 5. **一行一张单**：`rcLineNo` + `sequenceNo` 决定检验单归属；复检由 IQC 侧触发（`inspectCount` 递增），不通过本接口。
@@ -263,7 +265,8 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 | --- | --- | --- |
 | 400 | `收货单号(RCNumber)不能为空` | 补字段 |
 | 400 | `收货单行不能为空` | 补 `lines` |
-| 400 | `物料 M001 未找到已发布的默认检验方案，无法生成检验单（请先在基础数据配置方案）` | 先在 IQC 配方案，再重推 |
+| 400 | `料号 M001 不存在，请先同步物料主数据后再建单` | 先推物料主数据（API-03），再重推收货单 |
+| 200 | 无上述 400，但响应 `noPlanWarnings` 非空 | 已建单（可能为空单）。QE 在检验录入页补检验项；方案配好后新单自动带方案，不需要重推 |
 | 500 | 唯一索引冲突（重复 RC 且无 `externalReceiptId`） | 补幂等键后重发 |
 
 ---
