@@ -1,6 +1,6 @@
 # Cube 自建皮肤与运维页升级
 
-> 版本：v1.4 ｜ 日期：2026-12-08 ｜ 状态：已落地（代码 + `web/dist` 入库；5 个自建页）；本版产品分类重构——`/Basics/ItemMaster`、`/Basics/ItemCategory` 上线路，`/Basics/FamilyRecalc` 废弃，权限动作口径 20→26，`Doc/sql/36` 已在开发库执行
+> 版本：v1.5 ｜ 日期：2026-12-08 ｜ 状态：已落地（代码 + `web/dist` 入库；5 个自建页）；本版补齐料号维护与产品分类两页，权限动作口径 20→26，`Doc/sql/36` 已在开发库执行
 > 参考：`cuiwenyuan/NewLife.EFBM` 的 `Doc/前端皮肤基线升级计划.md`、`src/EFBM.CubeSkin` 及原四个运维页源码。
 > 历史版本记录：仅保留本轮决策，后续演进见 Git 历史 `git log --follow Doc/21-Cube自建皮肤与运维页升级.md`。
 
@@ -16,7 +16,7 @@ IQC 的原四个 Cube 后台运维页长期以 `Content(PageHtml)` / Razor 直�
 
 1. 新增独立皮肤工程 `NewLife.IQC.CubeSkin`，实现 `ICubeSkin`，前端产物嵌入 DLL。
 2. 官方 Vue 皮肤 DLL 与 IQC 自建皮肤 DLL **共存**；通过 `Iqc:SpaSkin` 切换，同一时刻只提供一套资源。
-3. 五个运维页迁入皮肤微应用 `apps/iqc`（新增料号维护、产品分类维护，废弃重算归族），后端控制器只提供 JSON 接口与 `Capability`，不再输出 HTML。
+3. 五个运维页迁入皮肤微应用 `apps/iqc`（含料号维护、产品分类维护），后端控制器只提供 JSON 接口与 `Capability`，不再输出 HTML。
 4. 菜单 URL 回归 `/Basics/{Controller}`、`Visible=true`、`NewWindow=false`，从 Cube 后台菜单可直接进入。
 5. 业务 API 认证统一走 Bearer；删除 `TokenCookieBridgeMiddleware` 与 `Program.cs` 中 5 条自建页显式路由。
 
@@ -25,12 +25,12 @@ IQC 的原四个 Cube 后台运维页长期以 `Content(PageHtml)` / Razor 直�
 | 页面 | 原实现 | 新实现 |
 |---|---|---|
 | 主数据拉取 | `DataPullController` 内联 HTML，调用 `/api/sync/*` | `apps/iqc/src/views/Basics/DataPull/`，调用 `/api/Basics/DataPull/*` |
-| 分类模板绑定 | `InspectPlanBindingController` 内联 HTML，调用 `/api/plan-binding` | `apps/iqc/src/views/Basics/InspectPlanBinding/`，调用 `/api/Basics/InspectPlanBinding/*`；「族默认模板」页签改为「产品分类默认」 |
+| 分类模板绑定 | `InspectPlanBindingController` 内联 HTML，调用 `/api/plan-binding` | `apps/iqc/src/views/Basics/InspectPlanBinding/`，调用 `/api/Basics/InspectPlanBinding/*`；页签为「方案库 / 产品分类默认 / 料号例外 / 批量换版」 |
 | 尺寸规格导入 | `DimensionSpecImportController` + Razor，调用 `/api/dimension-spec` | `apps/iqc/src/views/Basics/DimensionSpecImport/`，调用 `/api/Basics/DimensionSpecImport/*`（含 quick/模板/导入/统计与下载；就地补录按 `CategoryId`） |
-| 料号维护 | `ItemMasterController` Cube 通用表单 + 独立「重算归族」小页 | `apps/iqc/src/views/Basics/ItemMaster/`，调用 `/api/Basics/ItemMaster/*`；产品分类 / 外观模板点选必选 |
-| 产品分类 | 无（旧族表由 Cube 通用表单维护） | `apps/iqc/src/views/Basics/ItemCategory/`，调用 `/api/Basics/ItemCategory/*`；分类承载三张默认模板，禁止物理删除 |
+| 料号维护 | `ItemMasterController` Cube 通用表单 | `apps/iqc/src/views/Basics/ItemMaster/`，调用 `/api/Basics/ItemMaster/*`；产品分类 / 外观模板点选必选 |
+| 产品分类 | 无（新增页） | `apps/iqc/src/views/Basics/ItemCategory/`，调用 `/api/Basics/ItemCategory/*`；分类承载三张默认模板，禁止物理删除 |
 
-旧 `SyncController` / `PlanBindingController` / `DimensionSpecController` 的运维页端点不再保留；`FamilyRecalcController` 与 `views/Basics/FamilyRecalc/` 随 Doc/13 v2.0 删除。业务前端仍在用的「缺规格就地补录」等能力改为指向新控制器端点并同步更新前端调用。
+旧 `SyncController` / `PlanBindingController` / `DimensionSpecController` 的运维页端点不再保留。业务前端仍在用的「缺规格就地补录」等能力改指新控制器端点并同步更新前端调用。
 
 ## 3. 架构链路
 

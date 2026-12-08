@@ -133,7 +133,7 @@ public class MasterDataSyncTests
         Assert.Contains(result.Items, i => i.Action == "Skip" && i.Message!.Contains("编码为空"));
     }
 
-    [Fact(DisplayName = "主数据同步：物料组只落字段，不再自动归族（Doc/13 v2.0）")]
+    [Fact(DisplayName = "主数据同步：物料组只落字段，不推断产品分类（Doc/13）")]
     public void Sync_ItemGroup_DoesNotAssignCategory()
     {
         TestDb.NewDb();

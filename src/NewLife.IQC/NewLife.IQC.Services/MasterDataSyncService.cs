@@ -122,7 +122,7 @@ public class MasterDataSyncService
                     existing.ItemName = item.ItemName ?? existing.ItemName;
                     existing.Specification = item.Specification ?? existing.Specification;
                     existing.Unit = item.Unit ?? existing.Unit;
-                    // LN 物料组（Doc/13 v2.0）：ERP 侧字段随同步覆盖，仅作展示，不再参与归族
+                    // LN 物料组（Doc/13）：ERP 侧字段随同步覆盖，仅作物料属性展示
                     existing.ItemGroup = item.ItemGroup ?? existing.ItemGroup;
                     // ERP 的 isActive 是外部字段，映射到本地启停标志 Enable（Doc/03 §1.2）
                     if (item.IsActive.HasValue) existing.Enable = item.IsActive.Value;

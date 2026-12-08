@@ -159,7 +159,7 @@
         <Column Name="Specification" DataType="String" Length="100" Description="规格" />
         <Column Name="Unit" DataType="String" Length="10" Description="单位" />
         <Column Name="DefaultSupplierCode" DataType="String" Description="默认供应商编码" />
-        <Column Name="ItemGroup" DataType="String" Description="LN物料组编码(ERP下发；仅展示，不再参与归族)" />
+        <Column Name="ItemGroup" DataType="String" Description="LN物料组编码(ERP下发；仅展示)" />
         <Column Name="CategoryId" DataType="Int32" Description="产品分类Id（0=未分类；模板默认取分类配置）" />
         <Column Name="CategoryName" DataType="String" Nullable="False" Description="产品分类名称冗余（列表/导出不JOIN；改名由服务层级联刷新）" />
         <Column Name="DefaultVisualPlanId" DataType="Int32" Description="外观模板例外指针（0=取产品分类默认；锁定方案版本）" />

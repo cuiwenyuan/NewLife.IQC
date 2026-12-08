@@ -1,6 +1,6 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.78 ｜ 最后更新：2026-12-08 ｜ 本版：产品分类取代产品族/规格族/物料组映射（Doc/13 v2.0 + 36 号迁移，实体表 26→24）；自建皮肤新增「产品分类」「料号维护」两页，菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|ItemMaster|ItemCategory}`；旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`；四运维页权限两层口径；`web/dist` 入库
+> 版本：v1.79 ｜ 最后更新：2026-12-08 ｜ 本版：产品分类（Doc/13）承载三张默认模板、料号三槽位两级解析，36 号迁移把实体表收敛到 24 张；自建皮肤新增「产品分类」「料号维护」两页，菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|ItemMaster|ItemCategory}`；旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`；运维页权限两层口径；`web/dist` 入库
 
 > 程序集版本：`1.0.2026.1208`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；文档版本号与之独立）。
 

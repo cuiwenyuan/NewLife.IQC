@@ -342,7 +342,7 @@ PDFsharp 不会自动嵌入中文字体，必须提供 `IFontResolver`（`Report
 | --- | --- | --- | --- |
 | 收货单 | `Iqc:ReceiptSync:PullPath`（默认 `/api/iqc/receipts`） | `ReceiptSyncItem`（含 `lines`） | 收货单抬头 + 行 |
 | 供应商 | `Iqc:MasterDataPull:SupplierPath`（默认 `/api/iqc/suppliers`） | `SupplierSyncItem` | 供应商编码/名称/启停 |
-| 物料 | `Iqc:MasterDataPull:ItemMasterPath`（默认 `/api/iqc/item-masters`） | `ItemMasterSyncItem` | 物料编码/名称/规格/单位/**物料组**（`itemGroup`，Doc/18 P1 归族用，可选） |
+| 物料 | `Iqc:MasterDataPull:ItemMasterPath`（默认 `/api/iqc/item-masters`） | `ItemMasterSyncItem` | 物料编码/名称/规格/单位/**物料组**（`itemGroup`，可选，仅落库展示） |
 
 供应商与物料的元素类型**直接复用推送模式的契约**（`SupplierSyncItem` / `ItemMasterSyncItem`）——
 同一份数据不该因为方向不同定义两套字段；上游推过来的行与本系统拉回来的行结构一致。

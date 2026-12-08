@@ -74,11 +74,11 @@ public partial class ItemMaster
     public String DefaultSupplierCode { get => _DefaultSupplierCode; set { if (OnPropertyChanging("DefaultSupplierCode", value)) { _DefaultSupplierCode = value; OnPropertyChanged("DefaultSupplierCode"); } } }
 
     private String _ItemGroup;
-    /// <summary>LN物料组编码(ERP下发；仅展示，不再参与归族)</summary>
+    /// <summary>LN物料组编码(ERP下发；仅展示)</summary>
     [DisplayName("LN物料组编码(ERP下发")]
-    [Description("LN物料组编码(ERP下发；仅展示，不再参与归族)")]
+    [Description("LN物料组编码(ERP下发；仅展示)")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("ItemGroup", "LN物料组编码(ERP下发；仅展示，不再参与归族)", "")]
+    [BindColumn("ItemGroup", "LN物料组编码(ERP下发；仅展示)", "")]
     public String ItemGroup { get => _ItemGroup; set { if (OnPropertyChanging("ItemGroup", value)) { _ItemGroup = value; OnPropertyChanged("ItemGroup"); } } }
 
     private Int32 _CategoryId;
@@ -394,7 +394,7 @@ public partial class ItemMaster
         /// <summary>默认供应商编码</summary>
         public static readonly Field DefaultSupplierCode = FindByName("DefaultSupplierCode");
 
-        /// <summary>LN物料组编码(ERP下发；仅展示，不再参与归族)</summary>
+        /// <summary>LN物料组编码(ERP下发；仅展示)</summary>
         public static readonly Field ItemGroup = FindByName("ItemGroup");
 
         /// <summary>产品分类Id（0=未分类；模板默认取分类配置）</summary>
@@ -472,7 +472,7 @@ public partial class ItemMaster
         /// <summary>默认供应商编码</summary>
         public const String DefaultSupplierCode = "DefaultSupplierCode";
 
-        /// <summary>LN物料组编码(ERP下发；仅展示，不再参与归族)</summary>
+        /// <summary>LN物料组编码(ERP下发；仅展示)</summary>
         public const String ItemGroup = "ItemGroup";
 
         /// <summary>产品分类Id（0=未分类；模板默认取分类配置）</summary>

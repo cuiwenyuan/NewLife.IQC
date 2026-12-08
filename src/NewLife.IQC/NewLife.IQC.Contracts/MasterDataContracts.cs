@@ -46,9 +46,9 @@ public class ItemMasterSyncItem
     /// <summary>单位。</summary>
     public String Unit { get; set; }
 
-    /// <summary>LN 物料组编码（ERP 侧 <c>tcibd001.t_citg</c> 物料组，Doc/18 P1）。</summary>
+    /// <summary>LN 物料组编码（ERP 侧 <c>tcibd001.t_citg</c> 物料组，可选）。</summary>
     /// <remarks>
-    /// Doc/13 v2.0 起只作为物料属性展示，不再参与自动归族；产品分类由检验员在自建皮肤页维护。
+    /// 仅作物料属性落库展示；产品分类是 IQC 侧独立维护的概念，由检验员在自建皮肤页指派（Doc/13）。
     /// </remarks>
     public String ItemGroup { get; set; }
 

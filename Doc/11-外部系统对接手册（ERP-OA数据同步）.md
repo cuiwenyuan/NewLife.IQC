@@ -2,7 +2,7 @@
 
 > 版本：v1.5 ｜ 日期：2026-12-08 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
 > 本版：**API-00 幂等键改为 `rcNumber`（主）+ `externalReceiptId`（辅）**；行号重复与唯一键冲突归一为 400，不再出现「撞唯一索引 → 500 → 整批同步中断」
-> 要点：取数代理支持**三种数据独立时间范围**——`SyncAgent.config` 的 6 个按类型覆盖项（`Supplier/ItemMaster/Receipt` × `InitialBackfillDays/OverlapMinutes`），0 = 沿用全局，旧配置文件零变化（明细见 SyncAgent README）；API-03 物料含 `itemGroup`（仅落库展示，Doc/13 v2.0 起不参与归族）
+> 要点：取数代理支持**三种数据独立时间范围**——`SyncAgent.config` 的 6 个按类型覆盖项（`Supplier/ItemMaster/Receipt` × `InitialBackfillDays/OverlapMinutes`），0 = 沿用全局，旧配置文件零变化（明细见 SyncAgent README）；API-03 物料含 `itemGroup`（仅落库展示）
 > 关联：《01》FR-09 ·《04》接口契约 ·《06》§2.5（两种对接形态）· 契约评审文档（已归档）
 > 代码基线：`POST /api/integrations/receipts`、`/suppliers`、`/item-masters`、`/receipts/cancel`、`GET /results`
 > 取数代理实现：`src/NewLife.IQC.SyncAgent`（附录 A 的设计已落地，见该目录 README）
@@ -326,7 +326,7 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 | `itemName` | string | | 物料名称 |
 | `specification` | string | | 规格 |
 | `unit` | string | | 单位 |
-| `itemGroup` | string | | 物料组编码（2026-12-03 新增，可选）。LN 侧取物料主数据 `tcibd001.t_citg`（物料组），取数 SQL 里 `AS ItemGroup` 别名。IQC 侧仅落库展示，不再自动归族；分类由检验员在「产品分类」页维护。不传不影响同步 |
+| `itemGroup` | string | | 物料组编码（可选）。LN 侧取物料主数据 `tcibd001.t_citg`（物料组），取数 SQL 里 `AS ItemGroup` 别名。IQC 侧仅落库展示；产品分类由检验员在「产品分类」页维护。不传不影响同步 |
 | `isActive` | bool? | | ERP 侧启停，语义同上 |
 
 ```json
@@ -337,7 +337,7 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 
 - **不覆盖本地质量字段**：`DefaultSupplierCode`（默认供应商）等本地维护字段保持不动。
 - 物料必须先于收货单同步，否则收货单里只有编码、没有名称（不影响建单，只影响展示）。
-- **物料组与产品分类**（Doc/13 v2.0）：`itemGroup` 只落库展示。产品分类改由检验员在自建皮肤「产品分类」页维护，再在「料号维护」页逐项指派；旧「物料组映射 / 重算归族」已随 36 号脚本删除。
+- **物料组与产品分类**（Doc/13）：`itemGroup` 只落库展示。产品分类由检验员在自建皮肤「产品分类」页维护，再在「料号维护」页逐项指派。
 
 ---
 
@@ -494,7 +494,7 @@ public class ItemMasterSyncItem
     public String ItemName { get; set; }
     public String Specification { get; set; }
     public String Unit { get; set; }
-    /// <summary>物料组编码（可选，2026-12-03 新增）。IQC 侧仅落库展示（Doc/13 v2.0 起不再自动归族）。</summary>
+    /// <summary>物料组编码（可选）。IQC 侧仅落库展示。</summary>
     public String ItemGroup { get; set; }
     public Boolean? IsActive { get; set; }
 }
