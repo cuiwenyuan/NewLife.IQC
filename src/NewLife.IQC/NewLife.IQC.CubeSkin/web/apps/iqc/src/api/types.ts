@@ -185,6 +185,22 @@ export interface PlanChoice {
   title?: string;
 }
 
+/**
+ * 方案下拉选择器（components/PlanSelect.vue）能接受的最小结构。
+ * `PlanChoice`（页面初始化数据）与 `PlanOption`（方案绑定看板）都满足它，
+ * 因此一个组件可以同时服务两类页面，不用各自再包一层映射。
+ */
+export interface PlanOptionLike {
+  id: number;
+  planCode: string;
+  version: number;
+  category?: string;
+  status?: string;
+  statusText?: string;
+  /** 是否可被新绑定（已发布 + 启用）；方案绑定看板会给，页面初始化数据不给。 */
+  available?: boolean;
+}
+
 export interface ItemCategoryBoard {
   categories: ItemCategoryRow[];
   plans: PlanChoice[];

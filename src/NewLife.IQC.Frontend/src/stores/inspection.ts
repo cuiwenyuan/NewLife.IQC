@@ -829,7 +829,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       continuingDraftId.value = res.orderId;
       draftResult.value = res;
       drafted.value = true;
-      ElMessage.success(`草稿已保存：${res.orderNo}（可在「检验查询」中继续录入）`);
+      ElMessage.success(`草稿已保存：${res.orderNo}（可在「检验单查询」中继续录入）`);
     } catch (e: any) {
       // 409 被 http 拦截器静默（避免重复红条），这里单独给可读提示：
       // RC 行被占用时用户需要知道是去续录草稿还是走复检，不能只给一个 500/静默。

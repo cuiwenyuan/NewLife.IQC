@@ -78,7 +78,8 @@ Cube 菜单 URL /Basics/X
 17. 权限由服务端 `Capability` 下发 `canWrite/canDelete/operatorName`，前端只按结果隐藏按钮，不硬编码菜单 ID。`canWrite` 的判据必须与写动作上的授权特性**同源**，否则会出现「按钮能点、接口 403」。
 18. 写操作二次确认走 `X-Confirm` 头；确认与权限正交，确认防手滑，权限由授权特性判定。
 19. 权限分两层，缺一不可：`[EntityAuthorize]` 只管**登录态**，细粒度动作由 `[IqcPermission(IqcPermission.Xxx)]` 判定（`IQC_*` 隐藏权限菜单 + 角色授权）。五个运维页是**非实体控制器**，菜单位（查看/修改）只表达「能否进这一页」，表达不了「能否配置方案 / 能否创建检验单」，所以**不能用 `PermissionFlags` 代替业务权限点**。
-20. 迁移前后权限点必须一一对应：`PullReceipts`→`CreateOrder`、主数据拉取/方案绑定/规格导入导出/料号模板绑定→`ConfigurePlan`、`Status`/`Quick`/`Categories`/料号基础字段与分类/分类 CRUD 与启停→`EnterResult`。当前 26 个动作口径已由 `IqcOpsContractTests.OpsActions_MustKeepLegacyBusinessPermission` 锁定，改特性会红。
+20. 迁移前后权限点必须一一对应：`PullReceipts`→`CreateOrder`、主数据拉取/检验方案绑定/规格导入导出/分类默认模板绑定→`ConfigurePlan`、`Status`/`Quick`/`Categories`/料号基础字段与分类/**料号级模板绑定**/分类 CRUD 与启停→`EnterResult`。当前 26 个动作口径已由 `IqcOpsContractTests.OpsActions_MustKeepLegacyBusinessPermission` 锁定，改特性会红。
+    - 2026-12-08 调整：`ItemMasterController.BindPlans` 由 `ConfigurePlan` 改为 `EnterResult`（检验员可在业务 SPA 自行维护料号级模板；分类级默认模板仍 `ConfigurePlan`），契约测试同步。
 21. 旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 运维端点删除；业务前端调用同步改到新端点。
 
 ### 4.5 前端请求与安全

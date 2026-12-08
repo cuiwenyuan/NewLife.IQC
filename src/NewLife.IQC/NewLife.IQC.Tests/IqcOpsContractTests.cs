@@ -93,7 +93,9 @@ public class IqcOpsContractTests
         Assert.Equal("/Basics/ItemCategory", targets[IqcMenuMigrator.ControllerNamespace + ".ItemCategoryController"]);
     }
 
-    /// <summary>迁移前各动作的业务权限点（旧 /api/sync、/api/plan-binding、/api/dimension-spec 原口径）。</summary>
+    /// <summary>各动作的业务权限点（旧 /api/sync、/api/plan-binding、/api/dimension-spec 原口径）。</summary>
+    /// <remarks>2026-12-08：<c>ItemMasterController.BindPlans</c> 由 ConfigurePlan 放宽为 EnterResult——
+    /// 检验员可在业务 SPA 自行维护料号级模板；分类级默认模板仍限 ConfigurePlan。</remarks>
     private static readonly Dictionary<String, IqcPermission> LegacyPermissionMap = new()
     {
         ["DataPullController.Status"] = IqcPermission.EnterResult,
@@ -115,7 +117,7 @@ public class IqcOpsContractTests
         ["DimensionSpecImportController.Categories"] = IqcPermission.EnterResult,
         ["ItemMasterController.Board"] = IqcPermission.EnterResult,
         ["ItemMasterController.Save"] = IqcPermission.EnterResult,
-        ["ItemMasterController.BindPlans"] = IqcPermission.ConfigurePlan,
+        ["ItemMasterController.BindPlans"] = IqcPermission.EnterResult,
         ["ItemMasterController.Toggle"] = IqcPermission.EnterResult,
         ["ItemCategoryController.Board"] = IqcPermission.EnterResult,
         ["ItemCategoryController.Save"] = IqcPermission.EnterResult,

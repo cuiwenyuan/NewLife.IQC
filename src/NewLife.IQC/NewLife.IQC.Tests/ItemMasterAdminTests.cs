@@ -13,7 +13,7 @@ namespace NewLife.IQC.Tests;
 /// </summary>
 /// <remarks>
 /// <para>列表里的三个模板标题由 <see cref="ItemMaster.VisualPlanTitle"/> 等只读关联属性即时解析，
-/// 不落库、不显示裸 Id；模板槽位仍由「方案绑定」校验发布状态与类别。</para>
+/// 不落库、不显示裸 Id；模板槽位仍由「检验方案绑定」校验发布状态与类别。</para>
 /// </remarks>
 public class ItemMasterAdminTests
 {

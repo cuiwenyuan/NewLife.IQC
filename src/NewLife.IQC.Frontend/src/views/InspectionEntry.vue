@@ -27,7 +27,7 @@ const operatorName = computed(() => auth.user?.displayName || auth.user?.name ||
  */
 const canReview = computed(() => auth.hasPermission('ReviewDisposition'));
 
-/** 跳到「检验查询」并预筛未完成草稿，供存完草稿后继续录入。 */
+/** 跳到「检验单查询」并预筛未完成草稿，供存完草稿后继续录入。 */
 function goDraftList() {
   router.push({ path: '/history', query: { status: 'Draft' } });
 }
@@ -1242,8 +1242,8 @@ watch(stage, () => {
         <span v-if="submitted && !reviewed && !canReview" class="hint">当前账号无审核权限，请交由主管 / QE 审核</span>
         <span v-else-if="submitted && !reviewed" class="hint">审核后将按所选处置锁定，不可再改（反向调整须走复检）</span>
         <span v-if="drafted && !submitted" class="locked-banner">
-          ✓ 草稿已保存：{{ draftResult?.orderNo }}（未完成单据可在「检验查询」页继续录入）
-          <el-button text type="primary" size="small" @click="goDraftList">去检验查询</el-button>
+          ✓ 草稿已保存：{{ draftResult?.orderNo }}（未完成单据可在「检验单查询」页继续录入）
+          <el-button text type="primary" size="small" @click="goDraftList">去检验单查询</el-button>
         </span>
         <span v-if="reviewed" class="locked-banner">
           ✓ 已处置并锁定：{{ reviewResult?.disposition }}

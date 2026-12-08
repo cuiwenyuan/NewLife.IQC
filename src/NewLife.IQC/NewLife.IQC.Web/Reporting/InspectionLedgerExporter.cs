@@ -7,7 +7,7 @@ using NewLife.IQC.Entities;
 namespace NewLife.IQC.Web.Reporting;
 
 /// <summary>
-/// 检验台账导出器：把「检验查询」当前筛选结果导成一张可筛选的 Excel 台账。
+/// 检验台账导出器：把「检验单查询」当前筛选结果导成一张可筛选的 Excel 台账。
 /// </summary>
 /// <remarks>
 /// 与 <see cref="ReportExcelExporter"/> 的区别：报告导出是**一单一份**的对外交付件（含水印、签核），

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace NewLife.IQC.Web.Dtos;
 
 /// <summary>
-/// 「方案绑定」运维页所需的整屏数据（方案库 + 料号绑定现状），对应 <c>GET /api/plan-binding</c>。
+/// 「检验方案绑定」运维页所需的整屏数据（方案库 + 料号绑定现状），对应 <c>GET /api/plan-binding</c>。
 /// </summary>
 /// <remarks>一次请求取全量：该页数据规模是主数量级（料号数百、方案数十），分页反而增加交互成本。</remarks>
 public class PlanBindingBoardDto

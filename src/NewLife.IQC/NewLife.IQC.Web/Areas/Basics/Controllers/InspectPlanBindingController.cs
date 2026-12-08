@@ -13,15 +13,17 @@ using NewLife.IQC.Web.Security;
 
 namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
-/// <summary>分类模板绑定运维页：维护「产品分类默认 → 料号例外」指针并发布/换版。</summary>
+/// <summary>检验方案绑定运维页：维护「产品分类默认 → 料号例外」指针并发布/换版。</summary>
 /// <remarks>
+/// <para>菜单显示名用全称「检验方案绑定」（2026-12-08 用户拍板），与同级菜单「检验方案」「检验方案明细」同口径；
+/// 数据库 <c>Menu.Name</c> 取自控制器名，不受显示名影响，权限串不漂。</para>
 /// <para>页面由 IQC 自建皮肤承载（Doc/21）；业务约束全部在 <see cref="PlanBindingService"/>。</para>
 /// <para>本页是主数据配置动作，整页口径沿用 <see cref="IqcPermission.ConfigurePlan"/>（QE / 主管）；
 /// 检验员与供应商不应触达，故读写动作都挂同一权限点。</para>
 /// </remarks>
 [BasicsArea]
 [Menu(66, true, Icon = "fa-link")]
-[DisplayName("方案绑定")]
+[DisplayName("检验方案绑定")]
 public class InspectPlanBindingController : IqcOpsController
 {
     private readonly PlanBindingService _service = new();

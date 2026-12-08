@@ -10,7 +10,9 @@ import IntegrationLogView from '../views/IntegrationLogView.vue';
 import SupplierContactView from '../views/SupplierContactView.vue';
 import ChangeLogView from '../views/ChangeLogView.vue';
 import ReceiptQueryView from '../views/ReceiptQueryView.vue';
+import ItemMasterAdminView from '../views/ItemMasterAdminView.vue';
 import { useAuthStore } from '../stores/auth';
+import type { IqcPermissionName } from '../utils/permission';
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -34,7 +36,7 @@ const router = createRouter({
       path: '/history',
       name: 'history',
       component: InspectionHistory,
-      meta: { title: '检验查询' },
+      meta: { title: '检验单查询' },
     },
     {
       // 收货单查询：全员只读（登录即可，无权限 meta）；后端 /api/receipt/query 同口径只挂 EntityAuthorize
@@ -42,6 +44,14 @@ const router = createRouter({
       name: 'receipts',
       component: ReceiptQueryView,
       meta: { title: '收货单查询' },
+    },
+    {
+      // 料号分类与模板：检验员日常维护（2026-12-08）。分类 EnterResult、模板同权限；
+      // 供应商账号在守卫里已被挡到供应商检验报告，后端 [IqcPermission] 仍是权威。
+      path: '/item-master',
+      name: 'item-master',
+      component: ItemMasterAdminView,
+      meta: { title: '料号分类与模板', permission: 'EnterResult' },
     },
     {
       // 路由用英文全拼 /statistics，不用 stats 简写；/stats 保留为重定向，旧书签与文档链接不失效
@@ -70,7 +80,7 @@ const router = createRouter({
       path: '/integration-log',
       name: 'integration-log',
       component: IntegrationLogView,
-      meta: { title: '接口日志', adminOnly: true },
+      meta: { title: '接口调用日志', adminOnly: true },
     },
     {
       path: '/report/:orderId',
@@ -82,13 +92,13 @@ const router = createRouter({
       path: '/supplier-report',
       name: 'supplier-report',
       component: SupplierReportView,
-      meta: { title: '供应商报告' },
+      meta: { title: '供应商检验报告' },
     },
   ],
 });
 
-// 前端路由守卫：未登录跳登录页；供应商只允许访问供应商报告，内部角色禁止进入供应商视图；
-// 接口日志只有管理员能进（后端仍以 IqcPermission.SystemAdmin 为权威）。
+// 前端路由守卫：未登录跳登录页；供应商只允许访问供应商检验报告，内部角色禁止进入供应商视图；
+// 接口调用日志只有管理员能进（后端仍以 IqcPermission.SystemAdmin 为权威）。
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
   if (to.path === '/login') return true;
@@ -107,6 +117,9 @@ router.beforeEach(async (to) => {
   if (!auth.isSupplier && to.path === '/supplier-report') return { path: '/workbench' };
   if (to.meta?.adminOnly && !auth.isAdmin) return { path: '/workbench' };
   if (to.meta?.configureOnly && !auth.canConfigure) return { path: '/workbench' };
+  // 业务权限点级的路由（meta.permission）：前端只做「别让人点进去看到空页」，后端仍会 403
+  const required = to.meta?.permission as IqcPermissionName | undefined;
+  if (required && !auth.hasPermission(required)) return { path: '/workbench' };
   return true;
 });
 

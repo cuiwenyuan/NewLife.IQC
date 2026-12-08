@@ -1,6 +1,6 @@
 # 06 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.62 ｜ 日期：2026-12-08 ｜ 本版：方案绑定端点口径拆分——**新绑定只认 `Published`，既有指针允许 `Freezed`**；看板 `available` 语义收敛为「可新绑定」；外观硬必选在解析层生效（建单降级空单而非 400）；测试基线 405
+> 版本：v2.63 ｜ 日期：2026-12-08 ｜ 本版：菜单名统一为全称（Doc/04 §3.1）——Menu 61 由「方案绑定」改为「**检验方案绑定**」，`IqcMenuMigrator` 新增显示名幂等校正（Cube 只在菜单不存在时插入，已存在菜单的 `DisplayName` 不跟特性变）；草稿占用提示与文档口径由「检验查询」改为「**检验单查询**」；上一版：方案绑定端点口径拆分——**新绑定只认 `Published`，既有指针允许 `Freezed`**；看板 `available` 语义收敛为「可新绑定」；外观硬必选在解析层生效（建单降级空单而非 400）；测试基线 405
 > 当前基线：后端 405 / 前端 67
 > 关联文档：《04》页面结构与交互设计 §接口契约、《05》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
@@ -54,7 +54,7 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/Basics/ItemCategory/RefreshNames` | POST | `ItemCategoryController` | 重算全部料号分类冗余名（`EnterResult` + `X-Confirm`） |
 | `/api/Basics/ItemMaster/Board` | GET | `ItemMasterController` | 料号列表 + 分类选项 + 已发布模板选项（`EnterResult`） |
 | `/api/Basics/ItemMaster/Save` | POST | `ItemMasterController` | 新建/更新料号基础字段与产品分类，表单强制分类必选（`EnterResult`） |
-| `/api/Basics/ItemMaster/BindPlans` | POST | `ItemMasterController` | 设置料号三槽位，表单强制外观模板必选（`ConfigurePlan`） |
+| `/api/Basics/ItemMaster/BindPlans` | POST | `ItemMasterController` | 设置料号三槽位，表单强制外观模板必选（`EnterResult`，2026-12-08 由 `ConfigurePlan` 放宽：检验员可自维护料号级模板，每次写变更日志） |
 | `/api/Basics/ItemMaster/Toggle` | POST | `ItemMasterController` | 停用/启用料号（`EnterResult`） |
 | `/api/Basics/InspectPlanBinding/Board`                      | GET      | `InspectPlanBindingController` | 方案绑定看板：方案库（含引用计数）+ 全部料号的绑定现状（供后台 `/Basics/InspectPlanBinding`） |
 | `/api/Basics/InspectPlanBinding/Publish` | POST | `InspectPlanBindingController` | 发布方案版本（本行 `Published`，同编码其它已发布版本自动 `Freezed`；`ConfigurePlan`） |
@@ -193,7 +193,7 @@ Controller 层是**最薄的一层**，只做四件事：
 
 | 位置 | 触发条件 | 行为 |
 |---|---|---|
-| 检验查询页 `/history` 操作列 | `isLocked && status !== 'Voided'` | 二次确认 → `POST {id}/recheck` → 跳 `/entry?orderId={新单 Id}` |
+| 检验单查询页 `/history` 操作列 | `isLocked && status !== 'Voided'` | 二次确认 → `POST {id}/recheck` → 跳 `/entry?orderId={新单 Id}` |
 | 报告页 `/report/:orderId` 顶栏 | `status === 'Completed'` | 同上；看报告当场就能重检 |
 
 `409` 被全局拦截器静默（见 §7 错误约定），因此两个入口都在 `catch` 里单独判断 409 并弹后端 `message`，避免用户只看到「什么都没发生」。列表 DTO 同时补 `InspectCount` / `OriginalOrderNo`，页面新增「次数」列（`>1` 橙色标签），让复检链在列表里可见。
@@ -537,7 +537,7 @@ X-IQC-Token: {Token}
 
 **权限**：全部要求 `IqcPermission.ConfigurePlan`（QE / 主管），与「配置检验方案」同口径。
 
-**页面**：`GET /Basics/InspectPlanBinding`（Cube 后台，Menu 61「方案绑定」）由 IQC 自建皮肤 SPA 承载（`web/apps/iqc/src/views/Basics/InspectPlanBinding/`），`ContentResult` 内联页已于 2026-12-06 删除 —— 页面分四段页签「方案库（含引用计数、发布）/ 产品分类默认 / 料号例外 / 批量换版」，改动标黄存为待存变更集，底部「批量换版」二次确认后落库；`Index()` 只 `Redirect` 到 SPA 路由，数据走 `GET /api/Basics/InspectPlanBinding/Board`。
+**页面**：`GET /Basics/InspectPlanBinding`（Cube 后台，Menu 61「检验方案绑定」）由 IQC 自建皮肤 SPA 承载（`web/apps/iqc/src/views/Basics/InspectPlanBinding/`），`ContentResult` 内联页已于 2026-12-06 删除 —— 页面分四段页签「方案库（含引用计数、发布）/ 产品分类默认 / 料号例外 / 批量换版」，改动标黄存为待存变更集，底部「批量换版」二次确认后落库；`Index()` 只 `Redirect` 到 SPA 路由，数据走 `GET /api/Basics/InspectPlanBinding/Board`。
 
 **看板字段说明**：`plans[].bindingCount` 为该版本被多少料号引用；`plans[].available` / `items[].visual.planAvailable` 为 `false` 表示**不可新绑定**（非 `Published` 或已停用），仅此语义——指向已冻结版本的槽位仍能正常建单，页面以「（已冻结·仍生效）」后缀标注，不再红点；只有指向草稿或停用方案才会挂起建单。
 
@@ -869,7 +869,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToS
 
 **前端落地**
 
-- 检验查询页（`/history`）操作列新增「**整改**」按钮，**只在 `Disposition` 为 `Reject` / `Concession` 时出现**
+- 检验单查询页（`/history`）操作列新增「**整改**」按钮，**只在 `Disposition` 为 `Reject` / `Concession` 时出现**
   （前端只是不给错误入口，真判断在后端）；点击打开抽屉 `components/RectificationPanel.vue`：列表 + `type="expand"` 展开
   临时/长期措施与验证说明 + 逾期标红 + 「新增整改 / 编辑 / 下批验证」。
 - 录入页（`/entry`）进入时按当前 `RCNumber + RCLineNo` 调 `GET /api/rectification/pending`，
@@ -1135,7 +1135,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ## 4.3. POST /api/inspection-order/draft（中途存草稿，P2-2）
 
-录入过程中断时落库保存，但**跳过三级判定**，状态置 `Draft`，供后续续录/提交。**新建草稿同样校验 RC 行唯一性**（2026-11-23 修复）：原注释写「草稿不做 RC 行重复校验」，但数据库唯一索引 `IU_IQC_InspectionOrder_RCNumber_RCLineNo_InspectCount` 不允许同 RC 行同检验次数有两张单，重复新建草稿会在 `Insert` 阶段撞键、被异常过滤器打成 **500**；现提前拦截为 **409** 并给出可读提示（已有草稿→去检验查询续录；已有正式单→走复检流程）。
+录入过程中断时落库保存，但**跳过三级判定**，状态置 `Draft`，供后续续录/提交。**新建草稿同样校验 RC 行唯一性**（2026-11-23 修复）：原注释写「草稿不做 RC 行重复校验」，但数据库唯一索引 `IU_IQC_InspectionOrder_RCNumber_RCLineNo_InspectCount` 不允许同 RC 行同检验次数有两张单，重复新建草稿会在 `Insert` 阶段撞键、被异常过滤器打成 **500**；现提前拦截为 **409** 并给出可读提示（已有草稿→去检验单查询续录；已有正式单→走复检流程）。
 
 ### 请求体
 
@@ -1167,7 +1167,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 | 200 | 草稿保存/更新成功 |
 | 400 | 无检验项；收货单号 RC 为空/空白 |
 | 404 | 指定 `DraftId` 的草稿不存在 |
-| 409 | 指定 `DraftId` 的单已提交（非 Draft 状态），不能改回草稿；或**新建草稿时该 RC 行已被草稿/检验单占用**，消息区分「去检验查询续录」与「走复检流程」 |
+| 409 | 指定 `DraftId` 的单已提交（非 Draft 状态），不能改回草稿；或**新建草稿时该 RC 行已被草稿/检验单占用**，消息区分「去检验单查询续录」与「走复检流程」 |
 
 > 前端用途：`InspectionEntry.vue` 阶段三「存草稿（不判定）」按钮 → `store.saveDraftOrder()`，复用 `buildSubmitDto()` 装配并附加 `draftId: continuingDraftId`。409 被 `http.ts` 全局静默（避免重复红条），`saveDraftOrder` 的 `catch` 单独弹黄色提示，用户能看到「已有草稿 / 走复检」的可读原因。
 
@@ -1964,7 +1964,7 @@ X-Token: <token>                → 401
 > 把每个动作映射成一条隐藏菜单既保留了魔方的授权模型，又能表达细粒度动作 —— 管理员在同一个界面里配，不需要理解两套权限。
 > **两层口径（2026-12-06 复查定稿，运维页踩过坑；现为五个自建页）**：`[EntityAuthorize]` 只管**登录态**，动作权限一律由 `[IqcPermission]` 判定，两者叠加、不可互相替代。
 > 四个 Cube 运维页是非实体控制器，菜单上的「查看/修改」位只表达「能否进这一页」，用它替代业务权限点会让只有 `IQC_ConfigurePlan` 的 QE/主管按钮消失、接口 403。
-> 因此 `IqcOpsController.CanWrite` = 本页 `WritePermissions` 命中 ∪ 菜单「修改」位（兜底换库场景），与端点特性同判据；20 个动作的口径表见《21》§4.6，并由 `IqcOpsContractTests` 逐动作锁定。
+> 因此 `IqcOpsController.CanWrite` = 本页 `WritePermissions` 命中 ∪ 菜单「修改」位（兜底换库场景），与端点特性同判据；26 个动作的口径表见《21》§4.6，并由 `IqcOpsContractTests` 逐动作锁定。2026-12-08：`ItemMaster/BindPlans` 改为 `EnterResult`（料号级模板开放给检验员），`ItemCategory/BindPlans` 仍 `ConfigurePlan`。
 >
 > **注意**：`RolePermissionHelper.OwnedFlags` 在 6.16.x 里是 `internal`（XML 文档有、调不到，编译报 `CS0117`），
 > 故一律改用等价的公开 API `User.Has(menu, flags)`——这条与具体版本无关，升级后无需再验。

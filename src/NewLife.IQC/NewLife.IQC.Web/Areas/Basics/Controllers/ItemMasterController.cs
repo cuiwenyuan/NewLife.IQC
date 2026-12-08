@@ -17,9 +17,11 @@ namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 /// </summary>
 /// <remarks>
 /// <para>不再是 Cube 自动生成的表单：产品分类与三张模板要「点选 + 必选阻断 + 只列已发布」，
-/// Cube 通用表单做不出来。本控制器只跳 SPA 并提供 JSON，页面在 <c>views/Basics/ItemMaster/</c>。</para>
-/// <para>权限两块：基础字段与分类指派 = <see cref="IqcPermission.EnterResult"/>；
-/// 三个模板槽位绑定沿用 <see cref="IqcPermission.ConfigurePlan"/>。</para>
+/// Cube 通用表单做不出来。本控制器只跳 SPA 并提供 JSON，页面在 <c>views/Basics/ItemMaster/</c>，
+/// 业务 SPA 另有同数据的「料号分类与模板」页（<c>/item-master</c>）供检验员日常维护。</para>
+/// <para>权限（2026-12-08 用户拍板放宽）：基础字段、分类指派与<b>料号级模板绑定</b> = <see cref="IqcPermission.EnterResult"/>；
+/// 分类级默认模板仍属 <see cref="IqcPermission.ConfigurePlan"/>，因为它一改影响整类料号。
+/// 每次绑定都会写 <c>ChangeLog</c>，检验员自改可追溯。</para>
 /// </remarks>
 [BasicsArea]
 [Menu(60, true, Icon = "fa-cubes")]
@@ -72,7 +74,7 @@ public class ItemMasterController : IqcOpsController
             }).ToList(),
             Categories = categories,
             Plans = plans,
-            CanBindPlans = HasIqcPermission(IqcPermission.ConfigurePlan)
+            CanBindPlans = HasIqcPermission(IqcPermission.EnterResult)
         });
     }
 
@@ -94,10 +96,14 @@ public class ItemMasterController : IqcOpsController
     /// <summary>设置料号三张模板槽位（外观为表单必选；0 = 该类不检）。</summary>
     /// <param name="dto">绑定变更集合。</param>
     /// <returns>实际变更的料号数。</returns>
-    /// <remarks>校验「只有已发布且类别匹配」在 <see cref="PlanBindingService.Bind"/> 内完成。</remarks>
+    /// <remarks>
+    /// <para>校验「只有已发布且类别匹配」在 <see cref="PlanBindingService.Bind"/> 内完成。</para>
+    /// <para>权限为「录入检验结果」级（2026-12-08 拍板）：检验员最清楚本料号该检什么，
+    /// 料号级模板只影响该料号，且 <c>PlanBindingService.Bind</c> 每次都写 <c>ChangeLog</c>，事后可追溯。</para>
+    /// </remarks>
     [HttpPost]
     [EntityAuthorize]
-    [IqcPermission(IqcPermission.ConfigurePlan)]
+    [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult BindPlans([FromBody] BindPlansDto dto)
     {
         if (dto?.Bindings == null || dto.Bindings.Count == 0) return Json(400, "没有要保存的绑定");

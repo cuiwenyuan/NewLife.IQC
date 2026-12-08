@@ -1036,3 +1036,76 @@ export interface RectificationListDto {
   isLocked: boolean;
   items: RectificationDto[];
 }
+
+/* ===================== /api/Basics/ItemMaster（料号分类与模板，2026-12-08） ===================== */
+/*
+ * 走的是「自建运维页」端点族：统一返回 { code, message, data }，code=0 才是成功，
+ * 业务错误（如「外观检验模板必选」）也用 200 + code=400 表达，所以调用方必须判 code。
+ */
+
+/** 运维端点统一返回体。 */
+export interface OpsResponse<T> {
+  code: number;
+  message: string | null;
+  data?: T;
+  traceId?: string;
+}
+
+/** 产品分类下拉项（只下发启用的分类）。 */
+export interface ItemCategoryOptionDto {
+  id: number;
+  name: string;
+}
+
+/** 可绑定的模板版本（只下发「已发布 + 启用」）。 */
+export interface PlanChoiceDto {
+  id: number;
+  planCode: string;
+  category: Category;
+  version: number;
+  title: string;
+}
+
+/** 料号行（物料主数据 + 三张模板指针 + 产品分类）。 */
+export interface ItemMasterAdminRowDto {
+  id: number;
+  itemCode: string;
+  itemName: string | null;
+  specification: string | null;
+  unit: string | null;
+  defaultSupplierCode: string | null;
+  categoryId: number;
+  categoryName: string | null;
+  defaultVisualPlanId: number;
+  defaultDimensionPlanId: number;
+  defaultFunctionPlanId: number;
+  enable: boolean;
+}
+
+/** 料号分类与模板页整屏数据。 */
+export interface ItemMasterAdminBoardDto {
+  items: ItemMasterAdminRowDto[];
+  categories: ItemCategoryOptionDto[];
+  plans: PlanChoiceDto[];
+  /** 是否可编辑模板槽位（由后端按权限算，前端只做显隐）。 */
+  canBindPlans: boolean;
+}
+
+/** 料号基础字段与分类保存体（与后端 ItemMasterFormDto 对齐）。 */
+export interface ItemMasterSaveDto {
+  id?: number;
+  itemCode: string;
+  itemName?: string | null;
+  specification?: string | null;
+  unit?: string | null;
+  defaultSupplierCode?: string | null;
+  categoryId: number;
+  enable: boolean;
+}
+
+/** 单条模板槽位绑定变更。 */
+export interface PlanBindingChangeDto {
+  itemCode: string;
+  category: Category;
+  planId: number;
+}

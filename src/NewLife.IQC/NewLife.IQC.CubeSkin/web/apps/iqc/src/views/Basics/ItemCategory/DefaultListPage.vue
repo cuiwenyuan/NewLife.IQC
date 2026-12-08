@@ -79,28 +79,46 @@
     </el-dialog>
 
     <el-dialog v-model="plansVisible" title="分类默认模板" width="560px">
-      <p class="tip">只允许选择「已发布 + 启用」且类别匹配的模板；0 = 该类不检。</p>
+      <p class="tip">
+        只允许选择「已发布 + 启用」且类别匹配的模板。留空 = 该类不统一指定（由料号自行绑定）。
+        方案库按类别可达上百个版本，下拉支持按「编码 / 版本 / 类别」空格分词搜索。
+      </p>
       <el-form label-width="110px" size="small">
         <el-form-item label="分类">
           <el-input :model-value="planForm?.name || ''" readonly />
         </el-form-item>
-        <el-form-item label="外观模板（必选）">
-          <el-select v-model="planForm.visualPlanId" filterable clearable style="width: 100%">
-            <el-option label="（不检外观）" :value="0" />
-            <el-option v-for="p in plansFor('Visual')" :key="p.id" :label="planLabel(p)" :value="p.id" />
-          </el-select>
+        <el-form-item label="外观模板">
+          <PlanSelect
+            v-model="planForm.visualPlanId"
+            :plans="board?.plans || []"
+            category="Visual"
+            empty-label="（该类不统一指定）"
+            clearable
+            show-count
+            placeholder="搜索外观模板，如 PV v2"
+          />
         </el-form-item>
         <el-form-item label="尺寸模板">
-          <el-select v-model="planForm.dimensionPlanId" filterable clearable style="width: 100%">
-            <el-option label="（不检尺寸）" :value="0" />
-            <el-option v-for="p in plansFor('Dimension')" :key="p.id" :label="planLabel(p)" :value="p.id" />
-          </el-select>
+          <PlanSelect
+            v-model="planForm.dimensionPlanId"
+            :plans="board?.plans || []"
+            category="Dimension"
+            empty-label="（该类不检尺寸）"
+            clearable
+            show-count
+            placeholder="搜索尺寸模板，如 PD v3"
+          />
         </el-form-item>
         <el-form-item label="功能模板">
-          <el-select v-model="planForm.functionPlanId" filterable clearable style="width: 100%">
-            <el-option label="（不检功能）" :value="0" />
-            <el-option v-for="p in plansFor('Function')" :key="p.id" :label="planLabel(p)" :value="p.id" />
-          </el-select>
+          <PlanSelect
+            v-model="planForm.functionPlanId"
+            :plans="board?.plans || []"
+            category="Function"
+            empty-label="（该类不检功能）"
+            clearable
+            show-count
+            placeholder="搜索功能模板，如 PF v2"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -121,9 +139,9 @@
     ItemCategoryPlanRequest,
     ItemCategoryRow,
     ItemCategorySaveRequest,
-    PlanChoice,
   } from '../../../api/types';
   import ResultPanel from '../../../components/ResultPanel.vue';
+  import PlanSelect from '../../../components/PlanSelect.vue';
   import { useIqcPage } from '../../../composables/useIqcPage';
   import '../../../styles/iqc.css';
 
@@ -148,14 +166,6 @@
     dimensionPlanId: 0,
     functionPlanId: 0,
   });
-
-  function plansFor(category: string): PlanChoice[] {
-    return (board.value?.plans || []).filter((p) => p.category === category);
-  }
-
-  function planLabel(p: PlanChoice): string {
-    return `${p.planCode} v${p.version}${p.title ? `（${p.title}）` : ''}`;
-  }
 
   async function loadBoard() {
     try {

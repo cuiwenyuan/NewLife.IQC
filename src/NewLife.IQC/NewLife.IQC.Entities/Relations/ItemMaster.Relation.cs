@@ -13,7 +13,7 @@ namespace NewLife.IQC.Entities;
 /// 为什么用只读计算属性而不是冗余列：标签是 <see cref="InspectPlan.PlanCode"/> 与 <see cref="InspectPlan.Version"/>
 /// 的派生值，冗余落库就会在换版/改编码时漂移；<see cref="InspectPlan.FindById"/> 走单对象缓存，列表百来行也只多几次缓存命中。
 /// </para>
-/// <para>写入路径不存在：无 setter、无 <c>BindColumn</c>；改绑定仍走「方案绑定」页（校验发布状态、写后清缓存）。</para>
+/// <para>写入路径不存在：无 setter、无 <c>BindColumn</c>；改绑定仍走「检验方案绑定」页（校验发布状态、写后清缓存）。</para>
 /// </remarks>
 public partial class ItemMaster
 {

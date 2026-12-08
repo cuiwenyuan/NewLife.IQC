@@ -232,7 +232,7 @@ public class InspectionOrderSubmitService
             if (taken != null)
             {
                 var message = taken.Status == "Draft"
-                    ? $"收货单 {dto.RCNumber} 第 {dto.RCLineNo} 行已有草稿 {taken.OrderNo}，请到「检验查询」继续录入（续录会就地更新原草稿）"
+                    ? $"收货单 {dto.RCNumber} 第 {dto.RCLineNo} 行已有草稿 {taken.OrderNo}，请到「检验单查询」继续录入（续录会就地更新原草稿）"
                     : $"收货单 {dto.RCNumber} 第 {dto.RCLineNo} 行已存在检验单 {taken.OrderNo}，如需重检请走复检流程";
                 return ServiceResult<DraftResultDto>.Conflict(message);
             }

@@ -103,5 +103,5 @@ export function pendingRectificationHint(items: RectificationDto[] | null | unde
   if (!list.length) return null;
   const pending = list.filter((x) => x.verifyResult === 'Pending').length;
   const tail = pending > 0 ? `，其中 ${pending} 条还没做下批验证` : '';
-  return `上一批有 ${list.length} 条整改未闭环${tail}。本批检验完成后请在「检验查询 → 整改」登记验证结论。`;
+  return `上一批有 ${list.length} 条整改未闭环${tail}。本批检验完成后请在「检验单查询 → 整改」登记验证结论。`;
 }

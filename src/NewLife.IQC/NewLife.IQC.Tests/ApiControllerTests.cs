@@ -987,13 +987,13 @@ public class ApiControllerTests
             Assert.Contains("复检", err.Message);
             Assert.Single(InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-TAKEN").ToList());
 
-            // ② 草稿已占用该 RC 行：再新建草稿应 409 并提示去检验查询续录（带 DraftId 才就地更新）
+            // ② 草稿已占用该 RC 行：再新建草稿应 409 并提示去检验单查询续录（带 DraftId 才就地更新）
             var firstDraft = Assert.IsType<OkObjectResult>(ctrl.Draft(BuildDto("RC-DRAFT")).Result);
             var draftNo = Assert.IsType<DraftResultDto>(firstDraft.Value).OrderNo;
             var conflict2 = Assert.IsType<ConflictObjectResult>(ctrl.Draft(BuildDto("RC-DRAFT")).Result);
             var err2 = Assert.IsType<ApiError>(conflict2.Value);
             Assert.Contains(draftNo, err2.Message);
-            Assert.Contains("检验查询", err2.Message);
+            Assert.Contains("检验单查询", err2.Message);
             Assert.Single(InspectionOrder.FindAll(InspectionOrder.Col.RCNumber == "RC-DRAFT").ToList());
         }
         finally

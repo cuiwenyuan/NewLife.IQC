@@ -1,5 +1,5 @@
 <!--
-  方案绑定（Doc/13、Doc/21）：菜单 Section 覆盖入口。
+  检验方案绑定（Doc/13、Doc/21）：菜单 Section 覆盖入口。
   一次取整屏 Board，写操作按「发布 / 分类默认 / 料号例外 / 换版」拆成四个 JSON 动作。
 -->
 <template>
@@ -16,7 +16,7 @@
     <el-card shadow="never" class="card">
       <template #header>
         <div class="card-head">
-          <span>方案绑定</span>
+          <span>检验方案绑定</span>
           <span class="head-right">
             <span class="who">{{ who }}</span>
             <span class="updated">数据截至 {{ formatTime(board?.serverTime) }}</span>
@@ -104,23 +104,18 @@
             </el-table-column>
             <el-table-column v-for="c in allCategories" :key="c.value" :label="c.label" min-width="200">
               <template #default="{ row }">
-                <el-select
+                <PlanSelect
                   :model-value="bindingValue(row as ItemBinding, c.value as SlotKey)"
-                  :disabled="!canWrite"
-                  filterable
-                  clearable
+                  :plans="board?.plans || []"
+                  :category="c.value"
+                  empty-label="（回退分类默认/不检）"
                   size="small"
-                  style="width: 100%"
-                  @change="(v: number) => setPending((row as ItemBinding).itemCode, c.value, v)"
-                >
-                  <el-option label="（回退分类默认/不检）" :value="0" />
-                  <el-option
-                    v-for="p in plansFor(c.value)"
-                    :key="p.id"
-                    :label="`${p.planCode} v${p.version}`"
-                    :value="p.id"
-                  />
-                </el-select>
+                  :disabled="!canWrite"
+                  bindable-only
+                  clearable
+                  placeholder="搜编码或版本"
+                  @update:model-value="(v: number) => setPending((row as ItemBinding).itemCode, c.value, v)"
+                />
               </template>
             </el-table-column>
           </el-table>
@@ -131,24 +126,24 @@
           <p class="tip">把引用原版本的所有料号与产品分类默认整体换到目标版本；目标版本须已发布且启用。</p>
           <el-form :inline="true" size="small">
             <el-form-item label="原版本">
-              <el-select v-model="rebind.fromPlanId" filterable style="width: 240px">
-                <el-option
-                  v-for="p in board?.plans || []"
-                  :key="p.id"
-                  :label="`${p.planCode} v${p.version}（${p.statusText}）`"
-                  :value="p.id"
-                />
-              </el-select>
+              <PlanSelect
+                v-model="rebind.fromPlanId"
+                :plans="board?.plans || []"
+                with-status
+                show-count
+                placeholder="搜索编码或版本（含已冻结）"
+                style="width: 260px"
+              />
             </el-form-item>
             <el-form-item label="目标版本">
-              <el-select v-model="rebind.toPlanId" filterable style="width: 240px">
-                <el-option
-                  v-for="p in board?.plans || []"
-                  :key="p.id"
-                  :label="`${p.planCode} v${p.version}（${p.statusText}）`"
-                  :value="p.id"
-                />
-              </el-select>
+              <PlanSelect
+                v-model="rebind.toPlanId"
+                :plans="board?.plans || []"
+                with-status
+                show-count
+                placeholder="搜索编码或版本（含已冻结）"
+                style="width: 260px"
+              />
             </el-form-item>
             <el-form-item v-if="canWrite">
               <el-button
@@ -181,11 +176,11 @@
     ItemBinding,
     PlanBindingBoard,
     PlanBindingResult,
-    PlanOption,
     RebindRequest,
     SlotBinding,
   } from '../../../api/types';
   import ResultPanel from '../../../components/ResultPanel.vue';
+  import PlanSelect from '../../../components/PlanSelect.vue';
   import { formatTime, useIqcPage } from '../../../composables/useIqcPage';
   import '../../../styles/iqc.css';
 
@@ -233,10 +228,6 @@
     return slot.planStatus === 'Freezed' ? `${label}（已冻结·仍生效）` : label;
   }
 
-  function plansFor(category: string): PlanOption[] {
-    return (board.value?.plans || []).filter((p) => p.category === category && p.available);
-  }
-
   function formatCategory(_row: unknown, _col: unknown, value: string): string {
     const found = allCategories.find((c) => c.value === value);
     return found?.label || value;
@@ -270,7 +261,7 @@
     try {
       const json = await apiGet<PlanBindingBoard>(`${PREFIX}/Board`);
       if (json.code !== 0) {
-        setResult(false, json.message || '方案绑定数据读取失败');
+        setResult(false, json.message || '检验方案绑定数据读取失败');
         return;
       }
       board.value = json.data || null;

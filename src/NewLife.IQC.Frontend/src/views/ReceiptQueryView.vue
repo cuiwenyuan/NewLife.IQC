@@ -97,7 +97,7 @@ function statusTagType(s: string): '' | 'success' | 'info' | 'warning' | 'danger
   }
 }
 
-/** 检验单状态中文名（与检验查询页同一套口径）。 */
+/** 检验单状态中文名（与检验单查询页同一套口径）。 */
 function orderStatusText(s: string): string {
   switch (s) {
     case 'Draft': return '草稿（未完成）';
