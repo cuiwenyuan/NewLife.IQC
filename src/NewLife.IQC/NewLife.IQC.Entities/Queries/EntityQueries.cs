@@ -266,6 +266,24 @@ public partial class Receipt
     /// <summary>数据层查询方法。</summary>
     public static class Finder
     {
+        /// <summary>按收货单号精确查找（业务自然键；直查库不读缓存）。</summary>
+        /// <remarks>
+        /// 收货建单的幂等判定必须用它：ERP 侧 <c>ExternalReceiptId</c> 可能随推送批次变化，
+        /// 只按外部标识判重会漏判，导致同一张 RC 被重复建单并撞检验单唯一索引（2026-12-08 现场）。
+        /// </remarks>
+        /// <param name="rcNumber">收货单号（大小写与前后空格不敏感）。</param>
+        /// <returns>收货单；不存在返回 null。</returns>
+        public static Receipt FindByRCNumber(String rcNumber)
+        {
+            if (rcNumber.IsNullOrEmpty()) return null;
+
+            // 用带条件的 FindAll（直查库）而不是 Entity.Find/生成方法——后者在缓存阈值内会读 Meta.Cache，
+            // 幂等判定拿旧缓存会漏判或误判。
+            var list = FindAll(_.RCNumber == rcNumber.Trim(), null, null, 0, 1);
+
+            return list == null || list.Count == 0 ? null : list[0];
+        }
+
         /// <summary>收货单查询页主查询：收货单号/供应商编码模糊 + 料号（经收货单行）过滤，分页。</summary>
         /// <remarks>
         /// 料号不在收货单抬头，而在收货单行上——先查命中料号的行的 ReceiptId 集合，再用 In 过滤抬头。

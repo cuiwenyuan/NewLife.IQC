@@ -1,6 +1,7 @@
 # 11 · 外部系统对接手册（ERP/OA → IQC 数据同步）
 
-> 版本：v1.4 ｜ 日期：2026-12-04 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
+> 版本：v1.5 ｜ 日期：2026-12-08 ｜ 读者：ERP/OA 集成开发、NewLife.Agent 取数服务开发者
+> 本版：**API-00 幂等键改为 `rcNumber`（主）+ `externalReceiptId`（辅）**；行号重复与唯一键冲突归一为 400，不再出现「撞唯一索引 → 500 → 整批同步中断」
 > 要点：取数代理支持**三种数据独立时间范围**——`SyncAgent.config` 的 6 个按类型覆盖项（`Supplier/ItemMaster/Receipt` × `InitialBackfillDays/OverlapMinutes`），0 = 沿用全局，旧配置文件零变化（明细见 SyncAgent README）；API-03 物料含 `itemGroup`（《18》自动归族配套）
 > 关联：《01》FR-09 ·《04》接口契约 ·《06》§2.5（两种对接形态）· 契约评审文档（已归档）
 > 代码基线：`POST /api/integrations/receipts`、`/suppliers`、`/item-masters`、`/receipts/cancel`、`GET /results`
@@ -154,14 +155,15 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 
 | 端点 | 幂等键 | 重复调用的结果 |
 | --- | --- | --- |
-| 收货单推送 | `externalReceiptId` | 返回 `isDuplicate=true`、`orderNos` 为空，不重复建单 |
+| 收货单推送 | **`rcNumber`（主）** + `externalReceiptId`（辅） | 返回 `isDuplicate=true`、`orderNos` 为空，不重复建单 |
 | 供应商同步 | `supplierCode` | 已存在则更新，不新增 |
 | 物料同步 | `itemCode` | 已存在则更新，不新增 |
 | 收货单取消 | `rcNumber` | 已作废再取消仍是 200（幂等） |
 | 结果查询 | — | 只读，无副作用 |
 
-> 收货单推送若**不传** `externalReceiptId`，就没有幂等保护：同一 `rcNumber` 重复推送会撞唯一索引并返回 500。
-> 所以**强烈建议每条收货单都带上 `externalReceiptId`**（可以直接用 ERP 自己的收货单号或 `rcNumber`）。
+> **收货单的幂等键是 `rcNumber`**（2026-12-08 修正）。此前只认 `externalReceiptId`，一旦 ERP 侧该字段随推送批次变化（例如带上时间戳/批次号），同一张收货单就会被当成新单重建，撞上检验单唯一索引 `IU_IQC_InspectionOrder_RCNumber_RCLineNo_InspectCount` 并返回 **500**；SyncAgent 把 5xx 视为链路故障，于是整轮同步中断、水位不推进，下一轮再推同样的单再失败，表现为「每次同步都报服务器内部错误」。
+>
+> 现在：`rcNumber` 已存在 → 直接判幂等命中（200）；`externalReceiptId` 仅作为「RC 号被上游改号」时的兜底判重。**所以 `externalReceiptId` 可以不传，但建议传**（便于 ERP 侧对账），已经不再是幂等的唯一依据。
 
 ---
 
@@ -169,7 +171,7 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 
 | 编号 | 方法 | 路径 | 用途 | 幂等 |
 | --- | --- | --- | --- | --- |
-| API-00 | POST | `/api/integrations/receipts` | 推送收货单，生成检验单 | `externalReceiptId` |
+| API-00 | POST | `/api/integrations/receipts` | 推送收货单，生成检验单 | `rcNumber` |
 | API-02 | POST | `/api/integrations/suppliers` | 供应商主数据批量 Upsert | `supplierCode` |
 | API-03 | POST | `/api/integrations/item-masters` | 物料主数据批量 Upsert | `itemCode` |
 | API-04 | GET | `/api/integrations/results` | 查检验结果（只读） | — |
@@ -194,7 +196,7 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 | `supplierCode` | string | | 供应商编码，需在供应商主数据中存在才能显示名称 |
 | `receivedQty` | int | | 实收总数量（抬头汇总值，仅供展示；检验单按行生成） |
 | `receiptDate` | datetime | | 收货日期 |
-| `externalReceiptId` | string | 建议必填 | 幂等键。重复推送命中则直接返回已存在 |
+| `externalReceiptId` | string | 建议填 | 辅助幂等键。主判重键是 `rcNumber`；此字段用于「RC 号被上游改号」时兜底识别同一张单 |
 | `source` | string | | 来源标记，外部推送可不传（服务端置 `Api`） |
 | `lines` | array | ✅ | 收货单行，**一行 = 一张检验单** |
 
@@ -266,8 +268,12 @@ curl -s "$BASE/api/integrations/results?rcNumber=RC20261119001" \
 | 400 | `收货单号(RCNumber)不能为空` | 补字段 |
 | 400 | `收货单行不能为空` | 补 `lines` |
 | 400 | `料号 M001 不存在，请先同步物料主数据后再建单` | 先推物料主数据（API-03），再重推收货单 |
+| 400 | `收货单 RC001 行号重复（1），请核对上游数据后重推` | 同一张单内 `rcLineNo` 必须唯一，改数据后重推 |
+| 400 | `收货单 RC001 与库中已有数据冲突（唯一键重复），本次已回滚…` | 兜底文案（上游数据仍违反唯一约束）。核对是否重复推送/行号重复 |
 | 200 | 无上述 400，但响应 `noPlanWarnings` 非空 | 已建单（可能为空单）。QE 在检验录入页补检验项；方案配好后新单自动带方案，不需要重推 |
-| 500 | 唯一索引冲突（重复 RC 且无 `externalReceiptId`） | 补幂等键后重发 |
+| 500 | 服务端故障（连接断开、未知异常） | 可重试，指数退避 |
+
+> **不再有「撞唯一索引 → 500」这条路**（2026-12-08）：重复推送按 `rcNumber` 判幂等返回 200；行号重复与残余的唯一键冲突都归一为 400。这样单张单据的数据问题只影响它自己——调用方记录失败后继续推下一张，不会让整批中断。
 
 ---
 

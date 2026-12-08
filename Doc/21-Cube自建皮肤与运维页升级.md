@@ -104,7 +104,7 @@ Cube 菜单 URL /Basics/X
 - [x] `GET /` 实测：`IQC` → `index-DVLZA6Im.js`、`Vue` → `index-CFG7Bx-u.js`；`iqc-*.js` 与四页 chunk 在 IQC 下 200、Vue 下 404。
 - [x] 四个页面均有 `DefaultListPage.vue` + `index.vue`，菜单 URL 与深链共用组件；启动日志确认 3 项菜单被校正、幽灵基类菜单被清理；数据库核对 60/61/85/91 四条 URL 正确。
 - [ ] 管理员/只读账号按钮显隐、401 回跳带 redirect、模板下载/Excel 导入/二次确认浏览器实测（待现场账号验收）。
-- [x] 后端 0 警告 0 错误、测试 393/393（含新增「每个动作同时挂登录态与细粒度业务权限」守卫）；业务前端类型检查通过、67/67、构建成功；皮肤微应用 `vite build` 成功（`iqc-*.js` + 四页 chunk）。
+- [x] 后端 0 警告 0 错误、测试 396/396（含新增「每个动作同时挂登录态与细粒度业务权限」守卫）；业务前端类型检查通过、67/67、构建成功；皮肤微应用 `vite build` 成功（`iqc-*.js` + 四页 chunk）。
 - [x] 路由实测：`/api/Basics/{四页}/{Action}` 均可达（未登录 401 JSON），SPA 壳由皮肤对 `/Basics/{Controller}` 直出，`Index()` 的 Redirect 仅作官方皮肤回退时的入口。
 - [x] `Iqc:SpaSkin=Vue` 实测可回退官方皮肤，数据库无需改动；四个自建页在官方皮肤下资源 404。
 

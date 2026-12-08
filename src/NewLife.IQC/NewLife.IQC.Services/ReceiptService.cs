@@ -13,7 +13,7 @@ namespace NewLife.IQC.Services;
 /// <remarks>
 /// 核心流程（对应需求 FR-03 / FR-09）：
 /// <list type="number">
-///   <item><description>幂等：外部单据标识（<c>ExternalReceiptId</c>）重复推送返回已存在结果。</description></item>
+///   <item><description>幂等：以业务自然键「收货单号」为主、<c>ExternalReceiptId</c> 为辅，重复推送返回已存在结果。</description></item>
 ///   <item><description>查物料默认“已发布”检验方案并冻结版本号到检验单（标准快照，历史可重现）。</description></item>
 ///   <item><description>无方案 → 降级建空单（PlanId=0、无快照行，警告提示），不中断收货建单——
 ///   前端录入页已支持「未配置方案 → 首次手动添加检验项」，两条路径口径一致（2026-12-04 用户定调）；
@@ -73,7 +73,7 @@ public class ReceiptService
     /// 避免控制器、外部接口、复检、后台维护页各写一套口径（见 Doc/09）。
     /// </remarks>
     /// <exception cref="ArgumentException">收货单号为空或行集合为空。</exception>
-    /// <exception cref="IqcBusinessException">某行物料缺少已发布检验方案。</exception>
+    /// <exception cref="IqcBusinessException">某行物料缺少主数据，或同一张单内行号重复。</exception>
     public ReceiptImportResult GenerateFromReceipt(Receipt receipt, IList<ReceiptLine> lines)
     {
         if (String.IsNullOrEmpty(receipt.RCNumber))
@@ -81,13 +81,22 @@ public class ReceiptService
         if (lines == null || lines.Count == 0)
             throw new ArgumentException("收货单行不能为空", nameof(lines));
 
-        // 幂等：外部单据标识去重（FR-09）
-        if (!String.IsNullOrEmpty(receipt.ExternalReceiptId))
-        {
-            var dup = Receipt.FindByExternalReceiptId(receipt.ExternalReceiptId);
-            if (dup != null)
-                return new ReceiptImportResult { IsDuplicate = true, Receipt = dup };
-        }
+        // 幂等（2026-12-08 加固）：先按业务自然键「收货单号」判重，再按外部单据标识判重。
+        //
+        // 只认 ExternalReceiptId 会漏判：ERP 侧该字段可能随推送批次变化（带时间戳/批次号），
+        // 于是同一张 RC 被当成新单重建——收货单抬头能插进去，但检验单会撞
+        // IU_IQC_InspectionOrder_RCNumber_RCLineNo_InspectCount 唯一索引，异常冒泡成 HTTP 500。
+        // SyncAgent 把 5xx 当链路故障 → 整轮中断且水位不推进 → 下一轮再推同样的单再炸，
+        // 现场表现就是「每次同步都报服务器内部错误」（2026-12-08）。
+        var duplicate = Receipt.Finder.FindByRCNumber(receipt.RCNumber);
+        if (duplicate == null && !String.IsNullOrEmpty(receipt.ExternalReceiptId))
+            duplicate = Receipt.FindByExternalReceiptId(receipt.ExternalReceiptId);
+        if (duplicate != null) return DuplicateResult(duplicate);
+
+        // 同一张单内行号必须唯一：在撞唯一索引之前给出可读原因（400），不靠数据库报错兜底
+        var dupLineNos = lines.GroupBy(e => e.RCLineNo).Where(g => g.Count() > 1).Select(g => g.Key).ToArray();
+        if (dupLineNos.Length > 0)
+            throw new IqcBusinessException($"收货单 {receipt.RCNumber} 行号重复（{String.Join("、", dupLineNos)}），请核对上游数据后重推");
 
         var result = new ReceiptImportResult { Receipt = receipt };
 
@@ -170,13 +179,56 @@ public class ReceiptService
 
             dal.Commit();
         }
-        catch
+        catch (Exception ex)
         {
             dal.Rollback();
-            throw;
+            throw NormalizeConflict(ex, receipt.RCNumber);
         }
 
         return result;
+    }
+
+    /// <summary>构造幂等命中结果：不回带检验单号（沿用既有契约，调用方据 IsDuplicate 跳过建单）。</summary>
+    /// <param name="receipt">库中已存在的收货单。</param>
+    /// <returns>幂等命中结果。</returns>
+    private static ReceiptImportResult DuplicateResult(Receipt receipt) => new() { IsDuplicate = true, Receipt = receipt };
+
+    /// <summary>把唯一键/主键冲突归一为业务异常（HTTP 400）。</summary>
+    /// <remarks>
+    /// 约束冲突属于「这一张单的数据有问题」（重复推送、行号重复），不是链路故障。
+    /// 若让它冒泡成 500，SyncAgent 会按 <c>IsChainFailure</c> 判定整轮同步失败、水位不推进，
+    /// 下一轮再推同一张单再失败，形成永久卡死（2026-12-08 现场）。
+    /// <para>
+    /// XCode 把数据库异常包成 <c>XSqlException</c>，它本身不带错误号，真正的编号在内层
+    /// <c>SqlException.Number</c>（2601 唯一索引、2627 唯一约束）。这里沿 InnerException 链找它；
+    /// 没命中则原样抛出——连接断开之类的真故障仍应是 500。
+    /// </para>
+    /// </remarks>
+    /// <param name="ex">事务内抛出的原始异常。</param>
+    /// <param name="rcNumber">收货单号（用于给出可定位的文案）。</param>
+    /// <returns>归一后的异常。</returns>
+    private static Exception NormalizeConflict(Exception ex, String rcNumber)
+    {
+        if (!IsDuplicateKey(ex)) return ex;
+
+        return new IqcBusinessException(
+            $"收货单 {rcNumber} 与库中已有数据冲突（唯一键重复），本次已回滚。请核对该收货单是否重复推送、或行号是否重复。");
+    }
+
+    /// <summary>判断异常链里是否有唯一键/唯一约束冲突（SQL Server 2601 / 2627）。</summary>
+    /// <param name="ex">待判定的异常。</param>
+    /// <returns>命中返回 true。</returns>
+    private static Boolean IsDuplicateKey(Exception ex)
+    {
+        for (var e = ex; e != null; e = e.InnerException)
+        {
+            var pi = e.GetType().GetProperty("Number");
+            if (pi == null || pi.PropertyType != typeof(Int32)) continue;
+
+            if (pi.GetValue(e) is Int32 number && (number == 2601 || number == 2627)) return true;
+        }
+
+        return false;
     }
     #endregion
 
