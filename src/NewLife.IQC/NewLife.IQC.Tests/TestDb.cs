@@ -119,6 +119,44 @@ public static class TestDb
         SeedDimensionSpec("M001", "D001", 50m, 50.10m, 49.90m);
     }
 
+    /// <summary>给料号补一张可用外观模板并填到外观槽位（外观硬必选，只验尺寸类逻辑的用例也必须先过这一关）。</summary>
+    /// <param name="item">已落库的料号；为 null 时只建方案不动料号。</param>
+    /// <param name="inspectItemCode">外观检验项编码，同库内重复调用复用字典行。</param>
+    /// <returns>新建的已发布外观方案版本。</returns>
+    /// <remarks>2026-12-08 定调：外观是硬必选，解析层会拦「只配了尺寸/功能模板」的料号，故测试夹具统一从这里补外观。</remarks>
+    public static InspectPlan SeedVisualPlan(ItemMaster item, String inspectItemCode = "V-GEN")
+    {
+        var plan = new InspectPlan
+        {
+            PlanCode = "PV-" + Guid.NewGuid().ToString("N").Substring(0, 6),
+            Category = InspectPlan.CategoryVisual,
+            Version = 1,
+            Status = InspectPlan.StatusPublished,
+            Enable = true
+        };
+        plan.Insert();
+
+        if (InspectItem.FindByInspectItemCode(inspectItemCode) == null)
+            new InspectItem { InspectItemCode = inspectItemCode, ItemName = "外观-" + inspectItemCode, Category = InspectPlan.CategoryVisual, Enable = true }.Insert();
+
+        new InspectPlanLine
+        {
+            PlanId = plan.Id,
+            InspectItemCode = inspectItemCode,
+            Category = InspectPlan.CategoryVisual,
+            IsApplicable = true,
+            Ac = 0
+        }.Insert();
+
+        if (item != null && item.DefaultVisualPlanId <= 0)
+        {
+            item.DefaultVisualPlanId = plan.Id;
+            item.Update();
+        }
+
+        return plan;
+    }
+
     /// <summary>给料号写一条尺寸规格（长表一行），供测量项标准值合并测试使用。</summary>
     public static void SeedDimensionSpec(String itemCode, String inspectItemCode, Decimal std, Decimal upper, Decimal lower)
         => new ItemDimensionSpec

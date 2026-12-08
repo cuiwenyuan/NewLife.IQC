@@ -40,6 +40,8 @@ public class DimensionSpecTests
     {
         var item = new ItemMaster { ItemCode = itemCode, ItemName = "尺寸规格测试", DefaultDimensionPlanId = plan.Id, Enable = true };
         item.Insert();
+        // 外观硬必选：只验尺寸的用例也要先有外观模板，否则解析层直接拒绝
+        TestDb.SeedVisualPlan(item);
         return item;
     }
 
@@ -64,8 +66,10 @@ public class DimensionSpecTests
             SeedSpec("M-DIM", "D-WID", 50m, 50.1m, 49.9m);
 
             var items = new PlanResolveService().FindEffectiveItems("M-DIM");
-            Assert.Equal(2, items.Count);
-            var len = items.Single(e => e.InspectItemCode == "D-LEN");
+            // 外观项由夹具的 V-GEN 模板贡献；本用例只断言尺寸两项
+            var dimensions = items.Where(e => e.Category == InspectPlan.CategoryDimension).ToList();
+            Assert.Equal(2, dimensions.Count);
+            var len = dimensions.Single(e => e.InspectItemCode == "D-LEN");
             Assert.Equal(100m, len.StdValue);
             Assert.Equal(100.2m, len.UpperLimit);
             Assert.Equal(99.8m, len.LowerLimit);
@@ -109,8 +113,8 @@ public class DimensionSpecTests
             SeedSpec("M-B", "D-ID", 12m, 12.05m, 11.95m);
 
             var service = new PlanResolveService();
-            var a = service.FindEffectiveItems("M-A");
-            var b = service.FindEffectiveItems("M-B");
+            var a = service.FindEffectiveItems("M-A").Where(e => e.Category == InspectPlan.CategoryDimension);
+            var b = service.FindEffectiveItems("M-B").Where(e => e.Category == InspectPlan.CategoryDimension);
             Assert.Equal(new[] { "D-LEN", "D-WID" }, a.Select(e => e.InspectItemCode).OrderBy(e => e).ToArray());
             Assert.Equal(new[] { "D-ID", "D-OD" }, b.Select(e => e.InspectItemCode).OrderBy(e => e).ToArray());
         }

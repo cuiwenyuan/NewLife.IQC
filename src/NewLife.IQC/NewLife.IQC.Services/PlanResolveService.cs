@@ -5,10 +5,10 @@ using NewLife.IQC.Entities;
 
 namespace NewLife.IQC.Services;
 
-/// <summary>料号在三张分类模板上的已发布解析结果。</summary>
+/// <summary>料号在三张分类模板上的解析结果。</summary>
 public class EffectivePlanSet
 {
-    /// <summary>外观模板；null 表示该类不检。</summary>
+    /// <summary>外观模板；外观为硬必选，解析成功时必非空。</summary>
     public InspectPlan Visual { get; set; }
 
     /// <summary>功能模板；null 表示该类不检。</summary>
@@ -56,15 +56,18 @@ public class MissingSpecItem
 }
 
 /// <summary>
-/// 分类模板解析：料号例外指针 &gt; 族默认指针 &gt; 0（该类不检），并把三份明细汇总成一份完整检验方案。
+/// 分类模板解析：料号例外指针 &gt; 产品分类默认指针 &gt; 0（该类不检），并把三份明细汇总成一份完整检验方案。
 /// </summary>
-/// <remarks>规则见 <c>Doc/13-产品分类与分类模板详细设计.md</c> §2、§3（两级回退：料号例外 &gt; 产品分类默认）。</remarks>
+/// <remarks>
+/// 规则见 <c>Doc/13-产品分类与分类模板详细设计.md</c> §2、§3（两级回退：料号例外 &gt; 产品分类默认）。
+/// 口径三条：外观硬必选；既有指针允许指向已冻结版本（换版不打断存量料号）；分类停用只阻止新指派，不阻断既有料号解析。
+/// </remarks>
 public class PlanResolveService
 {
-    /// <summary>按料号解析三张已发布的分类模板。</summary>
+    /// <summary>按料号解析三张分类模板。</summary>
     /// <param name="itemCode">料号。</param>
-    /// <returns>三槽位解析结果。</returns>
-    /// <exception cref="IqcBusinessException">料号不存在、模板未发布/停用/类别错配，或未配置任何模板。</exception>
+    /// <returns>三槽位解析结果（外观必非空）。</returns>
+    /// <exception cref="IqcBusinessException">料号不存在、外观未配置、模板为草稿/停用/类别错配。</exception>
     public EffectivePlanSet FindEffectivePlans(String itemCode)
     {
         if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");
@@ -83,8 +86,9 @@ public class PlanResolveService
             Function = Resolve(item, categoryName, InspectPlan.CategoryFunction, "功能模板", item.DefaultFunctionPlanId)
         };
 
-        if (result.Primary == null)
-            throw new IqcBusinessException($"料号 {itemCode}（产品分类：{categoryName}）未配置任何已发布的分类检验模板，请先在产品分类或料号上绑定外观/尺寸/功能模板");
+        // 外观为硬必选（业务约定 2026-12-08）：只靠表单层拦不住历史数据与 API 推送，解析层必须兜住
+        if (result.Visual == null)
+            throw new IqcBusinessException($"料号 {itemCode}（产品分类：{categoryName}）未解析到外观检验模板；外观为必检项，请先在产品分类或料号上绑定已发布的外观模板");
 
         return result;
     }
@@ -213,7 +217,8 @@ public class PlanResolveService
         return result;
     }
 
-    /// <summary>解析单个槽位：料号例外 &gt; 产品分类默认；发布状态与类别校验统一在此，报错带来源。</summary>
+    /// <summary>解析单个槽位：料号例外 &gt; 产品分类默认；可用性（发布/冻结、启用、类别）校验统一在此，报错带来源。</summary>
+    /// <remarks>已冻结的历史版本仍可解析——发布新版只是不再允许「新绑定」，不应把既有料号一并打断。</remarks>
     private static InspectPlan Resolve(ItemMaster item, String categoryName, String category, String label, Int32 overrideId)
     {
         var id = InspectPlan.ResolvePlanId(item, category);
@@ -224,8 +229,10 @@ public class PlanResolveService
         var plan = InspectPlan.FindById(id);
         if (plan == null)
             throw new IqcBusinessException($"料号 {item.ItemCode} 的{label}指向不存在的方案 #{id}（来源：{source}）");
-        if (plan.Status != PlanBindingService.StatusPublished || !plan.Enable)
-            throw new IqcBusinessException($"料号 {item.ItemCode} 的{label}（{plan.PlanCode} v{plan.Version}，来源：{source}）未发布或已停用");
+        if (!InspectPlan.IsReferable(plan.Status))
+            throw new IqcBusinessException($"料号 {item.ItemCode} 的{label}（{plan.PlanCode} v{plan.Version}，来源：{source}）当前为 {plan.Status}，尚未发布，不能用于建单");
+        if (!plan.Enable)
+            throw new IqcBusinessException($"料号 {item.ItemCode} 的{label}（{plan.PlanCode} v{plan.Version}，来源：{source}）已停用，不能用于建单");
         if (!String.Equals(plan.Category, category, StringComparison.OrdinalIgnoreCase))
             throw new IqcBusinessException($"料号 {item.ItemCode} 的{label}（{plan.PlanCode} v{plan.Version}，来源：{source}）类别为 {plan.Category}，应为 {category}");
 

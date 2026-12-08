@@ -33,7 +33,12 @@ public class DimensionSpecCopyTests
     }
 
     private static void SeedItem(String code, Int32 dimensionPlanId = 0)
-        => new ItemMaster { ItemCode = code, ItemName = "复制-" + code, DefaultDimensionPlanId = dimensionPlanId, Enable = true }.Insert();
+    {
+        var item = new ItemMaster { ItemCode = code, ItemName = "复制-" + code, DefaultDimensionPlanId = dimensionPlanId, Enable = true };
+        item.Insert();
+        // 外观硬必选：解析链先要外观模板，夹具统一补一个
+        TestDb.SeedVisualPlan(item);
+    }
 
     private static void SeedSpec(String code, String project, Decimal std, Decimal upper, Decimal lower, Boolean enable = true)
         => new ItemDimensionSpec
@@ -156,7 +161,8 @@ public class DimensionSpecCopyTests
             Assert.Single(ChangeLog.FindAll(ChangeLog.Col.ObjectType == ChangeLogService.ObjectItemMaster));
 
             // 建单解析立即生效：目标能取到复制后的规格
-            var items = new PlanResolveService().FindEffectiveItems("T1");
+            var items = new PlanResolveService().FindEffectiveItems("T1")
+                .Where(e => e.Category == InspectPlan.CategoryDimension).ToList();
             Assert.Equal(2, items.Count);
             Assert.Equal(100m, items.Single(e => e.InspectItemCode == "D-LEN").StdValue);
         }

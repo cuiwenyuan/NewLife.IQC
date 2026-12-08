@@ -228,7 +228,9 @@
 
   function slotLabel(slot?: SlotBinding): string {
     if (!slot || !slot.planId) return '（未指定）';
-    return slot.planLabel || `#${slot.planId}`;
+    const label = slot.planLabel || `#${slot.planId}`;
+    // 已冻结的历史版本仍能继续解析（换版不打断存量料号），标出来免得 QE 误以为失效
+    return slot.planStatus === 'Freezed' ? `${label}（已冻结·仍生效）` : label;
   }
 
   function plansFor(category: string): PlanOption[] {

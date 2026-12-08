@@ -14,12 +14,12 @@ using XCode.DataAccessLayer;
 
 namespace NewLife.IQC.Entities;
 
-/// <summary>分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或族默认引用)</summary>
+/// <summary>分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或产品分类默认引用)</summary>
 [Serializable]
 [DataObject]
-[Description("分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或族默认引用)")]
+[Description("分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或产品分类默认引用)")]
 [BindIndex("IX_IQC_InspectPlan_PlanCode", false, "PlanCode")]
-[BindTable("IQC_InspectPlan", Description = "分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或族默认引用)", ConnName = "Default", DbType = DatabaseType.None)]
+[BindTable("IQC_InspectPlan", Description = "分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或产品分类默认引用)", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class InspectPlan
 {
     #region 属性

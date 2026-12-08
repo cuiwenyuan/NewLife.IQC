@@ -212,7 +212,7 @@
         <Index Columns="Category" />
       </Indexes>
     </Table>
-    <Table Name="InspectPlan" TableName="IQC_InspectPlan" Description="分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或族默认引用)">
+    <Table Name="InspectPlan" TableName="IQC_InspectPlan" Description="分类检验方案模板(Visual/Function/Dimension；版本化，发布后冻结只读；由料号三指针或产品分类默认引用)">
       <Columns>
         <Column Name="Id" DataType="Int32" Identity="True" PrimaryKey="True" Description="编号" />
         <Column Name="PlanCode" DataType="String" Description="方案编码" />

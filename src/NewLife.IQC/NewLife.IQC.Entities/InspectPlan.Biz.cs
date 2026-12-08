@@ -123,6 +123,25 @@ public partial class InspectPlan : Entity<InspectPlan>
     #region 业务操作
 
     #region 分类模板解析（2026-11-25，Doc/13）
+    /// <summary>草稿状态：不可被任何指针引用。</summary>
+    public const String StatusDraft = "Draft";
+
+    /// <summary>已发布状态：可被新绑定引用。</summary>
+    public const String StatusPublished = "Published";
+
+    /// <summary>已冻结状态（历史版本）：不可新绑定，但既有指针仍可继续解析。</summary>
+    public const String StatusFreezed = "Freezed";
+
+    /// <summary>判断方案版本能否被既有指针解析（<c>Published</c> 与 <c>Freezed</c> 均可，<c>Draft</c> 不可）。</summary>
+    /// <param name="status">方案状态原文。</param>
+    /// <returns>可解析返回 true。</returns>
+    /// <remarks>
+    /// 「可解析」与「可新绑定」是两条不同口径：发布新版本时旧版本会被自动 <c>Freezed</c>，
+    /// 若解析也只认 <c>Published</c>，则所有指向旧版本的料号/分类会在换版瞬间集体失效（2026-12-08 定调放宽）。
+    /// 新绑定仍要求 <c>Published</c>，见 <c>PlanBindingService.Bind</c>。
+    /// </remarks>
+    public static Boolean IsReferable(String status) => status == StatusPublished || status == StatusFreezed;
+
     /// <summary>外观模板类别。</summary>
     public const String CategoryVisual = "Visual";
 
@@ -161,9 +180,9 @@ public partial class InspectPlan : Entity<InspectPlan>
         return 0;
     }
 
-    /// <summary>兼容入口：取料号三槽位中第一个已发布的模板（外观 → 测量 → 功能）。</summary>
+    /// <summary>兼容入口：取料号三槽位中第一个可用的模板（外观 → 测量 → 功能）。</summary>
     /// <param name="itemCode">料号。</param>
-    /// <returns>第一个已发布模板；三类均未配置或不可用时返回 null。</returns>
+    /// <returns>第一个可用模板；三类均未配置或不可用时返回 null。</returns>
     /// <remarks>保留旧方法名仅为兼容既有调用与测试；新代码应使用 <c>PlanResolveService.FindEffectivePlans</c> 获取完整结果。</remarks>
     public static InspectPlan FindDefaultPublished(String itemCode)
     {
@@ -175,16 +194,18 @@ public partial class InspectPlan : Entity<InspectPlan>
             ?? FindEffectivePlan(item, CategoryFunction);
     }
 
-    /// <summary>按料号与类别取已发布的模板；未配置或不可用返回 null。</summary>
+    /// <summary>按料号与类别取可用的模板；未配置或不可用返回 null。</summary>
     /// <param name="item">物料主数据。</param>
     /// <param name="category">模板类别。</param>
-    /// <returns>已发布的对应类别方案，或 null。</returns>
+    /// <returns>可用的对应类别方案，或 null。</returns>
+    /// <remarks>「可用」= 已发布或已冻结（历史版本）且启用；草稿不参与。新绑定仍只认已发布版本。</remarks>
     public static InspectPlan FindEffectivePlan(ItemMaster item, String category)
     {
         var id = ResolvePlanId(item, category);
         if (id <= 0) return null;
 
-        return Find(_.Id == id & _.Status == "Published" & _.Enable == true & _.Category == category);
+        var plan = Find(_.Id == id & _.Category == category);
+        return plan != null && plan.Enable && IsReferable(plan.Status) ? plan : null;
     }
     #endregion
     #endregion

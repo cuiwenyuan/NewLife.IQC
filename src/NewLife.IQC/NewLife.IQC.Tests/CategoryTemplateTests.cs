@@ -10,14 +10,14 @@ namespace NewLife.IQC.Tests;
 public class CategoryTemplateTests
 {
     #region 夹具
-    private static InspectPlan SeedPlan(String code, String category, String itemCode, String itemName = null, Int32 version = 1)
+    private static InspectPlan SeedPlan(String code, String category, String itemCode, String itemName = null, Int32 version = 1, String status = "Published")
     {
         var plan = new InspectPlan
         {
             PlanCode = code,
             Category = category,
             Version = version,
-            Status = PlanBindingService.StatusPublished,
+            Status = status,
             Enable = true
         };
         plan.Insert();
@@ -235,6 +235,115 @@ public class CategoryTemplateTests
 
             var ex = Assert.Throws<IqcBusinessException>(() => new PlanResolveService().FindEffectivePlans("M-NONE"));
             Assert.Contains("未分类", ex.Message);
+        }
+        finally { TestDb.Cleanup(dbPath); }
+    }
+
+    [Fact(DisplayName = "分类模板：指针指向已冻结历史版本仍能建单——发布新版不打断存量料号")]
+    public void FreezedPointer_StillResolvesAndBuilds()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            // v1 已发布 → 之后被 v2 发布时自动冻结，料号指针仍停在 v1
+            var v1 = SeedPlan("PV", InspectPlan.CategoryVisual, "V001");
+            var v2 = SeedPlan("PV", InspectPlan.CategoryVisual, "V002", version: 2);
+            var (category, item) = SeedCategory();
+            category.DefaultVisualPlanId = v1.Id;
+            category.Update();
+            item.DefaultVisualPlanId = v1.Id;
+            item.Update();
+
+            var frozen = new PlanBindingService().Publish(v2.Id);
+            Assert.Equal(1, frozen);
+            Assert.Equal(InspectPlan.StatusFreezed, InspectPlan.FindById(v1.Id).Status);
+
+            // 解析：分类默认与料号例外都指向冻结版本，仍然可用
+            var plans = new PlanResolveService().FindEffectivePlans(item.ItemCode);
+            Assert.Equal(v1.Id, plans.Visual.Id);
+            var items = new PlanResolveService().FindEffectiveItems(item.ItemCode);
+            Assert.Contains(items, e => e.InspectItemCode == "V001");
+
+            // 新绑定仍只认已发布版本（两条命名空间口径分开）
+            var ex = Assert.Throws<IqcBusinessException>(() => new PlanBindingService().Bind(
+                [new PlanBindingChange { ItemCode = "M-CAT", Category = InspectPlan.CategoryVisual, PlanId = v1.Id }]));
+            Assert.Contains("只有已发布版本", ex.Message);
+        }
+        finally { TestDb.Cleanup(dbPath); }
+    }
+
+    [Fact(DisplayName = "分类模板：指针指向草稿版本时拒绝建单，并指出未发布")]
+    public void DraftPointer_IsRejected()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var draft = SeedPlan("PV", InspectPlan.CategoryVisual, "V001", status: "Draft");
+            var (category, item) = SeedCategory();
+            category.DefaultVisualPlanId = draft.Id;
+            category.Update();
+
+            var ex = Assert.Throws<IqcBusinessException>(() => new PlanResolveService().FindEffectivePlans(item.ItemCode));
+            Assert.Contains("尚未发布", ex.Message);
+            Assert.Contains("外观模板", ex.Message);
+        }
+        finally { TestDb.Cleanup(dbPath); }
+    }
+
+    [Fact(DisplayName = "分类模板：外观为硬必选——只配了尺寸/功能模板也拒绝建单")]
+    public void MissingVisual_IsRejected()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var dimension = SeedPlan("PD", InspectPlan.CategoryDimension, "D001");
+            var function = SeedPlan("PF", InspectPlan.CategoryFunction, "F001");
+            var (category, item) = SeedCategory();
+            category.DefaultDimensionPlanId = dimension.Id;
+            category.DefaultFunctionPlanId = function.Id;
+            category.Update();
+
+            var ex = Assert.Throws<IqcBusinessException>(() => new PlanResolveService().FindEffectivePlans(item.ItemCode));
+            Assert.Contains("外观", ex.Message);
+            Assert.Contains("必检", ex.Message);
+            Assert.Contains(category.Name, ex.Message);
+        }
+        finally { TestDb.Cleanup(dbPath); }
+    }
+
+    [Fact(DisplayName = "分类模板：分类停用只阻止新指派，既有料号继续按该分类默认解析")]
+    public void DisabledCategory_BlocksNewAssignOnly()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var visual = SeedPlan("PV", InspectPlan.CategoryVisual, "V001");
+            var (category, item) = SeedCategory();
+            category.DefaultVisualPlanId = visual.Id;
+            category.Update();
+
+            // 停用分类
+            new ItemCategoryService().SetEnable(category.Id, false);
+
+            // 既有料号：仍能解析出分类默认模板
+            var plans = new PlanResolveService().FindEffectivePlans(item.ItemCode);
+            Assert.Equal(visual.Id, plans.Visual.Id);
+
+            // 编辑既有料号且分类不变：不能被停用状态连坐
+            var saved = new ItemCategoryService().SaveItem(new Services.Dtos.ItemMasterFormDto
+            {
+                Id = item.Id,
+                ItemCode = item.ItemCode,
+                ItemName = "改名后的物料",
+                CategoryId = category.Id,
+                Enable = true
+            });
+            Assert.Equal("改名后的物料", saved.ItemName);
+
+            // 新指派：拒绝
+            new ItemMaster { ItemCode = "M-CAT2", ItemName = "新料号", Enable = true }.Insert();
+            var ex = Assert.Throws<IqcBusinessException>(() => new ItemCategoryService().AssignCategory("M-CAT2", category.Id));
+            Assert.Contains("已停用", ex.Message);
         }
         finally { TestDb.Cleanup(dbPath); }
     }

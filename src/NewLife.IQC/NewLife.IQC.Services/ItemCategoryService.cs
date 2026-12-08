@@ -235,8 +235,11 @@ public partial class ItemCategoryService
         {
             var category = ItemCategory.FindById(dto.CategoryId)
                 ?? throw new IqcBusinessException($"产品分类 {dto.CategoryId} 不存在");
-            if (!category.Enable || category.Deleted > 0)
+
+            // 分类停用只阻止「新指派」：既有料号保持原分类时，改个名称/单位不能被停用状态连坐
+            if (entity.CategoryId != category.Id && (!category.Enable || category.Deleted > 0))
                 throw new IqcBusinessException($"产品分类「{category.Name}」已停用，不能指派给料号");
+
             entity.CategoryId = category.Id;
             entity.CategoryName = category.Name;
         }

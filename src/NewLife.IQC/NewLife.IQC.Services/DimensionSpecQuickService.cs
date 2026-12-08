@@ -82,7 +82,7 @@ public class DimensionSpecQuickResult
 /// </summary>
 /// <remarks>
 /// 与 Excel 导入（<see cref="DimensionSpecImportService"/>）的差异：入口是录入页而非后台页，
-/// 权限为「录入检验结果」级；一次只补一个料号的少量行；顺带把料号归入规格族（选一次永久记住）。
+/// 权限为「录入检验结果」级；一次只补一个料号的少量行；顺带把料号归入产品分类（选一次永久记住）。
 /// 同样采用全有或全无：任一行校验失败整批不落库，避免半补状态。
 /// </remarks>
 public class DimensionSpecQuickService

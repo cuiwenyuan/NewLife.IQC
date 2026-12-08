@@ -1,7 +1,7 @@
 # 06 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.61 ｜ 日期：2026-12-08 ｜ 本版：API-00 幂等改按 `rcNumber` 判重，唯一键冲突归一为 400（不再 500 中断整条同步链）；`ReceiptIdempotencyTests` 3 项守卫；测试基线 396
-> 当前基线：后端 396 / 前端 67
+> 版本：v2.62 ｜ 日期：2026-12-08 ｜ 本版：方案绑定端点口径拆分——**新绑定只认 `Published`，既有指针允许 `Freezed`**；看板 `available` 语义收敛为「可新绑定」；外观硬必选在解析层生效（建单降级空单而非 400）；测试基线 405
+> 当前基线：后端 405 / 前端 67
 > 关联文档：《04》页面结构与交互设计 §接口契约、《05》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -528,17 +528,18 @@ X-IQC-Token: {Token}
 
 **约束（服务层强制，端点不重复判断）**
 
-- **只有 `Published` + 启用的版本能被料号引用**；草稿/冻结/停用的版本一律拒绝，避免绑上「看得见但建单会挂起」的方案。
+- **新绑定只认 `Published` + 启用的版本**；草稿/冻结/停用的版本一律拒绝，避免绑上「看得见但建单会挂起」的方案。
+- **既有指针允许指向 `Freezed`**：发布新版本会把同编码旧版冻结，但已指向旧版的料号与产品分类默认**继续可解析**（Doc/13 §3.0）。读取口径放宽与此处的写入口径必须分开看——否则发一版就等于让存量料号集体失效。
 - **发布**：本行 `Published`，同编码的其它 `Published` 版本自动 `Freezed`（保证一个编码同时只有一版可用）；已 `Freezed` 的不允许重新发布（改动应新建版本）；**没有适用检验项的方案不允许发布**（否则等于给料号绑了零检验项）。
 - **绑定**：整批先校验后落库，一条非法则整批不动，不留半套绑定。
 - **换版**：目标版本须已发布；只改指针，不回填历史检验单（历史单据的 `PlanId`/`PlanVersion` 是快照）。
-- 三个写操作提交后清 `ItemMaster`/`InspectPlan` 实体缓存，否则 `FindDefaultPublished` 会继续按旧指针匹配。
+- 三个写操作提交后清 `ItemMaster`/`InspectPlan`/`ItemCategory` 实体缓存，否则 `FindDefaultPublished` 会继续按旧指针匹配。
 
 **权限**：全部要求 `IqcPermission.ConfigurePlan`（QE / 主管），与「配置检验方案」同口径。
 
 **页面**：`GET /Basics/InspectPlanBinding`（Cube 后台，Menu 61「方案绑定」）由 IQC 自建皮肤 SPA 承载（`web/apps/iqc/src/views/Basics/InspectPlanBinding/`），`ContentResult` 内联页已于 2026-12-06 删除 —— 页面分四段页签「方案库（含引用计数、发布）/ 产品分类默认 / 料号例外 / 批量换版」，改动标黄存为待存变更集，底部「批量换版」二次确认后落库；`Index()` 只 `Redirect` 到 SPA 路由，数据走 `GET /api/Basics/InspectPlanBinding/Board`。
 
-**看板字段说明**：`plans[].bindingCount` 为该版本被多少料号引用；`items[].planAvailable` 为 `false` 且 `defaultPlanId>0` 表示「绑了但不可用」（方案被冻结/停用），这类料号建单会挂起，页面用红点标出。
+**看板字段说明**：`plans[].bindingCount` 为该版本被多少料号引用；`plans[].available` / `items[].visual.planAvailable` 为 `false` 表示**不可新绑定**（非 `Published` 或已停用），仅此语义——指向已冻结版本的槽位仍能正常建单，页面以「（已冻结·仍生效）」后缀标注，不再红点；只有指向草稿或停用方案才会挂起建单。
 
 ### 尺寸规格长表导入端点（2026-11-25，Doc/14）
 

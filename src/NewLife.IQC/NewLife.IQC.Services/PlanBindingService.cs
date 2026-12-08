@@ -22,24 +22,25 @@ public class PlanBindingChange
 }
 
 /// <summary>
-/// 分类模板库的绑定维护：发布版本、料号三槽位绑定、族默认绑定、按版本批量换版。
+/// 分类模板库的绑定维护：发布版本、料号三槽位绑定、产品分类默认绑定、按版本批量换版。
 /// </summary>
 /// <remarks>
 /// <para>规则见 <c>Doc/13-产品分类与分类模板详细设计.md</c>：产品族/规格族已废弃，
 /// 默认模板改由产品分类承载，料号可逐类例外覆盖。所有指针均锁具体版本行，换版是显式动作。</para>
-/// <para>约束：只有 <c>Published</c> 且启用的方案版本能被引用；发布新版本时同编码同类别的其它已发布版本自动 <c>Freezed</c>。</para>
+/// <para>两条口径分开：<b>新绑定</b>只认 <c>Published</c> 且启用的版本；<b>既有指针解析</b>（<c>PlanResolveService</c>）
+/// 同时接受 <c>Freezed</c>，因此发布新版本冻结旧版本不会打断在线料号，换版仍是显式动作。</para>
 /// </remarks>
 public class PlanBindingService
 {
     #region 常量
     /// <summary>草稿状态。</summary>
-    public const String StatusDraft = "Draft";
+    public const String StatusDraft = InspectPlan.StatusDraft;
 
-    /// <summary>已发布状态（可被引用）。</summary>
-    public const String StatusPublished = "Published";
+    /// <summary>已发布状态（可被新绑定）。</summary>
+    public const String StatusPublished = InspectPlan.StatusPublished;
 
-    /// <summary>已冻结状态（历史版本，只读）。</summary>
-    public const String StatusFreezed = "Freezed";
+    /// <summary>已冻结状态（历史版本，既有指针仍可解析，不可新绑定）。</summary>
+    public const String StatusFreezed = InspectPlan.StatusFreezed;
     #endregion
 
     #region 查询

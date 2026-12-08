@@ -175,14 +175,17 @@ public class DimensionSpecImportTests
             var item = ItemMaster.FindByItemCode("M-IMP");
             item.DefaultDimensionPlanId = plan.Id;
             item.Update();
+            // 外观硬必选：解析链要求外观槽位先有模板
+            TestDb.SeedVisualPlan(item);
 
             var result = new DimensionSpecImportService().Import([Row("M-IMP", "D-IMP", "12.5", "±0.05")]);
             Assert.True(result.Success);
 
-            var effective = new PlanResolveService().FindEffectiveItems("M-IMP");
-            Assert.Single(effective);
-            Assert.Equal(12.5m, effective[0].StdValue);
-            Assert.Equal(12.55m, effective[0].UpperLimit);
+            var effective = new PlanResolveService().FindEffectiveItems("M-IMP")
+                .Where(e => e.Category == InspectPlan.CategoryDimension).ToList();
+            var single = Assert.Single(effective);
+            Assert.Equal(12.5m, single.StdValue);
+            Assert.Equal(12.55m, single.UpperLimit);
         }
         finally { TestDb.Cleanup(dbPath); }
     }
