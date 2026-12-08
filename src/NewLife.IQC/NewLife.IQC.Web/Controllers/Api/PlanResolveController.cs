@@ -28,7 +28,7 @@ public class PlanResolveController : ControllerBase
 {
     /// <summary>缺规格预检：列出该料号测量模板适用但规格表缺失/停用的测量项。</summary>
     /// <param name="itemCode">料号。</param>
-    /// <returns>缺规格清单与料号当前规格族；料号或模板不存在返回 404/400。</returns>
+    /// <returns>缺规格清单与料号当前产品分类；料号或模板不存在返回 404/400。</returns>
     [HttpGet("missing-specs")]
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult<MissingSpecResult> MissingSpecs([FromQuery] String itemCode)

@@ -29,9 +29,7 @@ public static class TestDb
         // 新增实体（Model.xml 变更后重新生成）必须同步在此补一行。
         Supplier.Meta.Table.ConnName = connName; Supplier.Meta.ConnName = connName;
         SupplierContact.Meta.Table.ConnName = connName; SupplierContact.Meta.ConnName = connName;
-        ProductFamily.Meta.Table.ConnName = connName; ProductFamily.Meta.ConnName = connName;
-        SpecFamily.Meta.Table.ConnName = connName; SpecFamily.Meta.ConnName = connName;
-        ItemGroupMap.Meta.Table.ConnName = connName; ItemGroupMap.Meta.ConnName = connName;
+        ItemCategory.Meta.Table.ConnName = connName; ItemCategory.Meta.ConnName = connName;
         Gauge.Meta.Table.ConnName = connName; Gauge.Meta.ConnName = connName;
         ItemMaster.Meta.Table.ConnName = connName; ItemMaster.Meta.ConnName = connName;
         InspectItem.Meta.Table.ConnName = connName; InspectItem.Meta.ConnName = connName;
@@ -85,7 +83,7 @@ public static class TestDb
     /// <summary>
     /// 写入物料 + 检验项目字典 + 已发布默认方案（含外观/尺寸两项），供方案查询与收货建单测试。
     /// </summary>
-    /// <remarks>方案已分类模板化（2026-11-25，Doc/13）：绑定关系落在料号三个模板槽位或族默认上。</remarks>
+    /// <remarks>方案已分类模板化（Doc/13 v2.0）：绑定关系落在料号三个模板槽位或产品分类默认上。</remarks>
     public static void SeedPlanWithItems()
     {
         var item = new ItemMaster { ItemCode = "M001", ItemName = "测试物料", Enable = true };

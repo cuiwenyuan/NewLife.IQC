@@ -25,7 +25,7 @@ public class EntityModelTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(26, types.Count);
+        Assert.Equal(24, types.Count);
 
         foreach (var type in types)
         {
@@ -55,7 +55,7 @@ public class EntityModelTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(26, types.Count);
+        Assert.Equal(24, types.Count);
 
         foreach (var type in types)
         {
@@ -83,7 +83,7 @@ public class EntityModelTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(26, types.Count);
+        Assert.Equal(24, types.Count);
 
         foreach (var type in types)
         {
@@ -105,8 +105,8 @@ public class EntityModelTests
         // ItemMaster 是既有先例（Id 主键 + ItemCode 唯一索引），一并在守卫范围内
         AssertUniqueIndex(ItemMaster.Meta.Table, "ItemCode");
 
-        // ItemGroupMap 同口径（Id 主键 + ItemGroup 唯一索引，Doc/18 P1）
-        AssertUniqueIndex(ItemGroupMap.Meta.Table, "ItemGroup");
+        // ItemCategory 同口径（Id 主键 + Name 唯一索引，Doc/13 v2.0）
+        AssertUniqueIndex(ItemCategory.Meta.Table, "Name");
 
         // Gauge 同口径（Id 主键 + GaugeCode 唯一索引，Doc/19 C-6）
         AssertUniqueIndex(Gauge.Meta.Table, "GaugeCode");

@@ -13,7 +13,7 @@ using NewLife.IQC.Web.Security;
 
 namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
-/// <summary>分类模板绑定运维页：维护「族默认 → 料号例外」指针并发布/换版。</summary>
+/// <summary>分类模板绑定运维页：维护「产品分类默认 → 料号例外」指针并发布/换版。</summary>
 /// <remarks>
 /// <para>页面由 IQC 自建皮肤承载（Doc/21）；业务约束全部在 <see cref="PlanBindingService"/>。</para>
 /// <para>本页是主数据配置动作，整页口径沿用 <see cref="IqcPermission.ConfigurePlan"/>（QE / 主管）；
@@ -36,7 +36,7 @@ public class InspectPlanBindingController : IqcOpsController
     public ActionResult Index() => Redirect("/Basics/InspectPlanBinding");
 
     /// <summary>取方案库与全部料号的绑定现状（整屏数据）。</summary>
-    /// <returns>方案列表 + 族默认 + 料号绑定列表。</returns>
+    /// <returns>方案列表 + 产品分类默认 + 料号绑定列表。</returns>
     /// <remarks>整屏含发布者、绑定计数等配置信息，读也按配置权限把关，与迁移前的 /api/plan-binding 一致。</remarks>
     [HttpGet]
     [EntityAuthorize]
@@ -65,29 +65,20 @@ public class InspectPlanBindingController : IqcOpsController
                 Publisher = p.Publisher,
                 UpdateTime = p.UpdateTime
             }).ToList(),
-            ProductFamilies = _service.GetProductFamilies().Select(f => new FamilyBindingDto
+            Categories = ItemCategory.Finder.FindAllEnabled().Select(c => new CategoryBindingDto
             {
-                Id = f.Id,
-                FamilyCode = f.FamilyCode,
-                FamilyName = f.FamilyName,
-                FamilyType = "Product",
-                Visual = Slot(f.DefaultVisualPlanId, planMap),
-                Function = Slot(f.DefaultFunctionPlanId, planMap)
-            }).ToList(),
-            SpecFamilies = _service.GetSpecFamilies().Select(f => new FamilyBindingDto
-            {
-                Id = f.Id,
-                FamilyCode = f.FamilyCode,
-                FamilyName = f.FamilyName,
-                FamilyType = "Spec",
-                Dimension = Slot(f.DefaultDimensionPlanId, planMap)
+                Id = c.Id,
+                Name = c.Name,
+                Visual = Slot(c.DefaultVisualPlanId, planMap),
+                Dimension = Slot(c.DefaultDimensionPlanId, planMap),
+                Function = Slot(c.DefaultFunctionPlanId, planMap)
             }).ToList(),
             Items = items.Select(i => new ItemBindingDto
             {
                 ItemCode = i.ItemCode,
                 ItemName = i.ItemName,
-                ProductFamilyId = i.ProductFamilyId,
-                SpecFamilyId = i.SpecFamilyId,
+                CategoryId = i.CategoryId,
+                CategoryName = i.CategoryName,
                 Visual = Slot(i.DefaultVisualPlanId, planMap),
                 Function = Slot(i.DefaultFunctionPlanId, planMap),
                 Dimension = Slot(i.DefaultDimensionPlanId, planMap),
@@ -134,22 +125,7 @@ public class InspectPlanBindingController : IqcOpsController
             new PlanBindingResultDto { Changed = changed });
     }
 
-    /// <summary>设置族默认模板（产品族：外观/功能；规格族：测量）。</summary>
-    /// <param name="dto">族默认变更。</param>
-    /// <returns>操作结果。</returns>
-    [HttpPost]
-    [EntityAuthorize]
-    [IqcPermission(IqcPermission.ConfigurePlan)]
-    public ActionResult BindFamilyDefault([FromBody] BindFamilyDefaultDto dto)
-    {
-        if (dto == null || dto.FamilyId <= 0) return Json(400, "族 Id 不能为空");
-
-        _service.BindFamilyDefault(dto.FamilyType, dto.FamilyId, dto.Category, dto.PlanId);
-        return Json(0, dto.PlanId > 0 ? "族默认模板已更新" : "族默认模板已清空",
-            new PlanBindingResultDto { Changed = 1 });
-    }
-
-    /// <summary>把引用某版本的料号与族默认整体换绑到目标版本。</summary>
+    /// <summary>把引用某版本的料号与产品分类默认整体换绑到目标版本。</summary>
     /// <param name="dto">原版本与目标版本。</param>
     /// <returns>被换绑的料号数。</returns>
     [HttpPost]

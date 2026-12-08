@@ -65,7 +65,7 @@ public class EnableFlagTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(26, types.Count);
+        Assert.Equal(24, types.Count);
 
         foreach (var type in types)
         {

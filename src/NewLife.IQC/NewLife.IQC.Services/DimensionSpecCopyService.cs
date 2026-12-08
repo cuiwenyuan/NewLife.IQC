@@ -88,9 +88,9 @@ public class DimensionSpecCopyTargetResult
 /// <remarks>
 /// <para><b>四要素</b>：源料号（提供规格）、目标料号（批量粘贴，支持逗号/分号/换行/空格分隔）、
 /// 选中项目（可勾选，空表示全部）、冲突策略（覆盖 / 跳过 / 报错）。</para>
-/// <para><b>测量模板连带</b>：源料号「实际生效」的测量模板 Id（料号例外 &gt; 规格族默认）写到目标料号的
-/// <c>DefaultDimensionPlanId</c> 例外槽位——不是复制源的原始槽位值。否则源走族默认时槽位为 0，
-/// 目标会跟着落到自己的族默认，得到不同模板。源本身没有测量模板（0）时不写，目标保持原样。</para>
+/// <para><b>测量模板连带</b>：源料号「实际生效」的测量模板 Id（料号例外 &gt; 产品分类默认）写到目标料号的
+/// <c>DefaultDimensionPlanId</c> 例外槽位——不是复制源的原始槽位值。否则源走分类默认时槽位为 0，
+/// 目标会跟着落到自己的分类默认，得到不同模板。源本身没有测量模板（0）时不写，目标保持原样。</para>
 /// <para><b>整批语义</b>：校验失败或 <see cref="DimensionSpecConflictStrategy.Error"/> 命中冲突时整批不落库；
 /// 覆盖 / 跳过策略下逐目标处理，全部在一个事务内完成。</para>
 /// </remarks>
@@ -194,7 +194,7 @@ public class DimensionSpecCopyService
         }
         if (result.Errors.Count > 0) return Fail(result);
 
-        // 源实际生效的测量模板（料号例外 > 规格族默认）
+        // 源实际生效的测量模板（料号例外 > 产品分类默认）
         var sourcePlanId = InspectPlan.ResolvePlanId(source, InspectPlan.CategoryDimension);
         var sourcePlan = sourcePlanId > 0 ? InspectPlan.FindById(sourcePlanId) : null;
         #endregion

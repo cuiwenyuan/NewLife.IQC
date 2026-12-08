@@ -41,8 +41,8 @@ export interface InspectPlanDto {
   items: InspectPlanLineDto[];
   /** 缺规格的测量项清单（空 = 全部就绪；非空时尺寸区显示「规格待补」并就地补录，Doc/18 P2）。 */
   missingSpecs: MissingSpecDto[];
-  /** 料号当前规格族 Id（0=未归属；补录面板「归入规格族」预选值）。 */
-  specFamilyId: number;
+  /** 料号当前产品分类 Id（0=未分类；补录面板「补产品分类」预选值）。 */
+  categoryId: number;
 }
 
 /** 缺规格的单个测量项（就地补录面板的待补行）。 */
@@ -53,11 +53,10 @@ export interface MissingSpecDto {
   equipment: string | null;
 }
 
-/** 规格族摘要（补录面板「归入规格族」下拉）。 */
-export interface SpecFamilyOptionDto {
+/** 产品分类摘要（补录面板「补产品分类」下拉）。 */
+export interface CategoryOptionDto {
   id: number;
-  familyCode: string;
-  familyName: string;
+  name: string;
   /** 默认测量模板（形如 PLAN-DIM v2；null = 未配置）。 */
   dimensionPlanTitle: string | null;
 }
@@ -79,8 +78,8 @@ export interface DimensionSpecQuickRowDto {
 /** 就地补录请求体。 */
 export interface DimensionSpecQuickDto {
   itemCode: string;
-  /** 归入规格族 Id（>0 且料号未归属时写入；0=不改）。 */
-  specFamilyId: number;
+  /** 归入产品分类 Id（>0 且料号未分类时写入；0=不改）。 */
+  categoryId: number;
   rows: DimensionSpecQuickRowDto[];
 }
 
@@ -90,21 +89,8 @@ export interface DimensionSpecQuickResultDto {
   message: string;
   inserted: number;
   updated: number;
-  specFamilyBound: boolean;
+  categoryBound: boolean;
   errors: string[];
-}
-
-/** 同规格族参考规格行（Doc/18 P3，作参照不作默认）。 */
-export interface DimensionSpecFamilyRowDto {
-  itemCode: string;
-  itemName: string;
-  inspectItemCode: string;
-  inspectItemName: string;
-  stdValue: number;
-  upperLimit: number;
-  lowerLimit: number;
-  unit: string | null;
-  equipment: string | null;
 }
 
 /* ===================== GET /api/gauge（量具台账，Doc/19 C-6） ===================== */

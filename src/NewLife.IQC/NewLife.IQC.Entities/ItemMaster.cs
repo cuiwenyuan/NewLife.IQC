@@ -20,8 +20,7 @@ namespace NewLife.IQC.Entities;
 [Description("物料主数据")]
 [BindIndex("IU_IQC_ItemMaster_ItemCode", true, "ItemCode")]
 [BindIndex("IX_IQC_ItemMaster_ItemName", false, "ItemName")]
-[BindIndex("IX_IQC_ItemMaster_ProductFamilyId", false, "ProductFamilyId")]
-[BindIndex("IX_IQC_ItemMaster_SpecFamilyId", false, "SpecFamilyId")]
+[BindIndex("IX_IQC_ItemMaster_CategoryId", false, "CategoryId")]
 [BindTable("IQC_ItemMaster", Description = "物料主数据", ConnName = "Default", DbType = DatabaseType.None)]
 public partial class ItemMaster
 {
@@ -75,51 +74,51 @@ public partial class ItemMaster
     public String DefaultSupplierCode { get => _DefaultSupplierCode; set { if (OnPropertyChanging("DefaultSupplierCode", value)) { _DefaultSupplierCode = value; OnPropertyChanged("DefaultSupplierCode"); } } }
 
     private String _ItemGroup;
-    /// <summary>LN物料组编码(ERP下发；经物料组映射表自动归产品族)</summary>
+    /// <summary>LN物料组编码(ERP下发；仅展示，不再参与归族)</summary>
     [DisplayName("LN物料组编码(ERP下发")]
-    [Description("LN物料组编码(ERP下发；经物料组映射表自动归产品族)")]
+    [Description("LN物料组编码(ERP下发；仅展示，不再参与归族)")]
     [DataObjectField(false, false, true, 50)]
-    [BindColumn("ItemGroup", "LN物料组编码(ERP下发；经物料组映射表自动归产品族)", "")]
+    [BindColumn("ItemGroup", "LN物料组编码(ERP下发；仅展示，不再参与归族)", "")]
     public String ItemGroup { get => _ItemGroup; set { if (OnPropertyChanging("ItemGroup", value)) { _ItemGroup = value; OnPropertyChanged("ItemGroup"); } } }
 
-    private Int32 _ProductFamilyId;
-    /// <summary>产品族Id（0=未归属；外观/功能模板默认取产品族配置）</summary>
-    [DisplayName("产品族Id（0=未归属")]
-    [Description("产品族Id（0=未归属；外观/功能模板默认取产品族配置）")]
+    private Int32 _CategoryId;
+    /// <summary>产品分类Id（0=未分类；模板默认取分类配置）</summary>
+    [DisplayName("产品分类Id（0=未分类")]
+    [Description("产品分类Id（0=未分类；模板默认取分类配置）")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("ProductFamilyId", "产品族Id（0=未归属；外观/功能模板默认取产品族配置）", "")]
-    public Int32 ProductFamilyId { get => _ProductFamilyId; set { if (OnPropertyChanging("ProductFamilyId", value)) { _ProductFamilyId = value; OnPropertyChanged("ProductFamilyId"); } } }
+    [BindColumn("CategoryId", "产品分类Id（0=未分类；模板默认取分类配置）", "")]
+    public Int32 CategoryId { get => _CategoryId; set { if (OnPropertyChanging("CategoryId", value)) { _CategoryId = value; OnPropertyChanged("CategoryId"); } } }
 
-    private Int32 _SpecFamilyId;
-    /// <summary>规格族Id（0=未归属；测量模板默认取规格族配置）</summary>
-    [DisplayName("规格族Id（0=未归属")]
-    [Description("规格族Id（0=未归属；测量模板默认取规格族配置）")]
-    [DataObjectField(false, false, false, 0)]
-    [BindColumn("SpecFamilyId", "规格族Id（0=未归属；测量模板默认取规格族配置）", "")]
-    public Int32 SpecFamilyId { get => _SpecFamilyId; set { if (OnPropertyChanging("SpecFamilyId", value)) { _SpecFamilyId = value; OnPropertyChanged("SpecFamilyId"); } } }
+    private String _CategoryName;
+    /// <summary>产品分类名称冗余（列表/导出不JOIN；改名由服务层级联刷新）</summary>
+    [DisplayName("产品分类名称冗余（列表_导出不JOIN")]
+    [Description("产品分类名称冗余（列表/导出不JOIN；改名由服务层级联刷新）")]
+    [DataObjectField(false, false, false, 50)]
+    [BindColumn("CategoryName", "产品分类名称冗余（列表/导出不JOIN；改名由服务层级联刷新）", "")]
+    public String CategoryName { get => _CategoryName; set { if (OnPropertyChanging("CategoryName", value)) { _CategoryName = value; OnPropertyChanged("CategoryName"); } } }
 
     private Int32 _DefaultVisualPlanId;
-    /// <summary>外观模板例外指针（0=取产品族默认；锁定方案版本）</summary>
-    [DisplayName("外观模板例外指针（0=取产品族默认")]
-    [Description("外观模板例外指针（0=取产品族默认；锁定方案版本）")]
+    /// <summary>外观模板例外指针（0=取产品分类默认；锁定方案版本）</summary>
+    [DisplayName("外观模板例外指针（0=取产品分类默认")]
+    [Description("外观模板例外指针（0=取产品分类默认；锁定方案版本）")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("DefaultVisualPlanId", "外观模板例外指针（0=取产品族默认；锁定方案版本）", "")]
+    [BindColumn("DefaultVisualPlanId", "外观模板例外指针（0=取产品分类默认；锁定方案版本）", "")]
     public Int32 DefaultVisualPlanId { get => _DefaultVisualPlanId; set { if (OnPropertyChanging("DefaultVisualPlanId", value)) { _DefaultVisualPlanId = value; OnPropertyChanged("DefaultVisualPlanId"); } } }
 
     private Int32 _DefaultFunctionPlanId;
-    /// <summary>功能模板例外指针（0=取产品族默认；锁定方案版本）</summary>
-    [DisplayName("功能模板例外指针（0=取产品族默认")]
-    [Description("功能模板例外指针（0=取产品族默认；锁定方案版本）")]
+    /// <summary>功能模板例外指针（0=取产品分类默认；锁定方案版本）</summary>
+    [DisplayName("功能模板例外指针（0=取产品分类默认")]
+    [Description("功能模板例外指针（0=取产品分类默认；锁定方案版本）")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("DefaultFunctionPlanId", "功能模板例外指针（0=取产品族默认；锁定方案版本）", "")]
+    [BindColumn("DefaultFunctionPlanId", "功能模板例外指针（0=取产品分类默认；锁定方案版本）", "")]
     public Int32 DefaultFunctionPlanId { get => _DefaultFunctionPlanId; set { if (OnPropertyChanging("DefaultFunctionPlanId", value)) { _DefaultFunctionPlanId = value; OnPropertyChanged("DefaultFunctionPlanId"); } } }
 
     private Int32 _DefaultDimensionPlanId;
-    /// <summary>测量模板例外指针（0=取规格族默认；锁定方案版本）</summary>
-    [DisplayName("测量模板例外指针（0=取规格族默认")]
-    [Description("测量模板例外指针（0=取规格族默认；锁定方案版本）")]
+    /// <summary>尺寸模板例外指针（0=取产品分类默认；锁定方案版本）</summary>
+    [DisplayName("尺寸模板例外指针（0=取产品分类默认")]
+    [Description("尺寸模板例外指针（0=取产品分类默认；锁定方案版本）")]
     [DataObjectField(false, false, false, 0)]
-    [BindColumn("DefaultDimensionPlanId", "测量模板例外指针（0=取规格族默认；锁定方案版本）", "")]
+    [BindColumn("DefaultDimensionPlanId", "尺寸模板例外指针（0=取产品分类默认；锁定方案版本）", "")]
     public Int32 DefaultDimensionPlanId { get => _DefaultDimensionPlanId; set { if (OnPropertyChanging("DefaultDimensionPlanId", value)) { _DefaultDimensionPlanId = value; OnPropertyChanged("DefaultDimensionPlanId"); } } }
 
     private Boolean _Enable;
@@ -234,8 +233,8 @@ public partial class ItemMaster
             "Unit" => _Unit,
             "DefaultSupplierCode" => _DefaultSupplierCode,
             "ItemGroup" => _ItemGroup,
-            "ProductFamilyId" => _ProductFamilyId,
-            "SpecFamilyId" => _SpecFamilyId,
+            "CategoryId" => _CategoryId,
+            "CategoryName" => _CategoryName,
             "DefaultVisualPlanId" => _DefaultVisualPlanId,
             "DefaultFunctionPlanId" => _DefaultFunctionPlanId,
             "DefaultDimensionPlanId" => _DefaultDimensionPlanId,
@@ -264,8 +263,8 @@ public partial class ItemMaster
                 case "Unit": _Unit = value?.ToString() ?? ""; break;
                 case "DefaultSupplierCode": _DefaultSupplierCode = value?.ToString() ?? ""; break;
                 case "ItemGroup": _ItemGroup = value?.ToString() ?? ""; break;
-                case "ProductFamilyId": _ProductFamilyId = value.ToInt(); break;
-                case "SpecFamilyId": _SpecFamilyId = value.ToInt(); break;
+                case "CategoryId": _CategoryId = value.ToInt(); break;
+                case "CategoryName": _CategoryName = value?.ToString() ?? ""; break;
                 case "DefaultVisualPlanId": _DefaultVisualPlanId = value.ToInt(); break;
                 case "DefaultFunctionPlanId": _DefaultFunctionPlanId = value.ToInt(); break;
                 case "DefaultDimensionPlanId": _DefaultDimensionPlanId = value.ToInt(); break;
@@ -333,30 +332,17 @@ public partial class ItemMaster
         return FindAll(_.ItemName == itemName);
     }
 
-    /// <summary>根据产品族Id（0=未归属查找</summary>
-    /// <param name="productFamilyId">产品族Id（0=未归属</param>
+    /// <summary>根据产品分类Id（0=未分类查找</summary>
+    /// <param name="categoryId">产品分类Id（0=未分类</param>
     /// <returns>实体列表</returns>
-    public static IList<ItemMaster> FindAllByProductFamilyId(Int32 productFamilyId)
+    public static IList<ItemMaster> FindAllByCategoryId(Int32 categoryId)
     {
-        if (productFamilyId < 0) return [];
+        if (categoryId < 0) return [];
 
         // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.ProductFamilyId == productFamilyId);
+        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.CategoryId == categoryId);
 
-        return FindAll(_.ProductFamilyId == productFamilyId);
-    }
-
-    /// <summary>根据规格族Id（0=未归属查找</summary>
-    /// <param name="specFamilyId">规格族Id（0=未归属</param>
-    /// <returns>实体列表</returns>
-    public static IList<ItemMaster> FindAllBySpecFamilyId(Int32 specFamilyId)
-    {
-        if (specFamilyId < 0) return [];
-
-        // 实体缓存
-        if (Meta.Session.Count < MaxCacheCount) return Meta.Cache.FindAll(e => e.SpecFamilyId == specFamilyId);
-
-        return FindAll(_.SpecFamilyId == specFamilyId);
+        return FindAll(_.CategoryId == categoryId);
     }
     #endregion
 
@@ -364,22 +350,20 @@ public partial class ItemMaster
     /// <summary>高级查询</summary>
     /// <param name="itemCode">料号（唯一键）</param>
     /// <param name="itemName">物料名称</param>
-    /// <param name="productFamilyId">产品族Id（0=未归属；外观/功能模板默认取产品族配置）</param>
-    /// <param name="specFamilyId">规格族Id（0=未归属；测量模板默认取规格族配置）</param>
+    /// <param name="categoryId">产品分类Id（0=未分类；模板默认取分类配置）</param>
     /// <param name="enable">是否启用</param>
     /// <param name="start">更新时间开始</param>
     /// <param name="end">更新时间结束</param>
     /// <param name="key">关键字</param>
     /// <param name="page">分页参数信息。可携带统计和数据权限扩展查询等信息</param>
     /// <returns>实体列表</returns>
-    public static IList<ItemMaster> Search(String itemCode, String itemName, Int32 productFamilyId, Int32 specFamilyId, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
+    public static IList<ItemMaster> Search(String itemCode, String itemName, Int32 categoryId, Boolean? enable, DateTime start, DateTime end, String key, PageParameter page)
     {
         var exp = new WhereExpression();
 
         if (!itemCode.IsNullOrEmpty()) exp &= _.ItemCode == itemCode;
         if (!itemName.IsNullOrEmpty()) exp &= _.ItemName == itemName;
-        if (productFamilyId >= 0) exp &= _.ProductFamilyId == productFamilyId;
-        if (specFamilyId >= 0) exp &= _.SpecFamilyId == specFamilyId;
+        if (categoryId >= 0) exp &= _.CategoryId == categoryId;
         if (enable != null) exp &= _.Enable == enable;
         exp &= _.UpdateTime.Between(start, end);
         if (!key.IsNullOrEmpty()) exp &= SearchWhereByKeys(key);
@@ -410,22 +394,22 @@ public partial class ItemMaster
         /// <summary>默认供应商编码</summary>
         public static readonly Field DefaultSupplierCode = FindByName("DefaultSupplierCode");
 
-        /// <summary>LN物料组编码(ERP下发；经物料组映射表自动归产品族)</summary>
+        /// <summary>LN物料组编码(ERP下发；仅展示，不再参与归族)</summary>
         public static readonly Field ItemGroup = FindByName("ItemGroup");
 
-        /// <summary>产品族Id（0=未归属；外观/功能模板默认取产品族配置）</summary>
-        public static readonly Field ProductFamilyId = FindByName("ProductFamilyId");
+        /// <summary>产品分类Id（0=未分类；模板默认取分类配置）</summary>
+        public static readonly Field CategoryId = FindByName("CategoryId");
 
-        /// <summary>规格族Id（0=未归属；测量模板默认取规格族配置）</summary>
-        public static readonly Field SpecFamilyId = FindByName("SpecFamilyId");
+        /// <summary>产品分类名称冗余（列表/导出不JOIN；改名由服务层级联刷新）</summary>
+        public static readonly Field CategoryName = FindByName("CategoryName");
 
-        /// <summary>外观模板例外指针（0=取产品族默认；锁定方案版本）</summary>
+        /// <summary>外观模板例外指针（0=取产品分类默认；锁定方案版本）</summary>
         public static readonly Field DefaultVisualPlanId = FindByName("DefaultVisualPlanId");
 
-        /// <summary>功能模板例外指针（0=取产品族默认；锁定方案版本）</summary>
+        /// <summary>功能模板例外指针（0=取产品分类默认；锁定方案版本）</summary>
         public static readonly Field DefaultFunctionPlanId = FindByName("DefaultFunctionPlanId");
 
-        /// <summary>测量模板例外指针（0=取规格族默认；锁定方案版本）</summary>
+        /// <summary>尺寸模板例外指针（0=取产品分类默认；锁定方案版本）</summary>
         public static readonly Field DefaultDimensionPlanId = FindByName("DefaultDimensionPlanId");
 
         /// <summary>是否启用</summary>
@@ -488,22 +472,22 @@ public partial class ItemMaster
         /// <summary>默认供应商编码</summary>
         public const String DefaultSupplierCode = "DefaultSupplierCode";
 
-        /// <summary>LN物料组编码(ERP下发；经物料组映射表自动归产品族)</summary>
+        /// <summary>LN物料组编码(ERP下发；仅展示，不再参与归族)</summary>
         public const String ItemGroup = "ItemGroup";
 
-        /// <summary>产品族Id（0=未归属；外观/功能模板默认取产品族配置）</summary>
-        public const String ProductFamilyId = "ProductFamilyId";
+        /// <summary>产品分类Id（0=未分类；模板默认取分类配置）</summary>
+        public const String CategoryId = "CategoryId";
 
-        /// <summary>规格族Id（0=未归属；测量模板默认取规格族配置）</summary>
-        public const String SpecFamilyId = "SpecFamilyId";
+        /// <summary>产品分类名称冗余（列表/导出不JOIN；改名由服务层级联刷新）</summary>
+        public const String CategoryName = "CategoryName";
 
-        /// <summary>外观模板例外指针（0=取产品族默认；锁定方案版本）</summary>
+        /// <summary>外观模板例外指针（0=取产品分类默认；锁定方案版本）</summary>
         public const String DefaultVisualPlanId = "DefaultVisualPlanId";
 
-        /// <summary>功能模板例外指针（0=取产品族默认；锁定方案版本）</summary>
+        /// <summary>功能模板例外指针（0=取产品分类默认；锁定方案版本）</summary>
         public const String DefaultFunctionPlanId = "DefaultFunctionPlanId";
 
-        /// <summary>测量模板例外指针（0=取规格族默认；锁定方案版本）</summary>
+        /// <summary>尺寸模板例外指针（0=取产品分类默认；锁定方案版本）</summary>
         public const String DefaultDimensionPlanId = "DefaultDimensionPlanId";
 
         /// <summary>是否启用</summary>

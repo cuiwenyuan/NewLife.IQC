@@ -359,3 +359,58 @@ public partial class ReceiptLine
         }
     }
 }
+
+/// <summary>产品分类的数据层查询（Doc/13 v2.0）。</summary>
+public partial class ItemCategory
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按分类名称精确查（名称即业务码，唯一索引）。直查库，不读缓存。</summary>
+        /// <param name="name">分类名称。</param>
+        /// <returns>命中的分类；未找到返回 null。</returns>
+        public static ItemCategory FindByName(String name)
+        {
+            if (name.IsNullOrEmpty()) return null;
+
+            var list = FindAll(_.Name == name.Trim(), null, null, 0, 1);
+            return list == null || list.Count == 0 ? null : list[0];
+        }
+
+        /// <summary>取全部启用的分类（含未删除），按名称升序。</summary>
+        /// <returns>启用分类列表；无数据返回空列表。</returns>
+        public static IList<ItemCategory> FindAllEnabled()
+            => FindAll(_.Enable == true & _.Deleted == 0, "Name Asc", null, 0, 0) ?? [];
+    }
+}
+
+/// <summary>物料主数据的数据层查询（应用层拼条件的唯一入口）。</summary>
+public partial class ItemMaster
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按料号精确查，直查库不读缓存（ERP 同步写入后必须立即读到）。</summary>
+        /// <param name="itemCode">料号。</param>
+        /// <returns>命中的料号；未找到返回 null。</returns>
+        public static ItemMaster FindByCode(String itemCode)
+        {
+            if (itemCode.IsNullOrEmpty()) return null;
+
+            var list = FindAll(_.ItemCode == itemCode.Trim(), null, null, 0, 1);
+            return list == null || list.Count == 0 ? null : list[0];
+        }
+
+        /// <summary>按产品分类取料号，直查库不读缓存。</summary>
+        /// <param name="categoryId">分类 Id；0 = 未分类。</param>
+        /// <returns>该分类下的料号列表。</returns>
+        public static IList<ItemMaster> FindAllByCategoryId(Int32 categoryId)
+            => FindAll(_.CategoryId == categoryId, "ItemCode Asc", null, 0, 0) ?? [];
+
+        /// <summary>统计某分类下的料号数（产品分类页展示用）。</summary>
+        /// <param name="categoryId">分类 Id。</param>
+        /// <returns>料号数。</returns>
+        public static Int32 CountByCategoryId(Int32 categoryId)
+            => (Int32)FindCount(_.CategoryId == categoryId);
+    }
+}

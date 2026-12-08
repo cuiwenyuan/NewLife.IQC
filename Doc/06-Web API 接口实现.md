@@ -46,11 +46,19 @@ Controller 层是**最薄的一层**，只做四件事：
 | ---------------------------------------- | -------- | --------------------------- | ------------------------------------------------------------- |
 | `/api/inspect-plan?itemCode={code}`      | GET      | `InspectPlanController` | 查询物料默认已发布方案的适用项                                               |
 | `/api/item-masters`                      | GET      | `ItemMasterController` | 物料主数据列表（启用项 + 关键字过滤）                                          |
-| `/api/Basics/{四页}/Capability` | GET | `IqcOpsController` | 四运维页共通：权限探测 `canWrite/canDelete/operatorName`；页面只按此显隐写按钮，不硬编码菜单 ID |
+| `/api/Basics/{自建页}/Capability` | GET | `IqcOpsController` | 自建运维页共通：权限探测 `canWrite/canDelete/operatorName`；页面只按此显隐写按钮，不硬编码菜单 ID |
+| `/api/Basics/ItemCategory/Board` | GET | `ItemCategoryController` | 产品分类列表 + 已发布模板选项 + `canWrite/canBindPlans`（`EnterResult`） |
+| `/api/Basics/ItemCategory/Save` | POST | `ItemCategoryController` | 新建/改名分类，改名级联刷新料号 `CategoryName`（`EnterResult`） |
+| `/api/Basics/ItemCategory/SetEnable` | POST | `ItemCategoryController` | 停用/启用分类；**禁止物理删除**（`EnterResult` + `X-Confirm`） |
+| `/api/Basics/ItemCategory/BindPlans` | POST | `ItemCategoryController` | 绑定分类默认外观/尺寸/功能模板，0=清空（`ConfigurePlan`） |
+| `/api/Basics/ItemCategory/RefreshNames` | POST | `ItemCategoryController` | 重算全部料号分类冗余名（`EnterResult` + `X-Confirm`） |
+| `/api/Basics/ItemMaster/Board` | GET | `ItemMasterController` | 料号列表 + 分类选项 + 已发布模板选项（`EnterResult`） |
+| `/api/Basics/ItemMaster/Save` | POST | `ItemMasterController` | 新建/更新料号基础字段与产品分类，表单强制分类必选（`EnterResult`） |
+| `/api/Basics/ItemMaster/BindPlans` | POST | `ItemMasterController` | 设置料号三槽位，表单强制外观模板必选（`ConfigurePlan`） |
+| `/api/Basics/ItemMaster/Toggle` | POST | `ItemMasterController` | 停用/启用料号（`EnterResult`） |
 | `/api/Basics/InspectPlanBinding/Board`                      | GET      | `InspectPlanBindingController` | 方案绑定看板：方案库（含引用计数）+ 全部料号的绑定现状（供后台 `/Basics/InspectPlanBinding`） |
 | `/api/Basics/InspectPlanBinding/Publish` | POST | `InspectPlanBindingController` | 发布方案版本（本行 `Published`，同编码其它已发布版本自动 `Freezed`；`ConfigurePlan`） |
 | `/api/Basics/InspectPlanBinding/Bind` | POST | `InspectPlanBindingController` | 批量设置料号默认方案（`planId=0` 解绑；任一条非法则整批不落库；`ConfigurePlan`） |
-| `/api/Basics/InspectPlanBinding/BindFamilyDefault` | POST | `InspectPlanBindingController` | 设置族默认模板（产品族：外观/功能；规格族：测量；`planId=0` 清空；`ConfigurePlan`） |
 | `/api/Basics/InspectPlanBinding/Rebind` | POST | `InspectPlanBindingController` | 按版本批量换绑（引用原版本的全部料号切到目标版本；`ConfigurePlan`） |
 | `/api/Basics/DimensionSpecImport/Template` | GET | `DimensionSpecImportController` | 下载尺寸规格长表 Excel 模板（含示例行与填写说明，见《14》；`ConfigurePlan`） |
 | `/api/Basics/DimensionSpecImport/Import` | POST | `DimensionSpecImportController` | 上传长表 xlsx 导入（multipart `file`；逐行校验、整批落库、错误行反馈；`ConfigurePlan`） |
@@ -60,8 +68,7 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/Basics/DimensionSpecImport/Export?itemCode=` | GET | `DimensionSpecImportController` | 导出单料号规格 xlsx（改料号后再导入；`ConfigurePlan`） |
 | `/api/plan-resolve/missing-specs?itemCode=` | GET   | `PlanResolveController` | 缺规格预检：测量模板适用但规格缺失/停用的测量项清单（Doc/18 P2；续录/继续检验场景补录面板用）        |
 | `/api/Basics/DimensionSpecImport/Quick` | POST | `DimensionSpecImportController` | 就地补录尺寸规格（检验录入页弹窗；一次一料号全部缺项，偏差↔上下限互推；`EnterResult`；Doc/18 P2） |
-| `/api/Basics/DimensionSpecImport/SpecFamilies` | GET | `DimensionSpecImportController` | 规格族下拉数据源（补录面板「归入规格族」；`EnterResult`；Doc/18 P2） |
-| `/api/Basics/DimensionSpecImport/FamilyReference` | GET | `DimensionSpecImportController` | 同规格族其他料号的已录规格（补录面板参照，不作默认；`EnterResult`；Doc/18 P3） |
+| `/api/Basics/DimensionSpecImport/Categories` | GET | `DimensionSpecImportController` | 产品分类下拉数据源（补录面板「补产品分类」；`EnterResult`；Doc/18） |
 | `/api/Basics/DimensionSpecImport/Stats` | GET | `DimensionSpecImportController` | 规格维护统计条（落在规格导入自建页顶部；`ConfigurePlan`；Doc/18 §4.3） |
 | `/api/gauge/options`                     | GET      | `GaugeController` | 量具下拉数据源：启用且在用的量具 + 校准状态徽标口径（Doc/19 C-6；EnterResult）             |
 | `/api/gauge/stats`                       | GET      | `GaugeController` | 量具台账统计条：在用 / 30 天内到期 / 已过期（Doc/19；ConfigurePlan）                       |
@@ -98,7 +105,6 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/Basics/DataPull/PullSuppliers`                    | POST     | `DataPullController` | 内部接口：手动拉取供应商主数据（API-08；`ConfigurePlan` 权限）                            |
 | `/api/Basics/DataPull/PullItemMasters`                 | POST     | `DataPullController` | 内部接口：手动拉取物料主数据（API-09；`ConfigurePlan` 权限）                              |
 | `/api/Basics/DataPull/Status`                       | GET      | `DataPullController` | 内部接口：拉取配置是否就绪 + 三条链路上次水位与摘要                                    |
-| `/api/Basics/FamilyRecalc/Recalc` | POST | `FamilyRecalcController` | 重算归族：按物料组映射给空缺料号补产品族（只填空缺、不覆盖人工）；`ConfigurePlan` + `X-Confirm: Recalc` |
 | `/api/report/supplier`                   | GET      | `ReportController` | 供应商只读报告（按 SupplierCode 精确隔离，PO Line 层级，不含 Sequence/逐件/内部判定）             |
 | `/api/integrations/suppliers`            | POST     | `IntegrationController` | 外部接口：供应商主数据批量 Upsert（FR-09 API-02，A2）                              |
 | `/api/integrations/item-masters`         | POST     | `IntegrationController` | 外部接口：物料主数据批量 Upsert（FR-09 API-03，A3）                               |
@@ -452,13 +458,13 @@ X-IQC-Token: {Token}
   "missingSpecs": [
     { "inspectItemCode": "D002", "itemName": "孔径", "equipment": "塞规" }
   ],
-  "specFamilyId": 3
+  "categoryId": 3
 }
 ```
 
 - **`items`**：适用检验项（已排除物料级 N/A）。**v2.53（Doc/18 P2）起缺规格的测量项不再让请求 400，而是从 `items` 剔除、进 `missingSpecs`**——收货预建单同口径（缺项跳过不建快照行，警告记入 `MissingSpecWarnings`），否则收货建单会整单失败、就地补录没有入场机会。
 - **`missingSpecs`**：缺规格测量项清单（`inspectItemCode` / `itemName` / `equipment` 字典默认检具），空 = 全部就绪。前端在尺寸区显示「规格待补 N 项」并在阶段三出补录横幅，点开就地补录弹窗（见 §3.1.1 补录端点）。
-- **`specFamilyId`**：料号当前规格族 Id（0=未归属），作为补录面板「归入规格族」的预选值。
+- **`categoryId`**：料号当前产品分类 Id（0=未分类），作为补录面板「补产品分类」的预选值。
 
 ### 状态码
 
@@ -530,7 +536,7 @@ X-IQC-Token: {Token}
 
 **权限**：全部要求 `IqcPermission.ConfigurePlan`（QE / 主管），与「配置检验方案」同口径。
 
-**页面**：`GET /Basics/InspectPlanBinding`（Cube 后台，Menu 61「方案绑定」）由 IQC 自建皮肤 SPA 承载（`web/apps/iqc/src/views/Basics/InspectPlanBinding/`），`ContentResult` 内联页已于 2026-12-06 删除 —— 页面分四段页签「方案库（含引用计数、发布）/ 产品族默认 / 规格族默认 / 料号例外」，改动标黄存为待存变更集，底部「批量换版」二次确认后落库；`Index()` 只 `Redirect` 到 SPA 路由，数据走 `GET /api/Basics/InspectPlanBinding/Board`。
+**页面**：`GET /Basics/InspectPlanBinding`（Cube 后台，Menu 61「方案绑定」）由 IQC 自建皮肤 SPA 承载（`web/apps/iqc/src/views/Basics/InspectPlanBinding/`），`ContentResult` 内联页已于 2026-12-06 删除 —— 页面分四段页签「方案库（含引用计数、发布）/ 产品分类默认 / 料号例外 / 批量换版」，改动标黄存为待存变更集，底部「批量换版」二次确认后落库；`Index()` 只 `Redirect` 到 SPA 路由，数据走 `GET /api/Basics/InspectPlanBinding/Board`。
 
 **看板字段说明**：`plans[].bindingCount` 为该版本被多少料号引用；`items[].planAvailable` 为 `false` 且 `defaultPlanId>0` 表示「绑了但不可用」（方案被冻结/停用），这类料号建单会挂起，页面用红点标出。
 
@@ -568,7 +574,7 @@ X-IQC-Token: {Token}
 与 `GET /api/inspect-plan` 的差别：不解析完整方案、不要求已绑默认方案可用，只回答「缺哪些测量项规格」——供草稿续录/继续检验场景按需拉取待补清单（方案查询响应里的 `missingSpecs` 只在建单配置时带出）。
 
 ```json
-{ "itemCode": "M002", "specFamilyId": 3,
+{ "itemCode": "M002", "categoryId": 3,
   "missing": [ { "inspectItemCode": "D002", "itemName": "孔径", "equipment": "塞规" } ] }
 ```
 
@@ -585,7 +591,7 @@ X-IQC-Token: {Token}
 ```json
 {
   "itemCode": "M002",
-  "specFamilyId": 3,
+  "categoryId": 3,
   "rows": [
     { "inspectItemCode": "D002", "stdValue": 10, "upperDeviation": 0.05, "lowerDeviation": -0.05,
       "unit": "mm", "equipment": "塞规", "referenceValue": null, "decimalPlaces": 2 }
@@ -595,17 +601,16 @@ X-IQC-Token: {Token}
 
 - **行校验**：项目码必填且文件内去重、`stdValue` 必填、偏差↔上下限**至少给一侧**（给了偏差按标准值换算成上下限；给了上下限直接用）。
 - **回落**：`unit`/`equipment` 空则沿用检验项目字典默认；`decimalPlaces` 缺省 2；新行 `includeUpper/Lower=true`。
-- **归规格族**：`specFamilyId>0` 且料号当前未归属（=0）时写入——**只填空缺、不覆盖人工**，与 ItemGroup 归族同语义。
+- **补产品分类**：`categoryId>0` 且料号当前未分类（=0）时写入——**只填空缺、不覆盖人工**（Doc/13 v2.0）。
 - **落库**：upsert + ChangeLog（键 `itemCode|inspectItemCode`，与 Excel 导入同口径）；成功后清 `ItemDimensionSpec` 与 `ItemMaster` 缓存。
 - 响应：`{ success, message, inserted, updated, specFamilyBound, errors[] }`；任一行校验失败 → 400 + 同一 DTO（`errors` 为明细），整批未落库。
 
-**3）规格族下拉 `GET /api/Basics/DimensionSpecImport/spec-families`**：`[{ id, familyCode, familyName, dimensionPlanTitle }]`（启用族 + 其默认测量模板标题）。
+**3）产品分类下拉 `GET /api/Basics/DimensionSpecImport/Categories`**：`[{ id, name, dimensionPlanTitle }]`（启用分类 + 其默认尺寸模板标题）。
 
-**4）同族参考 `GET /api/Basics/DimensionSpecImport/family-reference?specFamilyId=&excludeItemCode=`**（P3）：同规格族**其他料号**已录的启用规格行 `[{ itemCode, itemName, inspectItemCode, inspectItemName, stdValue, upperLimit, lowerLimit, unit, equipment }]`——只作参照不作默认（数值随料号不同不可照抄）；`specFamilyId=0` 返回空数组。
 
-**5）统计条 `GET /api/Basics/DimensionSpecImport/stats`**（`ConfigurePlan`）：`{ enabledItems, withSpecFamily, incompleteItems }`。`incompleteItems` 口径 = 已归规格族、且其测量模板适用的 Dimension 测量项数 > 已有启用规格行数的料号数；落在规格导入自建页 `/Basics/DimensionSpecImport` 顶部（批量取数分组，不逐料号查询）。
+**5）统计条 `GET /api/Basics/DimensionSpecImport/stats`**（`ConfigurePlan`）：`{ enabledItems, withCategory, incompleteItems }`。`incompleteItems` 口径 = 已配产品分类、且其尺寸模板适用的 Dimension 测量项数 > 已有启用规格行数的料号数；落在规格导入自建页 `/Basics/DimensionSpecImport` 顶部（批量取数分组，不逐料号查询）。
 
-**前端闭环**：方案响应 `missingSpecs` / 预检拉取 → 阶段二尺寸区「规格待补 N 项」按钮 + 阶段三横幅 → 补录弹窗（规格族下拉预选 + 同族参考折叠表）→ 成功后 `applyQuickAddedItems` **就地并入本次检验项集合**（不整体刷新，保住手工配置；预建单快照缺项也由此补加）。提交端兜底：`POST /api/inspection-order` 拒绝「Dimension 且标准值/上下限全空」的项（§4）。
+**前端闭环**：方案响应 `missingSpecs` / 预检拉取 → 阶段二尺寸区「规格待补 N 项」按钮 + 阶段三横幅 → 补录弹窗（产品分类下拉预选）→ 成功后 `applyQuickAddedItems` **就地并入本次检验项集合**（不整体刷新，保住手工配置；预建单快照缺项也由此补加）。提交端兜底：`POST /api/inspection-order` 拒绝「Dimension 且标准值/上下限全空」的项（§4）。
 
 ### 量具台账端点（2026-12-03，Doc/19 C-6）
 
@@ -1661,7 +1666,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | DI 守卫 1 项：反射扫描全部控制器构造函数，禁止裸 `*Options` 参数（容器里只有 `IOptions<T>`）；并断言确实扫到了参数，避免测试形同虚设 | `DependencyInjectionTests` |
 | 整改 8 项：登记快照与默认值 / 只有拒收或让步单可登记 / `Cause` 必填与超长 / `Pass` 闭环 `Fail` 保持 Open / 验证必须给批号且结论限定枚举 / 闭环后不可改不可重复验证 / 按 RC 行带出未闭环跨单 / 控制器 400-404-正常路径（`RectificationTests` 8 项） | C-10 `RectificationService` |
 
-> 测试总数的逐批递增（47 → 290 → … → 388）不再逐条罗列，**明细见 Git 历史**；当前基线 396/396，分项守护见《07》。
+> 测试总数的逐批递增（47 → 290 → … → 401）不再逐条罗列，**明细见 Git 历史**；当前基线 401/401，分项守护见《07》。
 
 ### 端到端冒烟（真实宿主 + SQLite，7 项全通）
 
@@ -1956,7 +1961,7 @@ X-Token: <token>                → 401
 > **为何不直接用 `EntityAuthorize(PermissionFlags)`**：Cube 6.16 的 `PermissionFlags` 仅 `None/Detail/Insert/Update/Delete/All`
 > 五个粗粒度位，无法区分「提交」与「审核」、「查看报告」与「发送报告」；带权限位的 `EntityAuthorize` 还要求菜单存在，否则拒绝。
 > 把每个动作映射成一条隐藏菜单既保留了魔方的授权模型，又能表达细粒度动作 —— 管理员在同一个界面里配，不需要理解两套权限。
-> **两层口径（2026-12-06 复查定稿，四个运维页踩过坑）**：`[EntityAuthorize]` 只管**登录态**，动作权限一律由 `[IqcPermission]` 判定，两者叠加、不可互相替代。
+> **两层口径（2026-12-06 复查定稿，运维页踩过坑；现为五个自建页）**：`[EntityAuthorize]` 只管**登录态**，动作权限一律由 `[IqcPermission]` 判定，两者叠加、不可互相替代。
 > 四个 Cube 运维页是非实体控制器，菜单上的「查看/修改」位只表达「能否进这一页」，用它替代业务权限点会让只有 `IQC_ConfigurePlan` 的 QE/主管按钮消失、接口 403。
 > 因此 `IqcOpsController.CanWrite` = 本页 `WritePermissions` 命中 ∪ 菜单「修改」位（兜底换库场景），与端点特性同判据；20 个动作的口径表见《21》§4.6，并由 `IqcOpsContractTests` 逐动作锁定。
 >
@@ -2140,7 +2145,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 **人工确认**
 
 8. MVC 版配 `OAuthApp`（`Enable=1` + `Scopes` 含 `password`）；WebAPI 版配 `CubeSetting` 的令牌项。
-9. 切换后重跑：`dotnet build` → `dotnet test`（当前基线 396/396，见《07》）→ 前端 `npm run typecheck && npm run build` → 登录冒烟。
+9. 切换后重跑：`dotnet build` → `dotnet test`（当前基线 401/401，见《07》）→ 前端 `npm run typecheck && npm run build` → 登录冒烟。
 
 ### 12.5 已知残留（不影响切换，但要知道）
 
@@ -2172,14 +2177,14 @@ VITE_PROXY_TARGET=http://localhost:5131
 
 按用户决策「WebAPI 版是魔方大方向」，正式把包从 `NewLife.Cube.Core` 换成 `NewLife.Cube` + 皮肤包 `NewLife.Cube.Vue`。切换前重做了全库复核（当时 330 项单测），结论与改动如下。
 
-> **历史提示**：本节记录的「三条显式路由 + `iqc_at` Cookie 桥」是 2026-12-01 的过渡方案，**2026-12-06 已被 IQC 自建皮肤微应用取代**（Doc/21）：显式路由已删、Cookie 桥与 5 项测试已删、四页改走菜单 SPA 路由 + Bearer。保留本节仅用于追溯切换决策与打包矩阵，不要按此实施。
+> **历史提示**：本节记录的「三条显式路由 + `iqc_at` Cookie 桥」是 2026-12-01 的过渡方案，**2026-12-06 已被 IQC 自建皮肤微应用取代**（Doc/21）：显式路由已删、Cookie 桥与 5 项测试已删、自建页改走菜单 SPA 路由 + Bearer（当时四页，现为五页）。保留本节仅用于追溯切换决策与打包矩阵，不要按此实施。
 
 **复核方式**：临时换包编译 → 跑单测 → 起两个版本宿主（同机同库）做端点 A/B → 还原。之后按结论正式切换。
 
 | 检查项 | 结果 |
 |---|---|
 | Web / Tests 编译（WebAPI 版） | 0 警告 0 错误，业务代码一行未改 |
-| 后端单测 | 切换时 330/330，随后续功能与守卫逐步累积，当前基线 **396/396**（见《07》） |
+| 后端单测 | 切换时 330/330，随后续功能与守卫逐步累积，当前基线 **401/401**（见《07》） |
 | 宿主启动 | 正常连 SQL Server，日志 `Enabled SPA skin: Vue3 + Element Plus (Vue)` |
 
 **运行期 A/B（未登录）**
@@ -2195,7 +2200,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 
 **切换带来的两个真问题与处理**
 
-> **这两条临时方案已于 2026-12-06 撤销**：四个运维页改由 IQC 自建 Cube 皮肤承载、菜单直达（见《21》），
+> **这两条临时方案已于 2026-12-06 撤销**：原四个运维页改由 IQC 自建 Cube 皮肤承载、菜单直达（现为五页，见《21》），
 > `TokenCookieBridgeMiddleware`、`iqc_at` Cookie 桥、`Program.cs` 里三条显式 `MapControllerRoute` 与 `TokenCookieBridgeTests` **全部删除**。
 > 下面保留的是当时的原因与判据（排错时仍会遇到「导航带不了 Bearer」这一类问题），现行做法以《21》§3 为准。
 

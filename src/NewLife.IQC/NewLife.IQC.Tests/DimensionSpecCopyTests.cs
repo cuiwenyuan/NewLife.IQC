@@ -163,19 +163,20 @@ public class DimensionSpecCopyTests
         finally { TestDb.Cleanup(dbPath); }
     }
 
-    [Fact(DisplayName = "规格复制：源走规格族默认时，连带复制写入实际模板而非 0")]
+    [Fact(DisplayName = "规格复制：源走产品分类默认时，连带复制写入实际模板而非 0")]
     public void Copy_InheritedPlan_UsesResolvedId()
     {
         var dbPath = TestDb.NewDb();
         try
         {
-            var plan = SeedDimensionPlan("PD-FAMILY");
-            var family = new SpecFamily { FamilyCode = "SF-COPY", FamilyName = "规格族", DefaultDimensionPlanId = plan.Id, Enable = true };
-            family.Insert();
+            var plan = SeedDimensionPlan("PD-CATEGORY");
+            var category = new ItemCategory { Name = "复制分类", DefaultDimensionPlanId = plan.Id, Enable = true };
+            category.Insert();
             SeedItem("SRC"); SeedItem("T1");
             var src = ItemMaster.FindByItemCode("SRC");
-            src.SpecFamilyId = family.Id;
-            src.Update(); // 源槽位 0，走规格族默认
+            src.CategoryId = category.Id;
+            src.CategoryName = category.Name;
+            src.Update(); // 源槽位 0，走产品分类默认
             SeedSpec("SRC", "D-LEN", 100m, 100.1m, 99.9m);
 
             var result = new DimensionSpecCopyService().Copy("SRC", "T1", [],

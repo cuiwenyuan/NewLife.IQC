@@ -1,20 +1,22 @@
 # Cube 自建皮肤与运维页升级
 
-> 版本：v1.3 ｜ 日期：2026-12-07 ｜ 状态：已落地（代码 + `web/dist` 入库；已提交 Git）；本版补皮肤嵌入资源命名约束与 `SkinResourceTests` 3 项守卫
-> 参考：`cuiwenyuan/NewLife.EFBM` 的 `Doc/前端皮肤基线升级计划.md`、`src/EFBM.CubeSkin` 及四个运维页源码。
+> 版本：v1.4 ｜ 日期：2026-12-08 ｜ 状态：已落地（代码 + `web/dist` 入库；5 个自建页）；本版产品分类重构——`/Basics/ItemMaster`、`/Basics/ItemCategory` 上线路，`/Basics/FamilyRecalc` 废弃，权限动作口径 20→26，`Doc/sql/36` 已在开发库执行
+> 参考：`cuiwenyuan/NewLife.EFBM` 的 `Doc/前端皮肤基线升级计划.md`、`src/EFBM.CubeSkin` 及原四个运维页源码。
 > 历史版本记录：仅保留本轮决策，后续演进见 Git 历史 `git log --follow Doc/21-Cube自建皮肤与运维页升级.md`。
 
-> v1.2 要点：恢复「登录态 + 细粒度业务权限点」两层口径（`canWrite` 与端点同判据，20 个动作口径表见 §4.6，契约测试锁定）；`web/dist` 入库并加编译期校验；下载端点先判 `content-type` 再落盘。
+> v1.4 要点：五个自建页统一继承 `IqcOpsController`；料号维护与分类维护均为点选页，分类 / 外观模板在表单层必选而数据库允许 0（0 = 该类不检）；`ItemCategory.Name` 唯一索引即业务码，改名级联刷新料号冗余名。
+> v1.3 要点：补皮肤嵌入资源命名约束（`%(RecursiveDir)` 双替换）与 `SkinResourceTests` 3 项守卫。
+> v1.2 要点：恢复「登录态 + 细粒度业务权限点」两层口径（`canWrite` 与端点同判据，原 20 个动作口径表见 §4.6，现为 26 个，契约测试锁定）；`web/dist` 入库并加编译期校验；下载端点先判 `content-type` 再落盘。
 
 ## 1. 背景与结论
 
-IQC 的四个 Cube 后台运维页长期以 `Content(PageHtml)` / Razor 直出，登录态靠 `iqc_at` Cookie 桥还原 Bearer；菜单因官方 Vue 皮肤无法打开非实体控制器页而被隐藏，只能地址栏直达。跨站独立部署时 Cookie 桥受 `SameSite` 限制，页面会 401。
+IQC 的原四个 Cube 后台运维页长期以 `Content(PageHtml)` / Razor 直出，登录态靠 `iqc_at` Cookie 桥还原 Bearer；菜单因官方 Vue 皮肤无法打开非实体控制器页而被隐藏，只能地址栏直达。跨站独立部署时 Cookie 桥受 `SameSite` 限制，页面会 401。本轮产品分类改造后扩展为五个自建页，但统一沿用这套「菜单 + SPA + JSON」链路。
 
 参考 EFBM 已落地的做法，本轮采用**方案 A：完整自建 Cube 皮肤**：
 
 1. 新增独立皮肤工程 `NewLife.IQC.CubeSkin`，实现 `ICubeSkin`，前端产物嵌入 DLL。
 2. 官方 Vue 皮肤 DLL 与 IQC 自建皮肤 DLL **共存**；通过 `Iqc:SpaSkin` 切换，同一时刻只提供一套资源。
-3. 四个运维页迁入皮肤微应用 `apps/iqc`，后端控制器只提供 JSON 接口与 `Capability`，不再输出 HTML。
+3. 五个运维页迁入皮肤微应用 `apps/iqc`（新增料号维护、产品分类维护，废弃重算归族），后端控制器只提供 JSON 接口与 `Capability`，不再输出 HTML。
 4. 菜单 URL 回归 `/Basics/{Controller}`、`Visible=true`、`NewWindow=false`，从 Cube 后台菜单可直接进入。
 5. 业务 API 认证统一走 Bearer；删除 `TokenCookieBridgeMiddleware` 与 `Program.cs` 中 5 条自建页显式路由。
 
@@ -23,11 +25,12 @@ IQC 的四个 Cube 后台运维页长期以 `Content(PageHtml)` / Razor 直出�
 | 页面 | 原实现 | 新实现 |
 |---|---|---|
 | 主数据拉取 | `DataPullController` 内联 HTML，调用 `/api/sync/*` | `apps/iqc/src/views/Basics/DataPull/`，调用 `/api/Basics/DataPull/*` |
-| 分类模板绑定 | `InspectPlanBindingController` 内联 HTML，调用 `/api/plan-binding` | `apps/iqc/src/views/Basics/InspectPlanBinding/`，调用 `/api/Basics/InspectPlanBinding/*` |
-| 尺寸规格导入 | `DimensionSpecImportController` + Razor，调用 `/api/dimension-spec` | `apps/iqc/src/views/Basics/DimensionSpecImport/`，调用 `/api/Basics/DimensionSpecImport/*`（含 quick/模板/导入/统计与下载） |
-| 重算归族 | `ItemMasterController.FamilyRecalc[Post]` 内联小页 | 独立 `FamilyRecalcController`，路由 `/Basics/FamilyRecalc` 与 `/api/Basics/FamilyRecalc/*` |
+| 分类模板绑定 | `InspectPlanBindingController` 内联 HTML，调用 `/api/plan-binding` | `apps/iqc/src/views/Basics/InspectPlanBinding/`，调用 `/api/Basics/InspectPlanBinding/*`；「族默认模板」页签改为「产品分类默认」 |
+| 尺寸规格导入 | `DimensionSpecImportController` + Razor，调用 `/api/dimension-spec` | `apps/iqc/src/views/Basics/DimensionSpecImport/`，调用 `/api/Basics/DimensionSpecImport/*`（含 quick/模板/导入/统计与下载；就地补录按 `CategoryId`） |
+| 料号维护 | `ItemMasterController` Cube 通用表单 + 独立「重算归族」小页 | `apps/iqc/src/views/Basics/ItemMaster/`，调用 `/api/Basics/ItemMaster/*`；产品分类 / 外观模板点选必选 |
+| 产品分类 | 无（旧族表由 Cube 通用表单维护） | `apps/iqc/src/views/Basics/ItemCategory/`，调用 `/api/Basics/ItemCategory/*`；分类承载三张默认模板，禁止物理删除 |
 
-旧 `SyncController` / `PlanBindingController` / `DimensionSpecController` 的运维页端点不再保留；业务前端仍在用的「缺规格就地补录」等能力改为指向新控制器端点并同步更新前端调用。
+旧 `SyncController` / `PlanBindingController` / `DimensionSpecController` 的运维页端点不再保留；`FamilyRecalcController` 与 `views/Basics/FamilyRecalc/` 随 Doc/13 v2.0 删除。业务前端仍在用的「缺规格就地补录」等能力改为指向新控制器端点并同步更新前端调用。
 
 ## 3. 架构链路
 
@@ -74,8 +77,8 @@ Cube 菜单 URL /Basics/X
 16. 统一响应 `{code,message,data}`，`code=0` 表示成功；字段名保持小写，避免 Cube 改 JsonOptions 后前端静默取到 `undefined`。
 17. 权限由服务端 `Capability` 下发 `canWrite/canDelete/operatorName`，前端只按结果隐藏按钮，不硬编码菜单 ID。`canWrite` 的判据必须与写动作上的授权特性**同源**，否则会出现「按钮能点、接口 403」。
 18. 写操作二次确认走 `X-Confirm` 头；确认与权限正交，确认防手滑，权限由授权特性判定。
-19. 权限分两层，缺一不可：`[EntityAuthorize]` 只管**登录态**，细粒度动作由 `[IqcPermission(IqcPermission.Xxx)]` 判定（`IQC_*` 隐藏权限菜单 + 角色授权）。四个运维页是**非实体控制器**，菜单位（查看/修改）只表达「能否进这一页」，表达不了「能否配置方案 / 能否创建检验单」，所以**不能用 `PermissionFlags` 代替业务权限点**。
-20. 迁移前后权限点必须一一对应：`PullReceipts`→`CreateOrder`、主数据拉取/方案绑定/规格导入导出→`ConfigurePlan`、`Status`/`Quick`/`SpecFamilies`/`FamilyReference`→`EnterResult`。已由 `IqcOpsContractTests.OpsActions_MustKeepLegacyBusinessPermission` 锁定，改特性会红。
+19. 权限分两层，缺一不可：`[EntityAuthorize]` 只管**登录态**，细粒度动作由 `[IqcPermission(IqcPermission.Xxx)]` 判定（`IQC_*` 隐藏权限菜单 + 角色授权）。五个运维页是**非实体控制器**，菜单位（查看/修改）只表达「能否进这一页」，表达不了「能否配置方案 / 能否创建检验单」，所以**不能用 `PermissionFlags` 代替业务权限点**。
+20. 迁移前后权限点必须一一对应：`PullReceipts`→`CreateOrder`、主数据拉取/方案绑定/规格导入导出/料号模板绑定→`ConfigurePlan`、`Status`/`Quick`/`Categories`/料号基础字段与分类/分类 CRUD 与启停→`EnterResult`。当前 26 个动作口径已由 `IqcOpsContractTests.OpsActions_MustKeepLegacyBusinessPermission` 锁定，改特性会红。
 21. 旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 运维端点删除；业务前端调用同步改到新端点。
 
 ### 4.5 前端请求与安全
@@ -90,26 +93,27 @@ Cube 菜单 URL /Basics/X
 | 页面 | 读接口 | 写接口 | 业务权限点 | 备注 |
 |---|---|---|---|---|
 | DataPull | `Capability`、`Status` | `PullReceipts`、`PullSuppliers`、`PullItemMasters` | `Status`=EnterResult；`PullReceipts`=CreateOrder；主数据=ConfigurePlan | `since` 为可选 query；成功刷新水位 |
-| InspectPlanBinding | `Capability`、`Board` | `Publish`、`Bind`、`BindFamilyDefault`、`Rebind` | 全部 `ConfigurePlan` | 除 Publish 外走 JSON DTO；换版前端二次确认 |
-| DimensionSpecImport | `Capability`、`Sources`、`Rows`、`Stats`、`SpecFamilies`、`FamilyReference` | `Import`（multipart `file`）、`Copy`、`Quick` | 维护类 `ConfigurePlan`；`Quick`/`SpecFamilies`/`FamilyReference`=`EnterResult` | 模板/导出走 `Template`、`Export` 文件流；blob + `content-disposition` 下载 |
-| FamilyRecalc | `Capability` | `Recalc` | `ConfigurePlan`（迁移前仅要求登录，本次收紧） | 必须带 `X-Confirm: Recalc`；只填空缺产品族 |
+| InspectPlanBinding | `Capability`、`Board` | `Publish`、`Bind`、`Rebind` | 全部 `ConfigurePlan` | 产品分类默认改在分类页绑定；换版前端二次确认 |
+| DimensionSpecImport | `Capability`、`Sources`、`Rows`、`Stats`、`Categories` | `Import`（multipart `file`）、`Copy`、`Quick` | 维护类 `ConfigurePlan`；`Quick`/`Categories`=`EnterResult` | 模板/导出走 `Template`、`Export` 文件流；blob + `content-disposition` 下载 |
+| ItemMaster | `Capability`、`Board` | `Save`、`Toggle`（`EnterResult`）、`BindPlans`（`ConfigurePlan`） | 两层权限；分类与外观模板在表单层必选，0 = 该类不检 | 只列已发布且启用的模板；改名级联由分类页触发 |
+| ItemCategory | `Capability`、`Board` | `Save`、`SetEnable`、`RefreshNames`（`EnterResult`）、`BindPlans`（`ConfigurePlan`） | 两层权限；写操作按动作带 X-Confirm | 分类不允许物理删除；`Name` 唯一索引即业务码；改名级联刷新料号冗余名 |
 
 `Capability` 自身只要求登录 + 本页 `Detail`；`canWrite` = 命中本页声明的业务权限点，或拥有当前菜单「修改」位（兜底换库场景）。
 
-业务 SPA 仍在用的三个端点已同步改址：`POST /api/Basics/DimensionSpecImport/Quick`、`GET /api/Basics/DimensionSpecImport/SpecFamilies`、`GET /api/Basics/DimensionSpecImport/FamilyReference`。
+业务 SPA 仍在用的端点已同步改址：`POST /api/Basics/DimensionSpecImport/Quick`、`GET /api/Basics/DimensionSpecImport/Categories`；请求/返回字段 `specFamilyId` / `specFamilyBound` 分别改为 `categoryId` / `categoryBound`。
 
 ## 5. 验收
 
 - [x] 基线校验脚本退出码 0（535 文件、跳过 5 个定制文件）；`NewLife.Cube.Vue.dll` 与 `NewLife.IQC.CubeSkin.dll` 均参与编译。
-- [x] `GET /` 实测：`IQC` → `index-DVLZA6Im.js`、`Vue` → `index-CFG7Bx-u.js`；`iqc-*.js` 与四页 chunk 在 IQC 下 200、Vue 下 404。
-- [x] 四个页面均有 `DefaultListPage.vue` + `index.vue`，菜单 URL 与深链共用组件；启动日志确认 3 项菜单被校正、幽灵基类菜单被清理；数据库核对 60/61/85/91 四条 URL 正确。
+- [x] `GET /` 实测：IQC 当前入库 `dist/index.html` 指向 `index-hkhWY-_2.js`，Vue 回退历史实测 `index-CFG7Bx-u.js`；两套 hash 不同，新 `dist` 含 `iqc-*.js` 与五个自建页 chunk（`ItemCategory`、`ItemMaster` 已入产物）。
+- [x] 五个页面均有 `DefaultListPage.vue` + `index.vue`，菜单 URL 与深链共用组件；启动日志确认菜单被校正、幽灵基类菜单被清理；数据库核对 60/65/66/69/92 五条 URL 正确。
 - [ ] 管理员/只读账号按钮显隐、401 回跳带 redirect、模板下载/Excel 导入/二次确认浏览器实测（待现场账号验收）。
-- [x] 后端 0 警告 0 错误、测试 396/396（含新增「每个动作同时挂登录态与细粒度业务权限」守卫）；业务前端类型检查通过、67/67、构建成功；皮肤微应用 `vite build` 成功（`iqc-*.js` + 四页 chunk）。
-- [x] 路由实测：`/api/Basics/{四页}/{Action}` 均可达（未登录 401 JSON），SPA 壳由皮肤对 `/Basics/{Controller}` 直出，`Index()` 的 Redirect 仅作官方皮肤回退时的入口。
-- [x] `Iqc:SpaSkin=Vue` 实测可回退官方皮肤，数据库无需改动；四个自建页在官方皮肤下资源 404。
+- [x] 后端 0 警告 0 错误、测试 401/401（含新增「每个动作同时挂登录态与细粒度业务权限」守卫）；业务前端类型检查通过、67/67、构建成功；皮肤微应用 `vite build` 成功（`iqc-*.js` + 五页 chunk）。
+- [x] 路由实测：`/api/Basics/{五页}/{Action}` 均可达（未登录 401 JSON），SPA 壳由皮肤对 `/Basics/{Controller}` 直出，`Index()` 的 Redirect 仅作官方皮肤回退时的入口。
+- [x] `Iqc:SpaSkin=Vue` 实测可回退官方皮肤，数据库无需改动；五个自建页在官方皮肤下资源 404。
 
 > 说明：`apps/iqc` 自身类型检查 0 错误；vendored 官方基线仍有 22 处既有 `vue-tsc` 报错（`DefaultRow` 与页面具体类型不匹配等），按基线治理规则不得修改官方文件，故不纳入本次修复。`vite build` 不依赖类型检查结果，已成功产出 `web/dist`。
 
 ## 6. 回滚
 
-现场紧急回退只改配置 `Iqc:SpaSkin=Vue` 并重启进程，不换发布包、不动数据库。官方皮肤能打开基础后台，但不含 IQC 四个运维页；代码回退则 revert 本批提交并重建 `dist`，数据库结构无需变化。
+现场紧急回退只改配置 `Iqc:SpaSkin=Vue` 并重启进程，不换发布包、不动数据库。官方皮肤能打开基础后台，但不含 IQC 五个运维页；代码回退则 revert 本批提交并重建 `dist`。注意：产品分类改造已执行 `Doc/sql/36`，数据库结构已变化（族表已 DROP、旧列已删），回退代码必须同时准备 36 号脚本的备份还原，不能只改配置。

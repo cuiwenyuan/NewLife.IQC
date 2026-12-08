@@ -16,16 +16,17 @@ public static class IqcMenuMigrator
     /// <summary>业务控制器命名空间，与 BasicsArea 一致。</summary>
     public const String ControllerNamespace = "NewLife.IQC.Web.Areas.Basics.Controllers";
 
-    /// <summary>四个自建运维页的目标路由。</summary>
+    /// <summary>自建运维页的目标路由（Doc/21 + Doc/13 v2.0 的产品分类、料号维护）。</summary>
     private static readonly Dictionary<String, String> Targets = new(StringComparer.OrdinalIgnoreCase)
     {
         [ControllerNamespace + ".DataPullController"] = "/Basics/DataPull",
         [ControllerNamespace + ".InspectPlanBindingController"] = "/Basics/InspectPlanBinding",
         [ControllerNamespace + ".DimensionSpecImportController"] = "/Basics/DimensionSpecImport",
-        [ControllerNamespace + ".FamilyRecalcController"] = "/Basics/FamilyRecalc",
+        [ControllerNamespace + ".ItemMasterController"] = "/Basics/ItemMaster",
+        [ControllerNamespace + ".ItemCategoryController"] = "/Basics/ItemCategory",
     };
 
-    /// <summary>把四个运维页菜单收回 SPA 路由并恢复可见。</summary>
+    /// <summary>把自建运维页菜单收回 SPA 路由并恢复可见。</summary>
     /// <returns>实际变更的菜单数。</returns>
     public static Int32 RestoreSpaMenus()
     {

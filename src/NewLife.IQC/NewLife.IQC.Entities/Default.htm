@@ -453,7 +453,7 @@
     </tbody>
 </table>
 <br></br>
-<h3>产品族(同类产品共用外观_功能模板)（IQC_ProductFamily）</h3>
+<h3>产品分类(检验员维护（IQC_ItemCategory）</h3>
 <table>
     <thead>
         <tr>
@@ -480,25 +480,14 @@
         </tr>
 
         <tr>
-            <td>FamilyCode</td>
-            <td>产品族编码（唯一键）</td>
+            <td>Name</td>
+            <td>分类名称（唯一键</td>
             <td>String</td>
             <td>50</td>
             <td></td>
             <td title="唯一索引">UQ</td>
             <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>FamilyName</td>
-            <td>产品族名称</td>
-            <td>String</td>
-            <td>100</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
+            <td>即业务码；无独立编码）</td>
         </tr>
 
         <tr>
@@ -513,6 +502,17 @@
         </tr>
 
         <tr>
+            <td>DefaultDimensionPlanId</td>
+            <td>默认尺寸模板Id（指向IQC_InspectPlan</td>
+            <td>Int32</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td>N</td>
+            <td>默认尺寸模板Id（指向 IQC_InspectPlan.Id，0=该类不检）</td>
+        </tr>
+
+        <tr>
             <td>DefaultFunctionPlanId</td>
             <td>默认功能模板Id（指向IQC_InspectPlan</td>
             <td>Int32</td>
@@ -521,414 +521,6 @@
             <td></td>
             <td>N</td>
             <td>默认功能模板Id（指向 IQC_InspectPlan.Id，0=该类不检）</td>
-        </tr>
-
-        <tr>
-            <td>Remark</td>
-            <td>备注</td>
-            <td>String</td>
-            <td>200</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>Enable</td>
-            <td>是否启用</td>
-            <td>Boolean</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>SortCode</td>
-            <td>排序编号</td>
-            <td>Int64</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>Deleted</td>
-            <td>是否删除</td>
-            <td>Byte</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>Enabled</td>
-            <td>是否启用（独立于Enable）</td>
-            <td>Byte</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>CreateUserId</td>
-            <td>创建人编码(0=系统_接口)</td>
-            <td>Int32</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td>创建人编码(0=系统/接口)</td>
-        </tr>
-
-        <tr>
-            <td>CreateUserName</td>
-            <td>创建人名称</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>CreateTime</td>
-            <td>创建时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>CreateIP</td>
-            <td>创建IP</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>UpdateUserId</td>
-            <td>最后更新人编码(0=系统_接口)</td>
-            <td>Int32</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td>最后更新人编码(0=系统/接口)</td>
-        </tr>
-
-        <tr>
-            <td>UpdateUserName</td>
-            <td>最后更新人名称</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>UpdateTime</td>
-            <td>最后更新时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>UpdateIP</td>
-            <td>最后更新IP</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-    </tbody>
-</table>
-<br></br>
-<h3>规格族(同尺寸规格的料号共用测量模板)（IQC_SpecFamily）</h3>
-<table>
-    <thead>
-        <tr>
-            <th>名称</th>
-            <th>显示名</th>
-            <th>类型</th>
-            <th>长度</th>
-            <th>精度</th>
-            <th>主键</th>
-            <th>允许空</th>
-            <th>备注</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>Id</td>
-            <td>编号</td>
-            <td>Int32</td>
-            <td></td>
-            <td></td>
-            <td title="自增">AI</td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>FamilyCode</td>
-            <td>规格族编码（唯一键）</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td title="唯一索引">UQ</td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>FamilyName</td>
-            <td>规格族名称</td>
-            <td>String</td>
-            <td>100</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>ProductFamilyId</td>
-            <td>所属产品族(仅归类</td>
-            <td>Int32</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td>不参与模板解析)</td>
-        </tr>
-
-        <tr>
-            <td>DefaultDimensionPlanId</td>
-            <td>默认测量模板Id（指向IQC_InspectPlan</td>
-            <td>Int32</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td>默认测量模板Id（指向 IQC_InspectPlan.Id，0=该类不检）</td>
-        </tr>
-
-        <tr>
-            <td>Remark</td>
-            <td>备注</td>
-            <td>String</td>
-            <td>200</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>Enable</td>
-            <td>是否启用</td>
-            <td>Boolean</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>SortCode</td>
-            <td>排序编号</td>
-            <td>Int64</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>Deleted</td>
-            <td>是否删除</td>
-            <td>Byte</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>Enabled</td>
-            <td>是否启用（独立于Enable）</td>
-            <td>Byte</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>CreateUserId</td>
-            <td>创建人编码(0=系统_接口)</td>
-            <td>Int32</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td>创建人编码(0=系统/接口)</td>
-        </tr>
-
-        <tr>
-            <td>CreateUserName</td>
-            <td>创建人名称</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>CreateTime</td>
-            <td>创建时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>CreateIP</td>
-            <td>创建IP</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>UpdateUserId</td>
-            <td>最后更新人编码(0=系统_接口)</td>
-            <td>Int32</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td>最后更新人编码(0=系统/接口)</td>
-        </tr>
-
-        <tr>
-            <td>UpdateUserName</td>
-            <td>最后更新人名称</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>UpdateTime</td>
-            <td>最后更新时间</td>
-            <td>DateTime</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>UpdateIP</td>
-            <td>最后更新IP</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td></td>
-        </tr>
-    </tbody>
-</table>
-<br></br>
-<h3>物料组→产品族映射(LNItemGroup自动归族（IQC_ItemGroupMap）</h3>
-<table>
-    <thead>
-        <tr>
-            <th>名称</th>
-            <th>显示名</th>
-            <th>类型</th>
-            <th>长度</th>
-            <th>精度</th>
-            <th>主键</th>
-            <th>允许空</th>
-            <th>备注</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>Id</td>
-            <td>编号</td>
-            <td>Int32</td>
-            <td></td>
-            <td></td>
-            <td title="自增">AI</td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>ItemGroup</td>
-            <td>LN物料组编码（唯一键）</td>
-            <td>String</td>
-            <td>50</td>
-            <td></td>
-            <td title="唯一索引">UQ</td>
-            <td>N</td>
-            <td></td>
-        </tr>
-
-        <tr>
-            <td>ProductFamilyId</td>
-            <td>产品族Id（指向IQC_ProductFamily</td>
-            <td>Int32</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td>N</td>
-            <td>产品族Id（指向 IQC_ProductFamily.Id，0=未映射）</td>
         </tr>
 
         <tr>
@@ -1468,34 +1060,34 @@
             <td></td>
             <td></td>
             <td></td>
-            <td>；经物料组映射表自动归产品族)</td>
+            <td>；仅展示，不再参与归族)</td>
         </tr>
 
         <tr>
-            <td>ProductFamilyId</td>
-            <td>产品族Id（0=未归属</td>
+            <td>CategoryId</td>
+            <td>产品分类Id（0=未分类</td>
             <td>Int32</td>
             <td></td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>；外观/功能模板默认取产品族配置）</td>
+            <td>；模板默认取分类配置）</td>
         </tr>
 
         <tr>
-            <td>SpecFamilyId</td>
-            <td>规格族Id（0=未归属</td>
-            <td>Int32</td>
-            <td></td>
+            <td>CategoryName</td>
+            <td>产品分类名称冗余（列表_导出不JOIN</td>
+            <td>String</td>
+            <td>50</td>
             <td></td>
             <td></td>
             <td>N</td>
-            <td>；测量模板默认取规格族配置）</td>
+            <td>产品分类名称冗余（列表/导出不JOIN；改名由服务层级联刷新）</td>
         </tr>
 
         <tr>
             <td>DefaultVisualPlanId</td>
-            <td>外观模板例外指针（0=取产品族默认</td>
+            <td>外观模板例外指针（0=取产品分类默认</td>
             <td>Int32</td>
             <td></td>
             <td></td>
@@ -1506,7 +1098,7 @@
 
         <tr>
             <td>DefaultFunctionPlanId</td>
-            <td>功能模板例外指针（0=取产品族默认</td>
+            <td>功能模板例外指针（0=取产品分类默认</td>
             <td>Int32</td>
             <td></td>
             <td></td>
@@ -1517,7 +1109,7 @@
 
         <tr>
             <td>DefaultDimensionPlanId</td>
-            <td>测量模板例外指针（0=取规格族默认</td>
+            <td>尺寸模板例外指针（0=取产品分类默认</td>
             <td>Int32</td>
             <td></td>
             <td></td>

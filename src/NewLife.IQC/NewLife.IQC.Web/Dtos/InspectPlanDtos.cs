@@ -25,8 +25,8 @@ public class InspectPlanDto
     /// <summary>缺规格的测量项清单（空 = 全部就绪；非空时前端尺寸区显示「规格待补」并就地补录）。</summary>
     public List<MissingSpecDto> MissingSpecs { get; set; } = new List<MissingSpecDto>();
 
-    /// <summary>料号当前规格族 Id（0=未归属；就地补录面板的「归入规格族」预选值）。</summary>
-    public Int32 SpecFamilyId { get; set; }
+    /// <summary>料号当前产品分类 Id（0=未分类；就地补录面板的「补产品分类」预选值）。</summary>
+    public Int32 CategoryId { get; set; }
 }
 
 /// <summary>缺规格的单个测量项（就地补录面板的待补行）。</summary>

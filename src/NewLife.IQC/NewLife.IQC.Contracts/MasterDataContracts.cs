@@ -48,8 +48,7 @@ public class ItemMasterSyncItem
 
     /// <summary>LN 物料组编码（ERP 侧 <c>tcibd001.t_citg</c> 物料组，Doc/18 P1）。</summary>
     /// <remarks>
-    /// 用于外观/功能检验模板的自动归族：同步落库后查物料组映射表，
-    /// 仅当料号产品族为空缺（0）时写入，人工已设的归属不被覆盖（见 <c>MasterDataSyncService</c>）。
+    /// Doc/13 v2.0 起只作为物料属性展示，不再参与自动归族；产品分类由检验员在自建皮肤页维护。
     /// </remarks>
     public String ItemGroup { get; set; }
 

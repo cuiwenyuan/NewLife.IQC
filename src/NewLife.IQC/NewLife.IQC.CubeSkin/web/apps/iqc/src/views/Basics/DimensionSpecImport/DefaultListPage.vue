@@ -28,7 +28,7 @@
           <el-statistic title="启用料号" :value="stats.enabledItems" class="stat" />
         </el-col>
         <el-col :xs="24" :sm="8">
-          <el-statistic title="已归规格族" :value="stats.withSpecFamily" class="stat ok" />
+          <el-statistic title="已配产品分类" :value="stats.withCategory" class="stat ok" />
         </el-col>
         <el-col :xs="24" :sm="8">
           <el-statistic title="规格待补齐" :value="stats.incompleteItems" class="stat bad" />
@@ -159,7 +159,7 @@
   const file = ref<File | null>(null);
   const sources = ref<DimensionSpecSource[]>([]);
   const rows = ref<DimensionSpecSourceRow[]>([]);
-  const stats = reactive<DimensionSpecStats>({ withSpecFamily: 0, enabledItems: 0, incompleteItems: 0 });
+  const stats = reactive<DimensionSpecStats>({ withCategory: 0, enabledItems: 0, incompleteItems: 0 });
   const copyForm = reactive<DimensionSpecCopyRequest>({
     sourceItemCode: '',
     targetItemCodes: '',

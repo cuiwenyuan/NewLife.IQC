@@ -189,14 +189,14 @@ app.UseMiddleware<AuditContextMiddleware>();
 app.UseCube(app.Environment);
 
 // 皮肤选择：官方 Vue 与 IQC 自建皮肤 DLL 共存，UseCube 已完成注册，这里只设置 Forced。
-// 留空 = 由 CubeSetting.SpaSkin 决定；显式 Vue = 回退官方皮肤（自建四页不可用）。
+// 留空 = 由 CubeSetting.SpaSkin 决定；显式 Vue = 回退官方皮肤（自建五页不可用）。
 var spaSkin = app.Configuration["Iqc:SpaSkin"];
 if (String.Equals(spaSkin, IqcSkinService.SkinName, StringComparison.OrdinalIgnoreCase))
     app.UseIqcSkin(app.Environment);
 else if (!String.IsNullOrWhiteSpace(spaSkin))
     app.UseCubeSkin(app.Environment, spaSkin);
 
-// Cube 扫描生成菜单后校正四个自建页入口；保留菜单 ID，只改 Url/Visible/NewWindow（Doc/21）。
+// Cube 扫描生成菜单后校正五个自建页入口；保留菜单 ID，只改 Url/Visible/NewWindow（Doc/21）。
 IqcMenuMigrator.RemovePhantomMenus();
 IqcMenuMigrator.RestoreSpaMenus();
 

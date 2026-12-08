@@ -37,23 +37,11 @@ public partial class SupplierContact
     /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
     public SupplierContact() { Enable = true; Enabled = 1; }
 }
-/// <summary>初始化产品族实体默认启停值。</summary>
-public partial class ProductFamily
+/// <summary>初始化产品分类实体默认启停值（Doc/13 v2.0）。</summary>
+public partial class ItemCategory
 {
     /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
-    public ProductFamily() { Enable = true; Enabled = 1; }
-}
-/// <summary>初始化规格族实体默认启停值。</summary>
-public partial class SpecFamily
-{
-    /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
-    public SpecFamily() { Enable = true; Enabled = 1; }
-}
-/// <summary>初始化物料组映射实体默认启停值。</summary>
-public partial class ItemGroupMap
-{
-    /// <summary>初始化默认启停值（Enable=true、Enabled=1）。</summary>
-    public ItemGroupMap() { Enable = true; Enabled = 1; }
+    public ItemCategory() { Enable = true; Enabled = 1; }
 }
 /// <summary>初始化量具台账实体默认启停与状态值（Doc/19）。</summary>
 public partial class Gauge

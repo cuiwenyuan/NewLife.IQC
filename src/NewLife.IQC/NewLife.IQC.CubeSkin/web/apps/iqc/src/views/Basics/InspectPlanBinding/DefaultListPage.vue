@@ -1,6 +1,6 @@
 <!--
   方案绑定（Doc/13、Doc/21）：菜单 Section 覆盖入口。
-  一次取整屏 Board，写操作按「发布 / 族默认 / 料号例外 / 换版」拆成四个 JSON 动作。
+  一次取整屏 Board，写操作按「发布 / 分类默认 / 料号例外 / 换版」拆成四个 JSON 动作。
 -->
 <template>
   <div class="iqc-page" v-loading="loading">
@@ -28,7 +28,7 @@
       <el-tabs v-model="tab">
         <!-- 1. 方案库 -->
         <el-tab-pane label="方案库" name="plans">
-          <p class="tip">只有「已发布 + 启用」的方案版本可被料号或族默认引用；发布同编码新版本会自动冻结旧版本。</p>
+          <p class="tip">只有「已发布 + 启用」的方案版本可被料号或产品分类引用；发布同编码新版本会自动冻结旧版本。</p>
           <el-table :data="board?.plans || []" size="small" border stripe>
             <el-table-column prop="planCode" label="方案编码" min-width="160" />
             <el-table-column prop="category" label="类别" width="110" :formatter="formatCategory" />
@@ -58,61 +58,15 @@
           </el-table>
         </el-tab-pane>
 
-        <!-- 2. 族默认 -->
-        <el-tab-pane label="族默认模板" name="families">
-          <p class="tip">产品族默认外观/功能模板，规格族默认测量模板；料号例外优先级高于族默认。</p>
-          <el-form :inline="true" size="small" class="query-form">
-            <el-form-item label="族类型">
-              <el-select v-model="familyForm.familyType" style="width: 140px" @change="resetFamily">
-                <el-option label="产品族" value="Product" />
-                <el-option label="规格族" value="Spec" />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="族">
-              <el-select v-model="familyForm.familyId" filterable style="width: 220px">
-                <el-option
-                  v-for="f in families"
-                  :key="f.id"
-                  :label="`${f.familyCode} ${f.familyName || ''}`"
-                  :value="f.id"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="类别">
-              <el-select v-model="familyForm.category" style="width: 120px">
-                <el-option
-                  v-for="c in categoriesForFamily"
-                  :key="c.value"
-                  :label="c.label"
-                  :value="c.value"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="模板">
-              <el-select v-model="familyForm.planId" filterable clearable style="width: 240px">
-                <el-option label="（未指定）" :value="0" />
-                <el-option
-                  v-for="p in plansFor(familyForm.category)"
-                  :key="p.id"
-                  :label="`${p.planCode} v${p.version}（引用 ${p.bindingCount}）`"
-                  :value="p.id"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item v-if="canWrite">
-              <el-button type="primary" :disabled="!familyForm.familyId" @click="saveFamilyDefault">
-                保存族默认
-              </el-button>
-            </el-form-item>
-          </el-form>
-
-          <el-table :data="families" size="small" border stripe>
-            <el-table-column prop="familyCode" label="族编码" min-width="160" />
-            <el-table-column prop="familyName" label="族名称" min-width="180" />
-            <el-table-column label="当前默认模板" min-width="260">
+        <!-- 2. 产品分类默认 -->
+        <el-tab-pane label="产品分类默认" name="categories">
+          <p class="tip">产品分类承载三张默认模板；料号例外优先级高于分类默认。分类的维护请到「产品分类」页。</p>
+          <el-table :data="board?.categories || []" size="small" border stripe>
+            <el-table-column prop="name" label="产品分类" min-width="180" />
+            <el-table-column label="当前默认模板" min-width="360">
               <template #default="{ row }">
-                <span v-for="c in categoriesFor(row.familyType)" :key="c.value" class="tag">
-                  {{ c.label }}：{{ slotLabel(row[c.value as SlotKey]) }}
+                <span v-for="c in allCategories" :key="c.value" class="tag">
+                  {{ c.label }}：{{ slotLabel(row[c.value.toLowerCase() as SlotKey]) }}
                 </span>
               </template>
             </el-table-column>
@@ -145,8 +99,8 @@
           <el-table :data="filteredItems" size="small" border stripe max-height="520">
             <el-table-column prop="itemCode" label="料号" width="150" fixed="left" />
             <el-table-column prop="itemName" label="名称" min-width="180" />
-            <el-table-column label="产品族" width="120">
-              <template #default="{ row }">{{ row.productFamilyId || '—' }}</template>
+            <el-table-column label="产品分类" width="150">
+              <template #default="{ row }">{{ row.categoryName || '未分类' }}</template>
             </el-table-column>
             <el-table-column v-for="c in allCategories" :key="c.value" :label="c.label" min-width="200">
               <template #default="{ row }">
@@ -159,7 +113,7 @@
                   style="width: 100%"
                   @change="(v: number) => setPending((row as ItemBinding).itemCode, c.value, v)"
                 >
-                  <el-option label="（回退族默认/不检）" :value="0" />
+                  <el-option label="（回退分类默认/不检）" :value="0" />
                   <el-option
                     v-for="p in plansFor(c.value)"
                     :key="p.id"
@@ -174,7 +128,7 @@
 
         <!-- 4. 换版 -->
         <el-tab-pane label="批量换版" name="rebind">
-          <p class="tip">把引用原版本的所有料号与族默认整体换到目标版本；目标版本须已发布且启用。</p>
+          <p class="tip">把引用原版本的所有料号与产品分类默认整体换到目标版本；目标版本须已发布且启用。</p>
           <el-form :inline="true" size="small">
             <el-form-item label="原版本">
               <el-select v-model="rebind.fromPlanId" filterable style="width: 240px">
@@ -207,7 +161,7 @@
             </el-form-item>
           </el-form>
           <div v-if="confirmRebind" class="confirm-bar">
-            <span>确认把所有引用原版本的料号与族默认换到目标版本？该操作不可自动撤销。</span>
+            <span>确认把所有引用原版本的料号与产品分类默认换到目标版本？该操作不可自动撤销。</span>
             <el-button type="danger" size="small" @click="doRebind">确认换版</el-button>
             <el-button size="small" @click="confirmRebind = false">取消</el-button>
           </div>
@@ -223,8 +177,7 @@
   import { computed, onMounted, reactive, ref } from 'vue';
   import { apiGet, apiPostJson, describeResult } from '../../../api/admin';
   import type {
-    BindFamilyDefaultRequest,
-    FamilyBinding,
+    CategoryBinding,
     ItemBinding,
     PlanBindingBoard,
     PlanBindingResult,
@@ -260,23 +213,7 @@
   const confirmRebind = ref(false);
   const pending = reactive<Record<string, number>>({});
 
-  const familyForm = reactive<BindFamilyDefaultRequest>({
-    familyType: 'Product',
-    familyId: 0,
-    category: 'Visual',
-    planId: 0,
-  });
   const rebind = reactive<RebindRequest>({ fromPlanId: 0, toPlanId: 0 });
-
-  const categoriesForFamily = computed(() =>
-    familyForm.familyType === 'Spec'
-      ? allCategories.filter((c) => c.value === 'Dimension')
-      : allCategories.filter((c) => c.value !== 'Dimension'),
-  );
-
-  const families = computed<FamilyBinding[]>(() =>
-    familyForm.familyType === 'Spec' ? board.value?.specFamilies || [] : board.value?.productFamilies || [],
-  );
 
   const filteredItems = computed<ItemBinding[]>(() => {
     const key = itemFilter.value.trim().toLowerCase();
@@ -288,12 +225,6 @@
   });
 
   const changeCount = computed(() => Object.keys(pending).length);
-
-  function categoriesFor(familyType: string) {
-    return familyType === 'Spec'
-      ? allCategories.filter((c) => c.value === 'Dimension')
-      : allCategories.filter((c) => c.value !== 'Dimension');
-  }
 
   function slotLabel(slot?: SlotBinding): string {
     if (!slot || !slot.planId) return '（未指定）';
@@ -333,12 +264,6 @@
     else pending[key] = next;
   }
 
-  function resetFamily() {
-    familyForm.familyId = 0;
-    familyForm.category = familyForm.familyType === 'Spec' ? 'Dimension' : 'Visual';
-    familyForm.planId = 0;
-  }
-
   async function loadBoard() {
     try {
       const json = await apiGet<PlanBindingBoard>(`${PREFIX}/Board`);
@@ -356,18 +281,6 @@
   async function publish(planId: number) {
     try {
       const json = await apiPostJson<PlanBindingResult>(`${PREFIX}/Publish`, { planId });
-      const r = describeResult(json);
-      setResult(r.ok, r.text);
-      if (r.ok) await loadBoard();
-    } catch (e) {
-      handle(e);
-    }
-  }
-
-  async function saveFamilyDefault() {
-    try {
-      const payload: BindFamilyDefaultRequest = { ...familyForm };
-      const json = await apiPostJson<PlanBindingResult>(`${PREFIX}/BindFamilyDefault`, payload);
       const r = describeResult(json);
       setResult(r.ok, r.text);
       if (r.ok) await loadBoard();

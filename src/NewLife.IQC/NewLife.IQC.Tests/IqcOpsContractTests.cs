@@ -12,7 +12,7 @@ using Xunit;
 namespace NewLife.IQC.Tests;
 
 /// <summary>
-/// IQC 自建运维页契约守卫（Doc/21）：四页一控制器、菜单只跳转、Capability 必须鉴权、菜单校正清单不漏项。
+/// IQC 自建运维页契约守卫（Doc/21）：五页一控制器、菜单只跳转、Capability 必须鉴权、菜单校正清单不漏项。
 /// 只测编译期可确定的契约，不连数据库；页面渲染由皮肤 SPA 承担。
 /// </summary>
 public class IqcOpsContractTests
@@ -22,7 +22,8 @@ public class IqcOpsContractTests
         typeof(DataPullController),
         typeof(InspectPlanBindingController),
         typeof(DimensionSpecImportController),
-        typeof(FamilyRecalcController),
+        typeof(ItemMasterController),
+        typeof(ItemCategoryController),
     ];
 
     private static Object Create(Type type)
@@ -35,7 +36,7 @@ public class IqcOpsContractTests
         return Activator.CreateInstance(type)!;
     }
 
-    [Fact(DisplayName = "运维页契约：四个控制器继承 IqcOpsController 且 Index 只跳转到皮肤同名路由")]
+    [Fact(DisplayName = "运维页契约：各控制器继承 IqcOpsController 且 Index 只跳转到皮肤同名路由")]
     public void OpsControllers_ShouldRedirectToSkinRoute()
     {
         foreach (var type in Controllers)
@@ -77,18 +78,19 @@ public class IqcOpsContractTests
         Assert.Equal("X-Confirm", IqcOpsController.ConfirmHeader);
     }
 
-    [Fact(DisplayName = "菜单校正：四页目标 URL 齐全，含拆出的 FamilyRecalc")]
-    public void MenuMigrator_ShouldCoverFourPages()
+    [Fact(DisplayName = "菜单校正：自建页目标 URL 齐全，含产品分类与料号维护")]
+    public void MenuMigrator_ShouldCoverFivePages()
     {
         var field = typeof(IqcMenuMigrator).GetField("Targets", BindingFlags.NonPublic | BindingFlags.Static);
         Assert.NotNull(field);
 
         var targets = Assert.IsType<Dictionary<String, String>>(field!.GetValue(null));
-        Assert.Equal(4, targets.Count);
+        Assert.Equal(5, targets.Count);
         Assert.Equal("/Basics/DataPull", targets[IqcMenuMigrator.ControllerNamespace + ".DataPullController"]);
         Assert.Equal("/Basics/InspectPlanBinding", targets[IqcMenuMigrator.ControllerNamespace + ".InspectPlanBindingController"]);
         Assert.Equal("/Basics/DimensionSpecImport", targets[IqcMenuMigrator.ControllerNamespace + ".DimensionSpecImportController"]);
-        Assert.Equal("/Basics/FamilyRecalc", targets[IqcMenuMigrator.ControllerNamespace + ".FamilyRecalcController"]);
+        Assert.Equal("/Basics/ItemMaster", targets[IqcMenuMigrator.ControllerNamespace + ".ItemMasterController"]);
+        Assert.Equal("/Basics/ItemCategory", targets[IqcMenuMigrator.ControllerNamespace + ".ItemCategoryController"]);
     }
 
     /// <summary>迁移前各动作的业务权限点（旧 /api/sync、/api/plan-binding、/api/dimension-spec 原口径）。</summary>
@@ -101,7 +103,6 @@ public class IqcOpsContractTests
         ["InspectPlanBindingController.Board"] = IqcPermission.ConfigurePlan,
         ["InspectPlanBindingController.Publish"] = IqcPermission.ConfigurePlan,
         ["InspectPlanBindingController.Bind"] = IqcPermission.ConfigurePlan,
-        ["InspectPlanBindingController.BindFamilyDefault"] = IqcPermission.ConfigurePlan,
         ["InspectPlanBindingController.Rebind"] = IqcPermission.ConfigurePlan,
         ["DimensionSpecImportController.Template"] = IqcPermission.ConfigurePlan,
         ["DimensionSpecImportController.Sources"] = IqcPermission.ConfigurePlan,
@@ -111,9 +112,16 @@ public class IqcOpsContractTests
         ["DimensionSpecImportController.Import"] = IqcPermission.ConfigurePlan,
         ["DimensionSpecImportController.Stats"] = IqcPermission.ConfigurePlan,
         ["DimensionSpecImportController.Quick"] = IqcPermission.EnterResult,
-        ["DimensionSpecImportController.SpecFamilies"] = IqcPermission.EnterResult,
-        ["DimensionSpecImportController.FamilyReference"] = IqcPermission.EnterResult,
-        ["FamilyRecalcController.Recalc"] = IqcPermission.ConfigurePlan,
+        ["DimensionSpecImportController.Categories"] = IqcPermission.EnterResult,
+        ["ItemMasterController.Board"] = IqcPermission.EnterResult,
+        ["ItemMasterController.Save"] = IqcPermission.EnterResult,
+        ["ItemMasterController.BindPlans"] = IqcPermission.ConfigurePlan,
+        ["ItemMasterController.Toggle"] = IqcPermission.EnterResult,
+        ["ItemCategoryController.Board"] = IqcPermission.EnterResult,
+        ["ItemCategoryController.Save"] = IqcPermission.EnterResult,
+        ["ItemCategoryController.SetEnable"] = IqcPermission.EnterResult,
+        ["ItemCategoryController.BindPlans"] = IqcPermission.ConfigurePlan,
+        ["ItemCategoryController.RefreshNames"] = IqcPermission.EnterResult,
     };
 
     [Fact(DisplayName = "运维页契约：每个动作同时挂登录态与细粒度业务权限，权限点与迁移前一一对应")]
@@ -155,8 +163,8 @@ public class IqcOpsContractTests
             Assert.True(writePermissions != null && writePermissions.Length > 0, $"{type.Name} 未声明 WritePermissions");
         }
 
-        // 口径表自身也要齐：四页业务动作一个不漏
+        // 口径表自身也要齐：五页业务动作一个不漏
         var mapped = LegacyPermissionMap.Count;
-        Assert.Equal(20, mapped);
+        Assert.Equal(26, mapped);
     }
 }

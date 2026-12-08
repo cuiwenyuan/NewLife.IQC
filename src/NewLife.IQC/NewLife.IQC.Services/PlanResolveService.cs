@@ -35,8 +35,8 @@ public class MissingSpecResult
     /// <summary>料号。</summary>
     public String ItemCode { get; set; }
 
-    /// <summary>料号当前规格族 Id（0=未归属；就地补录面板据此预选「归入规格族」）。</summary>
-    public Int32 SpecFamilyId { get; set; }
+    /// <summary>料号当前产品分类 Id（0=未分类；就地补录面板据此展示所属分类）。</summary>
+    public Int32 CategoryId { get; set; }
 
     /// <summary>缺规格的测量项清单（去重后）。</summary>
     public IList<MissingSpecItem> Missing { get; set; } = [];
@@ -58,7 +58,7 @@ public class MissingSpecItem
 /// <summary>
 /// 分类模板解析：料号例外指针 &gt; 族默认指针 &gt; 0（该类不检），并把三份明细汇总成一份完整检验方案。
 /// </summary>
-/// <remarks>规则见 <c>Doc/13-分类模板与族复用详细设计.md</c> §2.5、§3。</remarks>
+/// <remarks>规则见 <c>Doc/13-产品分类与分类模板详细设计.md</c> §2、§3（两级回退：料号例外 &gt; 产品分类默认）。</remarks>
 public class PlanResolveService
 {
     /// <summary>按料号解析三张已发布的分类模板。</summary>
@@ -69,18 +69,22 @@ public class PlanResolveService
     {
         if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");
 
-        var item = ItemMaster.FindByItemCode(itemCode.Trim())
+        var item = ItemMaster.Finder.FindByCode(itemCode.Trim())
             ?? throw new IqcBusinessException($"料号 {itemCode} 不存在，无法解析检验方案模板");
+
+        var categoryName = item.CategoryId > 0 ? item.CategoryName : String.Empty;
+        if (String.IsNullOrEmpty(categoryName))
+            categoryName = item.CategoryId > 0 ? item.Category?.Name ?? $"分类#{item.CategoryId}" : "未分类";
 
         var result = new EffectivePlanSet
         {
-            Visual = Resolve(item, InspectPlan.CategoryVisual, "外观模板", item.DefaultVisualPlanId, "产品族"),
-            Function = Resolve(item, InspectPlan.CategoryFunction, "功能模板", item.DefaultFunctionPlanId, "产品族"),
-            Dimension = Resolve(item, InspectPlan.CategoryDimension, "测量模板", item.DefaultDimensionPlanId, "规格族")
+            Visual = Resolve(item, categoryName, InspectPlan.CategoryVisual, "外观模板", item.DefaultVisualPlanId),
+            Dimension = Resolve(item, categoryName, InspectPlan.CategoryDimension, "尺寸模板", item.DefaultDimensionPlanId),
+            Function = Resolve(item, categoryName, InspectPlan.CategoryFunction, "功能模板", item.DefaultFunctionPlanId)
         };
 
         if (result.Primary == null)
-            throw new IqcBusinessException($"料号 {itemCode} 未配置任何已发布的分类检验模板，请先在对应族或料号上绑定外观/测量/功能模板");
+            throw new IqcBusinessException($"料号 {itemCode}（产品分类：{categoryName}）未配置任何已发布的分类检验模板，请先在产品分类或料号上绑定外观/尺寸/功能模板");
 
         return result;
     }
@@ -169,7 +173,7 @@ public class PlanResolveService
 
     /// <summary>缺规格预检（Doc/18 P2）：建单配置阶段提示「哪些测量项缺规格」，不抛缺规格异常。</summary>
     /// <param name="itemCode">料号。</param>
-    /// <returns>缺规格清单与料号当前规格族（供就地补录面板预选归族）。</returns>
+    /// <returns>缺规格清单与料号当前产品分类（供就地补录面板展示）。</returns>
     /// <remarks>
     /// 与 <see cref="FindEffectiveItems"/> 的差别：本方法只预检不落完整明细，
     /// 缺规格不抛异常（返回清单交前端展开就地补录面板）；模板不存在等配置错误仍抛异常。
@@ -178,13 +182,13 @@ public class PlanResolveService
     {
         if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");
 
-        var item = ItemMaster.FindByItemCode(itemCode.Trim())
+        var item = ItemMaster.Finder.FindByCode(itemCode.Trim())
             ?? throw new IqcBusinessException($"料号 {itemCode} 不存在，无法解析检验方案模板");
         var plans = FindEffectivePlans(itemCode);
 
         var specs = ItemDimensionSpec.FindAllByItemCode(item.ItemCode).ToDictionary(
             e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
-        var result = new MissingSpecResult { ItemCode = item.ItemCode, SpecFamilyId = item.SpecFamilyId };
+        var result = new MissingSpecResult { ItemCode = item.ItemCode, CategoryId = item.CategoryId };
         var seen = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var plan in plans.Ordered())
@@ -209,16 +213,13 @@ public class PlanResolveService
         return result;
     }
 
-    private static InspectPlan Resolve(ItemMaster item, String category, String label, Int32 overrideId, String familyLabel)
+    /// <summary>解析单个槽位：料号例外 &gt; 产品分类默认；发布状态与类别校验统一在此，报错带来源。</summary>
+    private static InspectPlan Resolve(ItemMaster item, String categoryName, String category, String label, Int32 overrideId)
     {
-        var id = overrideId > 0 ? overrideId : InspectPlan.ResolvePlanId(new ItemMaster
-        {
-            ProductFamilyId = item.ProductFamilyId,
-            SpecFamilyId = item.SpecFamilyId
-        }, category);
+        var id = InspectPlan.ResolvePlanId(item, category);
         if (id <= 0) return null;
 
-        var source = overrideId > 0 ? "料号例外" : familyLabel + "默认";
+        var source = overrideId > 0 ? "料号例外" : $"产品分类「{categoryName}」默认";
 
         var plan = InspectPlan.FindById(id);
         if (plan == null)

@@ -33,11 +33,8 @@ public class ChangeLogService
     /// <summary>物料主数据（料号）。</summary>
     public const String ObjectItemMaster = "ItemMaster";
 
-    /// <summary>产品族（外观/功能模板默认绑定）。</summary>
-    public const String ObjectProductFamily = "ProductFamily";
-
-    /// <summary>规格族（测量模板默认绑定）。</summary>
-    public const String ObjectSpecFamily = "SpecFamily";
+    /// <summary>产品分类（三张默认模板绑定，Doc/13 v2.0）。</summary>
+    public const String ObjectItemCategory = "ItemCategory";
 
     /// <summary>料号尺寸规格（Excel 长表导入）。</summary>
     public const String ObjectItemDimensionSpec = "ItemDimensionSpec";
@@ -62,12 +59,11 @@ public class ChangeLogService
         [ObjectInspectPlan] = ["PlanCode", "Category", "Version", "Status", "Enable", "Publisher"],
         [ObjectItemMaster] =
         [
-            "ItemCode", "ItemName", "ProductFamilyId", "SpecFamilyId",
-            "DefaultVisualPlanId", "DefaultFunctionPlanId", "DefaultDimensionPlanId",
+            "ItemCode", "ItemName", "CategoryId", "CategoryName",
+            "DefaultVisualPlanId", "DefaultDimensionPlanId", "DefaultFunctionPlanId",
             "DefaultSupplierCode", "Enable"
         ],
-        [ObjectProductFamily] = ["FamilyCode", "FamilyName", "DefaultVisualPlanId", "DefaultFunctionPlanId", "Enable"],
-        [ObjectSpecFamily] = ["FamilyCode", "FamilyName", "ProductFamilyId", "DefaultDimensionPlanId", "Enable"],
+        [ObjectItemCategory] = ["Name", "DefaultVisualPlanId", "DefaultDimensionPlanId", "DefaultFunctionPlanId", "Enable"],
         [ObjectItemDimensionSpec] =
         [
             "ItemCode", "InspectItemCode", "StdValue", "UpperDeviation", "LowerDeviation",
@@ -91,8 +87,7 @@ public class ChangeLogService
         "inspectionorder" => typeof(InspectionOrder),
         "inspectplan" => typeof(InspectPlan),
         "itemmaster" => typeof(ItemMaster),
-        "productfamily" => typeof(ProductFamily),
-        "specfamily" => typeof(SpecFamily),
+        "itemcategory" => typeof(ItemCategory),
         "itemdimensionspec" => typeof(ItemDimensionSpec),
         "suppliercontact" => typeof(SupplierContact),
         _ => null

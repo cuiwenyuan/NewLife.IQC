@@ -10,8 +10,8 @@ import { lookupByRC } from '../api/receipt';
 import { getPendingRectifications } from '../api/rectification';
 import { pendingRectificationHint } from '../utils/rectification';
 import { DIMENSION_TOLERANCES, DIMENSION_EQUIPMENTS, toleranceToDeviations } from '../utils/dimension';
-import { quickAddSpecs, getSpecFamilies, getFamilyReference } from '../api/dimensionSpec';
-import type { Category, DefectItemDto, DefectPhotoDto, DimensionSpecFamilyRowDto, GaugeOptionDto, ReceiptLookupDto, ReceiptLookupLineDto, SpecFamilyOptionDto } from '../types/api';
+import { quickAddSpecs, getCategories } from '../api/dimensionSpec';
+import type { Category, CategoryOptionDto, DefectItemDto, DefectPhotoDto, GaugeOptionDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 
 const store = useInspectionStore();
 const auth = useAuthStore();
@@ -43,7 +43,7 @@ const {
   counts,
   items,
   missingSpecs,
-  specFamilyId,
+  categoryId,
   loading,
   planLoaded,
   plan,
@@ -479,11 +479,9 @@ interface QuickSpecRow {
 const quickVisible = ref(false);
 const quickRows = ref<QuickSpecRow[]>([]);
 const quickSaving = ref(false);
-/** 归入规格族 Id（规格族决定测量模板来源；料号未归属时必选一次，选一次永久记住）。 */
-const quickFamilyId = ref(0);
-const specFamilies = ref<SpecFamilyOptionDto[]>([]);
-/** 同规格族其他料号的已录规格（Doc/18 P3，作参照不作默认）。 */
-const familyRefs = ref<DimensionSpecFamilyRowDto[]>([]);
+/** 补产品分类 Id（0=不改；只填空缺，不覆盖人工指派）。 */
+const quickCategoryId = ref(0);
+const categories = ref<CategoryOptionDto[]>([]);
 
 /** 补录行选公差后按标准值换算上下偏差（与手动添加测量项同款交互）。 */
 function onQuickToleranceChange(row: QuickSpecRow) {
@@ -498,7 +496,7 @@ function onQuickStdChange(row: QuickSpecRow) {
   if (row.tolerance) onQuickToleranceChange(row);
 }
 
-/** 打开就地补录面板：按待补清单建行，预选规格族并拉同族参考（辅助能力失败不阻断补录）。 */
+/** 打开就地补录面板：按待补清单建行，预选产品分类（下拉失败不阻断补录）。 */
 async function openQuickPanel() {
   if (!missingSpecs.value.length) return;
   quickRows.value = missingSpecs.value.map((m) => ({
@@ -511,21 +509,13 @@ async function openQuickPanel() {
     unit: 'mm',
     equip: m.equipment || '',
   }));
-  quickFamilyId.value = specFamilyId.value || 0;
-  familyRefs.value = [];
+  quickCategoryId.value = categoryId.value || 0;
   quickVisible.value = true;
 
   try {
-    specFamilies.value = await getSpecFamilies();
+    categories.value = await getCategories();
   } catch {
-    specFamilies.value = []; // 下拉为空仍可补录，只是不归族
-  }
-  if (specFamilyId.value > 0) {
-    try {
-      familyRefs.value = await getFamilyReference(specFamilyId.value, itemCode.value || undefined);
-    } catch {
-      familyRefs.value = [];
-    }
+    categories.value = []; // 下拉为空仍可补录，只是不改分类
   }
 }
 
@@ -541,7 +531,7 @@ async function onSaveQuickSpecs() {
   try {
     const res = await quickAddSpecs({
       itemCode: itemCode.value,
-      specFamilyId: quickFamilyId.value || 0,
+      categoryId: quickCategoryId.value || 0,
       rows: quickRows.value.map((r) => ({
         inspectItemCode: r.inspectItemCode,
         stdValue: r.std!,
@@ -1302,23 +1292,23 @@ watch(stage, () => {
       <div class="quick-tip">
         以下测量项按测量模板要求检验，但该料号还没有尺寸规格。按图纸填标准值与公差，保存后落规格库：本次检验立即生效，下次检同料号零录入。
       </div>
-      <div class="quick-family">
-        <span>归入规格族：</span>
+      <div class="quick-category">
+        <span>补产品分类：</span>
         <el-select
-          v-model="quickFamilyId"
-          placeholder="（选择后决定测量模板来源，选一次永久记住）"
+          v-model="quickCategoryId"
+          placeholder="（只填空缺，不覆盖人工指派）"
           style="width: 360px"
           clearable
           filterable
         >
           <el-option
-            v-for="f in specFamilies"
-            :key="f.id"
-            :value="f.id"
-            :label="f.familyCode + (f.familyName ? ' · ' + f.familyName : '') + (f.dimensionPlanTitle ? '（' + f.dimensionPlanTitle + '）' : '')"
+            v-for="c in categories"
+            :key="c.id"
+            :value="c.id"
+            :label="c.name + (c.dimensionPlanTitle ? '（' + c.dimensionPlanTitle + '）' : '')"
           />
         </el-select>
-        <span class="hint">料号当前规格族：{{ specFamilyId ? '#' + specFamilyId : '未归属' }}</span>
+        <span class="hint">料号当前产品分类：{{ categoryId ? '#' + categoryId : '未分类' }}</span>
       </div>
       <table class="quick-table">
         <thead>
@@ -1359,26 +1349,6 @@ watch(stage, () => {
           </tr>
         </tbody>
       </table>
-
-      <el-collapse v-if="familyRefs.length" class="quick-ref">
-        <el-collapse-item :title="'同规格族其他料号的规格（' + familyRefs.length + ' 行，同系列图纸相近，作参照不作默认）'">
-          <table class="ref-table">
-            <thead>
-              <tr><th>测量项</th><th>料号</th><th>标准值</th><th>范围</th><th>单位</th><th>检具</th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="(row, i) in familyRefs" :key="i">
-                <td>{{ row.inspectItemName }}</td>
-                <td>{{ row.itemCode }} {{ row.itemName }}</td>
-                <td>{{ row.stdValue }}</td>
-                <td>{{ row.lowerLimit }} ~ {{ row.upperLimit }}</td>
-                <td>{{ row.unit || '—' }}</td>
-                <td>{{ row.equipment || '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </el-collapse-item>
-      </el-collapse>
 
       <template #footer>
         <el-button @click="quickVisible = false">取消</el-button>
@@ -1424,7 +1394,7 @@ watch(stage, () => {
   color: #6b7280;
   margin-bottom: 10px;
 }
-.quick-family {
+.quick-category {
   display: flex;
   align-items: center;
   gap: 8px;

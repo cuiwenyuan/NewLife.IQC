@@ -133,93 +133,47 @@ public class MasterDataSyncTests
         Assert.Contains(result.Items, i => i.Action == "Skip" && i.Message!.Contains("编码为空"));
     }
 
-    [Fact(DisplayName = "物料组归族：同步落库按映射补空缺产品族，人工已设归属不被覆盖（Doc/18 P1）")]
-    public void Sync_AppliesFamilyFromItemGroup_OnlyWhenEmpty()
+    [Fact(DisplayName = "主数据同步：物料组只落字段，不再自动归族（Doc/13 v2.0）")]
+    public void Sync_ItemGroup_DoesNotAssignCategory()
     {
         TestDb.NewDb();
-        var family = new ProductFamily { FamilyCode = "PF-G1", FamilyName = "螺栓族", Enable = true };
-        family.Insert();
-        new ItemGroupMap { ItemGroup = "G01", ProductFamilyId = family.Id, Enable = true }.Insert();
+        var category = new ItemCategory { Name = "人工分类", Enable = true };
+        category.Insert();
 
         var service = new MasterDataSyncService();
-
-        // 新料号：ItemGroup 命中映射，产品族自动归入
         service.SyncItemMasters(new List<ItemMasterSyncItem>
         {
             new() { ItemCode = "M300", ItemName = "螺栓", ItemGroup = "G01" }
         });
+
         var inserted = ItemMaster.FindByItemCode("M300");
         Assert.Equal("G01", inserted.ItemGroup);
-        Assert.Equal(family.Id, inserted.ProductFamilyId);
-
-        // 人工改归属（模拟后台手工设置到另一个族）后再次同步，人工归属不被覆盖
-        var manual = ItemMaster.FindByItemCode("M300");
-        manual.ProductFamilyId = 999;
-        manual.Update();
-
-        service.SyncItemMasters(new List<ItemMasterSyncItem>
-        {
-            new() { ItemCode = "M300", ItemName = "螺栓改名", ItemGroup = "G01" }
-        });
-        var after = ItemMaster.FindByItemCode("M300");
-        Assert.Equal(999, after.ProductFamilyId);
-        Assert.Equal("螺栓改名", after.ItemName);
+        Assert.Equal(0, inserted.CategoryId);
+        Assert.Equal(String.Empty, inserted.CategoryName);
     }
 
-    [Fact(DisplayName = "物料组归族：未命中映射或映射停用时保持空缺，不挂默认族")]
-    public void Sync_UnknownOrDisabledGroup_LeavesFamilyEmpty()
+    [Fact(DisplayName = "主数据同步：人工指派的产品分类不被 ERP 覆盖")]
+    public void Sync_KeepsManualCategory()
     {
         TestDb.NewDb();
-        var family = new ProductFamily { FamilyCode = "PF-G2", FamilyName = "垫片族", Enable = true };
-        family.Insert();
-        new ItemGroupMap { ItemGroup = "G-OFF", ProductFamilyId = family.Id, Enable = false }.Insert();
-
-        new MasterDataSyncService().SyncItemMasters(new List<ItemMasterSyncItem>
-        {
-            new() { ItemCode = "M301", ItemName = "无映射料", ItemGroup = "G-UNKNOWN" },
-            new() { ItemCode = "M302", ItemName = "停用映射料", ItemGroup = "G-OFF" },
-            new() { ItemCode = "M303", ItemName = "无物料组料" }
-        });
-
-        Assert.Equal(0, ItemMaster.FindByItemCode("M301").ProductFamilyId);
-        Assert.Equal(0, ItemMaster.FindByItemCode("M302").ProductFamilyId);
-        Assert.Equal(0, ItemMaster.FindByItemCode("M303").ProductFamilyId);
-        Assert.Equal("G-UNKNOWN", ItemMaster.FindByItemCode("M301").ItemGroup);
-        Assert.Null(ItemMaster.FindByItemCode("M303").ItemGroup);
-    }
-
-    [Fact(DisplayName = "物料组归族：重算只填空缺并给出未命中统计（Doc/18 P1 重算按钮）")]
-    public void RecalculateItemFamilies_FillsEmptyOnly()
-    {
-        TestDb.NewDb();
-        var family = new ProductFamily { FamilyCode = "PF-G3", FamilyName = "卡扣族", Enable = true };
-        family.Insert();
+        var category = new ItemCategory { Name = "人工分类", Enable = true };
+        category.Insert();
 
         var service = new MasterDataSyncService();
-        // 映射还没配好时同步 → 三条都只有物料组、产品族空缺
         service.SyncItemMasters(new List<ItemMasterSyncItem>
         {
-            new() { ItemCode = "M310", ItemName = "待归料一", ItemGroup = "G03" },
-            new() { ItemCode = "M311", ItemName = "待归料二", ItemGroup = "G03" },
-            new() { ItemCode = "M312", ItemName = "无映射料", ItemGroup = "G99" }
+            new() { ItemCode = "M301", ItemName = "垫片", ItemGroup = "G02" }
+        });
+        new ItemCategoryService().AssignCategory("M301", category.Id);
+
+        service.SyncItemMasters(new List<ItemMasterSyncItem>
+        {
+            new() { ItemCode = "M301", ItemName = "垫片改名", ItemGroup = "G02" }
         });
 
-        // 配好映射后重算
-        new ItemGroupMap { ItemGroup = "G03", ProductFamilyId = family.Id, Enable = true }.Insert();
-
-        // 同步时映射还没配好 → 三条都空缺；配好后重算
-        var result = service.RecalculateItemFamilies();
-        Assert.Equal(3, result.Pending);
-        Assert.Equal(2, result.Mapped);
-        Assert.Equal(1, result.NoMap);
-        Assert.Equal(family.Id, ItemMaster.FindByItemCode("M310").ProductFamilyId);
-        Assert.Equal(family.Id, ItemMaster.FindByItemCode("M311").ProductFamilyId);
-        Assert.Equal(0, ItemMaster.FindByItemCode("M312").ProductFamilyId);
-
-        // 幂等：第二次重算不再产生新动作（已归属的不会被扫到）
-        var again = service.RecalculateItemFamilies();
-        Assert.Equal(1, again.Pending);
-        Assert.Equal(0, again.Mapped);
-        Assert.Equal(1, again.NoMap);
+        var after = ItemMaster.FindByItemCode("M301");
+        Assert.Equal(category.Id, after.CategoryId);
+        Assert.Equal(category.Name, after.CategoryName);
+        Assert.Equal("垫片改名", after.ItemName);
     }
 }

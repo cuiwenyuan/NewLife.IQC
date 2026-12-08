@@ -46,8 +46,8 @@ public class DimensionSpecQuickRequest
     /// <summary>料号（必填）。</summary>
     public String ItemCode { get; set; }
 
-    /// <summary>归入规格族 Id（&gt;0 且料号当前未归属时写入，决定测量模板来源；0=不改）。</summary>
-    public Int32 SpecFamilyId { get; set; }
+    /// <summary>归入产品分类 Id（&gt;0 且料号当前未分类时写入，决定默认模板来源；0=不改）。</summary>
+    public Int32 CategoryId { get; set; }
 
     /// <summary>规格行集合。</summary>
     public IList<DimensionSpecQuickRow> Rows { get; set; } = [];
@@ -68,8 +68,8 @@ public class DimensionSpecQuickResult
     /// <summary>更新行数。</summary>
     public Int32 Updated { get; set; }
 
-    /// <summary>本次是否绑定了规格族（料号原 SpecFamilyId=0 且请求指定 &gt;0）。</summary>
-    public Boolean SpecFamilyBound { get; set; }
+    /// <summary>本次是否补上了产品分类（料号原 CategoryId=0 且请求指定 &gt;0）。</summary>
+    public Boolean CategoryBound { get; set; }
 
     /// <summary>校验错误（非空表示整批未落库）。</summary>
     public List<String> Errors { get; set; } = [];
@@ -198,12 +198,16 @@ public class DimensionSpecQuickService
                 }
             }
 
-            // 归入规格族：只填空缺，不覆盖人工归属（与产品族归族同语义，Doc/18 §3.2）
-            if (request.SpecFamilyId > 0 && item.SpecFamilyId == 0 && item.SpecFamilyId != request.SpecFamilyId)
+            // 补产品分类：只填空缺，不覆盖人工归属（Doc/13 v2.0「只填空缺不覆盖人工」）
+            if (request.CategoryId > 0 && item.CategoryId == 0)
             {
-                item.SpecFamilyId = request.SpecFamilyId;
+                var category = ItemCategory.FindById(request.CategoryId);
+                if (category == null || !category.Enable || category.Deleted > 0)
+                    throw new IqcBusinessException($"产品分类 {request.CategoryId} 不存在或已停用，不能补录归属");
+                item.CategoryId = category.Id;
+                item.CategoryName = category.Name;
                 item.Update();
-                result.SpecFamilyBound = true;
+                result.CategoryBound = true;
             }
 
             dal.Commit();
@@ -219,7 +223,7 @@ public class DimensionSpecQuickService
         ItemMaster.Meta.Cache.Clear(null, true);
 
         result.Message = $"补录完成：新建 {result.Inserted} 行，更新 {result.Updated} 行"
-            + (result.SpecFamilyBound ? "，已归入规格族" : "");
+            + (result.CategoryBound ? "，已补上产品分类" : "");
         return result;
     }
 

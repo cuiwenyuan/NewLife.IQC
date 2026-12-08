@@ -67,7 +67,7 @@ public class InspectPlanController : ControllerBase
             ItemCode = itemCode,
             PlanCode = plan.PlanCode,
             Version = plan.Version,
-            SpecFamilyId = item?.SpecFamilyId ?? 0,
+            CategoryId = item?.CategoryId ?? 0,
             MissingSpecs = missing.Select(m => new MissingSpecDto
             {
                 InspectItemCode = m.InspectItemCode,

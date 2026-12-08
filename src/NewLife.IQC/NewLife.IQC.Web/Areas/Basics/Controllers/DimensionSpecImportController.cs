@@ -22,7 +22,7 @@ namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 /// <remarks>
 /// <para>页面由 IQC 自建皮肤承载（Doc/21）；本控制器只做文件与结果形态转换，业务校验在 Services。</para>
 /// <para>权限分两档，与迁移前 <c>/api/dimension-spec/*</c> 一致：后台维护动作（模板/查询/导出/复制/导入/统计）
-/// 要 <see cref="IqcPermission.ConfigurePlan"/>；检验现场动作（就地补录/规格族/同族参考）要
+/// 要 <see cref="IqcPermission.ConfigurePlan"/>；检验现场动作（就地补录/产品分类）要
 /// <see cref="IqcPermission.EnterResult"/>，质检员没有后台配置权限也应能补录。</para>
 /// </remarks>
 [BasicsArea]
@@ -234,7 +234,7 @@ public class DimensionSpecImportController : IqcOpsController
         var result = _quick.QuickAdd(new DimensionSpecQuickRequest
         {
             ItemCode = dto.ItemCode,
-            SpecFamilyId = dto.SpecFamilyId,
+            CategoryId = dto.CategoryId,
             Rows = dto.Rows.Select(r => new DimensionSpecQuickRow
             {
                 InspectItemCode = r.InspectItemCode,
@@ -256,68 +256,28 @@ public class DimensionSpecImportController : IqcOpsController
             Message = result.Message,
             Inserted = result.Inserted,
             Updated = result.Updated,
-            SpecFamilyBound = result.SpecFamilyBound,
+            CategoryBound = result.CategoryBound,
             Errors = result.Errors
         };
         return Json(result.Success ? 0 : 400, result.Message, response);
     }
 
-    /// <summary>启用中的规格族清单（补录面板下拉数据源）。</summary>
-    /// <returns>规格族选项。</returns>
+    /// <summary>启用中的产品分类清单（补录面板「补产品分类」下拉数据源）。</summary>
+    /// <returns>分类选项。</returns>
     [HttpGet]
     [EntityAuthorize]
     [IqcPermission(IqcPermission.EnterResult)]
-    public ActionResult SpecFamilies()
+    public ActionResult Categories()
     {
         var dict = InspectPlan.FindAll().ToDictionary(p => p.Id, p => $"{p.PlanCode} v{p.Version}");
-        var list = SpecFamily.FindAll().Where(f => f.Enable && f.Deleted == 0)
-            .Select(f => new SpecFamilyOptionDto
+        var list = ItemCategory.Finder.FindAllEnabled()
+            .Select(c => new CategoryOptionDto
             {
-                Id = f.Id,
-                FamilyCode = f.FamilyCode,
-                FamilyName = f.FamilyName,
-                DimensionPlanTitle = f.DefaultDimensionPlanId > 0 && dict.TryGetValue(f.DefaultDimensionPlanId, out var t) ? t : null
-            }).OrderBy(f => f.FamilyCode).ToList();
+                Id = c.Id,
+                Name = c.Name,
+                DimensionPlanTitle = c.DefaultDimensionPlanId > 0 && dict.TryGetValue(c.DefaultDimensionPlanId, out var t) ? t : null
+            }).ToList();
         return Json(0, null, list);
-    }
-
-    /// <summary>同规格族其他料号的已录规格（Doc/18 P3 参考）。</summary>
-    /// <param name="specFamilyId">规格族 Id。</param>
-    /// <param name="excludeItemCode">排除的料号。</param>
-    /// <returns>按料号分组的规格行。</returns>
-    [HttpGet]
-    [EntityAuthorize]
-    [IqcPermission(IqcPermission.EnterResult)]
-    public ActionResult FamilyReference([FromQuery] Int32 specFamilyId, [FromQuery] String excludeItemCode)
-    {
-        if (specFamilyId <= 0) return Json(400, "specFamilyId 不能为空");
-
-        var items = ItemMaster.FindAllBySpecFamilyId(specFamilyId)
-            .Where(m => m.Enable && (String.IsNullOrEmpty(excludeItemCode) || !m.ItemCode.EqualIgnoreCase(excludeItemCode)))
-            .ToDictionary(m => m.ItemCode, m => m.ItemName, StringComparer.OrdinalIgnoreCase);
-        var dict = InspectItem.FindAll().ToDictionary(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
-
-        var rows = new List<DimensionSpecFamilyRowDto>();
-        foreach (var code in items.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
-        {
-            foreach (var s in ItemDimensionSpec.FindAllByItemCode(code).Where(s => s.Enable != false))
-            {
-                dict.TryGetValue(s.InspectItemCode, out var d);
-                rows.Add(new DimensionSpecFamilyRowDto
-                {
-                    ItemCode = code,
-                    ItemName = items[code],
-                    InspectItemCode = s.InspectItemCode,
-                    InspectItemName = d?.ItemName ?? s.InspectItemCode,
-                    StdValue = s.StdValue,
-                    UpperLimit = s.UpperLimit,
-                    LowerLimit = s.LowerLimit,
-                    Unit = s.Unit,
-                    Equipment = s.Equipment
-                });
-            }
-        }
-        return Json(0, null, rows.OrderBy(r => r.InspectItemCode).ThenBy(r => r.ItemCode).ToList());
     }
 
     /// <summary>尺寸规格维护统计（Doc/18 §4.3）。</summary>
@@ -334,12 +294,12 @@ public class DimensionSpecImportController : IqcOpsController
         var planApplicable = InspectPlanLine.FindAll().Where(l => l.IsApplicable != false && l.Category == InspectPlan.CategoryDimension)
             .GroupBy(l => l.PlanId).ToDictionary(g => g.Key, g => g.Count());
 
-        var withFamily = 0;
+        var withCategory = 0;
         var incomplete = 0;
         foreach (var item in items)
         {
-            if (item.SpecFamilyId <= 0) continue;
-            withFamily++;
+            if (item.CategoryId <= 0) continue;
+            withCategory++;
 
             var planId = InspectPlan.ResolvePlanId(item, InspectPlan.CategoryDimension);
             if (planId <= 0) continue;
@@ -350,7 +310,7 @@ public class DimensionSpecImportController : IqcOpsController
 
         return Json(0, null, new DimensionSpecStatsDto
         {
-            WithSpecFamily = withFamily,
+            WithCategory = withCategory,
             EnabledItems = items.Count,
             IncompleteItems = incomplete
         });

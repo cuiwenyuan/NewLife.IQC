@@ -1,10 +1,9 @@
 import http from './http';
 import type {
-  DimensionSpecFamilyRowDto,
+  CategoryOptionDto,
   DimensionSpecQuickDto,
   DimensionSpecQuickResultDto,
   MissingSpecDto,
-  SpecFamilyOptionDto,
 } from '../types/api';
 
 /**
@@ -13,18 +12,18 @@ import type {
  * 用于续录/继续检验场景：预建单的测量项快照在收货时已固化，缺规格项不在其中，
  * 进入录入后按料号拉一次待补清单，提示质检员就地补录。
  */
-export async function getMissingSpecs(itemCode: string): Promise<{ itemCode: string; specFamilyId: number; missing: MissingSpecDto[] }> {
+export async function getMissingSpecs(itemCode: string): Promise<{ itemCode: string; categoryId: number; missing: MissingSpecDto[] }> {
   const resp = await http.get('/plan-resolve/missing-specs', { params: { itemCode } });
   return resp.data;
 }
 
 /**
- * GET /api/Basics/DimensionSpecImport/SpecFamilies —— 启用中的规格族清单（补录面板「归入规格族」下拉）。
+ * GET /api/Basics/DimensionSpecImport/Categories —— 启用中的产品分类清单（补录面板「补产品分类」下拉）。
  *
- * 失败由调用方降级（下拉为空、只能补录不归族），这里不吞异常，交 store 统一处理。
+ * 失败由调用方降级（下拉为空、只能补录不改分类），这里不吞异常，交 store 统一处理。
  */
-export async function getSpecFamilies(): Promise<SpecFamilyOptionDto[]> {
-  const resp = await http.get<SpecFamilyOptionDto[]>('/Basics/DimensionSpecImport/SpecFamilies');
+export async function getCategories(): Promise<CategoryOptionDto[]> {
+  const resp = await http.get<CategoryOptionDto[]>('/Basics/DimensionSpecImport/Categories');
   return resp.data;
 }
 
@@ -35,17 +34,5 @@ export async function getSpecFamilies(): Promise<SpecFamilyOptionDto[]> {
  */
 export async function quickAddSpecs(dto: DimensionSpecQuickDto): Promise<DimensionSpecQuickResultDto> {
   const resp = await http.post<DimensionSpecQuickResultDto>('/Basics/DimensionSpecImport/Quick', dto);
-  return resp.data;
-}
-
-/**
- * GET /api/Basics/DimensionSpecImport/FamilyReference?specFamilyId=&excludeItemCode= —— 同规格族参考规格（Doc/18 P3）。
- *
- * 同系列图纸相近，作参照不作默认（分组内标准值不一致）；失败静默，不影响补录主流程。
- */
-export async function getFamilyReference(specFamilyId: number, excludeItemCode?: string): Promise<DimensionSpecFamilyRowDto[]> {
-  const resp = await http.get<DimensionSpecFamilyRowDto[]>('/Basics/DimensionSpecImport/FamilyReference', {
-    params: { specFamilyId, excludeItemCode },
-  });
   return resp.data;
 }

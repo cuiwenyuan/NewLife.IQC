@@ -155,7 +155,7 @@ public class AuditFieldTests
             .OrderBy(t => t.Name)
             .ToList();
 
-        Assert.Equal(26, types.Count);
+        Assert.Equal(24, types.Count);
 
         foreach (var type in types)
         {

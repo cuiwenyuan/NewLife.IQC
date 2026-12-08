@@ -132,29 +132,30 @@ public partial class InspectPlan : Entity<InspectPlan>
     /// <summary>测量模板类别。</summary>
     public const String CategoryDimension = "Dimension";
 
-    /// <summary>按料号与类别解析实际生效的模板 Id（料号例外 &gt; 族默认 &gt; 0 = 该类不检）。</summary>
+    /// <summary>按料号与类别解析实际生效的模板 Id（料号例外 &gt; 产品分类默认 &gt; 0 = 该类不检）。</summary>
     /// <param name="item">物料主数据。</param>
     /// <param name="category">模板类别，见 <see cref="CategoryVisual"/> 等常量。</param>
     /// <returns>方案版本行 Id；0 表示该类不检。</returns>
-    /// <remarks>纯解析，不校验发布状态与类别匹配——校验由服务层统一做，确保错误信息能指明「哪一类、哪个族」。</remarks>
+    /// <remarks>纯解析，不校验发布状态与类别匹配——校验由服务层统一做，确保错误信息能指明「哪一类、哪个分类」。</remarks>
     public static Int32 ResolvePlanId(ItemMaster item, String category)
     {
         if (item == null) return 0;
 
+        var categoryEntity = item.CategoryId > 0 ? ItemCategory.FindById(item.CategoryId) : null;
         if (category == CategoryVisual)
         {
             if (item.DefaultVisualPlanId > 0) return item.DefaultVisualPlanId;
-            return ProductFamily.FindById(item.ProductFamilyId)?.DefaultVisualPlanId ?? 0;
+            return categoryEntity?.DefaultVisualPlanId ?? 0;
         }
         if (category == CategoryFunction)
         {
             if (item.DefaultFunctionPlanId > 0) return item.DefaultFunctionPlanId;
-            return ProductFamily.FindById(item.ProductFamilyId)?.DefaultFunctionPlanId ?? 0;
+            return categoryEntity?.DefaultFunctionPlanId ?? 0;
         }
         if (category == CategoryDimension)
         {
             if (item.DefaultDimensionPlanId > 0) return item.DefaultDimensionPlanId;
-            return SpecFamily.FindById(item.SpecFamilyId)?.DefaultDimensionPlanId ?? 0;
+            return categoryEntity?.DefaultDimensionPlanId ?? 0;
         }
 
         return 0;

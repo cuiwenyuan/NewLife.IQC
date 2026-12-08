@@ -101,13 +101,9 @@ public partial class ItemMaster : Entity<ItemMaster>
     #endregion
 
     #region 扩展属性
-    /// <summary>产品族Id（0=未归属</summary>
+    /// <summary>所属产品分类（0=未分类）；名称冗余在 CategoryName，列表页不必 JOIN。</summary>
     [XmlIgnore, IgnoreDataMember, ScriptIgnore]
-    public ProductFamily ProductFamily => Extends.Get(nameof(ProductFamily), k => ProductFamily.FindById(ProductFamilyId));
-
-    /// <summary>规格族Id（0=未归属</summary>
-    [XmlIgnore, IgnoreDataMember, ScriptIgnore]
-    public SpecFamily SpecFamily => Extends.Get(nameof(SpecFamily), k => SpecFamily.FindById(SpecFamilyId));
+    public ItemCategory Category => Extends.Get(nameof(Category), k => ItemCategory.FindById(CategoryId));
     #endregion
 
     #region 高级查询
@@ -150,13 +146,10 @@ public partial class ItemMaster : Entity<ItemMaster>
         return list;
     }
 
-    /// <summary>查询待归族的物料：有 LN 物料组编码且产品族空缺（Doc/18 P1「重算归族」）</summary>
-    /// <returns>物料列表（ItemGroup 已填、ProductFamilyId=0），无匹配时返回空列表</returns>
-    /// <remarks>
-    /// 归族语义见 <c>MasterDataSyncService.RecalculateItemFamilies</c>（Services 层，本工程不引用其类型）：
-    /// 只填空缺、不覆盖人工。条件收敛在本实体层，应用层调方法不拼字段句柄（查询条件约定 v2）。
-    /// </remarks>
-    public static IList<ItemMaster> FindAllPendingFamilyRecalc()
-        => FindAll(_.ItemGroup != "" & _.ProductFamilyId == 0);
+    /// <summary>查询未分类物料（CategoryId=0），供产品分类页批量补配。</summary>
+    /// <returns>未分类物料列表，无匹配时返回空列表</returns>
+    /// <remarks>迁移脚本 36 号执行后全部料号落入本集合，由检验员逐项配置。</remarks>
+    public static IList<ItemMaster> FindAllUncategorized()
+        => FindAll(_.CategoryId == 0).OrderBy(m => m.ItemCode).ToList();
     #endregion
 }

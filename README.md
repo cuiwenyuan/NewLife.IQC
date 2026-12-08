@@ -1,8 +1,8 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.77 ｜ 最后更新：2026-12-06 ｜ 本版：IQC 自建 Cube 皮肤 + 四运维页迁微应用（`NewLife.IQC.CubeSkin`，菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|FamilyRecalc}`，旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`）；四页权限恢复两层口径；`web/dist` 入库
+> 版本：v1.78 ｜ 最后更新：2026-12-08 ｜ 本版：产品分类取代产品族/规格族/物料组映射（Doc/13 v2.0 + 36 号迁移，实体表 26→24）；自建皮肤新增「产品分类」「料号维护」两页，菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|ItemMaster|ItemCategory}`；旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`；四运维页权限两层口径；`web/dist` 入库
 
-> 程序集版本：`1.0.2026.1206`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；文档版本号与之独立）。
+> 程序集版本：`1.0.2026.1208`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；文档版本号与之独立）。
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube 6.17.2026.1202（魔方 WebAPI 版）+ NewLife.Cube.Vue 1.1.2026.1202（皮肤包）** + NewLife.XCode 12.4.2026.1201（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包；**Cube 与 Cube.Vue 必须同批次升级**。
@@ -18,7 +18,7 @@
 - **前端**：Vue 3 + Element Plus + Vite。业务 SPA 位于 `src/NewLife.IQC.Frontend/`；Cube 后台自建皮肤微应用位于 `src/NewLife.IQC/NewLife.IQC.CubeSkin/web/apps/iqc/`（官方基座 vendored，产物 `web/dist` 嵌入 DLL，见《21》）。
   - 页面：`/workbench`（**首页**，待办工作台）· `/entry`（检验录入，阶段一 **RC 搜索 → 列表选行带入** + 手工兜底）· `/history`（检验查询）· `/statistics`（统计看板，旧 `/stats` 重定向）· `/report/:orderId`（检验报告）· `/supplier-report`（供应商只读报告）· `/supplier-contact`（供应商联系人，管理员/主管/QE）· `/change-log`（变更日志，管理员/主管/QE）· `/integration-log`（接口日志 + 手工重放，仅管理员）；`/` 重定向到 `/workbench`。
   - 需要 **Node.js 18+**。
-- **Cube 后台**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，账号 `admin`（Cube 初始密码为 `admin`，**部署后务必改为非默认密码**）；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。四个运维页同在菜单内直达，由 `Iqc:SpaSkin=IQC` 选择自建皮肤；`Iqc:SpaSkin=Vue` 可回退官方皮肤（四页不可用）。详见《21》。
+- **Cube 后台**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，账号 `admin`（Cube 初始密码为 `admin`，**部署后务必改为非默认密码**）；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。五个运维页同在菜单内直达，由 `Iqc:SpaSkin=IQC` 选择自建皮肤；`Iqc:SpaSkin=Vue` 可回退官方皮肤（自建页不可用）。详见《21》。
 - **业务 SPA 认证**：业务 API 不引用任何 Cube 认证类型，只依赖 `Security/ICurrentUserProvider`；WebAPI 模式（默认）走 `/Auth/Login` 拿 Bearer 令牌，前端 `VITE_AUTH_MODE=mvc|webapi` 可切换宿主形态。详见《06》§11、§12.7。
 - **外部系统接口**：`api/integrations/*` 走独立认证（请求头 `X-IQC-AppId` + `X-IQC-Token`，IP 白名单可选），配置在 `Iqc:ExternalApi`；生产部署前必须替换 `CHANGE_ME_EXTERNAL_API_TOKEN` 占位并填实际白名单 IP。详见《06》§2.1。
 - **两种对接形态**：推送（ERP/OA 调 `POST /api/receipt`、`/api/integrations/suppliers|item-masters`，A1～A5）+ 拉取（IQC 按水位调上游接口取数：`POST /api/integrations/{receipts,suppliers,item-masters}/pull`，后台手动触发走 `POST /api/Basics/DataPull/PullReceipts` 等）；定时任务默认关闭，配置在 `Iqc:ReceiptSync` / `Iqc:MasterDataPull`。三条链路的手动触发统一在 Cube 后台「基础数据 → 主数据拉取」`/Basics/DataPull`；录入页同步横幅已移除（ERP 主动推送为主）。详见《06》§2.5。
@@ -40,7 +40,7 @@
    │  │  ├─ IqcSkin.cs                # ICubeSkin 实现：资源前缀 NewLife.IQC.CubeSkin.wwwroot
    │  │  ├─ UPSTREAM.md               # 上游 commit / NuGet 绑定 / 5 个定制白名单
    │  │  ├─ upstream-manifest.json    # 官方文件哈希清单（git hash-object）
-   │  │  ├─ web/apps/iqc/src/         # 四个运维页 + api/composables/components/styles
+   │  │  ├─ web/apps/iqc/src/         # 五个运维页 + api/composables/components/styles
    │  │  └─ web/dist/                 # ★ 构建产物入库，dotnet build 不依赖 Node
    │  ├─ NewLife.IQC.Entities/        # 实体工程：生成物与手写区同处一目录，靠命名区分
    │  │  ├─ Model.xml                 # ★ 数据模型单一事实源，任何表/字段变更先改这里

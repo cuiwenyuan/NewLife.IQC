@@ -1,76 +1,146 @@
 using System;
 using System.ComponentModel;
-using System.Text;
+using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
-using NewLife.IQC.Entities.Audit;
 using NewLife.IQC.Services;
+using NewLife.IQC.Services.Dtos;
+using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Web.Filters;
+using NewLife.IQC.Web.Security;
 
 namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 
 /// <summary>
-/// 物料主数据 Cube 后台维护（替代手工播种，Doc/06 下一步 §2）。
-/// 注册 EntityController&lt;ItemMaster&gt; 后由 Cube 自动生成增删改查页面，菜单标签见 [DisplayName]。
+/// 料号维护页（Doc/13 v2.0 §5.2，用户选 a：自建 IQC 皮肤新页）。
 /// </summary>
 /// <remarks>
-/// 三个分类模板指针（<see cref="ItemMaster.DefaultVisualPlanId"/> 等）刻意不在本页编辑：
-/// <list type="bullet">
-/// <item>它们是指向**具体方案版本行**的指针（Doc/13），裸数字既看不出指向哪一版，也容易填错；</item>
-/// <item>直接改会绕过「只有已发布版本才能被绑定」与类别匹配校验，绑到草稿/冻结版本后建单会静默挂起。</item>
-/// </list>
-/// 列表改用只读关联字段显示三个「方案编码 v版本」；改绑定统一走「方案绑定」页（<c>/Basics/InspectPlanBinding</c>）。
-/// 产品族/规格族归属（<see cref="ItemMaster.ProductFamilyId"/> / <see cref="ItemMaster.SpecFamilyId"/>）仍在本页维护。
-/// LN 物料组（<see cref="ItemMaster.ItemGroup"/>，Doc/18 P1）随 ERP 同步写入，不在表单编辑；
-/// 归族入口见 <see cref="FamilyRecalc"/>（登录后地址栏直达 <c>/Basics/ItemMaster/FamilyRecalc</c>，与自建运维页同模式）。
+/// <para>不再是 Cube 自动生成的表单：产品分类与三张模板要「点选 + 必选阻断 + 只列已发布」，
+/// Cube 通用表单做不出来。本控制器只跳 SPA 并提供 JSON，页面在 <c>views/Basics/ItemMaster/</c>。</para>
+/// <para>权限两块：基础字段与分类指派 = <see cref="IqcPermission.EnterResult"/>；
+/// 三个模板槽位绑定沿用 <see cref="IqcPermission.ConfigurePlan"/>。</para>
 /// </remarks>
 [BasicsArea]
 [Menu(60, true, Icon = "fa-cubes")]
 [DisplayName("物料主数据")]
-public class ItemMasterController : EntityController<ItemMaster>
+public class ItemMasterController : IqcOpsController
 {
-    static ItemMasterController()
+    private readonly ItemCategoryService _categories = new();
+    private readonly PlanBindingService _binding = new();
+
+    /// <summary>本页写操作涉及的业务权限点。</summary>
+    protected override IqcPermission[] WritePermissions => [IqcPermission.EnterResult, IqcPermission.ConfigurePlan];
+
+    /// <summary>菜单入口：跳到皮肤 SPA 同名路由。</summary>
+    /// <returns>重定向到 /Basics/ItemMaster。</returns>
+    [HttpGet]
+    [EntityAuthorize]
+    public ActionResult Index() => Redirect("/Basics/ItemMaster");
+
+    /// <summary>取料号列表、产品分类选项与已发布模板选项（整屏数据）。</summary>
+    /// <returns>页面初始化数据。</returns>
+    [HttpGet]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.EnterResult)]
+    public ActionResult Board()
     {
-        // 列表页只保留业务字段，隐藏创建/更新/备注等扩展列（Cube 约定优于配置）。
-        ListFields.RemoveCreateField().RemoveUpdateField().RemoveRemarkField();
+        var items = ItemMaster.FindAll().OrderBy(e => e.ItemCode).ToList();
+        var categories = ItemCategory.Finder.FindAllEnabled().Select(e => new { e.Id, e.Name }).ToList();
+        var plans = InspectPlan.FindAll()
+            .Where(e => e.Status == PlanBindingService.StatusPublished && e.Enable)
+            .OrderBy(e => e.PlanCode).ThenByDescending(e => e.Version)
+            .Select(e => new { e.Id, e.PlanCode, e.Category, e.Version, Title = e.Title })
+            .ToList();
 
-        // 兼容字段表单规则（Doc/09 §11）：SortCode/Deleted/Enabled 兼容列列表页默认隐藏。
-        ListFields.RemoveField(nameof(ItemMaster.SortCode));
-        ListFields.RemoveField(nameof(ItemMaster.Deleted));
-        ListFields.RemoveField(nameof(ItemMaster.Enabled));
-
-        // 列表：三个模板指针用只读字段显示标题（形如 PLAN-VIS v2），不显示裸 Id
-        ListFields.RemoveField(nameof(ItemMaster.DefaultVisualPlanId));
-        ListFields.RemoveField(nameof(ItemMaster.DefaultFunctionPlanId));
-        ListFields.RemoveField(nameof(ItemMaster.DefaultDimensionPlanId));
-        ListFields.AddField(nameof(ItemMaster.VisualPlanTitle));
-        ListFields.AddField(nameof(ItemMaster.FunctionPlanTitle));
-        ListFields.AddField(nameof(ItemMaster.DimensionPlanTitle));
-
-        // 表单：不给直接改指针的入口，避免绕过「只有已发布版本可绑定」的校验（见类注释）
-        AddFormFields.RemoveField(nameof(ItemMaster.DefaultVisualPlanId));
-        AddFormFields.RemoveField(nameof(ItemMaster.DefaultFunctionPlanId));
-        AddFormFields.RemoveField(nameof(ItemMaster.DefaultDimensionPlanId));
-        EditFormFields.RemoveField(nameof(ItemMaster.DefaultVisualPlanId));
-        EditFormFields.RemoveField(nameof(ItemMaster.DefaultFunctionPlanId));
-        EditFormFields.RemoveField(nameof(ItemMaster.DefaultDimensionPlanId));
-
-        // 兼容字段表单规则（Doc/09 §11）：Deleted/Enabled 兼容字段在新增/编辑表单一律移除；
-        // Enable 新增移除（默认启用，EntityDefaults/EnableStamp 兜底）、编辑保留供停用流转。
-        AddFormFields.RemoveField(nameof(ItemMaster.Deleted));
-        AddFormFields.RemoveField(nameof(ItemMaster.Enabled));
-        AddFormFields.RemoveField(nameof(ItemMaster.Enable));
-        EditFormFields.RemoveField(nameof(ItemMaster.Deleted));
-        EditFormFields.RemoveField(nameof(ItemMaster.Enabled));
-
-        // 审计留痕字段规则（Doc/09 §11.5）：Create*/Update* 8 列由 AuditStamp 统一填充——
-        // 创建信息不可改、更新信息来自当前用户/IP/时间，新增/编辑表单一律移除。
-        foreach (var f in AuditFields.StampFields)
+        return Json(0, null, new
         {
-            AddFormFields.RemoveField(f);
-            EditFormFields.RemoveField(f);
-        }
+            Items = items.Select(e => new
+            {
+                e.Id,
+                e.ItemCode,
+                e.ItemName,
+                e.Specification,
+                e.Unit,
+                e.DefaultSupplierCode,
+                e.CategoryId,
+                e.CategoryName,
+                e.DefaultVisualPlanId,
+                e.DefaultDimensionPlanId,
+                e.DefaultFunctionPlanId,
+                e.Enable
+            }).ToList(),
+            Categories = categories,
+            Plans = plans,
+            CanBindPlans = HasIqcPermission(IqcPermission.ConfigurePlan)
+        });
     }
 
-    // 重算归族已拆为独立控制器 FamilyRecalcController，页面与动作见 Doc/21。
+    /// <summary>新建/更新料号基础字段与产品分类（分类为表单必选）。</summary>
+    /// <param name="dto">表单提交体。</param>
+    /// <returns>保存后的料号 Id。</returns>
+    [HttpPost]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.EnterResult)]
+    public ActionResult Save([FromBody] ItemMasterFormDto dto)
+    {
+        if (dto == null || String.IsNullOrWhiteSpace(dto.ItemCode)) return Json(400, "料号必填");
+        if (dto.CategoryId <= 0) return Json(400, "产品分类必选，请先到「产品分类」页维护分类");
+
+        var entity = _categories.SaveItem(dto);
+        return Json(0, "已保存", new { entity.Id, entity.ItemCode });
+    }
+
+    /// <summary>设置料号三张模板槽位（外观为表单必选；0 = 该类不检）。</summary>
+    /// <param name="dto">绑定变更集合。</param>
+    /// <returns>实际变更的料号数。</returns>
+    /// <remarks>校验「只有已发布且类别匹配」在 <see cref="PlanBindingService.Bind"/> 内完成。</remarks>
+    [HttpPost]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.ConfigurePlan)]
+    public ActionResult BindPlans([FromBody] BindPlansDto dto)
+    {
+        if (dto?.Bindings == null || dto.Bindings.Count == 0) return Json(400, "没有要保存的绑定");
+        if (dto.Bindings.Any(e => e.Category == InspectPlan.CategoryVisual && e.PlanId <= 0))
+            return Json(400, "外观检验模板必选");
+
+        var changed = _binding.Bind(dto.Bindings.Select(e => new PlanBindingChange
+        {
+            ItemCode = e.ItemCode,
+            Category = e.Category,
+            PlanId = e.PlanId
+        }));
+
+        return Json(0, changed > 0 ? $"已保存，变更 {changed} 个料号" : "没有变化",
+            new PlanBindingResultDto { Changed = changed });
+    }
+
+    /// <summary>停用/启用料号。</summary>
+    /// <param name="dto">料号 Id 与目标状态。</param>
+    /// <returns>操作结果。</returns>
+    [HttpPost]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.EnterResult)]
+    public ActionResult Toggle([FromBody] ItemToggleDto dto)
+    {
+        if (dto == null || dto.Id <= 0) return Json(400, "料号 Id 不能为空");
+
+        var item = ItemMaster.FindById(dto.Id);
+        if (item == null) return Json(404, "料号不存在");
+
+        item.Enable = dto.Enable;
+        item.Update();
+        PlanBindingService.ClearCaches();
+        return Json(0, dto.Enable ? "已启用" : "已停用");
+    }
+}
+
+/// <summary>料号启停请求体。</summary>
+public class ItemToggleDto
+{
+    /// <summary>料号记录 Id。</summary>
+    public Int32 Id { get; set; }
+
+    /// <summary>目标状态。</summary>
+    public Boolean Enable { get; set; }
 }

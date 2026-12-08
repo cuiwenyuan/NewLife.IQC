@@ -2,7 +2,7 @@
  * IQC 运维页接口结构。
  *
  * 后端返回字段名按 ASP.NET Core 默认 camelCase 序列化，页面直接用 data.xxx 访问。
- * 这里按实际响应逐条登记，避免四个页面里散落的 ref<any> —— 后端改名时 TypeScript 能直接指出断点。
+ * 这里按实际响应逐条登记，避免各页面里散落的 ref<any> —— 后端改名时 TypeScript 能直接指出断点。
  */
 
 /** 统一响应体，code === 0 为成功 */
@@ -12,7 +12,7 @@ export interface ApiResult<T = unknown> {
   data?: T;
 }
 
-/** 四个运维页共用的权限探测结果 */
+/** 各运维页共用的权限探测结果 */
 export interface Capability {
   canWrite: boolean;
   canDelete: boolean;
@@ -50,16 +50,6 @@ export interface PullResult {
   [key: string]: unknown;
 }
 
-// ---------------------------------------------------------------- 重算归族
-
-/** POST /api/Basics/FamilyRecalc/Recalc */
-export interface FamilyRecalcResult {
-  pending: number;
-  mapped: number;
-  noMap: number;
-  [key: string]: unknown;
-}
-
 // ---------------------------------------------------------------- 方案绑定
 
 export interface SlotBinding {
@@ -86,29 +76,26 @@ export interface PlanOption {
 export interface ItemBinding {
   itemCode: string;
   itemName?: string;
-  productFamilyId: number;
-  specFamilyId: number;
+  categoryId: number;
+  categoryName?: string;
   visual: SlotBinding;
   function: SlotBinding;
   dimension: SlotBinding;
   enable: boolean;
 }
 
-export interface FamilyBinding {
+export interface CategoryBinding {
   id: number;
-  familyCode: string;
-  familyName?: string;
-  familyType: 'Product' | 'Spec' | string;
+  name: string;
   visual: SlotBinding;
-  function: SlotBinding;
   dimension: SlotBinding;
+  function: SlotBinding;
 }
 
 export interface PlanBindingBoard {
   plans: PlanOption[];
   items: ItemBinding[];
-  productFamilies: FamilyBinding[];
-  specFamilies: FamilyBinding[];
+  categories: CategoryBinding[];
   serverTime?: string;
 }
 
@@ -120,13 +107,6 @@ export interface PlanBindingResult {
 export interface RebindRequest {
   fromPlanId: number;
   toPlanId: number;
-}
-
-export interface BindFamilyDefaultRequest {
-  familyType: string;
-  familyId: number;
-  category: string;
-  planId: number;
 }
 
 // ---------------------------------------------------------------- 尺寸规格
@@ -157,7 +137,7 @@ export interface DimensionSpecCopyRequest {
 }
 
 export interface DimensionSpecStats {
-  withSpecFamily: number;
+  withCategory: number;
   enabledItems: number;
   incompleteItems: number;
 }
@@ -176,4 +156,92 @@ export interface DimensionSpecImportResult {
   updated: number;
   message: string;
   errors: DimensionSpecImportError[];
+}
+
+// ---------------------------------------------------------------- 产品分类与料号维护（Doc/13 v2.0）
+
+/** 产品分类列表行 */
+export interface ItemCategoryRow {
+  id: number;
+  name: string;
+  defaultVisualPlanId: number;
+  defaultDimensionPlanId: number;
+  defaultFunctionPlanId: number;
+  visualPlanTitle?: string;
+  dimensionPlanTitle?: string;
+  functionPlanTitle?: string;
+  remark?: string;
+  enable: boolean;
+  sortCode: number;
+  itemCount: number;
+}
+
+/** 只列「已发布 + 启用」的模板选项 */
+export interface PlanChoice {
+  id: number;
+  planCode: string;
+  category: 'Visual' | 'Dimension' | 'Function' | string;
+  version: number;
+  title?: string;
+}
+
+export interface ItemCategoryBoard {
+  categories: ItemCategoryRow[];
+  plans: PlanChoice[];
+  canWrite: boolean;
+  canBindPlans: boolean;
+}
+
+export interface ItemCategorySaveRequest {
+  id?: number;
+  name: string;
+  remark?: string;
+  enable?: boolean;
+  sortCode?: number;
+}
+
+export interface ItemCategoryPlanRequest {
+  id: number;
+  visualPlanId: number;
+  dimensionPlanId: number;
+  functionPlanId: number;
+}
+
+export interface ItemMasterRow {
+  id: number;
+  itemCode: string;
+  itemName?: string;
+  specification?: string;
+  unit?: string;
+  defaultSupplierCode?: string;
+  categoryId: number;
+  categoryName?: string;
+  defaultVisualPlanId: number;
+  defaultDimensionPlanId: number;
+  defaultFunctionPlanId: number;
+  enable: boolean;
+}
+
+export interface ItemMasterBoard {
+  items: ItemMasterRow[];
+  categories: Array<{ id: number; name: string }>;
+  plans: PlanChoice[];
+  canBindPlans: boolean;
+}
+
+export interface ItemMasterSaveRequest {
+  id?: number;
+  itemCode: string;
+  itemName?: string;
+  specification?: string;
+  unit?: string;
+  defaultSupplierCode?: string;
+  categoryId: number;
+  enable?: boolean;
+}
+
+export interface ItemPlanBindingRequest {
+  itemCode: string;
+  category: string;
+  planId: number;
 }

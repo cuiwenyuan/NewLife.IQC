@@ -25,8 +25,8 @@ public class PlanBindingChange
 /// 分类模板库的绑定维护：发布版本、料号三槽位绑定、族默认绑定、按版本批量换版。
 /// </summary>
 /// <remarks>
-/// <para>规则见 <c>Doc/13-分类模板与族复用详细设计.md</c>：外观/功能按产品族复用、测量按规格族复用；
-/// 料号可逐类例外覆盖。所有指针均锁具体版本行，换版是显式动作。</para>
+/// <para>规则见 <c>Doc/13-产品分类与分类模板详细设计.md</c>：产品族/规格族已废弃，
+/// 默认模板改由产品分类承载，料号可逐类例外覆盖。所有指针均锁具体版本行，换版是显式动作。</para>
 /// <para>约束：只有 <c>Published</c> 且启用的方案版本能被引用；发布新版本时同编码同类别的其它已发布版本自动 <c>Freezed</c>。</para>
 /// </remarks>
 public class PlanBindingService
@@ -49,13 +49,7 @@ public class PlanBindingService
     /// <summary>取全部料号（含停用，绑定维护需要看到历史数据）。</summary>
     public IList<ItemMaster> GetItems() => ItemMaster.FindAll().OrderBy(e => e.ItemCode).ToList();
 
-    /// <summary>取全部产品族。</summary>
-    public IList<ProductFamily> GetProductFamilies() => ProductFamily.FindAll().OrderBy(e => e.FamilyCode).ToList();
-
-    /// <summary>取全部规格族。</summary>
-    public IList<SpecFamily> GetSpecFamilies() => SpecFamily.FindAll().OrderBy(e => e.FamilyCode).ToList();
-
-    /// <summary>统计每个方案版本被多少槽位引用（料号三槽位 + 族默认）。</summary>
+    /// <summary>统计每个方案版本被多少槽位引用（料号三槽位 + 产品分类默认）。</summary>
     public IDictionary<Int32, Int32> CountBindings()
     {
         var counts = new Dictionary<Int32, Int32>();
@@ -72,12 +66,12 @@ public class PlanBindingService
             Add(item.DefaultFunctionPlanId);
             Add(item.DefaultDimensionPlanId);
         }
-        foreach (var family in ProductFamily.FindAll())
+        foreach (var category in ItemCategory.FindAll())
         {
-            Add(family.DefaultVisualPlanId);
-            Add(family.DefaultFunctionPlanId);
+            Add(category.DefaultVisualPlanId);
+            Add(category.DefaultDimensionPlanId);
+            Add(category.DefaultFunctionPlanId);
         }
-        foreach (var family in SpecFamily.FindAll()) Add(family.DefaultDimensionPlanId);
 
         return counts;
     }
@@ -203,40 +197,11 @@ public class PlanBindingService
         return changed;
     }
 
-    /// <summary>设置族默认模板指针。<paramref name="familyType"/> 为 <c>Product</c> 或 <c>Spec</c>。</summary>
-    /// <returns>是否发生变更。</returns>
-    public Boolean BindFamilyDefault(String familyType, Int32 familyId, String category, Int32 planId)
-    {
-        var categoryName = NormalizeCategory(category);
-        if (String.Equals(familyType, "Product", StringComparison.OrdinalIgnoreCase))
-        {
-            if (categoryName == InspectPlan.CategoryDimension)
-                throw new IqcBusinessException("产品族只能设置外观/功能模板，测量模板请绑定到规格族");
-            var family = ProductFamily.FindById(familyId) ?? throw new IqcBusinessException($"产品族 {familyId} 不存在");
-            ValidatePlan(planId, categoryName);
-            family.DefaultVisualPlanId = categoryName == InspectPlan.CategoryVisual ? planId : family.DefaultVisualPlanId;
-            family.DefaultFunctionPlanId = categoryName == InspectPlan.CategoryFunction ? planId : family.DefaultFunctionPlanId;
-            family.Update();
-        }
-        else if (String.Equals(familyType, "Spec", StringComparison.OrdinalIgnoreCase))
-        {
-            if (categoryName != InspectPlan.CategoryDimension)
-                throw new IqcBusinessException("规格族只能设置测量模板");
-            var family = SpecFamily.FindById(familyId) ?? throw new IqcBusinessException($"规格族 {familyId} 不存在");
-            ValidatePlan(planId, categoryName);
-            family.DefaultDimensionPlanId = planId;
-            family.Update();
-        }
-        else throw new IqcBusinessException($"族类型 {familyType} 非法，必须是 Product 或 Spec");
-
-        ClearCaches();
-        return true;
-    }
     #endregion
 
     #region 换版
-    /// <summary>把指向 <paramref name="fromPlanId"/> 的料号槽位与族默认整体换绑到 <paramref name="toPlanId"/>。</summary>
-    /// <returns>被换绑的槽位数（含族默认）。</returns>
+    /// <summary>把指向 <paramref name="fromPlanId"/> 的料号槽位与产品分类默认整体换绑到 <paramref name="toPlanId"/>。</summary>
+    /// <returns>被换绑的槽位数（含产品分类默认）。</returns>
     public Int32 Rebind(Int32 fromPlanId, Int32 toPlanId)
     {
         if (fromPlanId <= 0 || toPlanId <= 0) throw new IqcBusinessException("换版需要同时指定原版本与目标版本");
@@ -267,22 +232,14 @@ public class PlanBindingService
                 changes.Diff(ChangeLogService.ObjectItemMaster, item.ItemCode, before, item);
                 changed++;
             }
-            foreach (var family in ProductFamily.FindAll())
+            foreach (var category in ItemCategory.FindAll())
             {
-                if (from.Category == InspectPlan.CategoryVisual && family.DefaultVisualPlanId == fromPlanId)
-                { family.DefaultVisualPlanId = toPlanId; family.Update(); changed++; }
-                else if (from.Category == InspectPlan.CategoryFunction && family.DefaultFunctionPlanId == fromPlanId)
-                { family.DefaultFunctionPlanId = toPlanId; family.Update(); changed++; }
-            }
-            if (from.Category == InspectPlan.CategoryDimension)
-            {
-                foreach (var family in SpecFamily.FindAll())
-                {
-                    if (family.DefaultDimensionPlanId != fromPlanId) continue;
-                    family.DefaultDimensionPlanId = toPlanId;
-                    family.Update();
-                    changed++;
-                }
+                if (from.Category == InspectPlan.CategoryVisual && category.DefaultVisualPlanId == fromPlanId)
+                { category.DefaultVisualPlanId = toPlanId; category.Update(); changed++; }
+                else if (from.Category == InspectPlan.CategoryDimension && category.DefaultDimensionPlanId == fromPlanId)
+                { category.DefaultDimensionPlanId = toPlanId; category.Update(); changed++; }
+                else if (from.Category == InspectPlan.CategoryFunction && category.DefaultFunctionPlanId == fromPlanId)
+                { category.DefaultFunctionPlanId = toPlanId; category.Update(); changed++; }
             }
             dal.Commit();
         }
@@ -298,16 +255,6 @@ public class PlanBindingService
     #endregion
 
     #region 辅助
-    private static void ValidatePlan(Int32 planId, String category)
-    {
-        if (planId <= 0) return;
-        var plan = InspectPlan.FindById(planId) ?? throw new IqcBusinessException($"检验方案 {planId} 不存在");
-        if (plan.Status != StatusPublished) throw new IqcBusinessException($"方案 {plan.PlanCode} v{plan.Version} 未发布，不能绑定");
-        if (plan.Enable == false) throw new IqcBusinessException($"方案 {plan.PlanCode} v{plan.Version} 已停用，不能绑定");
-        if (!String.Equals(plan.Category, category, StringComparison.OrdinalIgnoreCase))
-            throw new IqcBusinessException($"方案 {plan.PlanCode} v{plan.Version} 类别为 {plan.Category}，不能绑定到 {category} 槽位");
-    }
-
     private static void SetSlot(ItemMaster item, String category, Int32 planId)
     {
         if (category == InspectPlan.CategoryVisual) item.DefaultVisualPlanId = planId;
@@ -333,8 +280,7 @@ public class PlanBindingService
     {
         ItemMaster.Meta.Cache.Clear(null, true);
         InspectPlan.Meta.Cache.Clear(null, true);
-        ProductFamily.Meta.Cache.Clear(null, true);
-        SpecFamily.Meta.Cache.Clear(null, true);
+        ItemCategory.Meta.Cache.Clear(null, true);
     }
     #endregion
 }
