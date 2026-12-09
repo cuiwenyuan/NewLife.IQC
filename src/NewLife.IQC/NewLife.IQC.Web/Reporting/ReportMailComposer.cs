@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
+using NewLife.IQC.Services.Dtos;
 using NewLife.IQC.Web.Dtos;
 
 namespace NewLife.IQC.Web.Reporting;

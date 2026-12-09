@@ -39,17 +39,23 @@ if (environmentName == "Development" || environmentName == "Test")
 }
 
 // XCode 的 DbFactory.GetProviderType 在连接串未带 provider 参数时默认推断为 SQLite，
-// 因此必须显式传第 4 个参数 "SqlServer"，让驱动类型与 MSSQL 连接串一致。
+// 因此必须显式传第 4 个参数，让驱动类型与连接串一致（生产恒为 SqlServer）。
 // AddConnStr 会覆盖同名连接并重置已建 DAL 实例，必须在 AddCube 初始化实体之前调用。
 // 这一步是「默认 MSSQL」真正生效的关键；仅改 appsettings 不会改变 XCode 实际使用的驱动类型。
+//
+// 2026-12-09：驱动名改为可配置（Iqc:DbProvider，默认 SqlServer），供 HTTP 层冒烟测试用临时 SQLite
+// 起真实宿主——不改这一处，进程内测试无法绕过对本机 SQL Server 的依赖（E2E 审计缺口）。
+var dbProvider = builder.Configuration["Iqc:DbProvider"];
+if (String.IsNullOrWhiteSpace(dbProvider)) dbProvider = "SqlServer";
+
 var defaultConnectionString = builder.Configuration.GetConnectionString("Default");
 if (String.IsNullOrWhiteSpace(defaultConnectionString))
     throw new InvalidOperationException("缺少 ConnectionStrings:Default 配置，无法启动 IQC");
-DAL.AddConnStr("Default", defaultConnectionString, null, "SqlServer");
-// Cube 系统库同样显式指定 SqlServer 驱动：Membership（用户/角色/菜单/令牌）、Log（日志）。
+DAL.AddConnStr("Default", defaultConnectionString, null, dbProvider);
+// Cube 系统库同样显式指定驱动：Membership（用户/角色/菜单/令牌）、Log（日志）。
 // Cube 连接名由 AddCube 注册为 MapTo=Membership，自动继承这里的连接与驱动类型。
-DAL.AddConnStr("Membership", defaultConnectionString, null, "SqlServer");
-DAL.AddConnStr("Log", defaultConnectionString, null, "SqlServer");
+DAL.AddConnStr("Membership", defaultConnectionString, null, dbProvider);
+DAL.AddConnStr("Log", defaultConnectionString, null, dbProvider);
 
 // 注册 MVC 控制器与视图（NewLife.Cube 基于 MVC，UseCube 内部 MapControllerRoute 依赖此服务，须在 AddCube 之前）
 // 同时挂载 API 统一异常过滤器：仅处理 /api/ 路径，把 IqcBusinessException 映射为 400，其余异常收敛为 500。
@@ -229,3 +235,6 @@ app.MapControllerRoute(name: "default", pattern: "{controller=CubeHome}/{action=
 app.MapControllers();
 
 app.Run();
+
+/// <summary>入口类型标记：供 <c>WebApplicationFactory&lt;Program&gt;</c> 在进程内起真实宿主做 HTTP 层冒烟测试。</summary>
+public partial class Program { }

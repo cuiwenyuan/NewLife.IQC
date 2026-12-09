@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
+using NewLife.IQC.Services.Dtos;
 using NewLife.IQC.Web.Dtos;
 using NewLife.IQC.Contracts;
 using NewLife.IQC.Web.Filters;
@@ -37,7 +38,7 @@ public class ReportController : ControllerBase
     /// <param name="lang">输出语言：zh-CN（默认）/ en-US。</param>
     /// <returns>文件流；格式非法返回 400，检验单不存在返回 404。</returns>
     /// <remarks>
-    /// 与 <c>GET /api/report/{orderId}</c> 同源同权限：结构化报告与文件导出共用 BuildReport，
+    /// 与 <c>GET /api/report/{orderId}</c> 同源同权限：结构化报告与文件导出共用 ReportBuildService.Build，
     /// 避免"屏幕看到的"和"导出的"出现两套口径。
     /// </remarks>
     [HttpGet("{orderId:int}/export")]
@@ -53,7 +54,7 @@ public class ReportController : ControllerBase
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {orderId} 不存在" });
 
         var language = ReportText.Parse(lang);
-        var report = BuildReport(order);
+        var report = ReportBuildService.Build(order);
         var file = Render(report, kind, language);
 
         return File(file, ReportFormatKind.ContentType(kind), BuildFileName(report, kind));
@@ -98,7 +99,7 @@ public class ReportController : ControllerBase
                 continue;
             }
 
-            var report = BuildReport(order);
+            var report = ReportBuildService.Build(order);
             files.Add((BuildFileName(report, kind), Render(report, kind, language)));
         }
 
@@ -154,7 +155,7 @@ public class ReportController : ControllerBase
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {req.OrderId} 不存在" });
 
-        return Ok(BuildReport(order));
+        return Ok(ReportBuildService.Build(order));
     }
 
     /// <summary>
@@ -170,7 +171,7 @@ public class ReportController : ControllerBase
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {orderId} 不存在" });
 
-        return Ok(BuildReport(order));
+        return Ok(ReportBuildService.Build(order));
     }
 
     /// <summary>
@@ -199,7 +200,7 @@ public class ReportController : ControllerBase
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {req.OrderId} 不存在" });
 
-        var report = BuildReport(order);
+        var report = ReportBuildService.Build(order);
         var language = ReportText.Parse(req.Language);
         var mail = ReportMailComposer.Compose(report, language);
 
@@ -282,118 +283,6 @@ public class ReportController : ControllerBase
         // 内部角色代查是可追溯的敏感操作，写审计日志；供应商本人查询不记录（常规业务流量）。
         XTrace.WriteLine("供应商报告代查：用户={0}，supplierCode={1}", user?.Name, supplierCode);
 
-        return Ok(BuildSupplierReport(supplierCode));
-    }
-
-    /// <summary>
-    /// 汇总检验单为报告：项级结论 + 逐件不合格计数 + 整批处置。
-    /// </summary>
-    private static InspectionReportDto BuildReport(InspectionOrder order)
-    {
-        var items = InspectOrderItem.Finder.FindAllByOrderId(order.Id);
-        var reportItems = new List<ReportItemDto>();
-        foreach (var it in items)
-        {
-            var recs = InspectRecord.FindAllByItemId(it.Id);
-            var fail = recs.Count(r => r.PassFail == InspectionJudger.Fail);
-            reportItems.Add(new ReportItemDto
-            {
-                InspectItemCode = it.InspectItemCode,
-                ItemName = it.ItemName,
-                Category = it.Category,
-                StdValue = it.StdValue,
-                LowerLimit = it.LowerLimit,
-                UpperLimit = it.UpperLimit,
-                Unit = it.Unit,
-                DecimalPlaces = it.DecimalPlaces,
-                IncludeUpper = it.IncludeUpper,
-                IncludeLower = it.IncludeLower,
-                ReferenceValue = it.ReferenceValue,
-                Equipment = it.Equipment,
-                Ac = it.Ac,
-                ItemResult = it.ItemResult,
-                IsKeyItem = it.IsKeyItem,
-                Basis = it.Basis,
-                ForbidConcession = it.ForbidConcession,
-                SampleCount = it.SampleCount,
-                FailCount = fail
-            });
-        }
-
-        return new InspectionReportDto
-        {
-            OrderId = order.Id,
-            OrderNo = order.OrderNo,
-            RCNumber = order.RCNumber,
-            RCLineNo = order.RCLineNo,
-            PONumber = order.PONumber,
-            POLineNo = order.POLineNo,
-            SequenceNo = order.SequenceNo,
-            InspectCount = order.InspectCount,
-            OriginalOrderNo = order.OriginalOrderNo,
-            PlanVersion = order.PlanVersion,
-            ItemCode = order.ItemCode,
-            // 物料/供应商标名走生成实体的精确查询（带缓存），缺失时留空而不是抛错——报告不该因主数据缺失而不可出。
-            ItemName = Entities.ItemMaster.FindByItemCode(order.ItemCode)?.ItemName,
-            SupplierCode = order.SupplierCode,
-            // 全限定：本类有同名动作方法 Supplier()，直接用 Supplier 会被解析成方法组
-            SupplierName = NewLife.IQC.Entities.Supplier.FindBySupplierCode(order.SupplierCode)?.Name,
-            SampleMode = order.SampleMode,
-            SampleCountVisual = order.SampleCountVisual,
-            SampleCountDimension = order.SampleCountDimension,
-            SampleCountFunction = order.SampleCountFunction,
-            CreateUserName = order.CreateUserName,
-            Status = order.Status,
-            Disposition = order.Disposition,
-            DispositionApprover = order.DispositionApprover,
-            DispositionDate = order.DispositionDate == default ? null : order.DispositionDate,
-            CreateTime = order.CreateTime,
-            SubmitTime = order.SubmitTime == default ? null : order.SubmitTime,
-            ItemCount = items.Count,
-            FailItemCount = items.Count(i => i.ItemResult == InspectionJudger.Fail),
-            Items = reportItems,
-            GeneratedAt = DateTime.Now.ToString("o")
-        };
-    }
-
-    /// <summary>
-    /// 构造供应商 PO Line 层级报告（纯函数，便于单测直接验证隔离边界）。
-    /// </summary>
-    /// <param name="supplierCode">供应商编码，精确匹配，不接受模糊。</param>
-    /// <returns>按 PO + 行号 + 物料分组的报告；无数据时空列表。</returns>
-    /// <remarks>刻意不返回 SequenceNo、检验项、逐件记录、关键项与内部判定字段，防止供应商反推内部质量逻辑。</remarks>
-    public static SupplierReportDto BuildSupplierReport(String supplierCode)
-    {
-        var orders = InspectionOrder.Finder.FindAllBySupplierCode(supplierCode);
-        var lines = new List<SupplierPoLineReportDto>();
-
-        foreach (var group in orders.GroupBy(o => new { o.PONumber, o.POLineNo, o.ItemCode }))
-        {
-            var list = group.OrderByDescending(o => o.CreateTime).ToList();
-            var latest = list[0];
-            lines.Add(new SupplierPoLineReportDto
-            {
-                PONumber = group.Key.PONumber,
-                POLineNo = group.Key.POLineNo,
-                ItemCode = group.Key.ItemCode,
-                ReportCount = list.Count,
-                LatestDisposition = latest.Disposition,
-                LatestReportDate = latest.SubmitTime == default ? latest.CreateTime : latest.SubmitTime,
-                Reports = list.Select(o => new SupplierReportSummaryDto
-                {
-                    OrderNo = o.OrderNo,
-                    Disposition = o.Disposition,
-                    SubmitTime = o.SubmitTime == default ? null : o.SubmitTime
-                }).ToList()
-            });
-        }
-
-        return new SupplierReportDto
-        {
-            SupplierCode = supplierCode,
-            PoLineCount = lines.Count,
-            PoLines = lines,
-            GeneratedAt = DateTime.Now.ToString("o")
-        };
+        return Ok(ReportBuildService.BuildSupplier(supplierCode));
     }
 }

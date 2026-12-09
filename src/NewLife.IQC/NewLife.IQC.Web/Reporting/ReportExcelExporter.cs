@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using ClosedXML.Excel;
+using NewLife.IQC.Services.Dtos;
 using NewLife.IQC.Web.Dtos;
 
 namespace NewLife.IQC.Web.Reporting;

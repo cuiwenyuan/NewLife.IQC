@@ -178,9 +178,9 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
   | 技能标准名 | 本项目实际文件 |
   |---|---|
   | `Doc/需求文档.md` | `Doc/01-需求规格说明书.md` |
-  | `Doc/功能清单.md` | `Doc/07-开发进度与缺口清单.md`（**进度唯一事实源**） |
+  | `Doc/功能清单.md` | `Doc/07-开发进度与缺口清单.md`（**进度唯一事实源**）；另放 `Doc/功能清单.md` 仅作技能入口指针，正文不重复状态 |
   | `Doc/架构设计.md` | `Doc/02-系统架构与技术方案.md` + `Doc/03-数据模型设计.md` + `Doc/05-应用服务层设计.md` |
 - **对外对接**：《[11-外部系统对接手册](Doc/11-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
 - **编译命令**：`cd src/NewLife.IQC && dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj`
 - **测试命令**：`cd src/NewLife.IQC && dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj`
-- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主 + Cube 后台）、`src/NewLife.IQC/NewLife.IQC.Services`（业务编排，控制器保持薄壳）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC/NewLife.IQC.CubeSkin`（自建皮肤，`web/dist` 入库并嵌入 DLL）、`src/NewLife.IQC/NewLife.IQC.Tests`（xUnit 427 项）、`src/NewLife.IQC.Frontend`（Vue3 业务 SPA）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。
+- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主 + Cube 后台）、`src/NewLife.IQC/NewLife.IQC.Services`（业务编排，控制器保持薄壳）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC/NewLife.IQC.CubeSkin`（自建皮肤，`web/dist` 入库并嵌入 DLL）、`src/NewLife.IQC/NewLife.IQC.Tests`（xUnit 432 项）、`src/NewLife.IQC.Frontend`（Vue3 业务 SPA）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。

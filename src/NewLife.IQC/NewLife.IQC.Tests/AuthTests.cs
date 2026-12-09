@@ -1,10 +1,12 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Web.Controllers.Api;
+using NewLife.IQC.Services;
+using NewLife.IQC.Services.Dtos;
 using NewLife.IQC.Web.Dtos;
 using NewLife.IQC.Contracts;
 using NewLife.IQC.Web.Filters;
@@ -64,7 +66,7 @@ public class AuthTests
                 Status = "Completed", Disposition = "Accept", CreateTime = now.AddMinutes(2)
             }.Insert();
 
-            var report = ReportController.BuildSupplierReport("SUP01");
+            var report = ReportBuildService.BuildSupplier("SUP01");
 
             Assert.Equal("SUP01", report.SupplierCode);
             Assert.Equal(2, report.PoLineCount);

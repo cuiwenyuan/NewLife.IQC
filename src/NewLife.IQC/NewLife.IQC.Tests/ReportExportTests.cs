@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -8,6 +8,7 @@ using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Web.Controllers.Api;
+using NewLife.IQC.Services.Dtos;
 using NewLife.IQC.Web.Dtos;
 using NewLife.IQC.Web.Reporting;
 using Xunit;

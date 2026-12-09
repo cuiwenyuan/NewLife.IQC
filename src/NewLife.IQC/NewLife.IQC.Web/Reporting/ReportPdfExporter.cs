@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NewLife.IQC.Services;
+using NewLife.IQC.Services.Dtos;
 using NewLife.IQC.Web.Dtos;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;

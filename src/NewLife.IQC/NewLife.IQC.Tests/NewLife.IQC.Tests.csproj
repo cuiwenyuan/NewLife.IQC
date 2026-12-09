@@ -17,6 +17,8 @@
     <PackageReference Include="NewLife.Cube" Version="6.17.2026.1202" />
     <!-- SQLite 驱动：支撑集成测试（开发/测试库同为 SQLite） -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <!-- 进程内真实宿主（HTTP 层冒烟）：走完整中间件/过滤器/路由/序列化，而不是直接调 action -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.11" />
     <!-- xUnit 测试框架 -->
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />

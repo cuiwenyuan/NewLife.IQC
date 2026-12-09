@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using NewLife.IQC.Services;
+using NewLife.IQC.Services.Dtos;
 using NewLife.IQC.Web.Dtos;
 
 namespace NewLife.IQC.Web.Reporting;
