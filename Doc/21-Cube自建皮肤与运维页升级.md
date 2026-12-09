@@ -1,6 +1,6 @@
 # Cube 自建皮肤与运维页升级
 
-> 版本：v1.8 ｜ 日期：2026-12-09 ｜ 本版：料号维护页列表加「物料组」列、编辑弹窗加只读物料组行（ERP/OA 同步下发不可改）；`web/dist` 已重建入库。上一版：v1.7 ｜ 状态：已落地（代码 + `web/dist` 入库；6 个自建覆盖页）；本版：检验方案（Menu 57）加皮肤覆盖页 `views/Basics/InspectPlan/`——引擎列表 + `extraRowActions` 行内发布（`useIqcPage` Capability 探测），方案绑定页加定位说明与「产品分类」直达链接；尺寸规格导入页导入失败错误行逐行展示；`web/dist` 已重建入库
+> 版本：v1.9 ｜ 日期：2026-12-09 ｜ 本版：方案绑定页 tab「料号例外」改名「料号模板」（用户拍板：用户视角即料号级模板设置；解析规则术语「料号例外 > 分类默认」在文档/代码注释保留），页头与分类 tab 文案同步；上一版：v1.8 ｜ 料号维护页列表加「物料组」列、编辑弹窗加只读物料组行（ERP/OA 同步下发不可改）；`web/dist` 已重建入库。上一版：v1.7 ｜ 状态：已落地（代码 + `web/dist` 入库；6 个自建覆盖页）；本版：检验方案（Menu 57）加皮肤覆盖页 `views/Basics/InspectPlan/`——引擎列表 + `extraRowActions` 行内发布（`useIqcPage` Capability 探测），方案绑定页加定位说明与「产品分类」直达链接；尺寸规格导入页导入失败错误行逐行展示；`web/dist` 已重建入库
 > 参考：`cuiwenyuan/NewLife.EFBM` 的 `Doc/前端皮肤基线升级计划.md`、`src/EFBM.CubeSkin` 及原四个运维页源码。
 > 历史版本记录：仅保留本轮决策，后续演进见 Git 历史 `git log --follow Doc/21-Cube自建皮肤与运维页升级.md`。
 

@@ -1,6 +1,6 @@
 <!--
   检验方案绑定（Doc/13、Doc/21）：菜单 Section 覆盖入口。
-  一次取整屏 Board，写操作按「发布 / 分类默认 / 料号例外 / 换版」拆成四个 JSON 动作。
+  一次取整屏 Board，写操作按「发布 / 分类默认 / 料号模板 / 换版」拆成四个 JSON 动作。
 -->
 <template>
   <div class="iqc-page" v-loading="loading">
@@ -18,7 +18,7 @@
         <div class="card-head">
           <div>
             <span>检验方案绑定</span>
-            <span class="head-sub">QE 批量运维（发布 / 批量例外 / 换版）；日常单条维护请到「物料主数据」或业务端「料号分类与模板」</span>
+            <span class="head-sub">QE 批量运维（发布 / 批量设模板 / 换版）；日常单条维护请到「物料主数据」或业务端「料号分类与模板」</span>
           </div>
           <span class="head-right">
             <span class="who">{{ who }}</span>
@@ -67,7 +67,7 @@
         <!-- 2. 产品分类默认 -->
         <el-tab-pane label="产品分类默认" name="categories">
           <p class="tip">
-            产品分类承载三张默认模板；料号例外优先级高于分类默认。分类及默认模板的维护请到
+            产品分类承载三张默认模板；料号级设置（料号模板）优先于分类默认。分类及默认模板的维护请到
             <router-link to="/Basics/ItemCategory">「产品分类」页</router-link>。
           </p>
           <el-table :data="board?.categories || []" size="small" border stripe>
@@ -82,8 +82,8 @@
           </el-table>
         </el-tab-pane>
 
-        <!-- 3. 料号例外 -->
-        <el-tab-pane label="料号例外" name="items">
+        <!-- 3. 料号模板（原「料号例外」：用户视角就是料号级模板设置，2026-12-09 用户拍板改名） -->
+        <el-tab-pane label="料号模板" name="items">
           <div class="toolbar">
             <div class="left">
               <el-input
