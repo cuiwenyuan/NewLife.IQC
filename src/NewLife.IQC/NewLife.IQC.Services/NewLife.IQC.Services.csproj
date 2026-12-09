@@ -9,7 +9,7 @@
     <RootNamespace>NewLife.IQC.Services</RootNamespace>
     <AssemblyName>NewLife.IQC.Services</AssemblyName>
     <!-- NewLife 正式版规则：主版本.子版本.年.月日（取发布当天日期） -->
-    <Version>1.0.2026.1208</Version>
+    <Version>1.0.2026.1209</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
     <!-- 应用服务层公共 API 须有 XML 注释（xml-comment-enrichment）；此处放开文档生成以暴露契约 -->

@@ -2,7 +2,7 @@
 
 > 版本：v1.79 ｜ 最后更新：2026-12-08 ｜ 本版：产品分类（Doc/13）承载三张默认模板、料号三槽位两级解析，36 号迁移把实体表收敛到 24 张；自建皮肤新增「产品分类」「料号维护」两页，菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|ItemMaster|ItemCategory}`；旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`；运维页权限两层口径；`web/dist` 入库
 
-> 程序集版本：`1.0.2026.1208`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；文档版本号与之独立）。
+> 程序集版本：`1.0.2026.1209`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；文档版本号与之独立）。
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube 6.17.2026.1202（魔方 WebAPI 版）+ NewLife.Cube.Vue 1.1.2026.1202（皮肤包）** + NewLife.XCode 12.4.2026.1201（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包；**Cube 与 Cube.Vue 必须同批次升级**。

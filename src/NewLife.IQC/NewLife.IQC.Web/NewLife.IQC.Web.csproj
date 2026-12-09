@@ -10,7 +10,7 @@
     <RootNamespace>NewLife.IQC.Web</RootNamespace>
     <AssemblyName>NewLife.IQC.Web</AssemblyName>
     <!-- NewLife 正式版规则：主版本.子版本.年.月日（取发布当天日期） -->
-    <Version>1.0.2026.1208</Version>
+    <Version>1.0.2026.1209</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

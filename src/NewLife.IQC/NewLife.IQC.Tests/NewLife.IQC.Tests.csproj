@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <!-- 与其余工程一致（NewLife 工程元数据约定）：主版本.子版本.年.月日 -->
-    <Version>1.0.2026.1208</Version>
+    <Version>1.0.2026.1209</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
     <!-- 规范：NewLife 项目默认 C# 14 现代语法（集合表达式 [] / ??= 等） -->

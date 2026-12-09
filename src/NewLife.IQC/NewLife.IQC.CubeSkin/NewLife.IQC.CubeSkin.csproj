@@ -9,7 +9,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>NewLife.IQC.CubeSkin</RootNamespace>
     <AssemblyName>NewLife.IQC.CubeSkin</AssemblyName>
-    <Version>1.0.2026.1208</Version>
+    <Version>1.0.2026.1209</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
     <!-- 本工程只编译 IqcSkin.cs 与嵌入 web/dist，node_modules 必须彻底排除在 SDK 通配枚举之外。
