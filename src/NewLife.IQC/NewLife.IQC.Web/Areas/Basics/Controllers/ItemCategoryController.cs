@@ -42,11 +42,8 @@ public class ItemCategoryController : IqcOpsController
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult Board()
     {
-        var plans = InspectPlan.FindAll()
-            .Where(e => e.Status == PlanBindingService.StatusPublished && e.Enable)
-            .OrderBy(e => e.PlanCode).ThenByDescending(e => e.Version)
-            .Select(e => new { e.Id, e.PlanCode, e.Category, e.Version, Title = e.Title })
-            .ToList();
+        // 方案候选池与料号维护页同一款投影（PlanCatalogService），避免两页口径漂移
+        var plans = new PlanCatalogService().GetPublishedOptions();
 
         return Json(0, null, new
         {

@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace NewLife.IQC.Web.Dtos;
 
+// 2026-12-09：《22》D2 —— 由服务产出的响应 DTO（源料号/规格行/分类选项/统计条）已迁至
+// NewLife.IQC.Services.Dtos/DimensionSpecDtos.cs；本文件只保留请求体与「服务结果 → 页面」的映射类型。
+
 /// <summary>尺寸规格 Excel 导入结果（页面直接展示）。</summary>
 public class DimensionSpecImportResultDto
 {
@@ -39,47 +42,6 @@ public class DimensionSpecImportErrorDto
 
     /// <summary>拒绝原因。</summary>
     public String Message { get; set; }
-}
-
-/// <summary>可供复制的源料号摘要（带规格行数，供页面下拉）。</summary>
-public class DimensionSpecSourceDto
-{
-    /// <summary>料号。</summary>
-    public String ItemCode { get; set; }
-
-    /// <summary>物料名称。</summary>
-    public String ItemName { get; set; }
-
-    /// <summary>已有规格行数。</summary>
-    public Int32 SpecCount { get; set; }
-
-    /// <summary>实际生效的测量模板（编码 v版本）；空表示未配置。</summary>
-    public String DimensionPlanTitle { get; set; }
-}
-
-/// <summary>源料号的一条规格行（页面勾选复制项目用）。</summary>
-public class DimensionSpecSourceRowDto
-{
-    /// <summary>检验项目编码。</summary>
-    public String InspectItemCode { get; set; }
-
-    /// <summary>检验项目名称。</summary>
-    public String ItemName { get; set; }
-
-    /// <summary>标准值。</summary>
-    public Decimal StdValue { get; set; }
-
-    /// <summary>上限。</summary>
-    public Decimal UpperLimit { get; set; }
-
-    /// <summary>下限。</summary>
-    public Decimal LowerLimit { get; set; }
-
-    /// <summary>单位。</summary>
-    public String Unit { get; set; }
-
-    /// <summary>是否启用。</summary>
-    public Boolean Enable { get; set; }
 }
 
 /// <summary>「从料号复制」请求体。</summary>
@@ -193,30 +155,4 @@ public class DimensionSpecQuickResultDto
 
     /// <summary>校验错误（非空表示整批未落库）。</summary>
     public List<String> Errors { get; set; } = [];
-}
-
-/// <summary>产品分类摘要（就地补录面板「补产品分类」下拉）。</summary>
-public class CategoryOptionDto
-{
-    /// <summary>分类 Id。</summary>
-    public Int32 Id { get; set; }
-
-    /// <summary>分类名称。</summary>
-    public String Name { get; set; }
-
-    /// <summary>默认测量模板（形如 PLAN-DIM v2；空 = 未配置）。</summary>
-    public String DimensionPlanTitle { get; set; }
-}
-
-/// <summary>尺寸规格维护统计条（Doc/18 §4.3 轻量待办口径）。</summary>
-public class DimensionSpecStatsDto
-{
-    /// <summary>已配产品分类的启用料号数。</summary>
-    public Int32 WithCategory { get; set; }
-
-    /// <summary>启用中的料号总数。</summary>
-    public Int32 EnabledItems { get; set; }
-
-    /// <summary>规格不全的料号数（配了产品分类、且其测量模板适用测量项数 &gt; 已有启用规格行数的料号）。</summary>
-    public Int32 IncompleteItems { get; set; }
 }

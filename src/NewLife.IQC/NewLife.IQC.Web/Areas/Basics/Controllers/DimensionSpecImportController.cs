@@ -34,6 +34,7 @@ public class DimensionSpecImportController : IqcOpsController
     private readonly DimensionSpecImportService _importer = new();
     private readonly DimensionSpecCopyService _copier = new();
     private readonly DimensionSpecQuickService _quick = new();
+    private readonly DimensionSpecQueryService _queries = new();
     private readonly ILogger<DimensionSpecImportController> _logger;
 
     /// <summary>本页写操作涉及的业务权限点：导入/复制属后台配置动作。</summary>
@@ -68,8 +69,7 @@ public class DimensionSpecImportController : IqcOpsController
     /// <remarks>
     /// <para>2026-12-09 改为远程搜索：原实现把「所有已配规格的料号」一次性塞进下拉，
     /// 料号到数千条时下拉本身就卡；现在前端输入才查、最多 50 条。</para>
-    /// <para>同时消掉 N+1：原先每个料号调 <c>InspectPlan.ResolvePlanId</c>（内含分类查询）再 <c>FindById</c>，
-    /// 是 2N 次往返；现在固定 3 条查询（方案字典、分类字典、料号字典）+ 一次规格分组。</para>
+    /// <para>查询与两级模板解析在 <see cref="DimensionSpecQueryService.SearchSources"/>（《22》D2 下沉）。</para>
     /// </remarks>
     [HttpGet]
     [EntityAuthorize]
@@ -79,45 +79,8 @@ public class DimensionSpecImportController : IqcOpsController
         if (take <= 0) take = DefaultPageSize;
         if (take > MaxPageSize) take = MaxPageSize;
 
-        var plans = InspectPlan.FindAll().ToDictionary(e => e.Id, e => $"{e.PlanCode} v{e.Version}");
-        var categoryPlans = ItemCategory.FindAll().ToDictionary(e => e.Id, e => e.DefaultDimensionPlanId);
-        var items = ItemMaster.FindAll().ToDictionary(e => e.ItemCode, StringComparer.OrdinalIgnoreCase);
-
-        var key = keyword?.Trim();
-        var list = new List<DimensionSpecSourceDto>();
-        var total = 0;
-        foreach (var g in ItemDimensionSpec.FindAll().Where(e => e.Enable != false)
-                     .GroupBy(e => e.ItemCode, StringComparer.OrdinalIgnoreCase)
-                     .OrderBy(e => e.Key, StringComparer.OrdinalIgnoreCase))
-        {
-            items.TryGetValue(g.Key, out var item);
-
-            // 尺寸模板取「料号例外 → 分类默认」两级解析；与 InspectPlan.ResolvePlanId 同口径，只是不查库
-            var planId = item?.DefaultDimensionPlanId ?? 0;
-            if (planId <= 0 && item != null && item.CategoryId > 0 && categoryPlans.TryGetValue(item.CategoryId, out var categoryPlan)) planId = categoryPlan;
-            var planTitle = planId > 0 && plans.TryGetValue(planId, out var title) ? title : null;
-
-            if (!key.IsNullOrEmpty())
-            {
-                var hit = g.Key.Contains(key, StringComparison.OrdinalIgnoreCase)
-                    || (item?.ItemName != null && item.ItemName.Contains(key, StringComparison.OrdinalIgnoreCase))
-                    || (planTitle != null && planTitle.Contains(key, StringComparison.OrdinalIgnoreCase));
-                if (!hit) continue;
-            }
-
-            total++;
-            if (list.Count >= take) continue;
-
-            list.Add(new DimensionSpecSourceDto
-            {
-                ItemCode = g.Key,
-                ItemName = item?.ItemName,
-                SpecCount = g.Count(),
-                DimensionPlanTitle = planTitle
-            });
-        }
-
-        return Json(0, null, new { Items = list, Total = total });
+        var page = _queries.SearchSources(keyword, take);
+        return Json(0, null, new { Items = page.Items, Total = page.Total });
     }
 
     /// <summary>取指定料号的规格行，供勾选复制项目。</summary>
@@ -130,23 +93,7 @@ public class DimensionSpecImportController : IqcOpsController
     {
         if (String.IsNullOrWhiteSpace(itemCode)) return Json(400, "itemCode 不能为空");
 
-        var dict = InspectItem.FindAll().ToDictionary(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
-        var list = ItemDimensionSpec.Finder.FindAllByItemCode(itemCode.Trim()).Select(s =>
-        {
-            dict.TryGetValue(s.InspectItemCode, out var d);
-            return new DimensionSpecSourceRowDto
-            {
-                InspectItemCode = s.InspectItemCode,
-                ItemName = d?.ItemName,
-                StdValue = s.StdValue,
-                UpperLimit = s.UpperLimit,
-                LowerLimit = s.LowerLimit,
-                Unit = s.Unit,
-                Enable = s.Enable
-            };
-        }).OrderBy(e => e.InspectItemCode).ToList();
-
-        return Json(0, null, list);
+        return Json(0, null, _queries.GetRows(itemCode));
     }
 
     /// <summary>导出指定料号的现有规格为长表 xlsx。</summary>
@@ -159,11 +106,12 @@ public class DimensionSpecImportController : IqcOpsController
     {
         if (String.IsNullOrWhiteSpace(itemCode)) return Json(400, "itemCode 不能为空");
 
-        var specs = ItemDimensionSpec.Finder.FindAllByItemCode(itemCode.Trim());
+        var code = itemCode.Trim();
+        var specs = _queries.GetSpecs(code);
         if (specs.Count == 0) return Json(404, $"料号 {itemCode} 没有可导出的规格");
 
-        var bytes = DimensionSpecExcel.BuildForItem(itemCode.Trim(), specs);
-        var name = $"IQC-尺寸规格-{itemCode.Trim()}-{DateTime.Now:yyyyMMdd}.xlsx";
+        var bytes = DimensionSpecExcel.BuildForItem(code, specs);
+        var name = $"IQC-尺寸规格-{code}-{DateTime.Now:yyyyMMdd}.xlsx";
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
     }
 
@@ -298,18 +246,7 @@ public class DimensionSpecImportController : IqcOpsController
     [HttpGet]
     [EntityAuthorize]
     [IqcPermission(IqcPermission.EnterResult)]
-    public ActionResult Categories()
-    {
-        var dict = InspectPlan.FindAll().ToDictionary(p => p.Id, p => $"{p.PlanCode} v{p.Version}");
-        var list = ItemCategory.Finder.FindAllEnabled()
-            .Select(c => new CategoryOptionDto
-            {
-                Id = c.Id,
-                Name = c.Name,
-                DimensionPlanTitle = c.DefaultDimensionPlanId > 0 && dict.TryGetValue(c.DefaultDimensionPlanId, out var t) ? t : null
-            }).ToList();
-        return Json(0, null, list);
-    }
+    public ActionResult Categories() => Json(0, null, _queries.GetCategoryOptions());
 
     /// <summary>尺寸规格维护统计（Doc/18 §4.3）。</summary>
     /// <returns>统计条数据。</returns>
@@ -317,52 +254,10 @@ public class DimensionSpecImportController : IqcOpsController
     /// 2026-12-09 二次巡检：旧实现把料号表、规格表、方案明细表三张全表读进内存再 GroupBy。
     /// 现在两个总数走 SQL <c>FindCount</c>，缺口对照只查「已分类且有模板」的料号，
     /// 规格行/方案明细也按料号与方案 Id 集合过滤后再分组——三张表都不再整表返回。
+    /// 统计算法已移入 <see cref="DimensionSpecQueryService.BuildStats"/>（《22》D2 下沉）。
     /// </remarks>
     [HttpGet]
     [EntityAuthorize]
     [IqcPermission(IqcPermission.ConfigurePlan)]
-    public ActionResult Stats()
-    {
-        var enabledItems = ItemMaster.Finder.CountEnabled();
-        var withCategory = ItemMaster.Finder.CountEnabledWithCategory();
-
-        // 分类默认模板一次预载（分类只有几十条），把「某个分类有没有默认尺寸模板」转成 SQL IN 条件
-        var categoryPlans = ItemCategory.FindAll().ToDictionary(e => e.Id, e => e.DefaultDimensionPlanId);
-        var categoryIdsWithPlan = categoryPlans.Where(e => e.Value > 0).Select(e => e.Key).ToList();
-        var candidates = ItemMaster.Finder.FindDimensionCandidates(categoryIdsWithPlan);
-
-        var stats = new DimensionSpecStatsDto
-        {
-            WithCategory = withCategory,
-            EnabledItems = enabledItems,
-            IncompleteItems = 0
-        };
-        if (candidates.Count == 0) return Json(0, null, stats);
-
-        // 两级解析口径：料号例外 > 分类默认；与 InspectPlan.ResolvePlanId 一致
-        Int32 PlanId(ItemMaster item)
-        {
-            if (item.DefaultDimensionPlanId > 0) return item.DefaultDimensionPlanId;
-            return item.CategoryId > 0 && categoryPlans.TryGetValue(item.CategoryId, out var plan) ? plan : 0;
-        }
-
-        var planIds = candidates.Select(PlanId).Where(id => id > 0).Distinct().ToList();
-        var itemCodes = candidates.Select(e => e.ItemCode).Where(e => !e.IsNullOrEmpty())
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var planApplicable = InspectPlanLine.Finder.CountApplicableDimensionByPlans(planIds);
-        var specsByItem = ItemDimensionSpec.Finder.CountEnabledByItemCodes(itemCodes);
-
-        var incomplete = 0;
-        foreach (var item in candidates)
-        {
-            var planId = PlanId(item);
-            if (planId <= 0) continue;
-            planApplicable.TryGetValue(planId, out var applicable);
-            specsByItem.TryGetValue(item.ItemCode, out var specCount);
-            if (applicable > specCount) incomplete++;
-        }
-
-        stats.IncompleteItems = incomplete;
-        return Json(0, null, stats);
-    }
+    public ActionResult Stats() => Json(0, null, _queries.BuildStats());
 }

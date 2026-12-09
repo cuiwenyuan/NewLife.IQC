@@ -172,7 +172,7 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 ## AI 协作声明
 - 本仓库后端严格遵循 NewLife Skill 规范（官方仓库：https://github.com/newlifex/newlife.skills），工作区技能集位于 `.workbuddy/skills/`（`newlife-global-standards` / `project-architecture` / `testing-strategy` / `code-review` / `xml-comment-enrichment` 等）。
 - 数据模型以 `NewLife.IQC.Entities/Model.xml` 为唯一事实源，实体类一律由 `bash tools/gen-entities.sh` 生成，禁止手工修改 `*.cs`。
-- 设计文档位于 `Doc/`（`01` 需求规格、`02` 系统架构与技术方案、`03` 数据模型、`04` 页面结构与交互、`05` 应用服务层、`06` Web API 实现、`07` 开发进度与缺口清单、`08` 本地开发与调试、`09` 业务表审计字段规范、`10` 开源 IQC 竞品分析、`11` 外部系统对接、`12` 生产部署清单、`13` 产品分类与分类模板、`14` 料号尺寸规格与 Excel 导入、`15` 生产上线执行清单、`16` Cube 官方 Issue 草稿、`17` 业务表基础数据关联关系图、`18` 料号检验维护提效、`19` 量具台账、`20` 业务表前端字段规范、`21` Cube 自建皮肤与运维页升级，共 **21 篇**）；增量迁移脚本 `Doc/sql/`（18~36，按序幂等，部署序列见上）。
+- 设计文档位于 `Doc/`（`01` 需求规格、`02` 系统架构与技术方案、`03` 数据模型、`04` 页面结构与交互、`05` 应用服务层、`06` Web API 实现、`07` 开发进度与缺口清单、`08` 本地开发与调试、`09` 业务表审计字段规范、`10` 开源 IQC 竞品分析、`11` 外部系统对接、`12` 生产部署清单、`13` 产品分类与分类模板、`14` 料号尺寸规格与 Excel 导入、`15` 生产上线执行清单、`16` Cube 官方 Issue 草稿、`17` 业务表基础数据关联关系图、`18` 料号检验维护提效、`19` 量具台账、`20` 业务表前端字段规范、`21` Cube 自建皮肤与运维页升级、`22` 规范合规审计，共 **22 篇**）；增量迁移脚本 `Doc/sql/`（18~36，按序幂等，部署序列见上）。
 - **标准文档名映射**：`development-conventions` 规定的标准文件名与本文档库的编号名对应如下。按 `newlife-global-standards` 第 3 条「文件/目录遵循项目现有约定」，保留编号命名，不做重命名；按标准名检索时按此表换算。
 
   | 技能标准名 | 本项目实际文件 |
@@ -183,4 +183,4 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 - **对外对接**：《[11-外部系统对接手册](Doc/11-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
 - **编译命令**：`cd src/NewLife.IQC && dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj`
 - **测试命令**：`cd src/NewLife.IQC && dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj`
-- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主 + Cube 后台）、`src/NewLife.IQC/NewLife.IQC.Services`（业务编排，控制器保持薄壳）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC/NewLife.IQC.CubeSkin`（自建皮肤，`web/dist` 入库并嵌入 DLL）、`src/NewLife.IQC/NewLife.IQC.Tests`（xUnit 432 项）、`src/NewLife.IQC.Frontend`（Vue3 业务 SPA）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。
+- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主 + Cube 后台）、`src/NewLife.IQC/NewLife.IQC.Services`（业务编排，控制器保持薄壳）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC/NewLife.IQC.CubeSkin`（自建皮肤，`web/dist` 入库并嵌入 DLL）、`src/NewLife.IQC/NewLife.IQC.Tests`（xUnit 442 项）、`src/NewLife.IQC.Frontend`（Vue3 业务 SPA）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。

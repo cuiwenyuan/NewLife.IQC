@@ -30,6 +30,7 @@ public class ItemMasterController : IqcOpsController
 {
     private readonly ItemCategoryService _categories = new();
     private readonly PlanBindingService _binding = new();
+    private readonly ItemMasterBoardService _board = new();
 
     /// <summary>本页写操作涉及的业务权限点。</summary>
     protected override IqcPermission[] WritePermissions => [IqcPermission.EnterResult, IqcPermission.ConfigurePlan];
@@ -51,7 +52,8 @@ public class ItemMasterController : IqcOpsController
     /// <para>2026-12-09 改为服务端分页：料号已到数千条，原先把整表塞进一次响应，
     /// 浏览器要渲染上万行 DOM，页面直接「无响应」。现在只回当页（默认 50），
     /// 关键字与两个筛选条件也下沉到 SQL，前端不再整表过滤。</para>
-    /// <para>分类与模板选项仍是全量——它们是下拉与槽位解析要用的字典，几十到几百条，不构成瓶颈。</para>
+    /// <para>取数与三槽位两级解析在 <see cref="ItemMasterBoardService.Load"/>（《22》D2 下沉）；
+    /// 分类与模板选项仍是全量——它们是下拉与槽位解析要用的字典，几十到几百条，不构成瓶颈。</para>
     /// </remarks>
     [HttpGet]
     [EntityAuthorize]
@@ -65,62 +67,11 @@ public class ItemMasterController : IqcOpsController
     {
         NormalizePaging(ref pageIndex, ref pageSize);
 
-        var items = ItemMaster.Finder.SearchPaged(keyword, onlyUncategorized, onlyMissingVisual, 0, pageIndex, pageSize, out var total);
-        var categories = ItemCategory.Finder.FindAllEnabled().Select(e => new { e.Id, e.Name }).ToList();
+        // 权限位在控制器算（安全上下文属 Web），服务只负责数据
+        var dto = _board.Load(pageIndex, pageSize, keyword, onlyUncategorized, onlyMissingVisual,
+            HasIqcPermission(IqcPermission.EnterResult));
 
-        // 方案标题批量解析：料号上的槽位可能指向已冻结/停用的历史版本，前端拿「已发布候选池」去反查会显示成 #123。
-        // 这里按「料号例外 → 分类默认」两级解析后回带标题（含 方案#id 脏数据兜底），前端直接显示即可；
-        // 三个字典一次查完，避免每行 3 次 FindById 的 N+1。
-        var allPlans = InspectPlan.FindAll();
-        var planTitles = allPlans.ToDictionary(e => e.Id, e => e.Title);
-        var categoryPlans = ItemCategory.FindAll()
-            .ToDictionary(e => e.Id, e => (Visual: e.DefaultVisualPlanId, Dimension: e.DefaultDimensionPlanId, Function: e.DefaultFunctionPlanId));
-
-        String SlotTitle(ItemMaster item, Int32 own, Int32 categoryDefault)
-        {
-            var planId = own > 0 ? own : categoryDefault;
-            if (planId <= 0) return String.Empty;
-            return planTitles.TryGetValue(planId, out var title) ? title : $"方案#{planId}";
-        }
-
-        var plans = allPlans
-            .Where(e => e.Status == PlanBindingService.StatusPublished && e.Enable)
-            .OrderBy(e => e.PlanCode).ThenByDescending(e => e.Version)
-            .Select(e => new { e.Id, e.PlanCode, e.Category, e.Version, Title = e.Title })
-            .ToList();
-
-        return Json(0, null, new
-        {
-            Items = items.Select(e => new
-            {
-                e.Id,
-                e.ItemCode,
-                e.ItemName,
-                e.Specification,
-                e.Unit,
-                e.DefaultSupplierCode,
-                // LN 物料组编码：ERP/OA 同步下发、后台只读展示（2026-12-09 用户拍板——信息重要，不让改但得看得见）
-                e.ItemGroup,
-                e.CategoryId,
-                e.CategoryName,
-                e.DefaultVisualPlanId,
-                e.DefaultDimensionPlanId,
-                e.DefaultFunctionPlanId,
-                // 已解析的标题：冻结版本也能显示「PV v2」，指向已删方案时显示「方案#12」
-                VisualPlanTitle = SlotTitle(e, e.DefaultVisualPlanId, categoryPlans.TryGetValue(e.CategoryId, out var cp) ? cp.Visual : 0),
-                DimensionPlanTitle = SlotTitle(e, e.DefaultDimensionPlanId, categoryPlans.TryGetValue(e.CategoryId, out var cp2) ? cp2.Dimension : 0),
-                FunctionPlanTitle = SlotTitle(e, e.DefaultFunctionPlanId, categoryPlans.TryGetValue(e.CategoryId, out var cp3) ? cp3.Function : 0),
-                e.Enable
-            }).ToList(),
-            TotalCount = total,
-            PageIndex = pageIndex,
-            PageSize = pageSize,
-            UncategorizedCount = ItemMaster.Finder.CountUncategorized(),
-            MissingVisualCount = ItemMaster.Finder.CountMissingVisual(),
-            Categories = categories,
-            Plans = plans,
-            CanBindPlans = HasIqcPermission(IqcPermission.EnterResult)
-        });
+        return Json(0, null, dto);
     }
 
     /// <summary>新建/更新料号基础字段与产品分类（分类为表单必选）。</summary>
@@ -177,12 +128,9 @@ public class ItemMasterController : IqcOpsController
     {
         if (dto == null || dto.Id <= 0) return Json(400, "料号 Id 不能为空");
 
-        var item = ItemMaster.FindById(dto.Id);
-        if (item == null) return Json(404, "料号不存在");
+        // 写库 + 清绑定缓存在服务内一次做完（缓存清理属实体写后自维护，不该散落在控制器）
+        if (!_board.SetEnabled(dto.Id, dto.Enable)) return Json(404, "料号不存在");
 
-        item.Enable = dto.Enable;
-        item.Update();
-        PlanBindingService.ClearCaches();
         return Json(0, dto.Enable ? "已启用" : "已停用");
     }
 }

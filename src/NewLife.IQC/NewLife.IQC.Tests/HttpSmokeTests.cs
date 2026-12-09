@@ -77,6 +77,8 @@ public class HttpSmokeTests : IClassFixture<HttpSmokeTests.IqcHost>
     [InlineData("/api/workbench/summary")]
     [InlineData("/api/integration-log")]
     [InlineData("/api/inspection-order")]
+    [InlineData("/api/Basics/ItemMaster/Board")]
+    [InlineData("/api/Basics/DimensionSpecImport/Stats")]
     public async Task BusinessApi_WithoutToken_Returns401(String path)
     {
         var client = _host.CreateClient();
