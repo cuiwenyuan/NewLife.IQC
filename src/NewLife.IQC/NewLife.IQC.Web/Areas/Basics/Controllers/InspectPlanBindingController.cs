@@ -37,22 +37,39 @@ public class InspectPlanBindingController : IqcOpsController
     [EntityAuthorize]
     public ActionResult Index() => Redirect("/Basics/InspectPlanBinding");
 
-    /// <summary>取方案库与全部料号的绑定现状（整屏数据）。</summary>
-    /// <returns>方案列表 + 产品分类默认 + 料号绑定列表。</returns>
-    /// <remarks>整屏含发布者、绑定计数等配置信息，读也按配置权限把关，与迁移前的 /api/plan-binding 一致。</remarks>
+    /// <summary>取方案库、产品分类默认与<b>当页</b>料号的绑定现状。</summary>
+    /// <param name="pageIndex">页码，从 1 开始。</param>
+    /// <param name="pageSize">页大小，默认 50、上限 200。</param>
+    /// <param name="keyword">关键字，按 料号 / 名称 模糊（料号例外页签的搜索框）。</param>
+    /// <param name="categoryId">限定产品分类；0 = 不限。</param>
+    /// <returns>方案列表 + 产品分类默认 + 当页料号绑定 + 分页信息。</returns>
+    /// <remarks>
+    /// <para>整屏含发布者、绑定计数等配置信息，读也按配置权限把关，与迁移前的 /api/plan-binding 一致。</para>
+    /// <para>2026-12-09 改为服务端分页：料号已到数千条，原先把全部料号（每个都带三个槽位对象）塞进一次响应，
+    /// 页面直接「无响应」。方案库与产品分类仍是全量——它们是槽位解析与下拉字典要用的，量级在几百以内。</para>
+    /// </remarks>
     [HttpGet]
     [EntityAuthorize]
     [IqcPermission(IqcPermission.ConfigurePlan)]
-    public ActionResult Board()
+    public ActionResult Board(
+        [FromQuery] Int32 pageIndex = 1,
+        [FromQuery] Int32 pageSize = DefaultPageSize,
+        [FromQuery] String keyword = null,
+        [FromQuery] Int32 categoryId = 0)
     {
+        NormalizePaging(ref pageIndex, ref pageSize);
+
         var plans = _service.GetPlans();
-        var items = _service.GetItems();
+        var items = ItemMaster.Finder.SearchPaged(keyword, false, false, categoryId, pageIndex, pageSize, out var total);
         var counts = _service.CountBindings();
         var planMap = plans.ToDictionary(e => e.Id);
 
         var dto = new PlanBindingBoardDto
         {
             ServerTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+            TotalCount = total,
+            PageIndex = pageIndex,
+            PageSize = pageSize,
             Plans = plans.Select(p => new PlanOptionDto
             {
                 Id = p.Id,

@@ -17,26 +17,30 @@ const suppliers = ref<SupplierContactSupplierDto[]>([]);
 const contacts = ref<SupplierContactItemDto[]>([]);
 const selectedCode = ref('');
 const serverTime = ref('');
+// 左侧供应商列表服务端分页：不把整张供应商表拉到浏览器（2026-12-09）
+const pageIndex = ref(1);
+const pageSize = ref(50);
+const totalCount = ref(0);
 
+// 当前页里未必包含选中项（选中后翻页/搜索），所以标题从已加载的当前页找；找不到时仍保留右侧联系人
 const selected = computed(() => suppliers.value.find((s) => s.supplierCode === selectedCode.value) ?? null);
 
-async function load(code = selectedCode.value) {
+async function load(code = selectedCode.value, page = pageIndex.value) {
   loading.value = true;
   try {
-    const board = await getSupplierContacts(code || null, keyword.value);
+    const board = await getSupplierContacts(code || null, keyword.value, page, pageSize.value);
     suppliers.value = board.suppliers;
     contacts.value = board.contacts;
     serverTime.value = board.serverTime;
+    totalCount.value = board.totalCount;
+    pageIndex.value = board.pageIndex;
 
-    // 选中项可能已被搜索过滤掉，或被别处删除 —— 回退到第一个，避免右侧空着让人以为没数据
-    if (selectedCode.value && !suppliers.value.some((s) => s.supplierCode === selectedCode.value)) {
-      selectedCode.value = '';
-      contacts.value = [];
-    }
+    // 选中项不在当前页是正常现象（翻页后右栏仍是刚才那家），不能再把它清空
     if (!selectedCode.value && suppliers.value.length > 0) await pick(suppliers.value[0].supplierCode);
   } catch {
     suppliers.value = [];
     contacts.value = [];
+    totalCount.value = 0;
   } finally {
     loading.value = false;
   }
@@ -46,17 +50,25 @@ async function pick(code: string) {
   selectedCode.value = code;
   contacts.value = [];
   try {
-    const board = await getSupplierContacts(code, keyword.value);
+    const board = await getSupplierContacts(code, keyword.value, pageIndex.value, pageSize.value);
     contacts.value = board.contacts;
     suppliers.value = board.suppliers;
     serverTime.value = board.serverTime;
+    totalCount.value = board.totalCount;
+    pageIndex.value = board.pageIndex;
   } catch {
     contacts.value = [];
   }
 }
 
 function search() {
-  load(selectedCode.value);
+  pageIndex.value = 1;
+  load(selectedCode.value, 1);
+}
+
+function changePage(page: number) {
+  pageIndex.value = page;
+  load(selectedCode.value, page);
 }
 
 // ---- 编辑弹窗 ----
@@ -185,7 +197,10 @@ onMounted(() => load(''));
     <el-card class="col-left" v-loading="loading && suppliers.length === 0">
       <template #header>
         <div class="card-head">
-          <span class="card-title">供应商</span>
+          <span class="card-title">
+            供应商
+            <span v-if="totalCount > 0" class="sup-total">共 {{ totalCount }} 家</span>
+          </span>
           <span class="as-of">{{ serverTime }}</span>
         </div>
       </template>
@@ -226,6 +241,19 @@ onMounted(() => load(''));
 
         <el-empty v-if="suppliers.length === 0" description="没有匹配的供应商" :image-size="60" />
       </el-scrollbar>
+
+      <div class="sup-footer">
+        <el-pagination
+          v-model:current-page="pageIndex"
+          :page-size="pageSize"
+          :total="totalCount"
+          layout="prev, pager, next"
+          :pager-count="5"
+          small
+          background
+          @current-change="changePage"
+        />
+      </div>
     </el-card>
 
     <el-card class="col-right">
@@ -331,12 +359,16 @@ onMounted(() => load(''));
 
 <style scoped>
 .contact-page {
-  max-width: 1280px;
+  max-width: 1440px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 300px 1fr;
+  grid-template-columns: 360px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+.col-left,
+.col-right {
+  min-width: 0;
 }
 .card-head {
   display: flex;
@@ -359,6 +391,20 @@ onMounted(() => load(''));
 }
 .search {
   margin-bottom: 10px;
+}
+.sup-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.sup-total {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #909399;
+  white-space: nowrap;
 }
 .sup-row {
   display: flex;

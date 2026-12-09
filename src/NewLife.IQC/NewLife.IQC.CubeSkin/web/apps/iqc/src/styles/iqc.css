@@ -105,6 +105,13 @@
   gap: 12px;
 }
 
+/* 分页器：右对齐，与表格留一点呼吸（2026-12-09 料号/方案绑定两页服务端分页） */
+.iqc-page .pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
 .iqc-page .stats {
   margin-bottom: 16px;
 }

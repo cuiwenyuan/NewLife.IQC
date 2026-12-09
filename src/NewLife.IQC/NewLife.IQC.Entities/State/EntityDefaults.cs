@@ -64,8 +64,8 @@ public partial class InspectItem
 /// <summary>初始化检验方案实体默认启停值。</summary>
 public partial class InspectPlan
 {
-    /// <summary>初始化默认启停值与类别（Enable=true、Enabled=1、Category="Visual"，兼容历史无 Category 数据）。</summary>
-    public InspectPlan() { Enable = true; Enabled = 1; Category = "Visual"; }
+    /// <summary>初始化默认启停值与类别（Enable=true、Enabled=1、Category="Visual"，状态默认草稿）。</summary>
+    public InspectPlan() { Enable = true; Enabled = 1; Category = "Visual"; Status = StatusDraft; }
 }
 /// <summary>初始化检验方案明细实体默认启停值。</summary>
 public partial class InspectPlanLine

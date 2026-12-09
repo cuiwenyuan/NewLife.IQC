@@ -6,13 +6,15 @@ import type {
   SupplierContactSaveResultDto,
 } from '../types/api';
 
-/** GET /api/supplier-contact —— 看板：供应商列表（含联系人统计）+ 指定供应商的联系人。 */
+/** GET /api/supplier-contact —— 看板：供应商列表（服务端分页）+ 指定供应商的联系人。 */
 export async function getSupplierContacts(
   supplierCode?: string | null,
   keyword?: string | null,
+  pageIndex = 1,
+  pageSize = 50,
 ): Promise<SupplierContactBoardDto> {
   const resp = await http.get<SupplierContactBoardDto>('/supplier-contact', {
-    params: { supplierCode: supplierCode || null, keyword: keyword || null },
+    params: { supplierCode: supplierCode || null, keyword: keyword || null, pageIndex, pageSize },
   });
   return resp.data;
 }

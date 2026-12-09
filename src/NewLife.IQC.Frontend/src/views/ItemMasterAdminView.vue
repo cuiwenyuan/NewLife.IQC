@@ -10,7 +10,7 @@
  *
  * 后端端点 `/api/Basics/ItemMaster/*` 与皮肤页共用同一套服务层校验，前端只做显隐与提示。
  */
-import { computed, onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import {
   bindItemPlans,
@@ -38,7 +38,26 @@ const board = ref<{
   categories: { id: number; name: string }[];
   plans: PlanChoiceDto[];
   canBindPlans: boolean;
-}>({ items: [], categories: [], plans: [], canBindPlans: false });
+  totalCount: number;
+  pageIndex: number;
+  pageSize: number;
+  uncategorizedCount: number;
+  missingVisualCount: number;
+}>({
+  items: [],
+  categories: [],
+  plans: [],
+  canBindPlans: false,
+  totalCount: 0,
+  pageIndex: 1,
+  pageSize: 50,
+  uncategorizedCount: 0,
+  missingVisualCount: 0,
+});
+
+/** 服务端分页状态（2026-12-09）：料号数千条，整表加载会把浏览器渲染卡死。 */
+const pageIndex = ref(1);
+const pageSize = ref(50);
 
 /** 正在保存分类的行（按料号记录，用于禁用单个下拉并显示 loading）。 */
 const savingCategory = ref<Set<string>>(new Set());
@@ -52,36 +71,22 @@ const planDialog = reactive({
   functionPlanId: 0,
 });
 
-const planMap = computed(() => {
-  const map = new Map<number, PlanChoiceDto>();
-  board.value.plans.forEach((p) => map.set(p.id, p));
-  return map;
-});
-
-const planText = (id: number): string => {
-  if (!id) return '';
-  const p = planMap.value.get(id);
-  return p ? `${p.planCode} v${p.version}` : `#${id}`;
+/**
+ * 槽位文案：标题由后端按「料号例外 → 分类默认」解析后回带，`ownPlanId > 0` 说明是本料号例外，
+ * 否则是分类默认（加后缀，让检验员知道改它要去分类页）。
+ *
+ * 以前拿「已发布候选池」反查标题，料号指向冻结版本时会显示成 `#123` —— 冻结版本继续生效，
+ * 裸编号会让人误以为数据坏了。
+ */
+const slotText = (ownPlanId: number, title?: string | null): string => {
+  if (!title) return ownPlanId > 0 ? `#${ownPlanId}` : '';
+  return ownPlanId > 0 ? title : `${title}（分类默认）`;
 };
 
-const filtered = computed<ItemMasterAdminRowDto[]>(() => {
-  const key = keyword.value.trim().toLowerCase();
-  return board.value.items.filter((row) => {
-    if (onlyUncategorized.value && row.categoryId > 0) return false;
-    if (onlyMissingVisual.value && row.defaultVisualPlanId > 0) return false;
-    if (!key) return true;
-    return (
-      row.itemCode.toLowerCase().includes(key) ||
-      (row.itemName ?? '').toLowerCase().includes(key) ||
-      (row.categoryName ?? '').toLowerCase().includes(key) ||
-      (row.specification ?? '').toLowerCase().includes(key)
-    );
-  });
-});
+// 关键字与两个筛选条件都交给服务端（下沉到 SQL），前端不再整表过滤：
+// 「未分类 / 缺外观」的角标也改成服务端全量计数，否则分页后只剩当页数字，会误导。
 
-/** 未分类 / 缺外观的计数，直接放在筛选按钮上，省得用户自己数。 */
-const uncategorizedCount = computed(() => board.value.items.filter((r) => r.categoryId <= 0).length);
-const missingVisualCount = computed(() => board.value.items.filter((r) => r.defaultVisualPlanId <= 0).length);
+
 
 /** 行内分类下拉的选项：已停用的分类不在下拉里，但当前值要能显示出来，否则会显示成空白。 */
 function categoryOptionsFor(row: ItemMasterAdminRowDto): { id: number; name: string; disabled?: boolean }[] {
@@ -95,18 +100,37 @@ function categoryOptionsFor(row: ItemMasterAdminRowDto): { id: number; name: str
 async function loadBoard(): Promise<void> {
   loading.value = true;
   try {
-    const data = await getItemMasterBoard();
+    const data = await getItemMasterBoard({
+      pageIndex: pageIndex.value,
+      pageSize: pageSize.value,
+      keyword: keyword.value.trim(),
+      onlyUncategorized: onlyUncategorized.value,
+      onlyMissingVisual: onlyMissingVisual.value,
+    });
     board.value = {
       items: data.items ?? [],
       categories: data.categories ?? [],
       plans: data.plans ?? [],
       canBindPlans: !!data.canBindPlans,
+      totalCount: data.totalCount ?? 0,
+      pageIndex: data.pageIndex ?? pageIndex.value,
+      pageSize: data.pageSize ?? pageSize.value,
+      uncategorizedCount: data.uncategorizedCount ?? 0,
+      missingVisualCount: data.missingVisualCount ?? 0,
     };
+    pageIndex.value = board.value.pageIndex || pageIndex.value;
+    pageSize.value = board.value.pageSize || pageSize.value;
   } catch (e) {
     ElMessage.error(e instanceof Error ? e.message : '料号数据读取失败');
   } finally {
     loading.value = false;
   }
+}
+
+/** 换页 / 改关键字或筛选：页码归 1 再取数（分页器自己的 current-change 直接走 loadBoard）。 */
+async function reload(page = pageIndex.value): Promise<void> {
+  pageIndex.value = page < 1 ? 1 : page;
+  await loadBoard();
 }
 
 /**
@@ -216,21 +240,38 @@ onMounted(loadBoard);
       <div class="toolbar">
         <el-input
           v-model="keyword"
-          placeholder="搜索料号 / 名称 / 规格 / 分类"
+          placeholder="料号 / 名称 / 规格 / 分类，回车查询"
           clearable
           style="width: 280px"
           size="small"
+          @keyup.enter="reload(1)"
+          @clear="reload(1)"
         />
-        <el-checkbox v-model="onlyUncategorized" size="small">
-          只看未分类<span v-if="uncategorizedCount" class="badge">{{ uncategorizedCount }}</span>
+        <el-checkbox v-model="onlyUncategorized" size="small" @change="reload(1)">
+          只看未分类<span v-if="board.uncategorizedCount" class="badge">{{ board.uncategorizedCount }}</span>
         </el-checkbox>
-        <el-checkbox v-model="onlyMissingVisual" size="small">
-          只看缺外观模板<span v-if="missingVisualCount" class="badge warn">{{ missingVisualCount }}</span>
+        <el-checkbox v-model="onlyMissingVisual" size="small" @change="reload(1)">
+          只看缺外观模板<span v-if="board.missingVisualCount" class="badge warn">{{ board.missingVisualCount }}</span>
         </el-checkbox>
-        <span class="total">共 {{ filtered.length }} / {{ board.items.length }} 个料号</span>
+        <span class="total">共 {{ board.totalCount }} 个料号</span>
       </div>
 
-      <el-table :data="filtered" size="small" border stripe max-height="560">
+      <!-- 服务端分页：放在表格上方，几千条时不用滚到底就能换页 -->
+      <div class="pager">
+        <el-pagination
+          v-model:current-page="pageIndex"
+          v-model:page-size="pageSize"
+          :total="board.totalCount"
+          :page-sizes="[20, 50, 100, 200]"
+          layout="sizes, prev, pager, next, jumper"
+          background
+          small
+          @current-change="() => loadBoard()"
+          @size-change="() => reload(1)"
+        />
+      </div>
+
+      <el-table :data="board.items" size="small" border stripe max-height="560">
         <el-table-column prop="itemCode" label="料号" width="150" fixed="left" show-overflow-tooltip />
         <el-table-column prop="itemName" label="名称" min-width="170" show-overflow-tooltip />
         <el-table-column prop="specification" label="规格" min-width="140" show-overflow-tooltip />
@@ -260,20 +301,25 @@ onMounted(loadBoard);
 
         <el-table-column label="外观模板" min-width="160">
           <template #default="{ row }">
-            <el-tag v-if="!(row as ItemMasterAdminRowDto).defaultVisualPlanId" type="danger" size="small" effect="plain">
+            <el-tag
+              v-if="!slotText((row as ItemMasterAdminRowDto).defaultVisualPlanId, (row as ItemMasterAdminRowDto).visualPlanTitle)"
+              type="danger"
+              size="small"
+              effect="plain"
+            >
               未配置·不可建单
             </el-tag>
-            <span v-else>{{ planText((row as ItemMasterAdminRowDto).defaultVisualPlanId) }}</span>
+            <span v-else>{{ slotText((row as ItemMasterAdminRowDto).defaultVisualPlanId, (row as ItemMasterAdminRowDto).visualPlanTitle) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="尺寸模板" min-width="150">
           <template #default="{ row }">
-            <span class="muted">{{ planText((row as ItemMasterAdminRowDto).defaultDimensionPlanId) || '回退分类默认' }}</span>
+            <span class="muted">{{ slotText((row as ItemMasterAdminRowDto).defaultDimensionPlanId, (row as ItemMasterAdminRowDto).dimensionPlanTitle) || '不检' }}</span>
           </template>
         </el-table-column>
         <el-table-column label="功能模板" min-width="150">
           <template #default="{ row }">
-            <span class="muted">{{ planText((row as ItemMasterAdminRowDto).defaultFunctionPlanId) || '回退分类默认' }}</span>
+            <span class="muted">{{ slotText((row as ItemMasterAdminRowDto).defaultFunctionPlanId, (row as ItemMasterAdminRowDto).functionPlanTitle) || '不检' }}</span>
           </template>
         </el-table-column>
 
@@ -400,6 +446,12 @@ onMounted(loadBoard);
 .badge.warn {
   background: var(--el-color-danger-light-9);
   color: var(--el-color-danger);
+}
+/* 服务端分页器：放在表格上方右对齐，避免几千条时用户误以为没有分页 */
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
 }
 .muted {
   color: var(--el-text-color-secondary);

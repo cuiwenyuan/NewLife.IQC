@@ -27,6 +27,12 @@
                   stdoutLogEnabled="false" stdoutLogFile=".\logs\stdout"
                   hostingModel="inprocess">
         <environmentVariables>
+          <!-- 运行环境名（2026-12-09）：发布包内的 web.config 已由 tools/release.sh 钉住同一条，
+               整份替换模板时保留此行。不写也能跑——未设置时框架默认就是 Production；
+               写出来是为了显式化：一旦有人给服务器/应用池设了 ASPNETCORE_ENVIRONMENT=Development，
+               本站点会跟着加载 appsettings.Development.json（那份把外部接口 IP 白名单关掉了）。
+               核对手段：GET /health 返回的 environment 字段。 -->
+          <environmentVariable name="ASPNETCORE_ENVIRONMENT" value="Production" />
           <!-- 连接串双写（《18》§1.1）：微软配置 + XCode 原生，同库 IQC。
                ⚠️ 两键必须一致，ConfigSwitchTests 守卫；只改 appsettings 不改变 XCode 驱动。 -->
           <environmentVariable name="ConnectionStrings__Default" value="Data Source=sqlhost;Initial Catalog=IQC;User Id=iqc;Password=CHANGE_ME;TrustServerCertificate=False" />

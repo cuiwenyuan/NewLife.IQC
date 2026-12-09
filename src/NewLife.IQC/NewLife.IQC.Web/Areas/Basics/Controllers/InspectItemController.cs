@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
@@ -40,5 +41,25 @@ public class InspectItemController : EntityController<InspectItem>
             AddFormFields.RemoveField(f);
             EditFormFields.RemoveField(f);
         }
+
+        // 检验项目字典的固定词表也改成下拉，避免手打业务码（截图反馈的「规格/要求、工具」等同类问题）
+        IqcFormFields.Options(AddFormFields, EditFormFields, nameof(InspectItem.Category), Categories);
+        IqcFormFields.Options(AddFormFields, EditFormFields, nameof(InspectItem.ToleranceMode), ToleranceModes);
+        IqcFormFields.Lov(AddFormFields, EditFormFields, nameof(InspectItem.Equipment), "List.IQC.Gauge");
     }
+
+    private static readonly IDictionary<String, String> Categories = new Dictionary<String, String>
+    {
+        [InspectPlan.CategoryVisual] = "外观",
+        [InspectPlan.CategoryDimension] = "尺寸",
+        [InspectPlan.CategoryFunction] = "功能"
+    };
+
+    private static readonly IDictionary<String, String> ToleranceModes = new Dictionary<String, String>
+    {
+        ["Deviation"] = "Deviation（标准值+上下偏差）",
+        ["Range"] = "Range（上下限）",
+        ["Percent"] = "Percent（百分比）",
+        ["None"] = "None（无公差）"
+    };
 }

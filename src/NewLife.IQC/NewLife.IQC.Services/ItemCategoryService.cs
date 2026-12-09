@@ -19,8 +19,23 @@ public partial class ItemCategoryService
 {
     /// <summary>取全部分类（含停用），带料号数与模板标题。</summary>
     /// <returns>按排序号、名称排列的分类列表。</returns>
+    /// <remarks>
+    /// 方案标题与料号数都<b>批量预载</b>：原先每个分类要 3 次 <c>InspectPlan.FindById</c> 加 1 次
+    /// <c>CountByCategoryId</c>，分类一多（几十个）就是上百次往返，页面打开明显发卡（2026-12-09 巡检）。
+    /// 现在固定 3 条查询：分类表、方案表、料号表（料号按 CategoryId 分组计数，库侧一次扫完）。
+    /// </remarks>
     public IList<ItemCategoryDto> GetAll()
-        => ItemCategory.FindAll()
+    {
+        var plans = InspectPlan.FindAll().ToDictionary(e => e.Id, e => $"{e.PlanCode} v{e.Version}");
+        var counts = ItemMaster.FindAll().GroupBy(e => e.CategoryId).ToDictionary(g => g.Key, g => g.Count());
+
+        String Title(Int32 planId)
+        {
+            if (planId <= 0) return String.Empty;
+            return plans.TryGetValue(planId, out var title) ? title : $"方案#{planId}";
+        }
+
+        return ItemCategory.FindAll()
             .OrderBy(e => e.SortCode)
             .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
             .Select(e => new ItemCategoryDto
@@ -30,15 +45,16 @@ public partial class ItemCategoryService
                 DefaultVisualPlanId = e.DefaultVisualPlanId,
                 DefaultDimensionPlanId = e.DefaultDimensionPlanId,
                 DefaultFunctionPlanId = e.DefaultFunctionPlanId,
-                VisualPlanTitle = PlanTitle(e.DefaultVisualPlanId),
-                DimensionPlanTitle = PlanTitle(e.DefaultDimensionPlanId),
-                FunctionPlanTitle = PlanTitle(e.DefaultFunctionPlanId),
+                VisualPlanTitle = Title(e.DefaultVisualPlanId),
+                DimensionPlanTitle = Title(e.DefaultDimensionPlanId),
+                FunctionPlanTitle = Title(e.DefaultFunctionPlanId),
                 Remark = e.Remark,
                 Enable = e.Enable,
                 SortCode = e.SortCode,
-                ItemCount = ItemMaster.Finder.CountByCategoryId(e.Id)
+                ItemCount = counts.TryGetValue(e.Id, out var n) ? n : 0
             })
             .ToList();
+    }
 
     /// <summary>新建或改名分类；改名时级联刷新全部料号的 CategoryName 冗余列。</summary>
     /// <param name="dto">分类字段。</param>
@@ -188,13 +204,6 @@ public partial class ItemCategoryService
         return plan.Id;
     }
 
-    private static String PlanTitle(Int32 planId)
-    {
-        if (planId <= 0) return String.Empty;
-
-        var plan = InspectPlan.FindById(planId);
-        return plan == null ? $"方案#{planId}" : $"{plan.PlanCode} v{plan.Version}";
-    }
 }
 
 /// <summary>自建皮肤「料号维护」页的基础字段保存（模板绑定不在本方法内）。</summary>

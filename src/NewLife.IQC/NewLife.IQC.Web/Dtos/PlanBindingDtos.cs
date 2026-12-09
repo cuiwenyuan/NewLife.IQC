@@ -12,8 +12,17 @@ public class PlanBindingBoardDto
     /// <summary>方案库（按编码、版本号倒序）。</summary>
     public List<PlanOptionDto> Plans { get; set; } = [];
 
-    /// <summary>料号及其当前绑定的方案版本。</summary>
+    /// <summary>料号及其当前绑定的方案版本。<b>只含当前页</b>（2026-12-09 起服务端分页）。</summary>
     public List<ItemBindingDto> Items { get; set; } = [];
+
+    /// <summary>符合条件的料号总数（分页器用）。</summary>
+    public Int32 TotalCount { get; set; }
+
+    /// <summary>当前页码，从 1 开始。</summary>
+    public Int32 PageIndex { get; set; }
+
+    /// <summary>当前页大小。</summary>
+    public Int32 PageSize { get; set; }
 
     /// <summary>产品分类及其三张默认模板。</summary>
     public List<CategoryBindingDto> Categories { get; set; } = [];

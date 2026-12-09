@@ -867,7 +867,13 @@ export interface IntegrationLogReplayResultDto {
 /** 联系人看板（后端 SupplierContactBoardDto）。 */
 export interface SupplierContactBoardDto {
   serverTime: string;
-  /** 供应商列表（含联系人统计）。 */
+  /** 供应商命中总数（分页前）。 */
+  totalCount: number;
+  /** 当前页码，从 1 开始。 */
+  pageIndex: number;
+  /** 当前页大小。 */
+  pageSize: number;
+  /** 供应商列表（当前页，含联系人统计）。 */
   suppliers: SupplierContactSupplierDto[];
   /** 当前选中供应商的联系人；未选中时为空。 */
   contacts: SupplierContactItemDto[];
@@ -1079,16 +1085,29 @@ export interface ItemMasterAdminRowDto {
   defaultVisualPlanId: number;
   defaultDimensionPlanId: number;
   defaultFunctionPlanId: number;
+  /** 已解析的模板标题（料号例外 → 分类默认；冻结版本照样有标题，指向已删方案时为「方案#id」）。 */
+  visualPlanTitle?: string | null;
+  dimensionPlanTitle?: string | null;
+  functionPlanTitle?: string | null;
   enable: boolean;
 }
 
 /** 料号分类与模板页整屏数据。 */
 export interface ItemMasterAdminBoardDto {
+  /** 料号：只含当前页（服务端分页，2026-12-09 起）。 */
   items: ItemMasterAdminRowDto[];
   categories: ItemCategoryOptionDto[];
   plans: PlanChoiceDto[];
   /** 是否可编辑模板槽位（由后端按权限算，前端只做显隐）。 */
   canBindPlans: boolean;
+  /** 符合条件的料号总数（分页器用）。 */
+  totalCount: number;
+  pageIndex: number;
+  pageSize: number;
+  /** 未分类料号数（全量口径，不是当页）。 */
+  uncategorizedCount: number;
+  /** 缺外观模板的料号数（全量口径，不是当页）。 */
+  missingVisualCount: number;
 }
 
 /** 料号基础字段与分类保存体（与后端 ItemMasterFormDto 对齐）。 */

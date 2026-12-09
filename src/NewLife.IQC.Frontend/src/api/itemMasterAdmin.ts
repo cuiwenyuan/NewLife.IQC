@@ -18,9 +18,34 @@ function unwrap<T>(resp: OpsResponse<T>, fallback: string): T {
   throw new Error(resp?.message || fallback);
 }
 
-/** GET /api/Basics/ItemMaster/Board —— 料号列表 + 分类选项 + 可绑定模板。 */
-export async function getItemMasterBoard(): Promise<ItemMasterAdminBoardDto> {
-  const resp = await http.get<OpsResponse<ItemMasterAdminBoardDto>>('/Basics/ItemMaster/Board');
+/** 料号分页查询条件（全部可空，服务端默认第 1 页 / 50 条）。 */
+export interface ItemMasterBoardQuery {
+  pageIndex?: number;
+  pageSize?: number;
+  keyword?: string;
+  onlyUncategorized?: boolean;
+  onlyMissingVisual?: boolean;
+}
+
+/**
+ * GET /api/Basics/ItemMaster/Board —— 当页料号 + 分类选项 + 可绑定模板 + 分页信息。
+ *
+ * 2026-12-09 改为服务端分页：料号已到数千条，原先把整表塞进一次响应会让页面「无响应」。
+ * 关键字与两个筛选条件一并下沉到 SQL，前端不再整表过滤。
+ */
+export async function getItemMasterBoard(
+  query: ItemMasterBoardQuery = {},
+): Promise<ItemMasterAdminBoardDto> {
+  const params: Record<string, string | number> = {};
+  if (query.pageIndex) params.pageIndex = query.pageIndex;
+  if (query.pageSize) params.pageSize = query.pageSize;
+  if (query.keyword) params.keyword = query.keyword;
+  if (query.onlyUncategorized) params.onlyUncategorized = 1;
+  if (query.onlyMissingVisual) params.onlyMissingVisual = 1;
+
+  const resp = await http.get<OpsResponse<ItemMasterAdminBoardDto>>('/Basics/ItemMaster/Board', {
+    params,
+  });
   return unwrap(resp.data, '料号数据读取失败');
 }
 

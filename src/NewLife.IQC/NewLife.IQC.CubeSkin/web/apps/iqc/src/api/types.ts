@@ -94,9 +94,14 @@ export interface CategoryBinding {
 
 export interface PlanBindingBoard {
   plans: PlanOption[];
+  /** 料号绑定现状：只含当前页（服务端分页，2026-12-09 起）。 */
   items: ItemBinding[];
   categories: CategoryBinding[];
   serverTime?: string;
+  /** 符合条件的料号总数（分页器用）。 */
+  totalCount: number;
+  pageIndex: number;
+  pageSize: number;
 }
 
 export interface PlanBindingResult {
@@ -116,6 +121,13 @@ export interface DimensionSpecSource {
   itemName?: string;
   specCount: number;
   dimensionPlanTitle?: string;
+}
+
+/** 复制源料号的远程搜索结果（2026-12-09：输入才查，最多 50 条）。 */
+export interface DimensionSpecSourcePage {
+  items: DimensionSpecSource[];
+  /** 命中总数（不是数组长度）。 */
+  total: number;
 }
 
 export interface DimensionSpecSourceRow {
@@ -235,14 +247,27 @@ export interface ItemMasterRow {
   defaultVisualPlanId: number;
   defaultDimensionPlanId: number;
   defaultFunctionPlanId: number;
+  /** 已解析的模板标题（料号例外 → 分类默认；冻结版本照样有标题，指向已删方案时为「方案#id」）。 */
+  visualPlanTitle?: string;
+  dimensionPlanTitle?: string;
+  functionPlanTitle?: string;
   enable: boolean;
 }
 
 export interface ItemMasterBoard {
+  /** 料号：只含当前页（服务端分页，2026-12-09 起）。 */
   items: ItemMasterRow[];
   categories: Array<{ id: number; name: string }>;
   plans: PlanChoice[];
   canBindPlans: boolean;
+  /** 符合条件的料号总数（分页器用）。 */
+  totalCount: number;
+  pageIndex: number;
+  pageSize: number;
+  /** 未分类料号数（全量口径，不是当页）。 */
+  uncategorizedCount: number;
+  /** 缺外观模板的料号数（全量口径，不是当页）。 */
+  missingVisualCount: number;
 }
 
 export interface ItemMasterSaveRequest {

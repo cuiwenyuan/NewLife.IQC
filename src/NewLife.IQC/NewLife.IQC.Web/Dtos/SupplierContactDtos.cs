@@ -9,7 +9,16 @@ public class SupplierContactBoardDto
     /// <summary>服务端时间（页面显示「数据截至」）。</summary>
     public String ServerTime { get; set; }
 
-    /// <summary>供应商列表（含联系人统计，供左侧选择）。</summary>
+    /// <summary>供应商命中总数（分页前）。</summary>
+    public Int32 TotalCount { get; set; }
+
+    /// <summary>当前页码，从 1 开始。</summary>
+    public Int32 PageIndex { get; set; }
+
+    /// <summary>当前页大小。</summary>
+    public Int32 PageSize { get; set; }
+
+    /// <summary>供应商列表（当前页；含联系人统计，供左侧选择）。</summary>
     public List<SupplierContactSupplierDto> Suppliers { get; set; } = [];
 
     /// <summary>当前选中供应商的联系人（未选中时为空）。</summary>

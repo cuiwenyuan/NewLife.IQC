@@ -87,21 +87,18 @@ public class SupplierContactStats
 public class SupplierContactService
 {
     #region 查询
-    /// <summary>按关键字（编码 / 名称，模糊）取供应商，供左侧列表选择。</summary>
+    /// <summary>按关键字（编码 / 名称，模糊）分页取供应商，供左侧列表选择。</summary>
+    /// <remarks>
+    /// 2026-12-09 起左侧列表走服务端分页：供应商主数据由 ERP 同步，量级与料号同属「大数据量」，
+    /// 整表返回会拖垮浏览器。关键字下沉 SQL，FindCount + FindAll(skip/take) 只回当页。
+    /// </remarks>
     /// <param name="keyword">关键字，空表示全部。</param>
-    /// <returns>启用中的供应商，按编码排序。</returns>
-    public IList<Supplier> GetSuppliers(String keyword)
-    {
-        var list = Supplier.FindAll();
-        var text = keyword?.Trim();
-        if (!text.IsNullOrEmpty())
-            list = list.Where(e => (e.SupplierCode ?? "").Contains(text, StringComparison.OrdinalIgnoreCase)
-                || (e.Name ?? "").Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
-
-        return list.Where(e => !e.SupplierCode.IsNullOrEmpty())
-            .OrderBy(e => e.SupplierCode)
-            .ToList();
-    }
+    /// <param name="pageIndex">页码，从 1 开始。</param>
+    /// <param name="pageSize">页大小。</param>
+    /// <param name="total">命中总数。</param>
+    /// <returns>当前页供应商，按编码排序。</returns>
+    public IList<Supplier> GetSuppliers(String keyword, Int32 pageIndex, Int32 pageSize, out Int32 total)
+        => Supplier.Finder.SearchPaged(keyword, pageIndex, pageSize, out total);
 
     /// <summary>取某供应商的全部联系人（含停用），主联系人在前。</summary>
     /// <param name="supplierCode">供应商编码。</param>
@@ -120,13 +117,18 @@ public class SupplierContactService
             .ToList() ?? [];
     }
 
-    /// <summary>汇总每个供应商的联系人情况（用于列表红黄提示）。</summary>
+    /// <summary>汇总指定供应商的联系人情况（用于列表红黄提示）。</summary>
+    /// <remarks>只统计当前页供应商，不再整表扫联系人；写操作后的缓存仍需清，保证「刚保存就能看到」。</remarks>
+    /// <param name="supplierCodes">当前页供应商编码；空集合返回空字典。</param>
     /// <returns>键为供应商编码。</returns>
-    public IDictionary<String, SupplierContactStats> GetStats()
+    public IDictionary<String, SupplierContactStats> GetStats(IEnumerable<String> supplierCodes)
     {
         SupplierContact.Meta.Cache.Clear(null, true);
 
-        return SupplierContact.FindAll()
+        var codes = supplierCodes?.Where(e => !e.IsNullOrEmpty()).Distinct(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
+        if (codes.Count == 0) return new Dictionary<String, SupplierContactStats>(StringComparer.OrdinalIgnoreCase);
+
+        return SupplierContact.Finder.FindAllBySupplierCodes(codes)
             .Where(e => !e.SupplierCode.IsNullOrEmpty())
             .GroupBy(e => e.SupplierCode, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g =>

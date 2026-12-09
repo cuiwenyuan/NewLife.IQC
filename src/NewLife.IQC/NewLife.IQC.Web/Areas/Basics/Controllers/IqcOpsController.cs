@@ -19,6 +19,23 @@ public abstract class IqcOpsController : Controller
     /// <summary>二次确认请求头名。</summary>
     public const String ConfirmHeader = "X-Confirm";
 
+    /// <summary>列表页默认页大小。</summary>
+    /// <remarks>50 是「一屏能看完、又不至于来回翻页」的折中；几千条整表返回会把浏览器渲染卡死。</remarks>
+    public const Int32 DefaultPageSize = 50;
+
+    /// <summary>列表页页大小上限：前端可放大到 200，再大就失去分页的意义。</summary>
+    public const Int32 MaxPageSize = 200;
+
+    /// <summary>归一化分页参数：页码从 1 开始，页大小默认 50、上限 200。</summary>
+    /// <param name="pageIndex">页码（就地修正）。</param>
+    /// <param name="pageSize">页大小（就地修正）。</param>
+    protected static void NormalizePaging(ref Int32 pageIndex, ref Int32 pageSize)
+    {
+        if (pageIndex < 1) pageIndex = 1;
+        if (pageSize <= 0) pageSize = DefaultPageSize;
+        if (pageSize > MaxPageSize) pageSize = MaxPageSize;
+    }
+
     /// <summary>本页写操作对应的业务权限点；空数组表示只按当前菜单「修改」位判定。</summary>
     /// <remarks>
     /// 运维页是<b>非实体控制器</b>，菜单上的「查看/修改」位只表达「能否进这一页」，

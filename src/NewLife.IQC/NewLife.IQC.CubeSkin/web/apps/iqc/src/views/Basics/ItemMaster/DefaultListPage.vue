@@ -24,24 +24,37 @@
       </p>
 
       <div class="toolbar">
-        <el-input v-model="filter" placeholder="筛选料号 / 名称 / 分类" clearable size="small" style="width: 280px" />
-        <span class="total">共 {{ filtered.length }} 个料号</span>
+        <div class="left">
+          <el-input
+            v-model="keyword"
+            placeholder="料号 / 名称 / 分类，回车查询"
+            clearable
+            size="small"
+            style="width: 300px"
+            @keyup.enter="reload(1)"
+            @clear="reload(1)"
+          />
+          <span class="total">共 {{ totalCount }} 个料号</span>
+        </div>
       </div>
 
-      <el-table :data="filtered" size="small" border stripe max-height="560">
+      <el-table :data="board?.items || []" size="small" border stripe max-height="560">
         <el-table-column prop="itemCode" label="料号" width="150" fixed="left" />
         <el-table-column prop="itemName" label="名称" min-width="180" />
         <el-table-column prop="categoryName" label="产品分类" width="150">
           <template #default="{ row }">{{ row.categoryName || '未分类' }}</template>
         </el-table-column>
-        <el-table-column prop="visualPlanTitle" label="外观模板" min-width="170">
-          <template #default="{ row }">{{ planTitle(row.defaultVisualPlanId) }}</template>
+        <el-table-column label="外观模板" min-width="170">
+          <template #default="{ row }">
+            <span v-if="slotText(row.defaultVisualPlanId, row.visualPlanTitle)">{{ slotText(row.defaultVisualPlanId, row.visualPlanTitle) }}</span>
+            <el-tag v-else type="danger" size="small" effect="plain">未配置</el-tag>
+          </template>
         </el-table-column>
         <el-table-column label="尺寸模板" min-width="170">
-          <template #default="{ row }">{{ planTitle(row.defaultDimensionPlanId) }}</template>
+          <template #default="{ row }">{{ slotText(row.defaultDimensionPlanId, row.dimensionPlanTitle) || '不检' }}</template>
         </el-table-column>
         <el-table-column label="功能模板" min-width="170">
-          <template #default="{ row }">{{ planTitle(row.defaultFunctionPlanId) }}</template>
+          <template #default="{ row }">{{ slotText(row.defaultFunctionPlanId, row.functionPlanTitle) || '不检' }}</template>
         </el-table-column>
         <el-table-column label="启用" width="80">
           <template #default="{ row }">
@@ -58,6 +71,21 @@
           </template>
         </el-table-column>
       </el-table>
+
+      <!-- 服务端分页（2026-12-09）：料号数千条，整表加载会把浏览器渲染卡死 -->
+      <div class="pager">
+        <el-pagination
+          v-model:current-page="pageIndex"
+          v-model:page-size="pageSize"
+          :total="totalCount"
+          :page-sizes="[20, 50, 100, 200]"
+          layout="total, sizes, prev, pager, next, jumper"
+          background
+          small
+          @current-change="() => loadBoard()"
+          @size-change="() => reload(1)"
+        />
+      </div>
     </el-card>
 
     <el-dialog v-model="editVisible" :title="form.id ? '编辑料号' : '新建料号'" width="520px">
@@ -144,7 +172,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, reactive, ref } from 'vue';
+  import { onMounted, reactive, ref } from 'vue';
   import { apiGet, apiPostJson, describeResult } from '../../../api/admin';
   import type {
     ItemMasterBoard,
@@ -166,7 +194,11 @@
 
   const loading = ref(false);
   const saving = ref(false);
-  const filter = ref('');
+  /** 服务端分页状态（2026-12-09）：料号数千条，整表加载会把浏览器渲染卡死。 */
+  const keyword = ref('');
+  const pageIndex = ref(1);
+  const pageSize = ref(50);
+  const totalCount = ref(0);
   const board = ref<ItemMasterBoard | null>(null);
   const canBindPlans = ref(false);
   const editVisible = ref(false);
@@ -188,35 +220,46 @@
     functionPlanId: 0,
   });
 
-  const filtered = computed<ItemMasterRow[]>(() => {
-    const key = filter.value.trim().toLowerCase();
-    const list = board.value?.items || [];
-    if (!key) return list;
-    return list.filter(
-      (i) =>
-        i.itemCode.toLowerCase().includes(key) ||
-        (i.itemName || '').toLowerCase().includes(key) ||
-        (i.categoryName || '').toLowerCase().includes(key),
-    );
-  });
-
-  function planTitle(id: number): string {
-    if (!id) return '—';
-    const p = (board.value?.plans || []).find((x) => x.id === id);
-    return p ? `${p.planCode} v${p.version}` : `#${id}`;
+  /**
+   * 槽位文案：标题由后端按「料号例外 → 分类默认」解析后回带。
+   * 不再拿「已发布候选池」反查——料号指向冻结版本时那样会显示成 `#123`，而冻结版本是继续生效的。
+   */
+  function slotText(ownPlanId: number, title?: string): string {
+    if (!title) return ownPlanId > 0 ? `#${ownPlanId}` : '';
+    return ownPlanId > 0 ? title : `${title}（分类默认）`;
   }
 
+  /** 取当页料号 + 选项包。关键字与筛选条件都交给服务端，前端不再整表过滤。 */
   async function loadBoard() {
     try {
-      const json = await apiGet<ItemMasterBoard>(`${PREFIX}/Board`);
+      const params = new URLSearchParams({
+        pageIndex: String(pageIndex.value),
+        pageSize: String(pageSize.value),
+        keyword: keyword.value.trim(),
+      });
+      const json = await apiGet<ItemMasterBoard>(`${PREFIX}/Board?${params.toString()}`);
       if (json.code !== 0) {
         setResult(false, json.message || '料号数据读取失败');
         return;
       }
       board.value = json.data || null;
       canBindPlans.value = !!json.data?.canBindPlans;
+      totalCount.value = json.data?.totalCount ?? 0;
+      pageIndex.value = json.data?.pageIndex || pageIndex.value;
+      pageSize.value = json.data?.pageSize || pageSize.value;
     } catch (e) {
       handle(e);
+    }
+  }
+
+  /** 换页 / 改关键字：页码归 1 再取数。 */
+  async function reload(page = pageIndex.value) {
+    pageIndex.value = page < 1 ? 1 : page;
+    loading.value = true;
+    try {
+      await loadBoard();
+    } finally {
+      loading.value = false;
     }
   }
 

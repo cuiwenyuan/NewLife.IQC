@@ -48,6 +48,10 @@ public class PlanBindingService
     public IList<InspectPlan> GetPlans() => InspectPlan.FindAll().OrderBy(e => e.PlanCode).ThenByDescending(e => e.Version).ToList();
 
     /// <summary>取全部料号（含停用，绑定维护需要看到历史数据）。</summary>
+    /// <remarks>
+    /// ⚠️ 整表读取，<b>不要</b>用在列表页：料号已到数千条，列表必须走
+    /// <see cref="ItemMaster.Finder.SearchPaged"/>（当页 + 总数）。本方法只服务于需要全量的场景（如批量换版校验）。
+    /// </remarks>
     public IList<ItemMaster> GetItems() => ItemMaster.FindAll().OrderBy(e => e.ItemCode).ToList();
 
     /// <summary>统计每个方案版本被多少槽位引用（料号三槽位 + 产品分类默认）。</summary>

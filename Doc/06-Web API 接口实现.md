@@ -1,7 +1,7 @@
 # 06 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.63 ｜ 日期：2026-12-08 ｜ 本版：菜单名统一为全称（Doc/04 §3.1）——Menu 61 由「方案绑定」改为「**检验方案绑定**」，`IqcMenuMigrator` 新增显示名幂等校正（Cube 只在菜单不存在时插入，已存在菜单的 `DisplayName` 不跟特性变）；草稿占用提示与文档口径由「检验查询」改为「**检验单查询**」；上一版：方案绑定端点口径拆分——**新绑定只认 `Published`，既有指针允许 `Freezed`**；看板 `available` 语义收敛为「可新绑定」；外观硬必选在解析层生效（建单降级空单而非 400）；测试基线 405
-> 当前基线：后端 405 / 前端 67
+> 版本：v2.70 ｜ 日期：2026-12-09 ｜ 本版：检验方案明细列表把「方案Id/检验项目编码」改挂 `List.IQC.*` LOV，列头改为「方案名称/检验项目名称」，前端用值集翻译成名称，不引入每行查库的扩展属性；上一版：修复 `/api/lov-options/*` 直连响应包装——外层统一 `{code,message,data:{data,total}}`，否则皮肤请求层解包一次后 `dataPath=data` 会取空，Cube LOV 弹窗没有候选行；上一版：新增 `/api/lov-options/*` 三个**远程分页值集**端点（方案 / 检验项目 / 检具），Cube 后台对应表单字段改挂 `LovCode` 走 Cube LOV 弹窗搜索；上一版：Cube 后台「检验方案 / 检验方案明细 / 检验项目字典」表单候选值——类别、状态、方案、检验项目、检具、单位等字段由 `/meta` 下发 `dataSource` 渲染下拉，方案编码与草稿状态自动补；上一版：`/api/supplier-contact` 左侧供应商列表改**服务端分页**（`pageIndex/pageSize`，回 `totalCount/pageIndex/pageSize`；联系人统计只查当前页编码），尺寸规格 `Stats` 改 SQL 计数 + 过滤查询，不再三表全表扫；上一版：料号类看板端点改**服务端分页**（`ItemMaster/Board`、`InspectPlanBinding/Board` 只回当页 + `totalCount`，关键字与筛选下沉 SQL）；上一版：`/health` 与 `/health/ready` 响应增 `environment` 字段（§4.1.1）；再上一版：菜单名统一为全称（Doc/04 §3.1）——Menu 61 由「方案绑定」改为「**检验方案绑定**」，`IqcMenuMigrator` 新增显示名幂等校正；草稿占用提示与文档口径由「检验查询」改为「**检验单查询**」；测试基线 405
+> 当前基线：后端 421 / 前端 67
 > 关联文档：《04》页面结构与交互设计 §接口契约、《05》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
 
@@ -52,11 +52,11 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/Basics/ItemCategory/SetEnable` | POST | `ItemCategoryController` | 停用/启用分类；**禁止物理删除**（`EnterResult` + `X-Confirm`） |
 | `/api/Basics/ItemCategory/BindPlans` | POST | `ItemCategoryController` | 绑定分类默认外观/尺寸/功能模板，0=清空（`ConfigurePlan`） |
 | `/api/Basics/ItemCategory/RefreshNames` | POST | `ItemCategoryController` | 重算全部料号分类冗余名（`EnterResult` + `X-Confirm`） |
-| `/api/Basics/ItemMaster/Board` | GET | `ItemMasterController` | 料号列表 + 分类选项 + 已发布模板选项（`EnterResult`） |
+| `/api/Basics/ItemMaster/Board` | GET | `ItemMasterController` | **当页**料号 + 分类/模板选项 + 总数与两个缺口计数（`?pageIndex&pageSize&keyword&onlyUncategorized&onlyMissingVisual`，`EnterResult`） |
 | `/api/Basics/ItemMaster/Save` | POST | `ItemMasterController` | 新建/更新料号基础字段与产品分类，表单强制分类必选（`EnterResult`） |
 | `/api/Basics/ItemMaster/BindPlans` | POST | `ItemMasterController` | 设置料号三槽位，表单强制外观模板必选（`EnterResult`，2026-12-08 由 `ConfigurePlan` 放宽：检验员可自维护料号级模板，每次写变更日志） |
 | `/api/Basics/ItemMaster/Toggle` | POST | `ItemMasterController` | 停用/启用料号（`EnterResult`） |
-| `/api/Basics/InspectPlanBinding/Board`                      | GET      | `InspectPlanBindingController` | 方案绑定看板：方案库（含引用计数）+ 全部料号的绑定现状（供后台 `/Basics/InspectPlanBinding`） |
+| `/api/Basics/InspectPlanBinding/Board`                      | GET      | `InspectPlanBindingController` | 方案绑定看板：方案库（含引用计数）+ 分类默认 + **当页**料号绑定（`?pageIndex&pageSize&keyword&categoryId`，供后台 `/Basics/InspectPlanBinding`） |
 | `/api/Basics/InspectPlanBinding/Publish` | POST | `InspectPlanBindingController` | 发布方案版本（本行 `Published`，同编码其它已发布版本自动 `Freezed`；`ConfigurePlan`） |
 | `/api/Basics/InspectPlanBinding/Bind` | POST | `InspectPlanBindingController` | 批量设置料号默认方案（`planId=0` 解绑；任一条非法则整批不落库；`ConfigurePlan`） |
 | `/api/Basics/InspectPlanBinding/Rebind` | POST | `InspectPlanBindingController` | 按版本批量换绑（引用原版本的全部料号切到目标版本；`ConfigurePlan`） |
@@ -72,10 +72,13 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/Basics/DimensionSpecImport/Stats` | GET | `DimensionSpecImportController` | 规格维护统计条（落在规格导入自建页顶部；`ConfigurePlan`；Doc/18 §4.3） |
 | `/api/gauge/options`                     | GET      | `GaugeController` | 量具下拉数据源：启用且在用的量具 + 校准状态徽标口径（Doc/19 C-6；EnterResult）             |
 | `/api/gauge/stats`                       | GET      | `GaugeController` | 量具台账统计条：在用 / 30 天内到期 / 已过期（Doc/19；ConfigurePlan）                       |
+| `/api/lov-options/inspect-plans`            | GET      | `LovOptionsController` | 远程值集：检验方案分页选项（`keyword/pageNum/pageSize`） |
+| `/api/lov-options/inspect-items`            | GET      | `LovOptionsController` | 远程值集：检验项目分页选项 |
+| `/api/lov-options/gauges`                   | GET      | `LovOptionsController` | 远程值集：检具分页选项 |
 | `/api/change-log`                          | GET      | `ChangeLogController` | 变更日志分页查询（FR-11，C3；时间窗口默认 7 天、上限 366 天） |
 | `/api/change-log/options`                  | GET      | `ChangeLogController` | 对象类型与各类型留痕字段清单（页面下拉用） |
 | `/api/change-log/history`                  | GET      | `ChangeLogController` | 单对象的变更历史（详情页追溯，默认 50 条） |
-| `/api/supplier-contact`                   | GET      | `SupplierContactApiController` | 供应商联系人看板：供应商列表（含联系人统计）+ 选中供应商的联系人（C2） |
+| `/api/supplier-contact`                   | GET      | `SupplierContactApiController` | 供应商联系人看板：供应商列表**服务端分页**（含联系人统计）+ 选中供应商的联系人（C2） |
 | `/api/supplier-contact`                   | POST     | `SupplierContactApiController` | 新增/更新联系人（`id=0` 新增；主联系人互斥、首个自动设主） |
 | `/api/supplier-contact/{id}`              | DELETE   | `SupplierContactApiController` | 删除联系人（删主联系人自动移交） |
 | `/api/workbench/summary`                   | GET      | `WorkbenchController`   | 工作台汇总数字：待检 / 检验中 / 草稿 / 待审核 / 本周不合格 / 待发送报告（C1） |
@@ -521,10 +524,12 @@ X-IQC-Token: {Token}
 
 | 端点 | 方法 | 请求体 | 返回 |
 | --- | --- | --- | --- |
-| `/api/Basics/InspectPlanBinding/Board` | GET | — | `{ serverTime, plans[], items[] }` |
+| `/api/Basics/InspectPlanBinding/Board` | GET | query：`pageIndex` / `pageSize` / `keyword` / `categoryId` | `{ serverTime, plans[], categories[], items[](当页), totalCount, pageIndex, pageSize }` |
 | `/api/Basics/InspectPlanBinding/Publish` | POST | `{ planId }` | `{ message, changed }`，`changed` = 被冻结的旧版本数 |
 | `/api/Basics/InspectPlanBinding/Bind` | POST | `{ bindings: [{ itemCode, planId }] }` | `{ message, changed }`，`planId=0` 表示解绑 |
 | `/api/Basics/InspectPlanBinding/Rebind` | POST | `{ fromPlanId, toPlanId }` | `{ message, changed }`，`changed` = 被换绑料号数 |
+
+**分页口径（2026-12-09）**：`Board` 只回当页料号（默认 50、上限 200，越界页返回空集合但 `totalCount` 照旧），关键字与筛选条件下沉 SQL；方案库与产品分类仍全量——它们是槽位解析与下拉字典要用的，量级在几百以内。改之前是整屏返回，料号到数千条时页面直接「无响应」。
 
 **约束（服务层强制，端点不重复判断）**
 
@@ -739,9 +744,14 @@ X-IQC-Token: {Token}
 
 | 端点 | 方法 | 请求 / 参数 | 返回 |
 | --- | --- | --- | --- |
-| `/api/supplier-contact` | GET | `supplierCode`（选中，可空）、`keyword`（编码/名称模糊） | `{ serverTime, suppliers[], contacts[] }` |
+| `/api/supplier-contact` | GET | `supplierCode`（选中，可空）、`keyword`（编码/名称模糊）、`pageIndex`（默认 1）、`pageSize`（默认 50、上限 200） | `{ serverTime, totalCount, pageIndex, pageSize, suppliers[], contacts[] }` |
 | `/api/supplier-contact` | POST | `{ id, supplierCode, contactName, email, phone, isPrimary, enable }` | `{ contact, message }` |
 | `/api/supplier-contact/{id}` | DELETE | — | `{ message }`；不存在 404 |
+
+**分页口径（2026-12-09 新增）**：`suppliers[]` 只回当前页（`Supplier.Finder.SearchPaged`：`FindCount` + `FindAll(skip,take)`，关键字下沉 SQL），
+`totalCount` 是过滤后全量；联系人统计走 `GetStats(currentPageCodes)`，不再扫整张联系人表。
+选中项不在当前页（翻页/搜索后）仍返回其 `contacts[]`，前端据此保留右侧选中态。
+统一页大小 50／上限 200，与料号类看板同源；这是**新增业务页面一律服务端分页**的项目硬规则的一部分。
 
 **服务层规则（`SupplierContactService`，控制器不重复判断）**
 
@@ -756,9 +766,22 @@ X-IQC-Token: {Token}
 
 **权限**：`IqcPermission.ConfigurePlan`（管理员 / 主管 / QE），与方案、料号绑定同为主数据配置口径。
 
+### 3.1.3.1 Cube 后台表单候选值（`/api/{area}/{controller}/meta`）
+
+2026-12-09 起，「检验方案」「检验方案明细」「检验项目字典」的固定词表字段不再手打：
+
+- 控制器静态构造里用 `IqcFormFields.Options(AddFormFields, EditFormFields, 字段, 候选值)` 挂 `DataField.DataSource` 委托；
+- Cube 的 `/meta` 把委托转成 `dataSource` 字典下发，皮肤 `resolveControl` 自动渲染本地下拉；
+- 固定词表（类别 / 状态 / 公差模式 / 单位）用静态字典；
+- 关联主数据（方案 / 检验项目 / 检具）一定会超过 200 条，**不用静态 dataSource**，改挂 `LovCode` 走 Cube LOV：`[LovList]` 声明 `List.IQC.InspectPlan` / `List.IQC.InspectItem` / `List.IQC.Gauge`，前端直连 `/api/lov-options/*` 弹窗搜索 + 服务端分页（默认 10、上限 200，关键字下沉 SQL）；字段上必须清掉 `DataSource`，否则本地字典会抢在 LOV 前面；直连端点必须返回统一外层 `{code,message,data:{data,total}}`——皮肤 `request` 已解包一层，`fetchLovListDataDirect` 再按 `dataPath=data` 取内层，扁平返回会让弹窗永远空表；
+- Boolean 字段（`IsDefault` / `Enable` / `IsApplicable`）本就渲染开关，不需要候选值；
+- 「检验方案」新增表单隐藏状态与发布人（默认草稿，发布人由 `PlanBindingService.Publish` 写），编辑表单里发布人只读；方案编码为空时由控制器 `OnInsert` 自动生成 `PV/PD/PF-yyyyMMddHHmmss-XXXXXX`。
+
+守卫：`IqcFormFieldOptionsTests`（3 项）断言字段上的本地委托 / 远程 `LovCode` 配置正确，并锁定检验方案明细列表的「方案名称/检验项目名称」LOV 翻译；`LovOptionsPagingTests`（4 项）断言三个 LovCode 能被 `LovRegistry` 扫描到，三个数据源真分页（只回当页、关键字过滤、停用项排除），且直连响应是统一外层包装（防止弹窗空表），避免有人退回「整表塞进下拉」。
+
 **前端页面（`/supplier-contact`，两栏）**
 
-- 左：供应商列表 + 搜索；每行右侧标「N 人」，**无联系人**（灰）/ **有联系人但缺可用主联系人**（红 `缺主`）/ 正常（绿）。
+- 左：供应商列表 + 搜索 + **分页器**（显示「共 N 家」，默认 50 条/页）；每行右侧标「N 人」，**无联系人**（灰）/ **有联系人但缺可用主联系人**（红 `缺主`）/ 正常（绿）。翻页后右栏仍保留原选中供应商。
 - 右：选中供应商的联系人表 —— 联系人（主联系人标黄 tag）/ 邮箱（未填时提示「不能作为收件人」）/ 电话 / 状态 / 最后更新 + 编辑·设为主联系人·删除；顶部对「缺主」供应商给红色警示条（报告发送解析不到收件人）。
 - 弹窗：姓名必填、邮箱选填（勾主联系人则必填）、启用、主联系人开关（停用时禁用）；保存后直接展示服务端带回的副作用说明（自动设主 / 原主已取消 / 主联系人已转给谁）。
 - 菜单与路由按 `canConfigure`（管理员 / 主管 / QE）收敛，后端仍是权威。
@@ -1048,10 +1071,14 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 | 端点 | 探针 | 依赖 | 成功 | 失败 |
 | --- | --- | --- | --- | --- |
-| `GET /health` | 存活 | 无，只返回进程时间与状态 | 200 `{status:"ok", database:"skip"}` | 进程不在／请求超时 |
-| `GET /health/ready` | 就绪 | `InspectionOrder.FindCount()` 走一次真实 DB 查询 | 200 `{status:"ok", database:"ok"}` | 503 `{status:"degraded", database:"error"}`，不泄漏连接串与堆栈 |
+| `GET /health` | 存活 | 无，只返回进程时间与状态 | 200 `{status:"ok", environment:"Production", database:"skip"}` | 进程不在／请求超时 |
+| `GET /health/ready` | 就绪 | `InspectionOrder.FindCount()` 走一次真实 DB 查询 | 200 `{status:"ok", environment:"Production", database:"ok"}` | 503 `{status:"degraded", environment:"Production", database:"error"}`，不泄漏连接串与堆栈 |
 
 **为什么要拆两个**：数据库抖动时只应把实例从负载均衡摘掉，不应重启还在正常服务静态页面的进程。存活探针刻意不查库。
+
+**`environment` 字段（2026-12-09 新增）**：取自 `IHostEnvironment.EnvironmentName`，即 `ASPNETCORE_ENVIRONMENT` 的生效值；未设置时是框架默认 `Production`，宿主未注入时回落 `Unknown`（刻意不伪装成 `Production`）。加它的原因很具体——环境决定加载哪份 `appsettings.{Env}.json`，而 `appsettings.Development.json` 把 `Iqc:ExternalApi:RequireIpWhitelist` 关成了 `false`，一旦服务器环境变量被设错，站点行为会变，却从任何响应里都看不出来。这是唯一廉价的核对手段：部署完 `curl /health` 一眼确认。响应仍不含版本号、连接串、堆栈。
+
+`HealthController` 依赖 `IHostEnvironment`（DI 提供）；单测用最小替身构造，不启动宿主。
 
 `HealthController.DatabaseProbe` 是可替换委托，单测用它覆盖 503 分支；生产保持默认。`ApiExceptionFilter` 只拦 `/api/` 开头路径，这里自己 catch 并返回 503，避免统一过滤器把它改成 500。
 

@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using NewLife;
 using NewLife.Cube;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Entities.Audit;
@@ -38,5 +41,57 @@ public class InspectPlanController : EntityController<InspectPlan>
             AddFormFields.RemoveField(f);
             EditFormFields.RemoveField(f);
         }
+
+        // 表单候选值（Doc/06 §字段元数据）：类别/状态是固定词表，不再靠手打字符串。
+        IqcFormFields.Options(AddFormFields, EditFormFields, nameof(InspectPlan.Category), Categories);
+        IqcFormFields.Options(AddFormFields, EditFormFields, nameof(InspectPlan.Status), Statuses);
+
+        // 新增方案天然是草稿，发布人由 PlanBindingService.Publish 写入，表单里不让人手填；
+        // 编辑时发布人只展示、不可改（避免绕过发布流程伪造发布记录）。
+        AddFormFields.RemoveField(nameof(InspectPlan.Status));
+        AddFormFields.RemoveField(nameof(InspectPlan.Publisher));
+        IqcFormFields.ReadOnly(EditFormFields, nameof(InspectPlan.Publisher));
+    }
+
+    /// <summary>方案类别候选值，键与库里存的英文业务码一致。</summary>
+    private static readonly IDictionary<String, String> Categories = new Dictionary<String, String>
+    {
+        [InspectPlan.CategoryVisual] = "外观",
+        [InspectPlan.CategoryDimension] = "尺寸",
+        [InspectPlan.CategoryFunction] = "功能"
+    };
+
+    /// <summary>方案状态候选值；新增表单隐藏（默认 Draft），编辑可选。</summary>
+    private static readonly IDictionary<String, String> Statuses = new Dictionary<String, String>
+    {
+        [InspectPlan.StatusDraft] = "草稿",
+        [InspectPlan.StatusPublished] = "已发布",
+        [InspectPlan.StatusFreezed] = "已冻结"
+    };
+
+    /// <summary>按方案类别给编码前缀，便于从编码直接看出用途。</summary>
+    private static String CodePrefix(String category) => category switch
+    {
+        InspectPlan.CategoryVisual => "PV",
+        InspectPlan.CategoryDimension => "PD",
+        InspectPlan.CategoryFunction => "PF",
+        _ => "P"
+    };
+
+    /// <summary>新增时补齐草稿状态与方案编码，避免后台录入人员手填业务码。</summary>
+    /// <param name="entity">待插入的方案。</param>
+    /// <returns>插入行数。</returns>
+    protected override Int32 OnInsert(InspectPlan entity)
+    {
+        if (entity != null)
+        {
+            if (entity.Status.IsNullOrEmpty()) entity.Status = InspectPlan.StatusDraft;
+            if (entity.PlanCode.IsNullOrEmpty())
+            {
+                var serial = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+                entity.PlanCode = $"{CodePrefix(entity.Category)}-{DateTime.Now:yyyyMMddHHmmss}-{serial}";
+            }
+        }
+        return base.OnInsert(entity);
     }
 }

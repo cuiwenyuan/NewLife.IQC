@@ -78,7 +78,19 @@
           <p class="tip">选一个已有规格的源料号，把规格行复制到目标料号；可只勾选部分测量项。</p>
           <el-form label-position="top" size="small">
             <el-form-item label="源料号">
-              <el-select v-model="copyForm.sourceItemCode" filterable style="width: 100%" @change="loadRows">
+              <!-- 远程搜索（2026-12-09）：料号数千条，整表塞进下拉会卡；输入才查，最多列 50 条 -->
+              <el-select
+                v-model="copyForm.sourceItemCode"
+                filterable
+                remote
+                reserve-keyword
+                clearable
+                :remote-method="searchSources"
+                :loading="sourceLoading"
+                placeholder="输入料号 / 名称 / 模板搜索，如 M1001"
+                style="width: 100%"
+                @change="loadRows"
+              >
                 <el-option
                   v-for="s in sources"
                   :key="s.itemCode"
@@ -86,6 +98,9 @@
                   :value="s.itemCode"
                 />
               </el-select>
+              <div class="hint">
+                共 {{ sourceTotal }} 个已有规格的料号{{ sources.length < sourceTotal ? `，当前列出前 ${sources.length} 个，可继续输入缩小范围` : '' }}。
+              </div>
             </el-form-item>
             <el-form-item label="目标料号（逗号/分号/空格/换行分隔）">
               <el-input v-model="copyForm.targetItemCodes" type="textarea" :rows="2" placeholder="例如：M1001, M1002" />
@@ -140,6 +155,7 @@
     DimensionSpecCopyRequest,
     DimensionSpecImportResult,
     DimensionSpecSource,
+    DimensionSpecSourcePage,
     DimensionSpecSourceRow,
     DimensionSpecStats,
   } from '../../../api/types';
@@ -158,6 +174,8 @@
   const loading = ref(false);
   const file = ref<File | null>(null);
   const sources = ref<DimensionSpecSource[]>([]);
+  const sourceTotal = ref(0);
+  const sourceLoading = ref(false);
   const rows = ref<DimensionSpecSourceRow[]>([]);
   const stats = reactive<DimensionSpecStats>({ withCategory: 0, enabledItems: 0, incompleteItems: 0 });
   const copyForm = reactive<DimensionSpecCopyRequest>({
@@ -189,16 +207,22 @@
     }
   }
 
-  async function loadSources() {
+  /** 远程搜索源料号：输入才查，服务端最多回 50 条 + 命中总数。 */
+  async function searchSources(keyword = '') {
+    sourceLoading.value = true;
     try {
-      const json = await apiGet<DimensionSpecSource[]>(`${PREFIX}/Sources`);
+      const params = new URLSearchParams({ keyword: keyword.trim() });
+      const json = await apiGet<DimensionSpecSourcePage>(`${PREFIX}/Sources?${params.toString()}`);
       if (json.code !== 0) {
         setResult(false, json.message || '源料号读取失败');
         return;
       }
-      sources.value = json.data || [];
+      sources.value = json.data?.items || [];
+      sourceTotal.value = json.data?.total || 0;
     } catch (e) {
       handle(e);
+    } finally {
+      sourceLoading.value = false;
     }
   }
 
@@ -222,7 +246,7 @@
 
   async function loadAll() {
     loading.value = true;
-    await Promise.all([loadStats(), loadSources()]);
+    await Promise.all([loadStats(), searchSources('')]);
     loading.value = false;
   }
 

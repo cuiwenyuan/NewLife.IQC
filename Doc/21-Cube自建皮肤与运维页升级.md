@@ -1,6 +1,6 @@
 # Cube 自建皮肤与运维页升级
 
-> 版本：v1.5 ｜ 日期：2026-12-08 ｜ 状态：已落地（代码 + `web/dist` 入库；5 个自建页）；本版补齐料号维护与产品分类两页，权限动作口径 20→26，`Doc/sql/36` 已在开发库执行
+> 版本：v1.6 ｜ 日期：2026-12-09 ｜ 状态：已落地（代码 + `web/dist` 入库；5 个自建页）；本版：料号类列表改**服务端分页**（料号维护、方案绑定的「料号例外」，默认 50/上限 200，关键字下沉 SQL），`web/dist` 已重建入库
 > 参考：`cuiwenyuan/NewLife.EFBM` 的 `Doc/前端皮肤基线升级计划.md`、`src/EFBM.CubeSkin` 及原四个运维页源码。
 > 历史版本记录：仅保留本轮决策，后续演进见 Git 历史 `git log --follow Doc/21-Cube自建皮肤与运维页升级.md`。
 
@@ -98,6 +98,19 @@ Cube 菜单 URL /Basics/X
 | DimensionSpecImport | `Capability`、`Sources`、`Rows`、`Stats`、`Categories` | `Import`（multipart `file`）、`Copy`、`Quick` | 维护类 `ConfigurePlan`；`Quick`/`Categories`=`EnterResult` | 模板/导出走 `Template`、`Export` 文件流；blob + `content-disposition` 下载 |
 | ItemMaster | `Capability`、`Board` | `Save`、`Toggle`（`EnterResult`）、`BindPlans`（`ConfigurePlan`） | 两层权限；分类与外观模板在表单层必选，0 = 该类不检 | 只列已发布且启用的模板；改名级联由分类页触发 |
 | ItemCategory | `Capability`、`Board` | `Save`、`SetEnable`、`RefreshNames`（`EnterResult`）、`BindPlans`（`ConfigurePlan`） | 两层权限；写操作按动作带 X-Confirm | 分类不允许物理删除；`Name` 唯一索引即业务码；改名级联刷新料号冗余名 |
+
+### 4.6.1 列表分页（2026-12-09）
+
+料号到 2819 条后，`ItemMaster/Board` 与 `InspectPlanBinding/Board` 整表返回 + 前端整表渲染直接把页面拖成「无响应」。两处读接口改为服务端分页，**动作名不变**（仍 26 个动作口径，权限点不动）：
+
+| 项 | 口径 |
+|---|---|
+| 查询参数 | `pageIndex`（从 1）/ `pageSize`（默认 50、上限 200）/ `keyword`（料号、名称、分类名模糊）/ `onlyUncategorized`、`onlyMissingVisual`（料号页）/ `categoryId`（方案绑定） |
+| 返回 | `items` 只含当页；`totalCount` 为过滤后的全量；`pageIndex` / `pageSize` 回显实际生效值（前端据此纠正） |
+| 参数归一 | `IqcOpsController.NormalizePaging`：页码 `<1` 归 1，页大小缺省 50、超 200 截到 200 |
+| 计数 | 料号页的「未分类 / 缺外观」角标改由服务端全量计数（`CountUncategorized` / `CountMissingVisual`）；分页后前端自己数当页会骗人 |
+| 字典 | 分类与模板选项仍全量——下拉与槽位解析要用，量级几百以内 |
+| 未保存改动 | 方案绑定页换页**不清** `pending`，只有「刷新」与写操作成功后才清，避免翻页静默丢改动 |
 
 `Capability` 自身只要求登录 + 本页 `Detail`；`canWrite` = 命中本页声明的业务权限点，或拥有当前菜单「修改」位（兜底换库场景）。
 

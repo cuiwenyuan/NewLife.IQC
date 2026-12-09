@@ -40,16 +40,50 @@ public class ItemMasterController : IqcOpsController
     [EntityAuthorize]
     public ActionResult Index() => Redirect("/Basics/ItemMaster");
 
-    /// <summary>取料号列表、产品分类选项与已发布模板选项（整屏数据）。</summary>
-    /// <returns>页面初始化数据。</returns>
+    /// <summary>取料号当页、产品分类选项与已发布模板选项。</summary>
+    /// <param name="pageIndex">页码，从 1 开始。</param>
+    /// <param name="pageSize">页大小，默认 50、上限 200。</param>
+    /// <param name="keyword">关键字，按 料号 / 名称 / 分类名 模糊。</param>
+    /// <param name="onlyUncategorized">只看未分类。</param>
+    /// <param name="onlyMissingVisual">只看缺外观模板。</param>
+    /// <returns>当页料号 + 总数与两个缺口计数 + 选项。</returns>
+    /// <remarks>
+    /// <para>2026-12-09 改为服务端分页：料号已到数千条，原先把整表塞进一次响应，
+    /// 浏览器要渲染上万行 DOM，页面直接「无响应」。现在只回当页（默认 50），
+    /// 关键字与两个筛选条件也下沉到 SQL，前端不再整表过滤。</para>
+    /// <para>分类与模板选项仍是全量——它们是下拉与槽位解析要用的字典，几十到几百条，不构成瓶颈。</para>
+    /// </remarks>
     [HttpGet]
     [EntityAuthorize]
     [IqcPermission(IqcPermission.EnterResult)]
-    public ActionResult Board()
+    public ActionResult Board(
+        [FromQuery] Int32 pageIndex = 1,
+        [FromQuery] Int32 pageSize = DefaultPageSize,
+        [FromQuery] String keyword = null,
+        [FromQuery] Boolean onlyUncategorized = false,
+        [FromQuery] Boolean onlyMissingVisual = false)
     {
-        var items = ItemMaster.FindAll().OrderBy(e => e.ItemCode).ToList();
+        NormalizePaging(ref pageIndex, ref pageSize);
+
+        var items = ItemMaster.Finder.SearchPaged(keyword, onlyUncategorized, onlyMissingVisual, 0, pageIndex, pageSize, out var total);
         var categories = ItemCategory.Finder.FindAllEnabled().Select(e => new { e.Id, e.Name }).ToList();
-        var plans = InspectPlan.FindAll()
+
+        // 方案标题批量解析：料号上的槽位可能指向已冻结/停用的历史版本，前端拿「已发布候选池」去反查会显示成 #123。
+        // 这里按「料号例外 → 分类默认」两级解析后回带标题（含 方案#id 脏数据兜底），前端直接显示即可；
+        // 三个字典一次查完，避免每行 3 次 FindById 的 N+1。
+        var allPlans = InspectPlan.FindAll();
+        var planTitles = allPlans.ToDictionary(e => e.Id, e => e.Title);
+        var categoryPlans = ItemCategory.FindAll()
+            .ToDictionary(e => e.Id, e => (Visual: e.DefaultVisualPlanId, Dimension: e.DefaultDimensionPlanId, Function: e.DefaultFunctionPlanId));
+
+        String SlotTitle(ItemMaster item, Int32 own, Int32 categoryDefault)
+        {
+            var planId = own > 0 ? own : categoryDefault;
+            if (planId <= 0) return String.Empty;
+            return planTitles.TryGetValue(planId, out var title) ? title : $"方案#{planId}";
+        }
+
+        var plans = allPlans
             .Where(e => e.Status == PlanBindingService.StatusPublished && e.Enable)
             .OrderBy(e => e.PlanCode).ThenByDescending(e => e.Version)
             .Select(e => new { e.Id, e.PlanCode, e.Category, e.Version, Title = e.Title })
@@ -70,8 +104,17 @@ public class ItemMasterController : IqcOpsController
                 e.DefaultVisualPlanId,
                 e.DefaultDimensionPlanId,
                 e.DefaultFunctionPlanId,
+                // 已解析的标题：冻结版本也能显示「PV v2」，指向已删方案时显示「方案#12」
+                VisualPlanTitle = SlotTitle(e, e.DefaultVisualPlanId, categoryPlans.TryGetValue(e.CategoryId, out var cp) ? cp.Visual : 0),
+                DimensionPlanTitle = SlotTitle(e, e.DefaultDimensionPlanId, categoryPlans.TryGetValue(e.CategoryId, out var cp2) ? cp2.Dimension : 0),
+                FunctionPlanTitle = SlotTitle(e, e.DefaultFunctionPlanId, categoryPlans.TryGetValue(e.CategoryId, out var cp3) ? cp3.Function : 0),
                 e.Enable
             }).ToList(),
+            TotalCount = total,
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            UncategorizedCount = ItemMaster.Finder.CountUncategorized(),
+            MissingVisualCount = ItemMaster.Finder.CountMissingVisual(),
             Categories = categories,
             Plans = plans,
             CanBindPlans = HasIqcPermission(IqcPermission.EnterResult)

@@ -225,6 +225,32 @@ public partial class Supplier
 
             return Find(_.SupplierCode == code);
         }
+
+        /// <summary>供应商联系人页左侧列表的服务端分页（关键字按编码 / 名称模糊，下沉 SQL）。</summary>
+        /// <remarks>真·分页：FindCount 取总数 + FindAll 按 skip/take 取当页；不把整表读进浏览器。</remarks>
+        /// <param name="keyword">关键字（模糊，可空）。</param>
+        /// <param name="pageIndex">页码，从 1 开始。</param>
+        /// <param name="pageSize">页大小（调用方钳制上限）。</param>
+        /// <param name="total">符合条件的总行数。</param>
+        /// <returns>当前页供应商，按编码升序。</returns>
+        public static IList<Supplier> SearchPaged(String keyword, Int32 pageIndex, Int32 pageSize, out Int32 total)
+        {
+            var exp = new WhereExpression();
+            exp &= _.SupplierCode != null & _.SupplierCode != "";
+            if (!keyword.IsNullOrEmpty())
+            {
+                var key = keyword.Trim();
+                exp &= (_.SupplierCode.Contains(key) | _.Name.Contains(key));
+            }
+
+            total = (Int32)FindCount(exp);
+            if (total == 0) return [];
+
+            var skip = (pageIndex - 1) * pageSize;
+            if (skip >= total) return [];
+
+            return FindAll(exp, "SupplierCode Asc", "Id,SupplierCode,Name,Enable", skip, pageSize) ?? [];
+        }
     }
 }
 
@@ -257,6 +283,25 @@ public partial class InspectPlan
                 & _.Category == category
                 & _.Status == "Published"
                 & _.Id != excludeId);
+
+        /// <summary>LOV 远程搜索：按方案编码分页取方案（明细表单的「所属方案」下拉）。</summary>
+        /// <param name="keyword">方案编码关键字。</param>
+        /// <param name="pageIndex">页码，从 1 开始。</param>
+        /// <param name="pageSize">页大小。</param>
+        /// <param name="total">命中总数。</param>
+        /// <returns>当前页方案。</returns>
+        public static IList<InspectPlan> SearchPaged(String keyword, Int32 pageIndex, Int32 pageSize, out Int32 total)
+        {
+            var exp = new WhereExpression();
+            if (!keyword.IsNullOrEmpty()) exp &= _.PlanCode.Contains(keyword.Trim());
+            total = (Int32)FindCount(exp);
+            if (total == 0) return [];
+
+            var skip = (pageIndex - 1) * pageSize;
+            if (skip >= total) return [];
+
+            return FindAll(exp, "PlanCode Asc", "Id,PlanCode,Category,Version,Status", skip, pageSize) ?? [];
+        }
     }
 }
 
@@ -412,5 +457,213 @@ public partial class ItemMaster
         /// <returns>料号数。</returns>
         public static Int32 CountByCategoryId(Int32 categoryId)
             => (Int32)FindCount(_.CategoryId == categoryId);
+
+        /// <summary>料号维护 / 方案绑定页的料号分页查询（关键字按 料号 / 名称 / 分类名 模糊）。</summary>
+        /// <remarks>
+        /// <para>真·分页：<c>FindCount</c> 取总数、<c>FindAll</c> 按 skip/take 取当页，<b>不</b>把整表读进内存再 Skip/Take。
+        /// 料号已到数千条，整表返回会让浏览器渲染上万行 DOM 直接卡死（2026-12-09 线上反馈「页面无响应」）。</para>
+        /// <para>不用 <c>PageParameter</c>：临时 SQLite 下它的 <c>TotalCount</c> 恒 0（见 ChangeLog.SearchPaged 的同款注释）。</para>
+        /// </remarks>
+        /// <param name="keyword">关键字（模糊，可空）。</param>
+        /// <param name="onlyUncategorized">只看未分类（<c>CategoryId &lt;= 0</c>）。</param>
+        /// <param name="onlyMissingVisual">只看缺外观模板（<c>DefaultVisualPlanId &lt;= 0</c>）。</param>
+        /// <param name="categoryId">限定产品分类；0 = 不限。</param>
+        /// <param name="pageIndex">页码，从 1 开始。</param>
+        /// <param name="pageSize">页大小（调用方钳制上限）。</param>
+        /// <param name="total">符合条件的总行数。</param>
+        /// <returns>当前页料号，按料号升序。</returns>
+        public static IList<ItemMaster> SearchPaged(String keyword, Boolean onlyUncategorized, Boolean onlyMissingVisual,
+            Int32 categoryId, Int32 pageIndex, Int32 pageSize, out Int32 total)
+        {
+            var exp = new WhereExpression();
+
+            if (!keyword.IsNullOrEmpty())
+            {
+                var key = keyword.Trim();
+                exp &= (_.ItemCode.Contains(key) | _.ItemName.Contains(key)) | _.CategoryName.Contains(key);
+            }
+            if (onlyUncategorized) exp &= _.CategoryId <= 0;
+            if (onlyMissingVisual) exp &= _.DefaultVisualPlanId <= 0;
+            if (categoryId > 0) exp &= _.CategoryId == categoryId;
+
+            total = (Int32)FindCount(exp);
+            if (total == 0) return [];
+
+            var skip = (pageIndex - 1) * pageSize;
+            if (skip >= total) return [];
+
+            return FindAll(exp, "ItemCode Asc", null, skip, pageSize) ?? [];
+        }
+
+        /// <summary>统计未分类的料号数（页面筛选按钮上的角标）。</summary>
+        /// <returns>未分类料号数。</returns>
+        public static Int32 CountUncategorized() => (Int32)FindCount(_.CategoryId <= 0);
+
+        /// <summary>统计缺外观模板的料号数（外观是必检项，缺失说明分类默认也没配）。</summary>
+        /// <returns>缺外观模板的料号数。</returns>
+        public static Int32 CountMissingVisual() => (Int32)FindCount(_.DefaultVisualPlanId <= 0);
+
+        /// <summary>统计启用中的料号数（尺寸规格统计卡片用）。</summary>
+        /// <returns>启用料号数。</returns>
+        public static Int32 CountEnabled() => (Int32)FindCount(_.Enable == true);
+
+        /// <summary>统计已配产品分类的启用料号数（尺寸规格统计卡片用）。</summary>
+        /// <returns>已分类的启用料号数。</returns>
+        public static Int32 CountEnabledWithCategory() => (Int32)FindCount(_.Enable == true & _.CategoryId > 0);
+
+        /// <summary>
+        /// 取「已分类 + 有尺寸模板可对照」的启用料号，供统计规格缺口。
+        /// </summary>
+        /// <remarks>
+        /// 三张表全表读进内存再 GroupBy 是 2026-12-09 巡检发现的旧写法；这里把筛选下沉到 SQL，
+        /// 只把真正需要对照的料号读出来，且只取四个字段。分类默认指针通过 <paramref name="categoryIdsWithPlan"/>
+        /// 转成 IN 条件，避免「先取全部料号再逐条解析模板」。
+        /// </remarks>
+        /// <param name="categoryIdsWithPlan">已配默认尺寸模板的产品分类 Id 集合；空集合表示只看料号自己的例外指针。</param>
+        /// <returns>待对照的启用料号。</returns>
+        public static IList<ItemMaster> FindDimensionCandidates(IList<Int32> categoryIdsWithPlan)
+        {
+            var exp = _.Enable == true & _.CategoryId > 0 & _.DefaultDimensionPlanId > 0;
+            if (categoryIdsWithPlan != null && categoryIdsWithPlan.Count > 0)
+                exp |= _.Enable == true & _.CategoryId > 0 & _.DefaultDimensionPlanId <= 0 & _.CategoryId.In(categoryIdsWithPlan);
+
+            return FindAll(exp, "ItemCode Asc", "Id,ItemCode,CategoryId,DefaultDimensionPlanId,Enable", 0, 0) ?? [];
+        }
+    }
+}
+
+/// <summary>尺寸规格的数据层查询。</summary>
+public partial class ItemDimensionSpec
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按料号集合统计启用规格行（尺寸规格统计卡片用，避免整表 GroupBy）。</summary>
+        /// <param name="itemCodes">料号集合；空集合直接返回空字典。</param>
+        /// <returns>键为料号（不区分大小写），值为启用规格行数。</returns>
+        public static IDictionary<String, Int32> CountEnabledByItemCodes(IList<String> itemCodes)
+        {
+            if (itemCodes == null || itemCodes.Count == 0) return new Dictionary<String, Int32>(StringComparer.OrdinalIgnoreCase);
+
+            var list = FindAll(_.Enable != false & _.ItemCode.In(itemCodes), null, "Id,ItemCode,Enable", 0, 0);
+            var result = new Dictionary<String, Int32>(StringComparer.OrdinalIgnoreCase);
+            if (list == null) return result;
+            foreach (var item in list)
+            {
+                if (item.ItemCode.IsNullOrEmpty()) continue;
+                result.TryGetValue(item.ItemCode, out var count);
+                result[item.ItemCode] = count + 1;
+            }
+            return result;
+        }
+    }
+}
+
+/// <summary>检验方案明细的数据层查询。</summary>
+public partial class InspectPlanLine
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按方案集合统计适用的尺寸测量项数（尺寸规格统计卡片用，避免整表 GroupBy）。</summary>
+        /// <param name="planIds">方案 Id 集合；空集合直接返回空字典。</param>
+        /// <returns>键为方案 Id，值为适用测量项数。</returns>
+        public static IDictionary<Int32, Int32> CountApplicableDimensionByPlans(IList<Int32> planIds)
+        {
+            var result = new Dictionary<Int32, Int32>();
+            if (planIds == null || planIds.Count == 0) return result;
+
+            var list = FindAll(_.IsApplicable != false & _.Category == InspectPlan.CategoryDimension & _.PlanId.In(planIds),
+                null, "Id,PlanId,Category,IsApplicable", 0, 0);
+            if (list == null) return result;
+            foreach (var line in list)
+            {
+                result.TryGetValue(line.PlanId, out var count);
+                result[line.PlanId] = count + 1;
+            }
+            return result;
+        }
+    }
+}
+
+/// <summary>供应商联系人的数据层查询。</summary>
+public partial class SupplierContact
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按供应商编码集合取联系人（统计卡片用，只查当前页供应商）。</summary>
+        /// <param name="supplierCodes">供应商编码集合；空集合直接返回空列表。</param>
+        /// <returns>这些供应商下的全部联系人。</returns>
+        public static IList<SupplierContact> FindAllBySupplierCodes(IList<String> supplierCodes)
+        {
+            if (supplierCodes == null || supplierCodes.Count == 0) return [];
+
+            return FindAll(_.SupplierCode.In(supplierCodes), null, "Id,SupplierCode,ContactName,Email,IsPrimary,Enable", 0, 0) ?? [];
+        }
+    }
+}
+
+/// <summary>检验项目字典的数据层查询。</summary>
+public partial class InspectItem
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>LOV 远程搜索：按编码 / 名称分页取检验项目（明细表单的「检验项目」下拉）。</summary>
+        /// <param name="keyword">编码或名称关键字。</param>
+        /// <param name="pageIndex">页码，从 1 开始。</param>
+        /// <param name="pageSize">页大小。</param>
+        /// <param name="total">命中总数。</param>
+        /// <returns>当前页检验项目。</returns>
+        public static IList<InspectItem> SearchPaged(String keyword, Int32 pageIndex, Int32 pageSize, out Int32 total)
+        {
+            var exp = new WhereExpression();
+            exp &= _.Enable != false;
+            if (!keyword.IsNullOrEmpty())
+            {
+                var key = keyword.Trim();
+                exp &= (_.InspectItemCode.Contains(key) | _.ItemName.Contains(key));
+            }
+            total = (Int32)FindCount(exp);
+            if (total == 0) return [];
+
+            var skip = (pageIndex - 1) * pageSize;
+            if (skip >= total) return [];
+
+            return FindAll(exp, "InspectItemCode Asc", "Id,InspectItemCode,ItemName,Category,Enable", skip, pageSize) ?? [];
+        }
+    }
+}
+
+/// <summary>量具台账的数据层查询。</summary>
+public partial class Gauge
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>LOV 远程搜索：按编号 / 名称分页取检具（明细表单的「工具」下拉）。</summary>
+        /// <param name="keyword">编号或名称关键字。</param>
+        /// <param name="pageIndex">页码，从 1 开始。</param>
+        /// <param name="pageSize">页大小。</param>
+        /// <param name="total">命中总数。</param>
+        /// <returns>当前页检具。</returns>
+        public static IList<Gauge> SearchPaged(String keyword, Int32 pageIndex, Int32 pageSize, out Int32 total)
+        {
+            var exp = new WhereExpression();
+            exp &= _.Enable != false;
+            if (!keyword.IsNullOrEmpty())
+            {
+                var key = keyword.Trim();
+                exp &= (_.GaugeCode.Contains(key) | _.Name.Contains(key));
+            }
+            total = (Int32)FindCount(exp);
+            if (total == 0) return [];
+
+            var skip = (pageIndex - 1) * pageSize;
+            if (skip >= total) return [];
+
+            return FindAll(exp, "GaugeCode Asc", "Id,GaugeCode,Name,Type,Enable", skip, pageSize) ?? [];
+        }
     }
 }

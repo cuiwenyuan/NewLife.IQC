@@ -20,7 +20,7 @@
           <span class="head-right">
             <span class="who">{{ who }}</span>
             <span class="updated">数据截至 {{ formatTime(board?.serverTime) }}</span>
-            <el-button size="small" :loading="loading" @click="loadBoard">刷新</el-button>
+            <el-button size="small" :loading="loading" @click="loadBoard(true)">刷新</el-button>
           </span>
         </div>
       </template>
@@ -78,13 +78,15 @@
           <div class="toolbar">
             <div class="left">
               <el-input
-                v-model="itemFilter"
-                placeholder="筛选料号 / 名称"
+                v-model="itemKeyword"
+                placeholder="料号 / 名称，回车查询"
                 clearable
                 size="small"
-                style="width: 240px"
+                style="width: 260px"
+                @keyup.enter="reload(1)"
+                @clear="reload(1)"
               />
-              <span class="total">共 {{ filteredItems.length }} 个料号，待保存 {{ changeCount }} 处</span>
+              <span class="total">共 {{ totalCount }} 个料号，待保存 {{ changeCount }} 处</span>
             </div>
             <el-button
               v-if="canWrite"
@@ -96,7 +98,7 @@
               保存所选变更
             </el-button>
           </div>
-          <el-table :data="filteredItems" size="small" border stripe max-height="520">
+          <el-table :data="board?.items || []" size="small" border stripe max-height="520">
             <el-table-column prop="itemCode" label="料号" width="150" fixed="left" />
             <el-table-column prop="itemName" label="名称" min-width="180" />
             <el-table-column label="产品分类" width="150">
@@ -119,6 +121,22 @@
               </template>
             </el-table-column>
           </el-table>
+
+          <!-- 服务端分页（2026-12-09）：料号数千条，整屏返回会让页面直接卡死 -->
+          <div class="pager">
+            <el-pagination
+              v-model:current-page="pageIndex"
+              v-model:page-size="pageSize"
+              :total="totalCount"
+              :page-sizes="[20, 50, 100, 200]"
+              layout="total, sizes, prev, pager, next, jumper"
+              background
+              small
+              @current-change="() => loadBoard()"
+              @size-change="() => reload(1)"
+            />
+          </div>
+          <p class="tip small">换页不会丢弃「待保存」的改动；点右上角「刷新」才会放弃未保存的修改。</p>
         </el-tab-pane>
 
         <!-- 4. 换版 -->
@@ -204,20 +222,15 @@
   const loading = ref(false);
   const tab = ref('plans');
   const board = ref<PlanBindingBoard | null>(null);
-  const itemFilter = ref('');
+  /** 服务端分页状态（2026-12-09）：料号数千条，整屏返回会让页面卡死。 */
+  const itemKeyword = ref('');
+  const pageIndex = ref(1);
+  const pageSize = ref(50);
+  const totalCount = ref(0);
   const confirmRebind = ref(false);
   const pending = reactive<Record<string, number>>({});
 
   const rebind = reactive<RebindRequest>({ fromPlanId: 0, toPlanId: 0 });
-
-  const filteredItems = computed<ItemBinding[]>(() => {
-    const key = itemFilter.value.trim().toLowerCase();
-    const list = board.value?.items || [];
-    if (!key) return list;
-    return list.filter(
-      (i) => i.itemCode.toLowerCase().includes(key) || (i.itemName || '').toLowerCase().includes(key),
-    );
-  });
 
   const changeCount = computed(() => Object.keys(pending).length);
 
@@ -257,17 +270,41 @@
     else pending[key] = next;
   }
 
-  async function loadBoard() {
+  /**
+   * 取当页料号 + 方案库 + 分类默认。
+   * @param clearPending 是否丢弃未保存的改动：只有「刷新」和写操作成功后才清，
+   *   翻页/搜索必须保留——否则用户翻页就静默丢改动（分页前整屏一页，没这个坑）。
+   */
+  async function loadBoard(clearPending = false) {
     try {
-      const json = await apiGet<PlanBindingBoard>(`${PREFIX}/Board`);
+      const params = new URLSearchParams({
+        pageIndex: String(pageIndex.value),
+        pageSize: String(pageSize.value),
+        keyword: itemKeyword.value.trim(),
+      });
+      const json = await apiGet<PlanBindingBoard>(`${PREFIX}/Board?${params.toString()}`);
       if (json.code !== 0) {
         setResult(false, json.message || '检验方案绑定数据读取失败');
         return;
       }
       board.value = json.data || null;
-      for (const key of Object.keys(pending)) delete pending[key];
+      totalCount.value = json.data?.totalCount ?? 0;
+      pageIndex.value = json.data?.pageIndex || pageIndex.value;
+      pageSize.value = json.data?.pageSize || pageSize.value;
+      if (clearPending) for (const key of Object.keys(pending)) delete pending[key];
     } catch (e) {
       handle(e);
+    }
+  }
+
+  /** 换页 / 改关键字：页码归 1 再取数，未保存的改动保留。 */
+  async function reload(page = pageIndex.value) {
+    pageIndex.value = page < 1 ? 1 : page;
+    loading.value = true;
+    try {
+      await loadBoard();
+    } finally {
+      loading.value = false;
     }
   }
 
@@ -276,7 +313,7 @@
       const json = await apiPostJson<PlanBindingResult>(`${PREFIX}/Publish`, { planId });
       const r = describeResult(json);
       setResult(r.ok, r.text);
-      if (r.ok) await loadBoard();
+      if (r.ok) await loadBoard(true);
     } catch (e) {
       handle(e);
     }
@@ -293,7 +330,7 @@
       const json = await apiPostJson<PlanBindingResult>(`${PREFIX}/Bind`, { bindings });
       const r = describeResult(json);
       setResult(r.ok, r.text);
-      if (r.ok) await loadBoard();
+      if (r.ok) await loadBoard(true);
     } catch (e) {
       handle(e);
     }
@@ -312,7 +349,7 @@
       });
       const r = describeResult(json);
       setResult(r.ok, r.text);
-      if (r.ok) await loadBoard();
+      if (r.ok) await loadBoard(true);
     } catch (e) {
       handle(e);
     }

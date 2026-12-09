@@ -5,6 +5,7 @@ using NewLife.Cube;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
 using NewLife.IQC.Web.Dtos;
+using NewLife.IQC.Web.Areas.Basics.Controllers;
 using NewLife.IQC.Contracts;
 using NewLife.IQC.Web.Filters;
 using NewLife.IQC.Web.Security;
@@ -35,21 +36,36 @@ public class SupplierContactApiController : ControllerBase
     private readonly SupplierContactService _service = new();
 
     /// <summary>
-    /// 取看板：供应商列表（含联系人统计）+ 指定供应商的联系人。
+    /// 取看板：供应商列表（含联系人统计，服务端分页）+ 指定供应商的联系人。
     /// </summary>
     /// <param name="supplierCode">选中的供应商编码；为空则只返回供应商列表。</param>
     /// <param name="keyword">供应商关键字（编码 / 名称，模糊）。</param>
+    /// <param name="pageIndex">供应商列表页码，从 1 开始。</param>
+    /// <param name="pageSize">供应商列表页大小，上限 <see cref="IqcOpsController.MaxPageSize"/>。</param>
     /// <returns>看板数据。</returns>
+    /// <remarks>
+    /// 2026-12-09 起左侧供应商列表服务端分页（与料号列表同口径）：供应商由 ERP 同步，量级大，
+    /// 整表返回拖垮浏览器。联系人统计也只查当前页编码，不再扫整张联系人表。
+    /// </remarks>
     [HttpGet]
     [IqcPermission(IqcPermission.ConfigurePlan)]
-    public ActionResult<SupplierContactBoardDto> Get([FromQuery] String supplierCode, [FromQuery] String keyword)
+    public ActionResult<SupplierContactBoardDto> Get([FromQuery] String supplierCode, [FromQuery] String keyword,
+        [FromQuery] Int32 pageIndex = 1, [FromQuery] Int32 pageSize = IqcOpsController.DefaultPageSize)
     {
-        var stats = _service.GetStats();
+        if (pageIndex < 1) pageIndex = 1;
+        if (pageSize <= 0) pageSize = IqcOpsController.DefaultPageSize;
+        if (pageSize > IqcOpsController.MaxPageSize) pageSize = IqcOpsController.MaxPageSize;
+
+        var suppliers = _service.GetSuppliers(keyword, pageIndex, pageSize, out var total);
+        var stats = _service.GetStats(suppliers.Select(e => e.SupplierCode));
 
         return Ok(new SupplierContactBoardDto
         {
             ServerTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-            Suppliers = _service.GetSuppliers(keyword).Select(s =>
+            TotalCount = total,
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            Suppliers = suppliers.Select(s =>
             {
                 stats.TryGetValue(s.SupplierCode, out var st);
                 return new SupplierContactSupplierDto
