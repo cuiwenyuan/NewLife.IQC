@@ -1080,6 +1080,8 @@ export interface ItemMasterAdminRowDto {
   specification: string | null;
   unit: string | null;
   defaultSupplierCode: string | null;
+  /** LN 物料组编码：ERP/OA 同步下发、页面只读展示（不可手工修改）。 */
+  itemGroup?: string | null;
   categoryId: number;
   categoryName: string | null;
   defaultVisualPlanId: number;

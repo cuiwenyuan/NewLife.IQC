@@ -16,7 +16,10 @@
     <el-card shadow="never" class="card">
       <template #header>
         <div class="card-head">
-          <span>检验方案绑定</span>
+          <div>
+            <span>检验方案绑定</span>
+            <span class="head-sub">QE 批量运维（发布 / 批量例外 / 换版）；日常单条维护请到「物料主数据」或业务端「料号分类与模板」</span>
+          </div>
           <span class="head-right">
             <span class="who">{{ who }}</span>
             <span class="updated">数据截至 {{ formatTime(board?.serverTime) }}</span>
@@ -28,7 +31,10 @@
       <el-tabs v-model="tab">
         <!-- 1. 方案库 -->
         <el-tab-pane label="方案库" name="plans">
-          <p class="tip">只有「已发布 + 启用」的方案版本可被料号或产品分类引用；发布同编码新版本会自动冻结旧版本。</p>
+          <p class="tip">
+            只有「已发布 + 启用」的方案版本可被料号或产品分类引用；发布同编码新版本会自动冻结旧版本。
+            也可在「检验方案」列表行内直接发布。
+          </p>
           <el-table :data="board?.plans || []" size="small" border stripe>
             <el-table-column prop="planCode" label="方案编码" min-width="160" />
             <el-table-column prop="category" label="类别" width="110" :formatter="formatCategory" />
@@ -60,7 +66,10 @@
 
         <!-- 2. 产品分类默认 -->
         <el-tab-pane label="产品分类默认" name="categories">
-          <p class="tip">产品分类承载三张默认模板；料号例外优先级高于分类默认。分类的维护请到「产品分类」页。</p>
+          <p class="tip">
+            产品分类承载三张默认模板；料号例外优先级高于分类默认。分类及默认模板的维护请到
+            <router-link to="/Basics/ItemCategory">「产品分类」页</router-link>。
+          </p>
           <el-table :data="board?.categories || []" size="small" border stripe>
             <el-table-column prop="name" label="产品分类" min-width="180" />
             <el-table-column label="当前默认模板" min-width="360">

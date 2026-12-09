@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/test-DrgZCe74.js","assets/index-DmaLH6ZG.js","assets/index-CRsmjvnW.css","assets/test-kouBRIKA.css","assets/debug-D1fwb8A-.js","assets/debug-B6XxEjp7.css","assets/el-card-BAyktVMS.css"])))=>i.map(i=>d[i]);
+import{bk as e}from"./index-DmaLH6ZG.js";const o=[{path:"/Cube/Test",name:"cube-test",component:()=>e(()=>import("./test-DrgZCe74.js"),__vite__mapDeps([0,1,2,3]))},{path:"/Cube/Debug",name:"cube-debug",component:()=>e(()=>import("./debug-D1fwb8A-.js"),__vite__mapDeps([4,1,2,5,6]))}];export{o as routes};

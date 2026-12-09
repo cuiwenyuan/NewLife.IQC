@@ -242,6 +242,8 @@ export interface ItemMasterRow {
   specification?: string;
   unit?: string;
   defaultSupplierCode?: string;
+  /** LN 物料组编码：ERP/OA 同步下发、页面只读展示（不可手工修改）。 */
+  itemGroup?: string;
   categoryId: number;
   categoryName?: string;
   defaultVisualPlanId: number;

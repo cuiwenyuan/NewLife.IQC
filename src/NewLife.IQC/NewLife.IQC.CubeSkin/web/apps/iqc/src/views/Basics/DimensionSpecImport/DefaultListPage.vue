@@ -137,6 +137,22 @@
     </el-row>
 
     <ResultPanel :ok="result.ok" :text="result.text" />
+
+    <!-- 导入错误明细（2026-12-09）：以前只显示「N 行有误」，用户拿着 Excel 对不出错在哪行 -->
+    <el-card v-if="importErrors.length > 0" shadow="never" class="card error-card">
+      <template #header>
+        <div class="card-head">
+          <span>导入错误明细（{{ importErrors.length }} 行，整批未落库）</span>
+          <el-button size="small" @click="importErrors = []">收起</el-button>
+        </div>
+      </template>
+      <el-table :data="importErrors" size="small" border max-height="320">
+        <el-table-column prop="rowNo" label="Excel 行号" width="110" />
+        <el-table-column prop="itemCode" label="料号" min-width="140" />
+        <el-table-column prop="inspectItemCode" label="测量项" min-width="140" />
+        <el-table-column prop="message" label="错误原因" min-width="260" />
+      </el-table>
+    </el-card>
   </div>
 </template>
 
@@ -153,6 +169,7 @@
   } from '../../../api/admin';
   import type {
     DimensionSpecCopyRequest,
+    DimensionSpecImportError,
     DimensionSpecImportResult,
     DimensionSpecSource,
     DimensionSpecSourcePage,
@@ -178,6 +195,8 @@
   const sourceLoading = ref(false);
   const rows = ref<DimensionSpecSourceRow[]>([]);
   const stats = reactive<DimensionSpecStats>({ withCategory: 0, enabledItems: 0, incompleteItems: 0 });
+  /** 最近一次导入的错误行（整批未落库时逐行列出，帮用户对着 Excel 排错）。 */
+  const importErrors = ref<DimensionSpecImportError[]>([]);
   const copyForm = reactive<DimensionSpecCopyRequest>({
     sourceItemCode: '',
     targetItemCodes: '',
@@ -273,6 +292,8 @@
     try {
       const json = await apiUpload<DimensionSpecImportResult>(`${PREFIX}/Import`, file.value);
       const r = describeResult(json);
+      // 无论成败都记录错误明细：失败=整批未落库的错行；成功=空（新导入清掉上一轮的旧错误）
+      importErrors.value = json.data?.errors || [];
       setResult(r.ok, r.text);
       if (r.ok) await loadAll();
     } catch (e) {

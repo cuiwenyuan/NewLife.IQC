@@ -49,6 +49,7 @@ public class InspectPlanLineController : EntityController<InspectPlanLine>
         if (listPlan != null)
         {
             listPlan.LovCode = "List.IQC.InspectPlan";
+            listPlan.ValueField = nameof(InspectPlanLine.PlanName);
             listPlan.DisplayName = "方案名称";
             ListFields.SetHeader(nameof(InspectPlanLine.PlanId), "方案名称");
         }
@@ -56,6 +57,7 @@ public class InspectPlanLineController : EntityController<InspectPlanLine>
         if (listItem != null)
         {
             listItem.LovCode = "List.IQC.InspectItem";
+            listItem.ValueField = nameof(InspectPlanLine.InspectItemName);
             listItem.DisplayName = "检验项目名称";
             ListFields.SetHeader(nameof(InspectPlanLine.InspectItemCode), "检验项目名称");
         }

@@ -99,6 +99,8 @@ public class ItemMasterController : IqcOpsController
                 e.Specification,
                 e.Unit,
                 e.DefaultSupplierCode,
+                // LN 物料组编码：ERP/OA 同步下发、后台只读展示（2026-12-09 用户拍板——信息重要，不让改但得看得见）
+                e.ItemGroup,
                 e.CategoryId,
                 e.CategoryName,
                 e.DefaultVisualPlanId,

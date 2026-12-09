@@ -87,10 +87,12 @@ public class IqcFormFieldOptionsTests
 
         var plan = list!.GetField("PlanId");
         Assert.Equal("List.IQC.InspectPlan", plan?.LovCode);
+        Assert.Equal("PlanName", plan?.ValueField);
         Assert.Equal("方案名称", plan?.DisplayName);
 
         var item = list!.GetField("InspectItemCode");
         Assert.Equal("List.IQC.InspectItem", item?.LovCode);
+        Assert.Equal("InspectItemName", item?.ValueField);
         Assert.Equal("检验项目名称", item?.DisplayName);
     }
 }

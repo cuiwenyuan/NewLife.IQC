@@ -41,6 +41,9 @@
       <el-table :data="board?.items || []" size="small" border stripe max-height="560">
         <el-table-column prop="itemCode" label="料号" width="150" fixed="left" />
         <el-table-column prop="itemName" label="名称" min-width="180" />
+        <el-table-column prop="itemGroup" label="物料组" width="110" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.itemGroup || '—' }}</template>
+        </el-table-column>
         <el-table-column prop="categoryName" label="产品分类" width="150">
           <template #default="{ row }">{{ row.categoryName || '未分类' }}</template>
         </el-table-column>
@@ -92,6 +95,10 @@
       <el-form :model="form" label-width="100px" size="small">
         <el-form-item label="料号" required>
           <el-input v-model="form.itemCode" :disabled="!!form.id" maxlength="50" />
+        </el-form-item>
+        <el-form-item v-if="form.id" label="物料组">
+          <!-- LN 物料组编码由 ERP/OA 同步下发，页面只读展示；不在保存提交里，不会被覆盖 -->
+          <el-input :model-value="editingItemGroup || '（由 ERP/OA 同步下发）'" readonly />
         </el-form-item>
         <el-form-item label="名称">
           <el-input v-model="form.itemName" maxlength="100" />
@@ -202,6 +209,8 @@
   const board = ref<ItemMasterBoard | null>(null);
   const canBindPlans = ref(false);
   const editVisible = ref(false);
+  /** 正在编辑的料号的 LN 物料组编码（只读展示，不参与保存提交）。 */
+  const editingItemGroup = ref('');
   const plansVisible = ref(false);
   const form = reactive<ItemMasterSaveRequest>({
     id: 0,
@@ -264,6 +273,7 @@
   }
 
   function openNew() {
+    editingItemGroup.value = '';
     Object.assign(form, {
       id: 0,
       itemCode: '',
@@ -278,6 +288,7 @@
   }
 
   function openEdit(row: ItemMasterRow) {
+    editingItemGroup.value = row.itemGroup || '';
     Object.assign(form, {
       id: row.id,
       itemCode: row.itemCode,

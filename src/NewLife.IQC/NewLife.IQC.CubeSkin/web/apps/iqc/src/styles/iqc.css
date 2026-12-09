@@ -30,6 +30,13 @@
   font-weight: 400;
 }
 
+.iqc-page .head-sub {
+  margin-left: 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .iqc-page .total,
 .iqc-page .who,
 .iqc-page .updated,

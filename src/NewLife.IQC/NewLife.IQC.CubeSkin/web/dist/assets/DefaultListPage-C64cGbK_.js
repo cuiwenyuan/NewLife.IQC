@@ -1,0 +1,1 @@
+import{_ as o}from"./DefaultListPage.vue_vue_type_script_setup_true_lang-BYKNCMvE.js";import"./index-DmaLH6ZG.js";/* empty css                     *//* empty css                          *//* empty css                *//* empty css               *//* empty css                 */import"./iqc-CWMz0Nug.js";/* empty css                         */export{o as default};

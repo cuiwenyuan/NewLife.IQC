@@ -275,6 +275,9 @@ onMounted(loadBoard);
         <el-table-column prop="itemCode" label="料号" width="150" fixed="left" show-overflow-tooltip />
         <el-table-column prop="itemName" label="名称" min-width="170" show-overflow-tooltip />
         <el-table-column prop="specification" label="规格" min-width="140" show-overflow-tooltip />
+        <el-table-column label="物料组" width="100" show-overflow-tooltip>
+          <template #default="{ row }">{{ (row as ItemMasterAdminRowDto).itemGroup || '—' }}</template>
+        </el-table-column>
 
         <el-table-column label="产品分类" width="220">
           <template #default="{ row }">
