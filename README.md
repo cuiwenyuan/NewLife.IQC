@@ -1,6 +1,6 @@
 # NewLife.IQC — 来料检验追踪系统
 
-> 版本：v1.79 ｜ 最后更新：2026-12-08 ｜ 本版：产品分类（Doc/13）承载三张默认模板、料号三槽位两级解析，36 号迁移把实体表收敛到 24 张；自建皮肤新增「产品分类」「料号维护」两页，菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|ItemMaster|ItemCategory}`；旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`；运维页权限两层口径；`web/dist` 入库
+> 版本：v1.80 ｜ 最后更新：2026-12-09 ｜ 本版：产品分类（Doc/13）承载三张默认模板、料号三槽位两级解析，36 号迁移把实体表收敛到 **24 张**；模板下拉换成可搜索组件（`PlanSelect`），业务 SPA 新增「料号分类与模板」页（`/item-master`）给检验员；菜单名统一为全称（含 Cube 侧 `Menu.DisplayName` 幂等校正）；文档瘦身清掉族模型演进痕迹；自建皮肤五页菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|ItemMaster|ItemCategory}`，旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`；`web/dist` 入库
 
 > 程序集版本：`1.0.2026.1209`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；文档版本号与之独立）。
 
@@ -27,50 +27,68 @@
 ## 目录结构
 ```
 <仓库根>/
-├─ .config/dotnet-tools.json     # ★ 开发工具版本清单（rollForward=false，换机器 dotnet tool restore）
+├─ .config/dotnet-tools.json      # ★ 开发工具版本清单（rollForward=false，换机器 dotnet tool restore）
+├─ global.json                    # SDK 钉死 8.0.424
+├─ .github/workflows/release.yml  # 推 v* tag 触发：后端 build/test + 前端 typecheck/test → tools/release.sh → GitHub Release
+├─ Doc/                           # 设计文档 01~21 + sql/ 增量迁移脚本（18~36，按序幂等）
 ├─ tools/
-│  ├─ gen-entities.sh            # ★ 重新生成实体（锁定落点与生成器版本，见《08》§5.4）
-│  ├─ release.sh                 # 发布打包
-│  ├─ check-skin-base.sh         # ★ 校验 vendored 官方前端基座是否漂移（Doc/21）
-│  └─ update-skin-base.sh        # 按上游 commit 更新基座（dry-run 先行）
+│  ├─ gen-entities.sh             # ★ 重新生成实体（锁定落点与生成器版本，见《08》§5.4）
+│  ├─ gen-inspect-init.sh/.py     # 34 号基础数据生成器（SQL 端拼 INSERT，配套 gen-inspect-source.sql）
+│  ├─ check-skin-base.sh          # ★ 校验 vendored 官方前端基座是否漂移（《21》）
+│  ├─ update-skin-base.sh         # 按上游 commit 更新基座（dry-run 先行）
+│  └─ release.sh                  # 发布打包（5 个 zip + SHA256SUMS + release-notes）
 └─ src/
-   ├─ NewLife.IQC/               # 主解决方案
-   │  ├─ NewLife.IQC.sln              # 解决方案
-   │  ├─ NewLife.IQC.CubeSkin/        # ★ IQC 自建 Cube 皮肤（与 Web 同级的工程目录）
-   │  │  ├─ IqcSkin.cs                # ICubeSkin 实现：资源前缀 NewLife.IQC.CubeSkin.wwwroot
-   │  │  ├─ UPSTREAM.md               # 上游 commit / NuGet 绑定 / 5 个定制白名单
-   │  │  ├─ upstream-manifest.json    # 官方文件哈希清单（git hash-object）
-   │  │  ├─ web/apps/iqc/src/         # 五个运维页 + api/composables/components/styles
-   │  │  └─ web/dist/                 # ★ 构建产物入库，dotnet build 不依赖 Node
-   │  ├─ NewLife.IQC.Entities/        # 实体工程：生成物与手写区同处一目录，靠命名区分
-   │  │  ├─ Model.xml                 # ★ 数据模型单一事实源，任何表/字段变更先改这里
-   │  │  ├─ *.cs / *.Biz.cs           # xcode 生成的实体（勿手改）
-   │  │  ├─ Model.htm                 # 自动生成的数据字典
-   │  │  ├─ Audit/                    # ★ 审计字段填充层：AuditUser / AuditContext / AuditStamp + {Entity}.Audit.cs
-   │  │  ├─ Fields/                   # ★ 字段句柄别名 Col（仅单元测试断言用，见《05》§1.1）
-   │  │  ├─ Queries/                  # ★ 数据层查询 Finder（Services/Web 拼条件的唯一入口，见《05》§1.1）
-   │  │  └─ State/                    # 启停默认值兜底（EnableStamp / EntityDefaults）
-   │  ├─ NewLife.IQC.Contracts/       # ★ 对外接口契约（零依赖纯 POCO）：服务端与取数代理共用同一份定义
-   │  │  ├─ ReceiptContracts.cs       #   收货链路 API-00/05/07：ReceiptSyncItem / Line / Page、ReceiptCancelRequest
-   │  │  ├─ MasterDataContracts.cs    #   主数据 API-02/03/08/09：SupplierSyncItem、ItemMasterSyncItem、分页返回
-   │  │  ├─ SyncResults.cs            #   响应体：ReceiptGenResult / MasterDataSyncResult / SyncItemResult
-   │  │  └─ ApiError.cs               #   统一错误响应体
-   │  └─ NewLife.IQC.Web/             # Web 工程（入口 + Cube 后台）
-   │     ├─ Program.cs
-   │     ├─ Areas/Basics/             # ★ Cube 后台「基础数据」区：BasicsArea + Controllers/ 下 7 个 EntityController<T>
-   │     │                            #   命名空间须满足 <区域类命名空间>.Controllers，且控制器打 [BasicsArea]（见《06》§10.2）
-   │     ├─ Reporting/                # 报告导出/发送：ReportText/ReportFormat/Excel/PDF/ZIP/字体解析/邮件正文
-   │     ├─ Controllers/Api/          # 业务 API（属性路由，IqcPermission 授权）
-   │     ├─ Security/                 # 宿主无关认证 + 审计上下文中间件（AuditContextMiddleware）
-   │     ├─ appsettings.json          # 基底默认（SQL Server）
-   │     ├─ appsettings.Development.json  # 开发环境（同为 SQL Server）
-   │     ├─ appsettings.Production.json   # 生产环境（SQL Server，可用环境变量 ConnectionStrings__Default 覆盖）
-   │     ├─ App_Data/                 # 缺陷照片落盘目录（含 .gitkeep）
-   │     └─ SystemWebCompat.cs        # 兼容垫片（说明见文件内）
-   ├─ NewLife.IQC.Frontend/       # Vue3 前端（略，见下方前端章节）
+   ├─ NewLife.IQC/                # 主解决方案（7 个工程，含同级目录的 SyncAgent）
+   │  ├─ NewLife.IQC.sln
+   │  ├─ NewLife.IQC.Entities/         # 实体工程：生成物与手写区同处一目录，靠命名区分
+   │  │  ├─ Model.xml                  # ★ 数据模型单一事实源（24 张业务表），任何表/字段变更先改这里
+   │  │  ├─ {Entity}.cs / {Entity}.Biz.cs  # xcode 生成（勿手改）
+   │  │  ├─ Default.htm                # 生成的数据字典
+   │  │  ├─ Audit/                     # ★ 审计字段填充层：AuditUser / AuditContext / AuditStamp
+   │  │  ├─ Config/                    # XCode.config
+   │  │  ├─ Fields/                    # ★ 字段句柄别名 Col（仅单元测试断言用，见《05》§1.1）
+   │  │  ├─ Queries/                   # ★ Finder 查询（Services/Web 拼条件的唯一入口，见《05》§1.1）
+   │  │  ├─ Relations/                 # 实体关系只读导航属性（如料号→三张模板）
+   │  │  ├─ State/                     # 启停默认值兜底（EnableStamp / EntityDefaults）
+   │  │  └─ SystemWebCompat.cs         # 兼容垫片（说明见文件内）
+   │  ├─ NewLife.IQC.Contracts/        # ★ 对外契约（零依赖纯 POCO），服务端与取数代理共用同一份定义
+   │  │  ├─ ReceiptContracts.cs        #   收货链路 API-00/05/07：ReceiptSyncItem / Line / Page、ReceiptCancelRequest
+   │  │  ├─ MasterDataContracts.cs     #   主数据 API-02/03/08/09：SupplierSyncItem、ItemMasterSyncItem、分页返回
+   │  │  ├─ SyncResults.cs             #   响应体：ReceiptGenResult / MasterDataSyncResult / SyncItemResult
+   │  │  └─ ApiError.cs                #   统一错误响应体
+   │  ├─ NewLife.IQC.Services/         # ★ 业务编排（控制器保持薄壳，规则都在这层）
+   │  │  ├─ PlanResolveService / PlanBindingService / ItemCategoryService   # 两级模板解析与绑定
+   │  │  ├─ InspectionOrderSubmitService / InspectionJudger / RecheckService / DispositionService
+   │  │  ├─ ReceiptService / MasterDataSyncService / DimensionSpec*Service / GaugeService
+   │  │  ├─ StatisticsService / WorkbenchService / ChangeLogService / RectificationService
+   │  │  ├─ Integration/               # 外部接口认证与重放
+   │  │  └─ Dtos/                      # 提交/返回 DTO；ServiceResult<T> 统一成败
+   │  ├─ NewLife.IQC.CubeSkin/         # ★ IQC 自建 Cube 皮肤（与 Web 同级的工程目录）
+   │  │  ├─ IqcSkin.cs                 # ICubeSkin 实现：资源前缀 NewLife.IQC.CubeSkin.wwwroot
+   │  │  ├─ UPSTREAM.md                # 上游 commit / NuGet 绑定 / 定制白名单
+   │  │  ├─ upstream-manifest.json     # 官方文件哈希清单（git hash-object）
+   │  │  ├─ web/apps/iqc/src/          # 五个运维页 + api/composables/components/styles
+   │  │  └─ web/dist/                  # ★ 构建产物入库，dotnet build 不依赖 Node
+   │  ├─ NewLife.IQC.Web/              # Web 工程（入口 + Cube 后台）
+   │  │  ├─ Program.cs
+   │  │  ├─ Areas/Basics/              # ★ Cube 后台「基础数据」区，15 个控制器：
+   │  │  │                             #   10 个 EntityController<T>（方案/明细/检验项/缺陷/量具/供应商/联系人/收货/收货行/参数）
+   │  │  │                             #   + 5 个自建运维页（继承 IqcOpsController，只提供 JSON）
+   │  │  │                             #   命名空间须满足 <区域类命名空间>.Controllers 且打 [BasicsArea]（见《06》§10.2）
+   │  │  ├─ Controllers/Api/           # 业务 API（属性路由，IqcPermission 授权）
+   │  │  ├─ Background/                # 后台任务：收货拉取 / 主数据拉取 / 日志归档
+   │  │  ├─ Database/                  # SchemaDefaultsGuard（启动期修审计列 DEFAULT，防 0001-01-01）
+   │  │  ├─ Dtos/                      # 接口出入参
+   │  │  ├─ Filters/                   # ApiExceptionFilter / ApiLogAttribute / ExternalApiAuthAttribute / IqcPermissionAttribute
+   │  │  ├─ Reporting/                 # 报告导出/发送：Excel/PDF/ZIP/字体解析/邮件正文
+   │  │  ├─ Security/                  # 宿主无关认证 + 审计上下文中间件（AuditContextMiddleware）
+   │  │  ├─ Services/                  # IqcMenuMigrator（启动期幂等校正运维页菜单 Url/显示名/可见性）
+   │  │  ├─ App_Data/ Avatars/         # 缺陷照片与头像落盘目录（含 .gitkeep）
+   │  │  └─ appsettings{,.Development,.Production}.json   # 三份同值为 SQL Server，可用环境变量覆盖
+   │  └─ NewLife.IQC.Tests/            # xUnit 集成/单元测试（当前基线 405 项）
+   ├─ NewLife.IQC.Frontend/       # Vue3 + Element Plus 业务 SPA（src/{api,views,stores,router,types,utils}）
    └─ NewLife.IQC.SyncAgent/      # ★ 取数代理（独立 Console 服务，部署在 ERP/OA 一侧）
       ├─ Config/                  # SyncAgentSetting（业务配置）+ SyncState（水位）
-      ├─ Contracts/               # 已移除：契约统一到 src/NewLife.IQC/NewLife.IQC.Contracts
       ├─ Erp/                     # IErpSource + SqlErpSource（SQL 驱动取数）
       ├─ Iqc/                     # IqcClient + 失败分级异常
       ├─ Sync/                    # ErpSyncRunner（一轮同步的编排）
@@ -87,7 +105,7 @@ dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj
 
 > 📖 **前后端一起启动的完整步骤、端口约定、自检命令与排错清单见《[08-本地开发与调试指南](Doc/08-本地开发与调试指南.md)》；上线步骤、环境变量、密钥轮换与验收见《[12-生产部署清单](Doc/12-生产部署清单.md)》。**
 
-> 📖 **所有业务表（26 张，含接口/发送日志）的创建人/创建时间/最后更新人/最后更新时间等 8 个字段是统一规范，业务代码不要手写；这些列在数据库层面已 `NOT NULL` + `DEFAULT`，绕过实体层的写入也不会留空；另有统一启停标志 `Enable`（26 表，停用而非删除）、3 个通用标志字段（`SortCode`/`Deleted`/`Enabled`，与 `Enable` 独立不联动）+ 物理表名统一 `IQC_` 前缀（与魔方表区分，类名不变）。规则见《[09-业务表审计字段规范](Doc/09-业务表审计字段规范.md)》。**
+> 📖 **所有业务表（24 张，含接口/发送日志）的创建人/创建时间/最后更新人/最后更新时间等 8 个字段是统一规范，业务代码不要手写；这些列在数据库层面已 `NOT NULL` + `DEFAULT`，绕过实体层的写入也不会留空；另有统一启停标志 `Enable`（24 表，停用而非删除）、3 个通用标志字段（`SortCode`/`Deleted`/`Enabled`，与 `Enable` 独立不联动）+ 物理表名统一 `IQC_` 前缀（与魔方表区分，类名不变）。规则见《[09-业务表审计字段规范](Doc/09-业务表审计字段规范.md)》。**
 
 ```
 cd src/NewLife.IQC
@@ -137,7 +155,7 @@ git tag v1.0.2026.1203
 git push origin v1.0.2026.1203
 ```
 
-CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh` 打包并发布 GitHub Release。版本号遵循 NewLife 正式版 `{主版本}.{子版本}.{年}.{月日}`，**以 5 个 csproj 里统一的 `<Version>` 为唯一事实源**（打 tag 用 tag 名，手动触发留空则取 csproj；脚本不再自己拼日期——`%-m%-d` 在 12 月 1 日会拼出歧义的 `121`）；SDK 由仓库根 `global.json` 固定为 `8.0.424`。
+CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh` 打包并发布 GitHub Release。版本号遵循 NewLife 正式版 `{主版本}.{子版本}.{年}.{月日}`，**以 7 个 csproj 里统一的 `<Version>` 为唯一事实源**（打 tag 用 tag 名，手动触发留空则取 csproj；脚本不再自己拼日期——`%-m%-d` 在 12 月 1 日会拼出歧义的 `121`）；SDK 由仓库根 `global.json` 固定为 `8.0.424`。
 
 产物：
 
@@ -148,12 +166,12 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 - `iqc-<版本>-frontend-dist.zip`：Vue 前端静态站点
 - `SHA256SUMS.txt`：校验和
 
-本地试打包：`bash tools/release.sh 1.0.2026.1130`。产物落在 `publish/`（已 gitignore，不入库）。脚本对每一形态都发布到带时间戳的暂存目录（`publish/.staging-<时间戳>/`），前端也直接 `--outDir` 构建到暂存目录并强制清空，避免把本地 `dist/` 里的历次旧构建打进发布包。发布包不会自动改库，已有库升级仍按《12-生产部署清单》§1.2 的顺序执行增量迁移脚本（18→31、32→33、**35→34**，35 必须先于 34）。
+本地试打包：`bash tools/release.sh 1.0.2026.1209`。产物落在 `publish/`（已 gitignore，不入库）。脚本对每一形态都发布到带时间戳的暂存目录（`publish/.staging-<时间戳>/`），前端也直接 `--outDir` 构建到暂存目录并强制清空，避免把本地 `dist/` 里的历次旧构建打进发布包。发布包不会自动改库，已有库升级仍按《12-生产部署清单》§1.2 的顺序执行增量迁移脚本：`18~31 → 32/33/35 → 34 → 36`（**35 必须先于 34；36 必须在宿主升级后、首次建单前执行**）。
 
 ## AI 协作声明
 - 本仓库后端严格遵循 NewLife Skill 规范（官方仓库：https://github.com/newlifex/newlife.skills），工作区技能集位于 `.workbuddy/skills/`（`newlife-global-standards` / `project-architecture` / `testing-strategy` / `code-review` / `xml-comment-enrichment` 等）。
-- 数据模型以 `NewLife.IQC.Entities/Model.xml` 为唯一事实源，实体类一律由 `xcode -gen` 生成，禁止手工修改 `*.cs`。
-- 设计文档位于 `Doc/`（`01` 需求规格、`02` 系统架构、`03` 数据模型、`04` 页面结构、`05` 应用服务层、`06` Web API 实现、`07` 开发进度与缺口清单、`08` 本地开发与调试、`09` 审计字段规范、`10` 竞品分析、`11` 外部系统对接、`12` 生产部署清单、`13` 分类模板与族复用、`14` 料号尺寸规格、`15` 生产上线执行清单、`16` Cube 官方 Issue 草稿、`17` 业务表关联关系图、`18` 几千米料检验维护提效、`19` 量具台账设计、`20` 业务表前端字段规范、`21` Cube 自建皮肤与运维页升级；增量迁移脚本 `Doc/sql/`。2026-12-04 瘦身：删除已全部落地的一次性审计/评审文档 05/06/09/16/22/23，同日连续重排为 01~20）。
+- 数据模型以 `NewLife.IQC.Entities/Model.xml` 为唯一事实源，实体类一律由 `bash tools/gen-entities.sh` 生成，禁止手工修改 `*.cs`。
+- 设计文档位于 `Doc/`（`01` 需求规格、`02` 系统架构与技术方案、`03` 数据模型、`04` 页面结构与交互、`05` 应用服务层、`06` Web API 实现、`07` 开发进度与缺口清单、`08` 本地开发与调试、`09` 业务表审计字段规范、`10` 开源 IQC 竞品分析、`11` 外部系统对接、`12` 生产部署清单、`13` 产品分类与分类模板、`14` 料号尺寸规格与 Excel 导入、`15` 生产上线执行清单、`16` Cube 官方 Issue 草稿、`17` 业务表基础数据关联关系图、`18` 料号检验维护提效、`19` 量具台账、`20` 业务表前端字段规范、`21` Cube 自建皮肤与运维页升级，共 **21 篇**）；增量迁移脚本 `Doc/sql/`（18~36，按序幂等，部署序列见上）。
 - **标准文档名映射**：`development-conventions` 规定的标准文件名与本文档库的编号名对应如下。按 `newlife-global-standards` 第 3 条「文件/目录遵循项目现有约定」，保留编号命名，不做重命名；按标准名检索时按此表换算。
 
   | 技能标准名 | 本项目实际文件 |
@@ -164,4 +182,4 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 - **对外对接**：《[11-外部系统对接手册](Doc/11-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
 - **编译命令**：`cd src/NewLife.IQC && dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj`
 - **测试命令**：`cd src/NewLife.IQC && dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj`
-- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外接口契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC.Frontend`（Vue3 前端）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。
+- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主 + Cube 后台）、`src/NewLife.IQC/NewLife.IQC.Services`（业务编排，控制器保持薄壳）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC/NewLife.IQC.CubeSkin`（自建皮肤，`web/dist` 入库并嵌入 DLL）、`src/NewLife.IQC/NewLife.IQC.Tests`（xUnit 405 项）、`src/NewLife.IQC.Frontend`（Vue3 业务 SPA）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。
