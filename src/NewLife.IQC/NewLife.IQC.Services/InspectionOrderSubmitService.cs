@@ -120,7 +120,7 @@ public class InspectionOrderSubmitService
             // 重建子表后把草稿阶段上传的照片重挂到新检验项；FilePath 保留原值（取图按路径，不受影响）
             if (photosByItem != null && photosByItem.Count > 0)
             {
-                var newItems = InspectOrderItem.FindAllByOrderId(order.Id).ToList();
+                var newItems = InspectOrderItem.Finder.FindAllByOrderId(order.Id).ToList();
                 foreach (var pair in photosByItem)
                 {
                     var newItem = newItems.FirstOrDefault(i => i.ItemName == pair.Key);
@@ -437,7 +437,7 @@ public class InspectionOrderSubmitService
     {
         foreach (var d in DefectRecord.Finder.FindAllByOrderId(orderId)) d.Delete();
 
-        var items = InspectOrderItem.FindAllByOrderId(orderId);
+        var items = InspectOrderItem.Finder.FindAllByOrderId(orderId);
         foreach (var oi in items)
         {
             var recs = InspectRecord.FindAllByItemId(oi.Id);

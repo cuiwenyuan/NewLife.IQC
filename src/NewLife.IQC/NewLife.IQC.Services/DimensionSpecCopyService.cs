@@ -145,7 +145,7 @@ public class DimensionSpecCopyService
             return Fail(result);
         }
 
-        var sourceSpecs = ItemDimensionSpec.FindAllByItemCode(source.ItemCode)
+        var sourceSpecs = ItemDimensionSpec.Finder.FindAllByItemCode(source.ItemCode)
             .Where(e => e.Enable != false).ToList();
         result.SourceSpecCount = sourceSpecs.Count;
         if (sourceSpecs.Count == 0)

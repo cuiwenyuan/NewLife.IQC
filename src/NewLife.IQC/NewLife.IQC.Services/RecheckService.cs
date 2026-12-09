@@ -56,7 +56,7 @@ public class RecheckService
             return ServiceResult<RecheckResultDto>.Conflict("检验单尚未完成，请直接继续录入或提交，无需复检");
 
         // 同一 RC Line 已有未完成的复检单时，禁止再开新复检，避免并行两单。
-        var pending = InspectionOrder.FindAllByRCNumberAndRCLineNo(original.RCNumber, original.RCLineNo)
+        var pending = InspectionOrder.Finder.FindAllByRCNumberAndRCLineNo(original.RCNumber, original.RCLineNo)
             .FirstOrDefault(o => !o.IsLocked && o.Status != "Voided" && o.InspectCount > original.InspectCount);
         if (pending != null)
             return ServiceResult<RecheckResultDto>.Conflict($"已存在未完成的复检单 {pending.OrderNo}，请先完成后再复检");
@@ -79,6 +79,7 @@ public class RecheckService
     /// 创建人/创建时间由实体 <c>OnInsert</c> 钩子从 <c>AuditContext</c> 统一填充（见 Doc/09），此处不传参。
     /// </remarks>
     /// <exception cref="IqcBusinessException">原单不存在、未完成或状态不允许复检。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public RecheckResult CreateFromOrder(Int32 orderId)
     {
         var original = InspectionOrder.FindById(orderId);
@@ -92,7 +93,7 @@ public class RecheckService
             throw new IqcBusinessException($"检验单 {original.OrderNo} 已作废，不能复检");
 
         // 同 RC Line 下取最大检验次数 + 1（含历史复检单），避免与唯一索引冲突。
-        var siblings = InspectionOrder.FindAllByRCNumberAndRCLineNo(original.RCNumber, original.RCLineNo);
+        var siblings = InspectionOrder.Finder.FindAllByRCNumberAndRCLineNo(original.RCNumber, original.RCLineNo);
         var nextCount = siblings.Count == 0 ? 2 : siblings.Max(o => o.InspectCount) + 1;
         if (nextCount < 2) nextCount = 2;
 
@@ -125,7 +126,7 @@ public class RecheckService
             order.Insert();
 
             // 逐项复制标准快照（不含原单实测值），并重建空白逐件网格。
-            var items = InspectOrderItem.FindAllByOrderId(original.Id).OrderBy(i => i.OrderNo).ThenBy(i => i.Id).ToList();
+            var items = InspectOrderItem.Finder.FindAllByOrderId(original.Id).OrderBy(i => i.OrderNo).ThenBy(i => i.Id).ToList();
             foreach (var src in items)
             {
                 var item = new InspectOrderItem

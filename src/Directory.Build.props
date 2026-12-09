@@ -1,0 +1,30 @@
+<Project>
+
+  <!--
+    全解决方案公共编译属性（被 src 下所有 *.csproj 自动导入）。
+
+    为什么放在这里（2026-12-09 规范审计 P2）：
+      原先 7 个工程各自重复一份 <Version>/<Nullable>/<ImplicitUsings>/<NoWarn>，
+      升一次版本要改 7 处，漏一处就会出现「Web 是 1209、SyncAgent 还是 1208」的
+      发布包版本错位。版本号按 NewLife 规则 {主}.{子}.{年}.{月日}，升版只改这一行。
+
+    注意：<Version> 是全仓唯一事实源，tools/release.sh 与 .github/workflows/release.yml
+    都从这个文件读版本号；不要再往单个 csproj 里写 <Version>。
+  -->
+
+  <PropertyGroup>
+    <Version>1.0.2026.1209</Version>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
+
+    <LangVersion>latest</LangVersion>
+
+    <!-- 历史代码未开启可空引用类型与隐式 using：保持现状，避免一次性引入数百条警告 -->
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+
+    <!-- CS0809/CS0436/CS0414 见各工程原有说明；集中在此避免逐个工程漏配 -->
+    <NoWarn>$(NoWarn);CS0809;CS0436;CS0414</NoWarn>
+  </PropertyGroup>
+
+</Project>

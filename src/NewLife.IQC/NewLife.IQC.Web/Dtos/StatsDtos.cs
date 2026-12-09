@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace NewLife.IQC.Web.Dtos;
 
 /// <summary>工作台汇总（对应 <c>GET /api/workbench/summary</c>）。</summary>
-/// <remarks>卡片数字与 Do/04 §4.1 对齐，另补草稿数；判定口径见 <see cref="Services.WorkbenchService"/>。</remarks>
+/// <remarks>卡片数字与 Do/04 §4.1 对齐，另补草稿数；判定口径见 <see cref="NewLife.IQC.Services.WorkbenchService"/>。</remarks>
 public class WorkbenchSummaryDto
 {
     /// <summary>待检（已建单未开始录入）。</summary>

@@ -288,7 +288,7 @@ public class ReportSendService
         // Clear(null, true)：清空该实体的全部缓存项（key 传 null = 不限键，第二参 = 全量清理）
         SupplierContact.Meta.Cache.Clear(null, true);
 
-        return SupplierContact.FindAllBySupplierCode(supplierCode.Trim()) ?? new List<SupplierContact>();
+        return SupplierContact.Finder.FindAllBySupplierCode(supplierCode.Trim()) ?? new List<SupplierContact>();
     }
 
     /// <summary>联系人实体转收件人。</summary>

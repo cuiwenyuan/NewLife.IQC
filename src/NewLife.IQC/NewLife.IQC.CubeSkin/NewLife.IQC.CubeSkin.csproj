@@ -5,13 +5,10 @@
     <AssemblyTitle>IQC 前端皮肤</AssemblyTitle>
     <Description>魔方 ICubeSkin 实现：基于官方 @newlifex/cube-vue 模板（vendored）构建的 IQC 管理后台前端</Description>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>disable</Nullable>
-    <LangVersion>latest</LangVersion>
+    <!-- 公共属性（Version/LangVersion/Nullable/NoWarn）在 src/Directory.Build.props 统一维护；
+         本工程显式覆盖 ImplicitUsings=enable（皮肤实现用到隐式 using 集合） -->
     <RootNamespace>NewLife.IQC.CubeSkin</RootNamespace>
     <AssemblyName>NewLife.IQC.CubeSkin</AssemblyName>
-    <Version>1.0.2026.1209</Version>
-    <AssemblyVersion>$(Version)</AssemblyVersion>
-    <FileVersion>$(Version)</FileVersion>
     <!-- 本工程只编译 IqcSkin.cs 与嵌入 web/dist，node_modules 必须彻底排除在 SDK 通配枚举之外。
          若 node_modules 里的 pnpm junction 断链，MSBuild 的 FileMatcher 会枚举失败，进而把 `**/*.cs`、
          `**/*.resx` 这类通配字符串原样传给 CSC/GenerateResource，报 MSB3552 或 CS2001。

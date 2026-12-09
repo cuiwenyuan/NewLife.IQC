@@ -155,4 +155,103 @@ public class EntityFieldsTests
             "Services/Web 不得使用 Col 别名，请改用 `实体.Finder.方法`（条件组装收在实体程序集内）：" +
             Environment.NewLine + String.Join(Environment.NewLine, offenders));
     }
+
+    [Fact(DisplayName = "查询通道：应用层不得调用生成的多行查询（会读实体缓存）")]
+    public void AppLayerMustNotCallGeneratedMultiRowQueries()
+    {
+        // 生成器产出的 FindAllByXxx 在 Meta.Session.Count < MaxCacheCount 时会改读 Meta.Cache
+        // （见 EntityQueries.cs 头部注释）。应用层拼条件的查询必须走 `实体.Finder.方法`，
+        // 否则写入后立刻回读会拿到旧集合——这类缺陷只会少算/多算，不报错，最难发现。
+        // 主键/单键查询（FindById、FindByCode）与无条件 FindCount() 允许直调：它们不拼业务条件。
+        var hits = new List<String>();
+
+        foreach (var entity in EntityNames())
+        {
+            var generated = GeneratedMultiRowMethods(entity);
+            if (generated.Count == 0) continue;
+
+            var pattern = new Regex(@"\b" + entity + @"\.(\w+)\s*\(", RegexOptions.Compiled);
+            foreach (var (file, no, line) in AppLayerLines())
+            {
+                var match = pattern.Match(line);
+                if (!match.Success) continue;
+
+                var method = match.Groups[1].Value;
+                if (!generated.Contains(method)) continue;
+
+                hits.Add($"{file}:{no}  {line.Trim()}");
+            }
+        }
+
+        Assert.True(hits.Count == 0,
+            "应用层调用了生成的多行查询（读实体缓存），请改为 `实体.Finder.同方法`：" +
+            Environment.NewLine + String.Join(Environment.NewLine, hits));
+    }
+
+    /// <summary>取生成文件 <c>{Entity}.cs</c> 中声明的「多行/带条件」查询方法名。</summary>
+    /// <remarks>只看根目录的生成文件：<c>{Entity}.Biz.cs</c> 是生成器不覆盖的业务扩展区，里面手写的方法直查库，不算违规。</remarks>
+    private static HashSet<String> GeneratedMultiRowMethods(String entity)
+    {
+        var file = Path.Combine(SolutionDir(), "NewLife.IQC.Entities", entity + ".cs");
+        var result = new HashSet<String>(StringComparer.Ordinal);
+        if (!File.Exists(file)) return result;
+
+        var pattern = new Regex(@"public static\s+[\w<>,\[\]\. ]+\s+(\w+)\s*\(", RegexOptions.Compiled);
+        foreach (var line in File.ReadAllLines(file))
+        {
+            var match = pattern.Match(line);
+            if (!match.Success) continue;
+
+            var name = match.Groups[1].Value;
+            if (name.StartsWith("FindAllBy", StringComparison.Ordinal)) result.Add(name);
+            else if (name.StartsWith("FindCount", StringComparison.Ordinal) && !line.Contains("()")) result.Add(name);
+        }
+
+        return result;
+    }
+
+    /// <summary>枚举 Services / Web 的源码行（跳过注释，避免把文档里的示例调用当成代码）。</summary>
+    private static IEnumerable<(String File, Int32 LineNo, String Text)> AppLayerLines()
+    {
+        foreach (var proj in new[] { "NewLife.IQC.Services", "NewLife.IQC.Web" })
+        {
+            var dir = Path.Combine(SolutionDir(), proj);
+            if (!Directory.Exists(dir)) continue;
+
+            var sep = Path.DirectorySeparatorChar;
+            foreach (var file in Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories))
+            {
+                if (file.Contains($"{sep}bin{sep}") || file.Contains($"{sep}obj{sep}")) continue;
+
+                var lines = File.ReadAllLines(file);
+                var name = Path.GetFileName(file);
+                for (var i = 0; i < lines.Length; i++)
+                {
+                    var text = lines[i];
+                    var trimmed = text.TrimStart();
+                    if (trimmed.StartsWith("//", StringComparison.Ordinal) || trimmed.StartsWith("*", StringComparison.Ordinal)) continue;
+
+                    yield return (name, i + 1, text);
+                }
+            }
+        }
+    }
+
+    [Fact(DisplayName = "测试库：TestDb 的连接名清单覆盖全部实体")]
+    public void TestDbCoversAllEntities()
+    {
+        // TestDb.NewDb() 必须给每个实体改 Table/Meta 连接名；漏一个就会偶发命中旧库空表。
+        // XCode 12.4 的 Meta 成员无法反射稳定获取（试过，全量测试直接崩），
+        // 因此用源码扫描守住「清单与实体集合一致」，新增实体忘了补行会在这里报出来。
+        var path = Path.Combine(SolutionDir(), "NewLife.IQC.Tests", "TestDb.cs");
+        Assert.True(File.Exists(path), $"找不到 {path}");
+
+        var text = File.ReadAllText(path);
+        var missing = EntityNames()
+            .Where(name => !text.Contains($"{name}.Meta.Table.ConnName", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.True(missing.Count == 0,
+            "TestDb.NewDb() 未覆盖以下实体（新增实体请在清单里补一行）：" + String.Join("、", missing));
+    }
 }

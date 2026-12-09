@@ -68,6 +68,7 @@ public class PlanResolveService
     /// <param name="itemCode">料号。</param>
     /// <returns>三槽位解析结果（外观必非空）。</returns>
     /// <exception cref="IqcBusinessException">料号不存在、外观未配置、模板为草稿/停用/类别错配。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public EffectivePlanSet FindEffectivePlans(String itemCode)
     {
         if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");
@@ -97,6 +98,7 @@ public class PlanResolveService
     /// <param name="itemCode">料号。</param>
     /// <returns>汇总后的方案明细；测量项的标准值/公差来自料号尺寸规格表（Doc/14）。</returns>
     /// <exception cref="IqcBusinessException">同类别同项目码重复，或测量项缺少料号规格时中断（文案带就地补录指引）。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public IList<InspectPlanLine> FindEffectiveItems(String itemCode)
     {
         var missing = new List<MissingSpecItem>();
@@ -128,7 +130,7 @@ public class PlanResolveService
         var seen = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
 
         // 测量项规格一次性查出，避免逐项 FindBy（走缓存但 3000 料号×11 项仍应批量）
-        var specs = ItemDimensionSpec.FindAllByItemCode(itemCode).ToDictionary(
+        var specs = ItemDimensionSpec.Finder.FindAllByItemCode(itemCode).ToDictionary(
             e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
 
         foreach (var plan in plans.Ordered())
@@ -182,6 +184,7 @@ public class PlanResolveService
     /// 与 <see cref="FindEffectiveItems"/> 的差别：本方法只预检不落完整明细，
     /// 缺规格不抛异常（返回清单交前端展开就地补录面板）；模板不存在等配置错误仍抛异常。
     /// </remarks>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public MissingSpecResult FindMissingSpecs(String itemCode)
     {
         if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");
@@ -190,7 +193,7 @@ public class PlanResolveService
             ?? throw new IqcBusinessException($"料号 {itemCode} 不存在，无法解析检验方案模板");
         var plans = FindEffectivePlans(itemCode);
 
-        var specs = ItemDimensionSpec.FindAllByItemCode(item.ItemCode).ToDictionary(
+        var specs = ItemDimensionSpec.Finder.FindAllByItemCode(item.ItemCode).ToDictionary(
             e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
         var result = new MissingSpecResult { ItemCode = item.ItemCode, CategoryId = item.CategoryId };
         var seen = new HashSet<String>(StringComparer.OrdinalIgnoreCase);

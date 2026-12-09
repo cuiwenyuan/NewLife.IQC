@@ -15,12 +15,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 
-CSPROJ="src/NewLife.IQC/NewLife.IQC.Web/NewLife.IQC.Web.csproj"
-# 版本号以 csproj 为唯一事实源：5 个工程已统一，发布前按 NewLife 规则改好即可。
+PROPS="src/Directory.Build.props"
+# 版本号以 Directory.Build.props 为唯一事实源（2026-12-09 起）：7 个工程统一继承，升版只改这一行。
 # 不在脚本里用 `date +%-m%-d` 拼日期——月日拼接在 12 月 1 日会得到 "121"（歧义），必须写 1201。
-FULL="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' "$CSPROJ" | head -1)"
+FULL="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' "$PROPS" | head -1)"
 if [ -z "$FULL" ]; then
-    echo "无法从 $CSPROJ 读取版本号" >&2
+    echo "无法从 $PROPS 读取版本号" >&2
     exit 1
 fi
 

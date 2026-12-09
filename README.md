@@ -7,7 +7,7 @@
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube 6.17.2026.1202（魔方 WebAPI 版）+ NewLife.Cube.Vue 1.1.2026.1202（皮肤包）** + NewLife.XCode 12.4.2026.1201（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包；**Cube 与 Cube.Vue 必须同批次升级**。
   - **版本现状（2026-12-02 起全量稳定版）**：`Core 12.1.2026.1201` / `XCode 12.4.2026.1201` / `Cube + Cube.Vue 6.17/1.1.2026.1202` / `Agent 10.19.2026.1201` / `AI 1.8.2026.1202`。这几者是一个**绑定组合**，单独升任一个都会崩：只升 XCode → 启动 `MissingMethodException: Meta.get_Interceptors`；只升 Core → `TypeLoadException: get_Id`；只升 Agent → 把 Core 12.1 拖进测试进程导致大批失败。升级验证必须「真起宿主 + `/health`」，`dotnet build` 0 错误不代表能跑。详见《06》§12.7。
-  - **查询条件写法（强制）**：Services/Web 一律调 `实体.Finder.方法(...)`（如 `InspectionOrder.Finder.FindAllInRange(start, end)`），条件组装收在实体工程 `Queries/EntityQueries.cs` 内——XCode 12.4 的 `XC0001` 分析器要求「字段句柄只能在实体程序集内使用，应用层改调实体查询方法」。`实体.Col.字段` 降级为**测试专用**断言句柄（`Fields/EntityFields.cs`）。不用生成器 `FindAllByXxx` 替代是因为它会先命中实体缓存（水位由 SyncAgent 另进程写，读缓存会旧）；不用基类 `Entity<T>.Query`（IQueryable）是因为其翻译器翻不出条件时会**静默丢条件**。`EntityFieldsTests` 三道守卫 + `EntityFinderTests` 5 项锁语义。
+  - **查询条件写法（强制）**：Services/Web 一律调 `实体.Finder.方法(...)`（如 `InspectionOrder.Finder.FindAllInRange(start, end)`），条件组装收在实体工程 `Queries/EntityQueries.cs` 内——XCode 12.4 的 `XC0001` 分析器要求「字段句柄只能在实体程序集内使用，应用层改调实体查询方法」。`实体.Col.字段` 降级为**测试专用**断言句柄（`Fields/EntityFields.cs`）。不用生成器 `FindAllByXxx` 替代是因为它会先命中实体缓存（水位由 SyncAgent 另进程写，读缓存会旧）；不用基类 `Entity<T>.Query`（IQueryable）是因为其翻译器翻不出条件时会**静默丢条件**。`EntityFieldsTests` **四道守卫**（含 2026-12-09 新增「应用层禁调生成的多行查询」源码扫描，命中直接报 `文件:行`）+ `EntityFinderTests` 5 项锁语义；主键/单键查询（`FindById`/`FindByCode`）与无条件 `FindCount()` 允许直调。
   - **SQL Server 驱动随包走**：XCode 找不到 `System.Data.SqlClient.dll` 时会**启动期联网**下载（内网不通）。已显式引用 `System.Data.SqlClient 4.9.1`，驱动落在发布产物，实测不再联网、不再生成 `bin/Plugins/`。
 - **数据库（全部默认 SQL Server）**：
   - 业务库 `Default` 与 Cube 系统库 `Membership`（用户/角色/菜单/令牌）、`Log`（日志）、`Cube`（`MapTo=Membership`）全部指向 `IQC` 库，三份 appsettings 同值。
@@ -16,7 +16,7 @@
   - 临时覆盖：环境变量 `ConnectionStrings__Default` 等（如需 SQLite 联调）。
   - 单元测试：仍用每测试唯一连接的临时 SQLite（`TestDb.NewDb()`），与运行库解耦。
 - **前端**：Vue 3 + Element Plus + Vite。业务 SPA 位于 `src/NewLife.IQC.Frontend/`；Cube 后台自建皮肤微应用位于 `src/NewLife.IQC/NewLife.IQC.CubeSkin/web/apps/iqc/`（官方基座 vendored，产物 `web/dist` 嵌入 DLL，见《21》）。
-  - 页面：`/workbench`（**首页**，待办工作台）· `/entry`（检验录入，阶段一 **RC 搜索 → 列表选行带入** + 手工兜底）· `/history`（检验单查询）· `/statistics`（统计看板，旧 `/stats` 重定向）· `/report/:orderId`（检验报告）· `/supplier-report`（供应商检验报告，供应商账号只读）· `/item-master`（料号分类与模板，管理菜单下，检验员可用）· `/supplier-contact`（供应商联系人，管理员/主管/QE）· `/change-log`（变更日志，管理员/主管/QE）· `/integration-log`（接口调用日志 + 手工重放，仅管理员）；`/` 重定向到 `/workbench`。
+  - 页面：`/workbench`（**首页**，待办工作台）· `/entry`（检验录入，阶段一 **RC 搜索 → 列表选行带入** + 手工兜底）· `/history`（检验单查询）· `/receipts`（收货单查询，全员只读）· `/statistics`（统计看板，旧 `/stats` 重定向）· `/report/:orderId`（检验报告）· `/supplier-report`（供应商检验报告，供应商账号只读）· `/item-master`（料号分类与模板，管理菜单下，检验员可用）· `/supplier-contact`（供应商联系人，管理员/主管/QE）· `/change-log`（变更日志，管理员/主管/QE）· `/integration-log`（接口调用日志 + 手工重放，仅管理员）；`/` 重定向到 `/workbench`。
   - 需要 **Node.js 18+**。
 - **Cube 后台**：入口 `http://localhost:5131/`（`dotnet run` 后的地址），登录页 `/Admin/User/Login`，账号 `admin`（Cube 初始密码为 `admin`，**部署后务必改为非默认密码**）；基础数据维护在「基础数据」菜单下（`/Basics/{Controller}`）。五个运维页同在菜单内直达，由 `Iqc:SpaSkin=IQC` 选择自建皮肤；`Iqc:SpaSkin=Vue` 可回退官方皮肤（自建页不可用）。详见《21》。
 - **业务 SPA 认证**：业务 API 不引用任何 Cube 认证类型，只依赖 `Security/ICurrentUserProvider`；WebAPI 模式（默认）走 `/Auth/Login` 拿 Bearer 令牌，前端 `VITE_AUTH_MODE=mvc|webapi` 可切换宿主形态。详见《06》§11、§12.7。
@@ -42,7 +42,8 @@
    │  ├─ NewLife.IQC.sln
    │  ├─ NewLife.IQC.Entities/         # 实体工程：生成物与手写区同处一目录，靠命名区分
    │  │  ├─ Model.xml                  # ★ 数据模型单一事实源（24 张业务表），任何表/字段变更先改这里
-   │  │  ├─ {Entity}.cs / {Entity}.Biz.cs  # xcode 生成（勿手改）
+   │  │  ├─ {Entity}.cs                  # xcode 生成（勿手改）
+   │  │  ├─ {Entity}.Biz.cs             # 业务扩展区：生成器只在首次生成、之后**不再覆盖**，可手写查询与业务方法
    │  │  ├─ Default.htm                # 生成的数据字典
    │  │  ├─ Audit/                     # ★ 审计字段填充层：AuditUser / AuditContext / AuditStamp
    │  │  ├─ Config/                    # XCode.config
@@ -85,7 +86,7 @@
    │  │  ├─ Services/                  # IqcMenuMigrator（启动期幂等校正运维页菜单 Url/显示名/可见性）
    │  │  ├─ App_Data/ Avatars/         # 缺陷照片与头像落盘目录（含 .gitkeep）
    │  │  └─ appsettings{,.Development,.Production}.json   # 三份同值为 SQL Server，可用环境变量覆盖
-   │  └─ NewLife.IQC.Tests/            # xUnit 集成/单元测试（当前基线 424 项）
+   │  └─ NewLife.IQC.Tests/            # xUnit 集成/单元测试（当前基线 426 项）
    ├─ NewLife.IQC.Frontend/       # Vue3 + Element Plus 业务 SPA（src/{api,views,stores,router,types,utils}）
    └─ NewLife.IQC.SyncAgent/      # ★ 取数代理（独立 Console 服务，部署在 ERP/OA 一侧）
       ├─ Config/                  # SyncAgentSetting（业务配置）+ SyncState（水位）
@@ -182,4 +183,4 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 - **对外对接**：《[11-外部系统对接手册](Doc/11-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
 - **编译命令**：`cd src/NewLife.IQC && dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj`
 - **测试命令**：`cd src/NewLife.IQC && dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj`
-- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主 + Cube 后台）、`src/NewLife.IQC/NewLife.IQC.Services`（业务编排，控制器保持薄壳）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC/NewLife.IQC.CubeSkin`（自建皮肤，`web/dist` 入库并嵌入 DLL）、`src/NewLife.IQC/NewLife.IQC.Tests`（xUnit 424 项）、`src/NewLife.IQC.Frontend`（Vue3 业务 SPA）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。
+- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主 + Cube 后台）、`src/NewLife.IQC/NewLife.IQC.Services`（业务编排，控制器保持薄壳）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC/NewLife.IQC.CubeSkin`（自建皮肤，`web/dist` 入库并嵌入 DLL）、`src/NewLife.IQC/NewLife.IQC.Tests`（xUnit 427 项）、`src/NewLife.IQC.Frontend`（Vue3 业务 SPA）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。

@@ -178,6 +178,7 @@ public class ReportController : ControllerBase
     /// 确认后经渠道投递并落 <see cref="SendLog"/>（成功与失败都留痕）。
     /// </summary>
     /// <param name="req">发送请求，含 OrderId、渠道、收件人与二次确认标记。</param>
+    /// <param name="service">发送服务（由 DI 注入；单元测试可省略，省略时按无渠道处理）。</param>
     /// <returns>
     /// 发送回执与报告快照；参数不合法 / 渠道不支持 / 收件人无法解析返回 400，检验单不存在返回 404。
     /// </returns>
@@ -289,7 +290,7 @@ public class ReportController : ControllerBase
     /// </summary>
     private static InspectionReportDto BuildReport(InspectionOrder order)
     {
-        var items = InspectOrderItem.FindAllByOrderId(order.Id);
+        var items = InspectOrderItem.Finder.FindAllByOrderId(order.Id);
         var reportItems = new List<ReportItemDto>();
         foreach (var it in items)
         {
@@ -363,7 +364,7 @@ public class ReportController : ControllerBase
     /// <remarks>刻意不返回 SequenceNo、检验项、逐件记录、关键项与内部判定字段，防止供应商反推内部质量逻辑。</remarks>
     public static SupplierReportDto BuildSupplierReport(String supplierCode)
     {
-        var orders = InspectionOrder.FindAllBySupplierCode(supplierCode);
+        var orders = InspectionOrder.Finder.FindAllBySupplierCode(supplierCode);
         var lines = new List<SupplierPoLineReportDto>();
 
         foreach (var group in orders.GroupBy(o => new { o.PONumber, o.POLineNo, o.ItemCode }))

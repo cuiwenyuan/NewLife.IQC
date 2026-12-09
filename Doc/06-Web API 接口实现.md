@@ -1694,7 +1694,7 @@ public class ApiError { public Int32 Code { get; set; } public String Message { 
 | DI 守卫 1 项：反射扫描全部控制器构造函数，禁止裸 `*Options` 参数（容器里只有 `IOptions<T>`）；并断言确实扫到了参数，避免测试形同虚设 | `DependencyInjectionTests` |
 | 整改 8 项：登记快照与默认值 / 只有拒收或让步单可登记 / `Cause` 必填与超长 / `Pass` 闭环 `Fail` 保持 Open / 验证必须给批号且结论限定枚举 / 闭环后不可改不可重复验证 / 按 RC 行带出未闭环跨单 / 控制器 400-404-正常路径（`RectificationTests` 8 项） | C-10 `RectificationService` |
 
-> 测试总数的逐批递增（47 → 290 → … → 401）不再逐条罗列，**明细见 Git 历史**；当前基线 401/401，分项守护见《07》。
+> 测试总数的逐批递增（47 → 290 → …）不再逐条罗列，**明细见 Git 历史**；当前基线只写在《07》文首，本文不复述，分项守护见《07》。
 
 ### 端到端冒烟（真实宿主 + SQLite，7 项全通）
 
@@ -2173,7 +2173,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 **人工确认**
 
 8. MVC 版配 `OAuthApp`（`Enable=1` + `Scopes` 含 `password`）；WebAPI 版配 `CubeSetting` 的令牌项。
-9. 切换后重跑：`dotnet build` → `dotnet test`（当前基线 401/401，见《07》）→ 前端 `npm run typecheck && npm run build` → 登录冒烟。
+9. 切换后重跑：`dotnet build` → `dotnet test`（基线见《07》文首）→ 前端 `npm run typecheck && npm run build` → 登录冒烟。
 
 ### 12.5 已知残留（不影响切换，但要知道）
 
@@ -2212,7 +2212,7 @@ VITE_PROXY_TARGET=http://localhost:5131
 | 检查项 | 结果 |
 |---|---|
 | Web / Tests 编译（WebAPI 版） | 0 警告 0 错误，业务代码一行未改 |
-| 后端单测 | 切换时 330/330，随后续功能与守卫逐步累积，当前基线 **401/401**（见《07》） |
+| 后端单测 | 切换时 330/330，随后续功能与守卫逐步累积；当前基线只写在《07》文首，本文不复述 |
 | 宿主启动 | 正常连 SQL Server，日志 `Enabled SPA skin: Vue3 + Element Plus (Vue)` |
 
 **运行期 A/B（未登录）**

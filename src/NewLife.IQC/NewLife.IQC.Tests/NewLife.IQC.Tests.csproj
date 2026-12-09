@@ -2,21 +2,12 @@
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
-    <!-- 与其余工程一致（NewLife 工程元数据约定）：主版本.子版本.年.月日 -->
-    <Version>1.0.2026.1209</Version>
-    <AssemblyVersion>$(Version)</AssemblyVersion>
-    <FileVersion>$(Version)</FileVersion>
-    <!-- 规范：NewLife 项目默认 C# 14 现代语法（集合表达式 [] / ??= 等） -->
-    <LangVersion>latest</LangVersion>
+    <!-- 公共属性（Version/LangVersion/Nullable/ImplicitUsings/NoWarn）在 src/Directory.Build.props 统一维护 -->
     <IsPackable>false</IsPackable>
-    <!-- 与 Web 工程一致：XCode 生成代码为非可空风格 -->
-    <Nullable>disable</Nullable>
-    <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>NewLife.IQC.Tests</RootNamespace>
     <AssemblyName>NewLife.IQC.Tests</AssemblyName>
+    <!-- 测试不产文档：用例名与断言消息即说明，强制 CS1591 只会制造噪声 -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <!-- 本项目未开启文档生成；与 Web 工程一致，CS1591 不再抑制 -->
-    <NoWarn>$(NoWarn);CS0809;CS0436;CS0414</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

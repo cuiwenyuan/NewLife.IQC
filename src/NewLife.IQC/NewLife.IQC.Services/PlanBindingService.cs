@@ -8,7 +8,8 @@ using XCode;
 namespace NewLife.IQC.Services;
 
 /// <summary>料号与分类模板版本的绑定变更意图。</summary>
-/// <remarks>由「方案绑定」运维页提交；<see cref="PlanId"/> 为 0 表示清空该槽位（该类不检）。</remarks>
+/// <remarks>由「方案绑定」运维页提交；<see cref="PlanId"/> 为 0 表示清空该槽位（该类不检），
+/// 唯一例外是外观槽位——外观为硬必选，清空会被 <see cref="PlanBindingService.Bind"/> 拒绝。</remarks>
 public class PlanBindingChange
 {
     /// <summary>料号（物料编码）。</summary>
@@ -88,6 +89,7 @@ public class PlanBindingService
     /// <param name="publisher">发布人（取当前登录用户显示名，可为空）。</param>
     /// <returns>被冻结的旧版本数量。</returns>
     /// <exception cref="IqcBusinessException">方案不存在、已冻结、已停用、类别非法或没有检验项。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public Int32 Publish(Int32 planId, String publisher = null)
     {
         var plan = InspectPlan.FindById(planId) ?? throw new IqcBusinessException($"检验方案 {planId} 不存在");
@@ -99,7 +101,7 @@ public class PlanBindingService
         if (!IsValidCategory(plan.Category))
             throw new IqcBusinessException($"方案 {plan.PlanCode} v{plan.Version} 的类别 {plan.Category} 非法，必须是 Visual/Function/Dimension 之一");
 
-        var itemCount = InspectPlanLine.FindAllByPlanId(plan.Id).Count(e => e.IsApplicable != false);
+        var itemCount = InspectPlanLine.Finder.FindAllByPlanId(plan.Id).Count(e => e.IsApplicable != false);
         if (itemCount == 0)
             throw new IqcBusinessException($"方案 {plan.PlanCode} v{plan.Version} 没有适用的检验项，不能发布");
 
@@ -137,8 +139,18 @@ public class PlanBindingService
     #endregion
 
     #region 绑定
-    /// <summary>批量设置料号指定类别的模板指针（<see cref="PlanBindingChange.PlanId"/> 为 0 表示清空）。</summary>
+    /// <summary>外观槽位不可清空时的统一提示（控制器与 <see cref="Bind"/> 共用同一句话）。</summary>
+    public const String VisualRequiredMessage = "外观检验模板必选：料号外观槽位不可留空";
+
+    /// <summary>批量设置料号指定类别的模板指针（<see cref="PlanBindingChange.PlanId"/> 为 0 表示清空；外观槽位不允许清空）。</summary>
+    /// <remarks>
+    /// 2026-12-09 规范审计修正：「外观硬必选」原先只在料号维护页的控制器里拦，
+    /// 而 <c>/Basics/InspectPlanBinding</c> 走同一个服务却能清空外观，要到建单时才由
+    /// <see cref="PlanResolveService"/> 报错。不变量收在本方法：分类默认模板仍允许留空（料号可逐类覆盖），
+    /// 料号级外观槽位一经绑定就必须有值。
+    /// </remarks>
     /// <returns>实际变更的料号数（值未变化的不计）。</returns>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public Int32 Bind(IEnumerable<PlanBindingChange> changes)
     {
         if (changes == null) return 0;
@@ -150,7 +162,13 @@ public class PlanBindingService
         foreach (var change in list)
         {
             var category = NormalizeCategory(change.Category);
-            if (change.PlanId <= 0) continue;
+            if (change.PlanId <= 0)
+            {
+                // 外观是硬必选（Doc/13）：允许把槽位清空等于留下一个建单必炸的料号
+                if (category == InspectPlan.CategoryVisual) throw new IqcBusinessException(VisualRequiredMessage);
+
+                continue;
+            }
 
             var plan = plans.TryGetValue(change.PlanId, out var cached) ? cached : InspectPlan.FindById(change.PlanId);
             if (plan == null) throw new IqcBusinessException($"检验方案 {change.PlanId} 不存在");
@@ -207,6 +225,7 @@ public class PlanBindingService
     #region 换版
     /// <summary>把指向 <paramref name="fromPlanId"/> 的料号槽位与产品分类默认整体换绑到 <paramref name="toPlanId"/>。</summary>
     /// <returns>被换绑的槽位数（含产品分类默认）。</returns>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public Int32 Rebind(Int32 fromPlanId, Int32 toPlanId)
     {
         if (fromPlanId <= 0 || toPlanId <= 0) throw new IqcBusinessException("换版需要同时指定原版本与目标版本");

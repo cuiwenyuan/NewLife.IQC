@@ -27,6 +27,14 @@ public enum ServiceStatus
 /// 用结果对象表达，服务层不必知道 HTTP 语义，控制器也不必用 try/catch 猜状态码；
 /// 真正的意外（数据库异常等）继续向上抛，由 <c>ApiExceptionFilter</c> 统一处理。
 /// </remarks>
+/// <example>
+/// 控制器薄壳的标准写法——服务给结果，控制器只做状态码映射：
+/// <code>
+/// var result = _service.Create(dto);
+/// if (!result.Success) return BadRequest(new ApiError { Code = 400, Message = result.Message });
+/// return Ok(result.Data);
+/// </code>
+/// </example>
 public class ServiceResult<T>
 {
     /// <summary>业务状态。</summary>

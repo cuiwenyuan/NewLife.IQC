@@ -9,7 +9,7 @@ namespace NewLife.IQC.Web.Areas.Basics.Controllers;
 /// <summary>IQC Cube 自建运维页控制器公共基类：操作人、权限探测、二次确认、统一响应。</summary>
 /// <remarks>
 /// <para>只收敛每个写操作都要重复的基础设施，不接管权限：登录态由各动作上的 <see cref="EntityAuthorizeAttribute"/> 声明，
-/// 细粒度动作权限由 <see cref="IqcPermissionAttribute"/> 声明。</para>
+/// 细粒度动作权限由 <see cref="NewLife.IQC.Web.Filters.IqcPermissionAttribute"/> 声明。</para>
 /// <para>二次确认与权限正交——确认防手滑，权限由授权决定，所以放在基类而不放进特性。</para>
 /// <para>菜单由 Cube 按控制器扫描生成；抽象基类不应生成菜单，故用 <see cref="MenuAttribute"/> 关闭。</para>
 /// </remarks>
@@ -40,7 +40,7 @@ public abstract class IqcOpsController : Controller
     /// <remarks>
     /// 运维页是<b>非实体控制器</b>，菜单上的「查看/修改」位只表达「能否进这一页」，
     /// 表达不了「能否配置方案 / 能否创建检验单」这类业务动作；因此写权限由本页声明的业务权限点决定，
-    /// 与各动作上的 <see cref="IqcPermissionAttribute"/> 保持同一个判据，页面按钮不会和接口打起来。
+    /// 与各动作上的 <see cref="NewLife.IQC.Web.Filters.IqcPermissionAttribute"/> 保持同一个判据，页面按钮不会和接口打起来。
     /// </remarks>
     protected virtual IqcPermission[] WritePermissions => [];
 

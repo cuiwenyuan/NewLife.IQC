@@ -47,7 +47,7 @@ public class ReceiptController : ControllerBase
         if (receipt == null)
             return NotFound(new ApiError { Code = 404, Message = $"未找到收货单 {rc}，请确认 RC 号或先通过 API-00 推送收货单" });
 
-        var lines = ReceiptLine.FindAllByRCNumber(rc) ?? new List<ReceiptLine>();
+        var lines = ReceiptLine.Finder.FindAllByRCNumber(rc) ?? new List<ReceiptLine>();
 
         var supplier = String.IsNullOrEmpty(receipt.SupplierCode)
             ? null : Supplier.FindBySupplierCode(receipt.SupplierCode);

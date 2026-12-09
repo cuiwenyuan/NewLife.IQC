@@ -74,6 +74,7 @@ public class ReceiptService
     /// </remarks>
     /// <exception cref="ArgumentException">收货单号为空或行集合为空。</exception>
     /// <exception cref="IqcBusinessException">某行物料缺少主数据，或同一张单内行号重复。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public ReceiptImportResult GenerateFromReceipt(Receipt receipt, IList<ReceiptLine> lines)
     {
         if (String.IsNullOrEmpty(receipt.RCNumber))

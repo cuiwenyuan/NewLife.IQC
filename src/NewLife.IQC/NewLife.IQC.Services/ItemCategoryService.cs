@@ -60,6 +60,7 @@ public partial class ItemCategoryService
     /// <param name="dto">分类字段。</param>
     /// <returns>保存后的分类实体。</returns>
     /// <exception cref="IqcBusinessException">名称为空、重名或分类不存在。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public ItemCategory Save(ItemCategorySaveDto dto)
     {
         if (dto == null) throw new IqcBusinessException("请求内容不能为空");
@@ -95,6 +96,7 @@ public partial class ItemCategoryService
     /// <param name="enable">目标状态。</param>
     /// <returns>保存后的分类实体。</returns>
     /// <exception cref="IqcBusinessException">分类不存在。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public ItemCategory SetEnable(Int32 id, Boolean enable)
     {
         var entity = ItemCategory.FindById(id) ?? throw new IqcBusinessException($"产品分类 {id} 不存在");
@@ -108,6 +110,7 @@ public partial class ItemCategoryService
     /// <param name="dto">绑定请求。</param>
     /// <returns>保存后的分类实体。</returns>
     /// <exception cref="IqcBusinessException">分类不存在，或模板未发布/停用/类别错配。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public ItemCategory BindPlans(ItemCategoryPlanDto dto)
     {
         if (dto == null || dto.Id <= 0) throw new IqcBusinessException("产品分类 Id 不能为空");
@@ -129,6 +132,7 @@ public partial class ItemCategoryService
     /// <param name="categoryId">目标分类 Id。</param>
     /// <returns>保存后的料号实体。</returns>
     /// <exception cref="IqcBusinessException">料号不存在、分类不存在或已停用。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public ItemMaster AssignCategory(String itemCode, Int32 categoryId)
     {
         var item = ItemMaster.Finder.FindByCode(itemCode)
@@ -213,6 +217,7 @@ public partial class ItemCategoryService
     /// <param name="dto">表单提交体。</param>
     /// <returns>保存后的料号实体。</returns>
     /// <exception cref="IqcBusinessException">料号为空、重名或分类不存在/已停用。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public ItemMaster SaveItem(ItemMasterFormDto dto)
     {
         if (dto == null) throw new IqcBusinessException("请求内容不能为空");

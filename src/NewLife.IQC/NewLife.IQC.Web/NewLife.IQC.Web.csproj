@@ -2,20 +2,12 @@
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
-    <!-- 规范：NewLife 项目默认 C# 14 现代语法（集合表达式 [] / ??= 等） -->
-    <LangVersion>latest</LangVersion>
-    <!-- 生成代码为 XCode 非可空风格，关闭可空以匹配 -->
-    <Nullable>disable</Nullable>
-    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- 公共属性（Version/LangVersion/Nullable/ImplicitUsings/NoWarn）在 src/Directory.Build.props 统一维护 -->
     <RootNamespace>NewLife.IQC.Web</RootNamespace>
     <AssemblyName>NewLife.IQC.Web</AssemblyName>
-    <!-- NewLife 正式版规则：主版本.子版本.年.月日（取发布当天日期） -->
-    <Version>1.0.2026.1209</Version>
-    <AssemblyVersion>$(Version)</AssemblyVersion>
-    <FileVersion>$(Version)</FileVersion>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <!-- 本项目未开启文档生成；仅抑制第三方包引入的非文档警告，CS1591 不再抑制 -->
-    <NoWarn>$(NoWarn);CS0809;CS0436;CS0414</NoWarn>
+    <!-- 2026-12-09 起开启：控制器的 XML 注释是「对外接口契约」的一部分（与《06》端点表同源），
+         关掉等于让 CS1591 失去约束力（审计发现 9 处公共成员无摘要）。 -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>

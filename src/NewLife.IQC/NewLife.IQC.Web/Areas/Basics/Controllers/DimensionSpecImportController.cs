@@ -131,7 +131,7 @@ public class DimensionSpecImportController : IqcOpsController
         if (String.IsNullOrWhiteSpace(itemCode)) return Json(400, "itemCode 不能为空");
 
         var dict = InspectItem.FindAll().ToDictionary(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
-        var list = ItemDimensionSpec.FindAllByItemCode(itemCode.Trim()).Select(s =>
+        var list = ItemDimensionSpec.Finder.FindAllByItemCode(itemCode.Trim()).Select(s =>
         {
             dict.TryGetValue(s.InspectItemCode, out var d);
             return new DimensionSpecSourceRowDto
@@ -159,7 +159,7 @@ public class DimensionSpecImportController : IqcOpsController
     {
         if (String.IsNullOrWhiteSpace(itemCode)) return Json(400, "itemCode 不能为空");
 
-        var specs = ItemDimensionSpec.FindAllByItemCode(itemCode.Trim());
+        var specs = ItemDimensionSpec.Finder.FindAllByItemCode(itemCode.Trim());
         if (specs.Count == 0) return Json(404, $"料号 {itemCode} 没有可导出的规格");
 
         var bytes = DimensionSpecExcel.BuildForItem(itemCode.Trim(), specs);

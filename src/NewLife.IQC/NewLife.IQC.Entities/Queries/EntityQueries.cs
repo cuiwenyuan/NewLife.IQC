@@ -36,6 +36,13 @@ namespace NewLife.IQC.Entities;
 //   4) 新增方法请在 EntityFieldsTests 里补守卫，避免 Finder 与生成方法命名打架。
 
 /// <summary>检验单的数据层查询（应用层拼条件的唯一入口）。</summary>
+/// <example>
+/// 应用层只认 <c>Finder</c>，不直调生成方法：
+/// <code>
+/// var list = InspectionOrder.Finder.FindAllInRange(start, end);   // 恒查库，不读实体缓存
+/// var count = InspectionOrder.Finder.CountByStatus("Draft");
+/// </code>
+/// </example>
 public partial class InspectionOrder
 {
     /// <summary>数据层查询方法。</summary>
@@ -79,6 +86,30 @@ public partial class InspectionOrder
             if (rcNumbers == null || rcNumbers.Count == 0) return [];
 
             return FindAll(_.RCNumber.In(rcNumbers)) ?? [];
+        }
+
+        /// <summary>按收货单号 + 行号取同 RC 行的全部检验单（复检链判断用）。</summary>
+        /// <remarks>与生成方法 <c>FindAllByRCNumberAndRCLineNo</c> 的区别：本方法恒查库，不读实体缓存。
+        /// 复检判断紧跟在插入之后，读缓存会拿到插入前的旧集合。</remarks>
+        /// <param name="rcNumber">收货单号。</param>
+        /// <param name="rcLineNo">收货单行号。</param>
+        /// <returns>该行下的检验单（含历史复检单），无匹配返回空列表。</returns>
+        public static IList<InspectionOrder> FindAllByRCNumberAndRCLineNo(String rcNumber, Int32 rcLineNo)
+        {
+            if (rcNumber.IsNullOrEmpty()) return [];
+
+            return FindAll(_.RCNumber == rcNumber & _.RCLineNo == rcLineNo) ?? [];
+        }
+
+        /// <summary>按供应商编码取检验单（供应商报告按 PO 行分组用）。</summary>
+        /// <remarks>与生成方法 <c>FindAllBySupplierCode</c> 的区别：本方法恒查库，不读实体缓存。</remarks>
+        /// <param name="supplierCode">供应商编码。</param>
+        /// <returns>该供应商的检验单，无匹配返回空列表。</returns>
+        public static IList<InspectionOrder> FindAllBySupplierCode(String supplierCode)
+        {
+            if (supplierCode.IsNullOrEmpty()) return [];
+
+            return FindAll(_.SupplierCode == supplierCode) ?? [];
         }
     }
 }
@@ -186,6 +217,17 @@ public partial class InspectOrderItem
             if (orderIds == null || orderIds.Count == 0) return [];
 
             return FindAll(_.OrderId.In(orderIds));
+        }
+
+        /// <summary>按检验单取检验项快照（按 Id 升序，与录入/报告的条目顺序一致）。</summary>
+        /// <remarks>与生成方法 <c>FindAllByOrderId</c> 的区别：本方法恒查库，不读实体缓存。</remarks>
+        /// <param name="orderId">检验单 Id。</param>
+        /// <returns>该单的检验项，无匹配返回空列表。</returns>
+        public static IList<InspectOrderItem> FindAllByOrderId(Int32 orderId)
+        {
+            if (orderId <= 0) return [];
+
+            return FindAll(_.OrderId == orderId, "Id Asc", null, 0, 0) ?? [];
         }
     }
 }
@@ -402,6 +444,18 @@ public partial class ReceiptLine
 
             return FindAll(_.ReceiptId.In(receiptIds)) ?? [];
         }
+
+        /// <summary>按收货单号取收货单行（RC 快速带入用，扫完即查不读缓存）。</summary>
+        /// <remarks>与生成方法 <c>FindAllByRCNumber</c> 的区别：本方法恒查库，不读实体缓存。
+        /// ERP 推送刚落库的收货单行，读缓存会拿到空集合，表现为「扫了单却带不出行」。</remarks>
+        /// <param name="rcNumber">收货单号。</param>
+        /// <returns>该收货单下的行，无匹配返回空列表。</returns>
+        public static IList<ReceiptLine> FindAllByRCNumber(String rcNumber)
+        {
+            if (rcNumber.IsNullOrEmpty()) return [];
+
+            return FindAll(_.RCNumber == rcNumber, "RCLineNo Asc", null, 0, 0) ?? [];
+        }
     }
 }
 
@@ -538,8 +592,7 @@ public partial class ItemDimensionSpec
     /// <summary>数据层查询方法。</summary>
     public static class Finder
     {
-        /// <summary>按料号集合统计启用规格行（尺寸规格统计卡片用，避免整表 GroupBy）。</summary>
-        /// <param name="itemCodes">料号集合；空集合直接返回空字典。</param>
+        /// <summary>按料号集合统计启用规格行（尺寸规格统计卡片用，避免整表 GroupBy）。</summary>        /// <param name="itemCodes">料号集合；空集合直接返回空字典。</param>
         /// <returns>键为料号（不区分大小写），值为启用规格行数。</returns>
         public static IDictionary<String, Int32> CountEnabledByItemCodes(IList<String> itemCodes)
         {
@@ -555,6 +608,18 @@ public partial class ItemDimensionSpec
                 result[item.ItemCode] = count + 1;
             }
             return result;
+        }
+
+        /// <summary>按料号取全部尺寸规格行（建单解析测量项标准值用，含停用行由调用方再筛）。</summary>
+        /// <remarks>与生成方法 <c>FindAllByItemCode</c> 的区别：本方法恒查库，不读实体缓存。
+        /// 规格导入与复制服务写完立即回读，读缓存会拿到导入前的旧行。</remarks>
+        /// <param name="itemCode">料号。</param>
+        /// <returns>该料号的规格行，无匹配返回空列表。</returns>
+        public static IList<ItemDimensionSpec> FindAllByItemCode(String itemCode)
+        {
+            if (itemCode.IsNullOrEmpty()) return [];
+
+            return FindAll(_.ItemCode == itemCode) ?? [];
         }
     }
 }
@@ -583,6 +648,18 @@ public partial class InspectPlanLine
             }
             return result;
         }
+
+        /// <summary>按方案取全部明细行（绑定校验、发布查重与建单下发用）。</summary>
+        /// <remarks>与生成方法 <c>FindAllByPlanId</c> 的区别：本方法恒查库，不读实体缓存。
+        /// 方案明细刚在后台改完就回读，读缓存会拿到改前的行。</remarks>
+        /// <param name="planId">方案 Id。</param>
+        /// <returns>该方案的明细行，无匹配返回空列表。</returns>
+        public static IList<InspectPlanLine> FindAllByPlanId(Int32 planId)
+        {
+            if (planId <= 0) return [];
+
+            return FindAll(_.PlanId == planId) ?? [];
+        }
     }
 }
 
@@ -600,6 +677,18 @@ public partial class SupplierContact
             if (supplierCodes == null || supplierCodes.Count == 0) return [];
 
             return FindAll(_.SupplierCode.In(supplierCodes), null, "Id,SupplierCode,ContactName,Email,IsPrimary,Enable", 0, 0) ?? [];
+        }
+
+        /// <summary>按供应商编码取联系人（报告收件人、主联系人唯一性判断用）。</summary>
+        /// <remarks>与生成方法 <c>FindAllBySupplierCode</c> 的区别：本方法恒查库，不读实体缓存。
+        /// 主联系人移交写完立即回读，读缓存会看到两个主联系人。</remarks>
+        /// <param name="supplierCode">供应商编码。</param>
+        /// <returns>该供应商下的联系人，无匹配返回空列表。</returns>
+        public static IList<SupplierContact> FindAllBySupplierCode(String supplierCode)
+        {
+            if (supplierCode.IsNullOrEmpty()) return [];
+
+            return FindAll(_.SupplierCode == supplierCode) ?? [];
         }
     }
 }
@@ -664,6 +753,37 @@ public partial class Gauge
             if (skip >= total) return [];
 
             return FindAll(exp, "GaugeCode Asc", "Id,GaugeCode,Name,Type,Enable", skip, pageSize) ?? [];
+        }
+    }
+}
+
+/// <summary>整改记录的数据层查询（C-10 轻量闭环）。</summary>
+public partial class Rectification
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按检验单取整改记录（查询页整改抽屉用）。</summary>
+        /// <remarks>与生成方法 <c>FindAllByOrderId</c> 的区别：本方法恒查库，不读实体缓存。</remarks>
+        /// <param name="orderId">检验单 Id。</param>
+        /// <returns>该单的整改记录，无匹配返回空列表。</returns>
+        public static IList<Rectification> FindAllByOrderId(Int32 orderId)
+        {
+            if (orderId <= 0) return [];
+
+            return FindAll(_.OrderId == orderId) ?? [];
+        }
+
+        /// <summary>按 RC 行取历史整改记录（跨复检单判断未闭环用）。</summary>
+        /// <remarks>与生成方法 <c>FindAllByRCNumberAndRCLineNo</c> 的区别：本方法恒查库，不读实体缓存。</remarks>
+        /// <param name="rcNumber">收货单号。</param>
+        /// <param name="rcLineNo">收货单行号。</param>
+        /// <returns>该 RC 行的全部整改记录，无匹配返回空列表。</returns>
+        public static IList<Rectification> FindAllByRCNumberAndRCLineNo(String rcNumber, Int32 rcLineNo)
+        {
+            if (rcNumber.IsNullOrEmpty()) return [];
+
+            return FindAll(_.RCNumber == rcNumber & _.RCLineNo == rcLineNo) ?? [];
         }
     }
 }

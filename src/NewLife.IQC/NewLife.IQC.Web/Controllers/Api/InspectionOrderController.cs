@@ -139,7 +139,7 @@ public class InspectionOrderController : ControllerBase
     /// <returns>xlsx 文件；无匹配 404，超过 5000 行 400。</returns>
     /// <remarks>
     /// 用 <see cref="InspectionOrder.SearchForExport"/> 只取有限行（总数另由 FindCount 算），
-    /// 不能复用列表的 <see cref="InspectionOrder.Search"/> —— 后者为兼容 XCode/SQLite 的分页坑会先取回整张表。
+    /// 不能复用列表的 <c>InspectionOrder.Search</c> —— 后者为兼容 XCode/SQLite 的分页坑会先取回整张表。
     /// </remarks>
     [HttpGet("export")]
     [IqcPermission(IqcPermission.ViewReport)]
@@ -197,7 +197,7 @@ public class InspectionOrderController : ControllerBase
     /// <returns>提交 DTO。</returns>
     private static InspectionOrderSubmitDto BuildSubmitDto(InspectionOrder order)
     {
-        var items = InspectOrderItem.FindAllByOrderId(order.Id).OrderBy(i => i.Id).ToList();
+        var items = InspectOrderItem.Finder.FindAllByOrderId(order.Id).OrderBy(i => i.Id).ToList();
         // 同一件只可能有一条缺陷记录（唯一索引 OrderId+ItemId+PieceNo），描述与类型都要回填，
         // 否则续录时下拉会丢值、再提交就把缺陷归类洗掉了。
         var defects = DefectRecord.Finder.FindAllByOrderId(order.Id)

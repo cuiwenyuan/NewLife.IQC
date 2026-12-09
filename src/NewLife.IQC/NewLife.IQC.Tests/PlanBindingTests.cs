@@ -131,7 +131,7 @@ public class PlanBindingTests
         }
     }
 
-    [Fact(DisplayName = "绑定：设置后默认方案查询立即生效，PlanId=0 表示解绑")]
+    [Fact(DisplayName = "绑定：设置后默认方案查询立即生效，非外观槽位 PlanId=0 表示解绑")]
     public void Bind_SetsAndClearsPointer()
     {
         var dbPath = TestDb.NewDb();
@@ -148,8 +148,41 @@ public class PlanBindingTests
             Assert.NotNull(found);
             Assert.Equal(plan.Id, found.Id);
 
-            svc.Bind(new List<PlanBindingChange> { new() { ItemCode = "M-1", PlanId = 0 } });
-            Assert.Null(InspectPlan.FindDefaultPublished("M-1"));
+            // 尺寸槽位本来就没绑，清空是幂等空操作；外观槽位不允许清空（见下一条用例）
+            svc.Bind(new List<PlanBindingChange>
+            {
+                new() { ItemCode = "M-1", Category = InspectPlan.CategoryDimension, PlanId = 0 }
+            });
+            Assert.NotNull(InspectPlan.FindDefaultPublished("M-1"));
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "绑定：外观槽位不可清空（服务层拦截，两个入口同一判据）")]
+    public void Bind_RejectsClearingVisualPointer()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var plan = SeedPlan("P-A", 1, "Published");
+            SeedItem("M-1");
+
+            var svc = new PlanBindingService();
+            svc.Bind(new List<PlanBindingChange> { new() { ItemCode = "M-1", PlanId = plan.Id } });
+
+            // 方案绑定页（/Basics/InspectPlanBinding）与料号维护页共用本服务，
+            // 外观硬必选必须在这里拦住，否则料号带着空外观槽位进建单才报错。
+            var ex = Assert.Throws<IqcBusinessException>(() => svc.Bind(new List<PlanBindingChange>
+            {
+                new() { ItemCode = "M-1", PlanId = 0 }
+            }));
+            Assert.Contains("外观", ex.Message);
+
+            // 被拒后指针保持原值，不留半成品
+            Assert.Equal(plan.Id, InspectPlan.FindDefaultPublished("M-1")?.Id);
         }
         finally
         {

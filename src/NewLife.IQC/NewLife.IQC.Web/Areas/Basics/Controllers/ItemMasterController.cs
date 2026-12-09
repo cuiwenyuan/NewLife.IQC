@@ -152,8 +152,9 @@ public class ItemMasterController : IqcOpsController
     public ActionResult BindPlans([FromBody] BindPlansDto dto)
     {
         if (dto?.Bindings == null || dto.Bindings.Count == 0) return Json(400, "没有要保存的绑定");
+        // 服务层才是外观必选的最终判据；这里提前拦一次只为给出运维页惯用的 {code,message} 报文
         if (dto.Bindings.Any(e => e.Category == InspectPlan.CategoryVisual && e.PlanId <= 0))
-            return Json(400, "外观检验模板必选");
+            return Json(400, PlanBindingService.VisualRequiredMessage);
 
         var changed = _binding.Bind(dto.Bindings.Select(e => new PlanBindingChange
         {

@@ -110,7 +110,7 @@ public class SupplierContactService
         // 列表要「刚保存就能看到」，故先清缓存再取（与报告发送同一取舍）
         SupplierContact.Meta.Cache.Clear(null, true);
 
-        return SupplierContact.FindAllBySupplierCode(supplierCode.Trim())?
+        return SupplierContact.Finder.FindAllBySupplierCode(supplierCode.Trim())?
             .OrderByDescending(e => e.IsPrimary)
             .ThenBy(e => e.SortCode)
             .ThenBy(e => e.Id)
@@ -151,6 +151,7 @@ public class SupplierContactService
     /// <param name="input">保存意图。</param>
     /// <returns>落库结果与附带说明。</returns>
     /// <exception cref="IqcBusinessException">校验不通过（供应商不存在、姓名缺失、邮箱非法、主联系人条件不满足等）。</exception>
+    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public SupplierContactSaveResult Save(SupplierContactInput input)
     {
         if (input == null) throw new IqcBusinessException("联系人信息不能为空");
@@ -184,7 +185,7 @@ public class SupplierContactService
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
-            var siblings = SupplierContact.FindAllBySupplierCode(supplierCode)?
+            var siblings = SupplierContact.Finder.FindAllBySupplierCode(supplierCode)?
                 .Where(e => e.Id != (entity?.Id ?? 0))
                 .ToList() ?? [];
 
@@ -268,7 +269,7 @@ public class SupplierContactService
 
         // 必须在 Delete 之前把兄弟行取出来：FindAllBySupplierCode 走缓存，
         // 删完再取很可能仍拿到已删的那一行（缓存要到提交后才清），移交会把主联系人设到不存在的行上。
-        var siblings = SupplierContact.FindAllBySupplierCode(supplierCode)?
+        var siblings = SupplierContact.Finder.FindAllBySupplierCode(supplierCode)?
             .Where(e => e.Id != entity.Id)
             .ToList() ?? [];
 
@@ -312,7 +313,7 @@ public class SupplierContactService
     /// <returns>说明文案；没有候选时返回「暂无可用主联系人」提示。</returns>
     private static String HandoverPrimary(String supplierCode, Int32 excludeId, IList<SupplierContact> siblings)
     {
-        var list = siblings ?? SupplierContact.FindAllBySupplierCode(supplierCode)?.ToList() ?? [];
+        var list = siblings ?? SupplierContact.Finder.FindAllBySupplierCode(supplierCode)?.ToList() ?? [];
 
         var candidate = list
             .Where(e => e.Id != excludeId && e.Enable != false && !e.Email.IsNullOrWhiteSpace())
