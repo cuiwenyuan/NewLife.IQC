@@ -2,7 +2,7 @@
 
 > 版本：v1.80 ｜ 最后更新：2026-12-09 ｜ 本版：产品分类（Doc/13）承载三张默认模板、料号三槽位两级解析，36 号迁移把实体表收敛到 **24 张**；模板下拉换成可搜索组件（`PlanSelect`），业务 SPA 新增「料号分类与模板」页（`/item-master`）给检验员；菜单名统一为全称（含 Cube 侧 `Menu.DisplayName` 幂等校正）；文档瘦身清掉族模型演进痕迹；自建皮肤五页菜单直达 `/Basics/{DataPull|InspectPlanBinding|DimensionSpecImport|ItemMaster|ItemCategory}`，旧 `/api/sync`、`/api/plan-binding`、`/api/dimension-spec` 收敛为 `/api/Basics/*`；`web/dist` 入库
 
-> 程序集版本：`1.0.2026.1209`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；文档版本号与之独立）。
+> 程序集版本：`1.0.2026.1210`（NewLife 正式版规则 `{主版本}.{子版本}.{年}.{月日}`；文档版本号与之独立）。
 
 ## 项目类型
 - **后端**：ASP.NET Core 8 + **NewLife.Cube 6.17.2026.1202（魔方 WebAPI 版）+ NewLife.Cube.Vue 1.1.2026.1202（皮肤包）** + NewLife.XCode 12.4.2026.1201（ORM）。★ `NewLife.Cube`（WebAPI 版）与 `NewLife.Cube.Core`（MVC 版）**同版本号、同程序集名，二选一**，同时引用必 `CS0433`；Web 与 Tests 两个工程必须引同一个包；**Cube 与 Cube.Vue 必须同批次升级**。
@@ -167,7 +167,7 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 - `iqc-<版本>-frontend-dist.zip`：Vue 前端静态站点
 - `SHA256SUMS.txt`：校验和
 
-本地试打包：`bash tools/release.sh 1.0.2026.1209`。产物落在 `publish/`（已 gitignore，不入库）。脚本对每一形态都发布到带时间戳的暂存目录（`publish/.staging-<时间戳>/`），前端也直接 `--outDir` 构建到暂存目录并强制清空，避免把本地 `dist/` 里的历次旧构建打进发布包。发布包不会自动改库，已有库升级仍按《12-生产部署清单》§1.2 的顺序执行增量迁移脚本：`18~31 → 32/33/35 → 34 → 36`（**35 必须先于 34；36 必须在宿主升级后、首次建单前执行**）。
+本地试打包：`bash tools/release.sh 1.0.2026.1210`。产物落在 `publish/`（已 gitignore，不入库）。脚本对每一形态都发布到带时间戳的暂存目录（`publish/.staging-<时间戳>/`），前端也直接 `--outDir` 构建到暂存目录并强制清空，避免把本地 `dist/` 里的历次旧构建打进发布包。发布包不会自动改库，已有库升级仍按《12-生产部署清单》§1.2 的顺序执行增量迁移脚本：`18~31 → 32/33/35 → 34 → 36`（**35 必须先于 34；36 必须在宿主升级后、首次建单前执行**）。
 
 ## AI 协作声明
 - 本仓库后端严格遵循 NewLife Skill 规范（官方仓库：https://github.com/newlifex/newlife.skills），工作区技能集位于 `.workbuddy/skills/`（`newlife-global-standards` / `project-architecture` / `testing-strategy` / `code-review` / `xml-comment-enrichment` 等）。
@@ -183,4 +183,4 @@ CI 会先跑后端 build/test、前端 typecheck/test，再由 `tools/release.sh
 - **对外对接**：《[11-外部系统对接手册](Doc/11-外部系统对接手册（ERP-OA数据同步）.md)》—— 认证头、五个端点字段表、C# 客户端示例；取数代理的实现与部署见 `src/NewLife.IQC.SyncAgent/README.md`。
 - **编译命令**：`cd src/NewLife.IQC && dotnet build NewLife.IQC.Web/NewLife.IQC.Web.csproj`
 - **测试命令**：`cd src/NewLife.IQC && dotnet test NewLife.IQC.Tests/NewLife.IQC.Tests.csproj`
-- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主 + Cube 后台）、`src/NewLife.IQC/NewLife.IQC.Services`（业务编排，控制器保持薄壳）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC/NewLife.IQC.CubeSkin`（自建皮肤，`web/dist` 入库并嵌入 DLL）、`src/NewLife.IQC/NewLife.IQC.Tests`（xUnit 442 项）、`src/NewLife.IQC.Frontend`（Vue3 业务 SPA）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。
+- **核心项目**：`src/NewLife.IQC/NewLife.IQC.Web`（API 宿主 + Cube 后台）、`src/NewLife.IQC/NewLife.IQC.Services`（业务编排，控制器保持薄壳）、`src/NewLife.IQC/NewLife.IQC.Entities`（实体工程：Model.xml 单一事实源 + 生成实体 + 审计/启停手写扩展）、`src/NewLife.IQC/NewLife.IQC.Contracts`（对外契约，零依赖，服务端与取数代理共用）、`src/NewLife.IQC/NewLife.IQC.CubeSkin`（自建皮肤，`web/dist` 入库并嵌入 DLL）、`src/NewLife.IQC/NewLife.IQC.Tests`（xUnit 443 项）、`src/NewLife.IQC.Frontend`（Vue3 业务 SPA）、`src/NewLife.IQC.SyncAgent`（ERP 侧取数代理）。
