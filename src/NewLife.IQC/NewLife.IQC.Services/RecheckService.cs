@@ -79,7 +79,6 @@ public class RecheckService
     /// 创建人/创建时间由实体 <c>OnInsert</c> 钩子从 <c>AuditContext</c> 统一填充（见 Doc/09），此处不传参。
     /// </remarks>
     /// <exception cref="IqcBusinessException">原单不存在、未完成或状态不允许复检。</exception>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public RecheckResult CreateFromOrder(Int32 orderId)
     {
         var original = InspectionOrder.FindById(orderId);

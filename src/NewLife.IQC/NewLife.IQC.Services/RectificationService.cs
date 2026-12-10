@@ -108,7 +108,6 @@ public class RectificationService
     /// <param name="input">整改内容。</param>
     /// <returns>落库后的整改记录。</returns>
     /// <exception cref="IqcBusinessException">入参缺失、检验单不存在、单据不是不合格、整改已闭环。</exception>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public Rectification Save(RectificationInput input)
     {
         if (input == null) throw new IqcBusinessException("整改内容不能为空");
@@ -175,7 +174,6 @@ public class RectificationService
     /// <param name="remark">验证说明（可选）。</param>
     /// <returns>更新后的整改记录。</returns>
     /// <exception cref="IqcBusinessException">记录不存在、已闭环、结论或批号不合法。</exception>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public Rectification Verify(Int32 id, String verifyBatchNo, String result, String remark)
     {
         var entity = Rectification.FindById(id)

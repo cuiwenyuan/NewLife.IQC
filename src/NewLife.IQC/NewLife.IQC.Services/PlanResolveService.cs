@@ -68,7 +68,13 @@ public class PlanResolveService
     /// <param name="itemCode">料号。</param>
     /// <returns>三槽位解析结果（外观必非空）。</returns>
     /// <exception cref="IqcBusinessException">料号不存在、外观未配置、模板为草稿/停用/类别错配。</exception>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
+    /// <example>
+    /// 建单前先解析模板：解析不到外观模板会直接报错，而不是等到判定阶段才发现没标准：
+    /// <code>
+    /// var set = new PlanResolveService().FindEffectivePlans("M-001");
+    /// var items = new PlanResolveService().FindEffectiveItems("M-001");   // 尺寸/外观的实际检验项
+    /// </code>
+    /// </example>
     public EffectivePlanSet FindEffectivePlans(String itemCode)
     {
         if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");
@@ -98,7 +104,6 @@ public class PlanResolveService
     /// <param name="itemCode">料号。</param>
     /// <returns>汇总后的方案明细；测量项的标准值/公差来自料号尺寸规格表（Doc/14）。</returns>
     /// <exception cref="IqcBusinessException">同类别同项目码重复，或测量项缺少料号规格时中断（文案带就地补录指引）。</exception>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public IList<InspectPlanLine> FindEffectiveItems(String itemCode)
     {
         var missing = new List<MissingSpecItem>();
@@ -119,6 +124,7 @@ public class PlanResolveService
     /// 收货预建单（<see cref="ReceiptService"/>）与方案查询端点用宽松模式，
     /// 质检员就地补录后本次/下次检验即可用；提交时的兜底校验见 <c>InspectionOrderSubmitService</c>。
     /// </remarks>
+/// <exception cref="IqcBusinessException">同一类别的检验项目在多张模板中重复（汇总冲突），调用方需先解冲突再建单。</exception>
     public IList<InspectPlanLine> FindEffectiveItemsLenient(String itemCode, ICollection<MissingSpecItem> missing)
         => CollectEffectiveItems(itemCode, missing);
 
@@ -184,7 +190,7 @@ public class PlanResolveService
     /// 与 <see cref="FindEffectiveItems"/> 的差别：本方法只预检不落完整明细，
     /// 缺规格不抛异常（返回清单交前端展开就地补录面板）；模板不存在等配置错误仍抛异常。
     /// </remarks>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
+/// <exception cref="IqcBusinessException">料号为空或不存在、槽位指向的方案不存在/未发布/已停用/类别错配、尺寸规格缺失。</exception>
     public MissingSpecResult FindMissingSpecs(String itemCode)
     {
         if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");

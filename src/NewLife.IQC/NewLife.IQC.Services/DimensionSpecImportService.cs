@@ -120,6 +120,14 @@ public class DimensionSpecImportService
     /// <param name="rows">Excel 解析出的原始行。</param>
     /// <param name="operatorName">操作人显示名（仅用于结果描述，ChangeLog 取审计上下文）。</param>
     /// <returns>导入结果；<see cref="DimensionSpecImportResult.Errors"/> 非空表示未落库。</returns>
+    /// <example>
+    /// 导入是「一次校验、整批落库」：任一行不合法则整批不落，错误行由 <c>Errors</c> 逐行回报。
+    /// <code>
+    /// var rows = DimensionSpecExcel.Parse(stream);                       // 解析留在 Web（文件形态）
+    /// var result = new DimensionSpecImportService().Import(rows, operatorName);
+    /// // result.Success == false → result.Errors 里是 行号 / 料号 / 检验项目 / 原因
+    /// </code>
+    /// </example>
     public DimensionSpecImportResult Import(IEnumerable<DimensionSpecRow> rows, String operatorName = null)
     {
         DimensionSpecImportResult result = new();

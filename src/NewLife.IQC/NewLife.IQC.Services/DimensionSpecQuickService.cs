@@ -93,7 +93,7 @@ public class DimensionSpecQuickService
     /// <summary>执行就地补录。</summary>
     /// <param name="request">补录请求。</param>
     /// <returns>补录结果；<see cref="DimensionSpecQuickResult.Errors"/> 非空表示整批未落库。</returns>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
+/// <exception cref="IqcBusinessException">料号为空的请求、补录行缺检验项目或标准值、方案未解析到尺寸模板。</exception>
     public DimensionSpecQuickResult QuickAdd(DimensionSpecQuickRequest request)
     {
         var result = new DimensionSpecQuickResult();

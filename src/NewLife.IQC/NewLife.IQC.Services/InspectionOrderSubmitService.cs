@@ -46,6 +46,14 @@ public class InspectionOrderSubmitService
     /// 带 <see cref="InspectionOrderSubmitDto.UpdateOrderId"/> 时对已有 Pending/InProgress/Draft 单就地提交，
     /// 用于查询页「继续检验」（预建单已占用 RC 行，不能新建）。
     /// </remarks>
+    /// <example>
+    /// 控制器只做状态码映射，判定与落库都在服务内完成：
+    /// <code>
+    /// var result = new InspectionOrderSubmitService().Submit(dto);
+    /// if (!result.Success) return BadRequest(new { code = result.Code, message = result.Message });
+    /// return Ok(new { orderId = result.Data.OrderId, orderNo = result.Data.OrderNo });
+    /// </code>
+    /// </example>
     public ServiceResult<OrderSubmitResultDto> Submit(InspectionOrderSubmitDto dto)
     {
         var invalid = Validate(dto);

@@ -89,7 +89,6 @@ public class PlanBindingService
     /// <param name="publisher">发布人（取当前登录用户显示名，可为空）。</param>
     /// <returns>被冻结的旧版本数量。</returns>
     /// <exception cref="IqcBusinessException">方案不存在、已冻结、已停用、类别非法或没有检验项。</exception>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public Int32 Publish(Int32 planId, String publisher = null)
     {
         var plan = InspectPlan.FindById(planId) ?? throw new IqcBusinessException($"检验方案 {planId} 不存在");
@@ -150,7 +149,18 @@ public class PlanBindingService
     /// 料号级外观槽位一经绑定就必须有值。
     /// </remarks>
     /// <returns>实际变更的料号数（值未变化的不计）。</returns>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
+/// <exception cref="IqcBusinessException">料号级外观槽位被清空、方案不存在、未发布/已停用、类别与槽位不匹配、料号不存在。</exception>
+    /// <example>
+    /// 检验员在料号维护页把外观模板从「分类默认」改为指定版本；清空外观槽位会被拒：
+    /// <code>
+    /// var changed = new PlanBindingService().Bind(
+    /// [
+    ///     new PlanBindingChange { ItemCode = "M-001", Category = InspectPlan.CategoryVisual, PlanId = plan.Id },
+    ///     new PlanBindingChange { ItemCode = "M-002", Category = InspectPlan.CategoryDimension, PlanId = 0 },  // 清空尺寸槽位合法
+    /// ]);
+    /// // 若传 CategoryVisual + PlanId = 0 → IqcBusinessException(PlanBindingService.VisualRequiredMessage)
+    /// </code>
+    /// </example>
     public Int32 Bind(IEnumerable<PlanBindingChange> changes)
     {
         if (changes == null) return 0;
@@ -225,7 +235,7 @@ public class PlanBindingService
     #region 换版
     /// <summary>把指向 <paramref name="fromPlanId"/> 的料号槽位与产品分类默认整体换绑到 <paramref name="toPlanId"/>。</summary>
     /// <returns>被换绑的槽位数（含产品分类默认）。</returns>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
+/// <exception cref="IqcBusinessException">未同时给出原版本与目标版本、两者相同、任一不存在、目标未发布或已停用、类别不同。</exception>
     public Int32 Rebind(Int32 fromPlanId, Int32 toPlanId)
     {
         if (fromPlanId <= 0 || toPlanId <= 0) throw new IqcBusinessException("换版需要同时指定原版本与目标版本");

@@ -151,7 +151,6 @@ public class SupplierContactService
     /// <param name="input">保存意图。</param>
     /// <returns>落库结果与附带说明。</returns>
     /// <exception cref="IqcBusinessException">校验不通过（供应商不存在、姓名缺失、邮箱非法、主联系人条件不满足等）。</exception>
-    /// <exception cref="IqcBusinessException">参数或状态不满足业务规则时抛出；Web 层统一映射为 400。</exception>
     public SupplierContactSaveResult Save(SupplierContactInput input)
     {
         if (input == null) throw new IqcBusinessException("联系人信息不能为空");

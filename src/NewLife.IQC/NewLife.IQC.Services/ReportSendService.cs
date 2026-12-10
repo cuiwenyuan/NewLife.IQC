@@ -211,6 +211,7 @@ public class ReportSendService
     /// <summary>渠道是否需要附件。</summary>
     /// <param name="channel">渠道名（空 = 默认渠道）。</param>
     /// <returns>是否需要附件。</returns>
+/// <exception cref="IqcBusinessException">请求的发送渠道未注册（当前可用渠道见异常文案）。</exception>
     public Boolean RequiresAttachment(String channel) => _channels[NormalizeChannel(channel)].RequiresAttachment;
 
     /// <summary>归一化渠道名：空取默认渠道，大小写不敏感匹配并返回注册时的规范名，未知抛业务异常。</summary>

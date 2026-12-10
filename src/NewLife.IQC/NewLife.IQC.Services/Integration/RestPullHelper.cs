@@ -72,6 +72,7 @@ internal static class RestPullHelper
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>响应体文本。</returns>
     /// <remarks>链路级失败必须抛出而不是返回空页，服务层据此保留水位、下次重试。</remarks>
+    /// <exception cref="IqcBusinessException">上游返回非 2xx（消息含状态码与截断后的响应体）。</exception>
     public static async Task<String> GetAsync(HttpClient client, String url, String appId, String token,
         String action, CancellationToken cancellationToken)
     {
