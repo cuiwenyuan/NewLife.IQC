@@ -256,21 +256,6 @@ onMounted(loadBoard);
         <span class="total">共 {{ board.totalCount }} 个料号</span>
       </div>
 
-      <!-- 服务端分页：放在表格上方，几千条时不用滚到底就能换页 -->
-      <div class="pager">
-        <el-pagination
-          v-model:current-page="pageIndex"
-          v-model:page-size="pageSize"
-          :total="board.totalCount"
-          :page-sizes="[20, 50, 100, 200]"
-          layout="sizes, prev, pager, next, jumper"
-          background
-          small
-          @current-change="() => loadBoard()"
-          @size-change="() => reload(1)"
-        />
-      </div>
-
       <el-table :data="board.items" size="small" border stripe max-height="560">
         <el-table-column prop="itemCode" label="料号" width="150" fixed="left" show-overflow-tooltip />
         <el-table-column prop="itemName" label="名称" min-width="170" show-overflow-tooltip />
@@ -355,6 +340,25 @@ onMounted(loadBoard);
       <p v-if="!board.canBindPlans" class="tip">
         当前账号没有「录入检验结果」权限，模板按钮已禁用；分类归属也需相应权限才能保存。
       </p>
+
+      <!--
+        分页条固定在卡片底部（与检验历史、日志、工作台等页同一位置与样式）。
+        走正常文档流，不 sticky / 不 fixed：表格自带 max-height 内部滚动，
+        分页条在表格下方独立成行，永远不会盖住最后一行数据。
+      -->
+      <div class="pager">
+        <el-pagination
+          v-model:current-page="pageIndex"
+          v-model:page-size="pageSize"
+          :total="board.totalCount"
+          :page-sizes="[20, 50, 100, 200]"
+          layout="sizes, prev, pager, next, jumper"
+          background
+          small
+          @current-change="() => loadBoard()"
+          @size-change="() => reload(1)"
+        />
+      </div>
     </el-card>
 
     <el-dialog v-model="planDialog.visible" title="模板槽位" width="620px">
@@ -454,7 +458,7 @@ onMounted(loadBoard);
 .pager {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: 12px;
+  margin-top: 14px;
 }
 .muted {
   color: var(--el-text-color-secondary);
