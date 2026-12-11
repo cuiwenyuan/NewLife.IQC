@@ -22,6 +22,20 @@ vi.mock('../api/inspectPlan', () => ({ getInspectPlan: vi.fn().mockResolvedValue
 vi.mock('../api/disposition', () => ({ reviewDisposition: api.reviewDisposition }));
 vi.mock('../api/gauge', () => ({ getGaugeOptions: api.getGaugeOptions }));
 
+// 录入页开关（尺寸实测值默认填标准值）与详情回填：只替换这两个导出，其余保持真实实现
+const orderApi = vi.hoisted(() => ({
+  getEntryOptions: vi.fn(),
+  getInspectionOrder: vi.fn(),
+}));
+vi.mock('../api/inspectionOrder', async (importOriginal) => {
+  const actual: any = await importOriginal();
+  return {
+    ...actual,
+    getEntryOptions: orderApi.getEntryOptions,
+    getInspectionOrder: orderApi.getInspectionOrder,
+  };
+});
+
 import { useInspectionStore } from '../stores/inspection';
 import type { DefectItemDto, OrderSubmitResultDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 
@@ -482,5 +496,182 @@ describe('检验录入 store：量具台账联动（Doc/19）', () => {
 
     expect(store.gaugeOptions).toHaveLength(0);
     expect(dto.items[0].gaugeCode).toBeNull();
+  });
+});
+
+/**
+ * 尺寸实测值默认填标准值（2026-12-11）：
+ * 开关来自后端系统参数，开启后尺寸格预填标准值并标 Default，
+ * 人工改动转 Manual，未录（None）回填必须还原成空——否则续录会显示 0 且被判超差。
+ */
+describe('检验录入 store：尺寸默认填标准值（系统开关）', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    orderApi.getEntryOptions.mockResolvedValue({ prefillMeasureValue: true });
+  });
+
+  /** 造一个尺寸项并进入阶段三（网格由 beginEntry 构造）。 */
+  function dimensionStore(stdValue = 10) {
+    const store = useInspectionStore();
+    store.rcNumber = 'RC-P1';
+    store.setCount('Dimension', 3);
+    store.addDimensionItem({
+      name: '孔径',
+      stdValue,
+      upperDev: 0.1,
+      lowerDev: 0.1,
+      unit: 'mm',
+      equipment: '卡尺',
+    });
+    const item = store.items.find((i) => i.category === 'Dimension')!;
+    return { store, item };
+  }
+
+  it('开关开启：进入录入后尺寸格按标准值预填并标记 Default', async () => {
+    const { store, item } = dimensionStore(10);
+    await store.loadEntryOptions();
+    store.beginEntry();
+
+    const cells = store.values[item.uid];
+    expect(cells).toHaveLength(3);
+    expect(cells.every((c) => c.measureValue === 10)).toBe(true);
+    expect(cells.every((c) => c.valueSource === 'Default')).toBe(true);
+  });
+
+  it('开关关闭：留空手填（与改造前行为一致）', async () => {
+    orderApi.getEntryOptions.mockResolvedValue({ prefillMeasureValue: false });
+    const { store, item } = dimensionStore(10);
+    await store.loadEntryOptions();
+    store.beginEntry();
+
+    const cells = store.values[item.uid];
+    expect(cells.every((c) => c.measureValue == null)).toBe(true);
+    expect(cells.every((c) => c.valueSource === null)).toBe(true);
+  });
+
+  it('开关接口失败：降级为不预填（拿不到开关绝不放行）', async () => {
+    orderApi.getEntryOptions.mockRejectedValue(new Error('network'));
+    const { store, item } = dimensionStore(10);
+    await store.loadEntryOptions();
+    store.beginEntry();
+
+    expect(store.prefillMeasureValue).toBe(false);
+    expect(store.values[item.uid].every((c) => c.measureValue == null)).toBe(true);
+  });
+
+  it('人工改值转 Manual；清空回到未录（不再标来源）', async () => {
+    const { store, item } = dimensionStore(10);
+    await store.loadEntryOptions();
+    store.beginEntry();
+
+    store.setPieceValue(item.uid, 1, '10.02');
+    const cell = store.values[item.uid][0];
+    expect(cell.measureValue).toBe(10.02);
+    expect(cell.valueSource).toBe('Manual');
+
+    store.setPieceValue(item.uid, 1, '');
+    expect(cell.measureValue).toBeNull();
+    expect(cell.valueSource).toBeNull();
+  });
+
+  it('已勾 N/A 的件不预填（N/A 就是没测，不该有值）', async () => {
+    orderApi.getEntryOptions.mockResolvedValue({ prefillMeasureValue: false });
+    const { store, item } = dimensionStore(10);
+    await store.loadEntryOptions();
+    store.beginEntry();
+    store.setPieceNa(item.uid, 1, true);
+
+    // 开关改为打开并重建网格（模拟件数变化/重进页面）
+    store.prefillMeasureValue = true;
+    store.ensureGrid();
+
+    expect(store.values[item.uid][0].measureValue).toBeNull();
+    expect(store.values[item.uid][0].valueSource).toBeNull();
+    expect(store.values[item.uid][1].measureValue).toBe(10);
+  });
+
+  it('一键填标准值与清空：作用于所有已选尺寸项，跳过 N/A', async () => {
+    orderApi.getEntryOptions.mockResolvedValue({ prefillMeasureValue: false });
+    const { store, item } = dimensionStore(10);
+    await store.loadEntryOptions();
+    store.beginEntry();
+    store.setPieceNa(item.uid, 2, true);
+
+    expect(store.fillStandardValues()).toBe(2); // 3 件里第 2 件是 N/A
+    expect(store.values[item.uid][0].valueSource).toBe('Default');
+    expect(store.values[item.uid][1].measureValue).toBeNull();
+
+    store.setPieceValue(item.uid, 1, '9.95'); // 人工改一件
+    expect(store.clearMeasureValues()).toBe(2); // 第 1 件人工 + 第 3 件默认
+    expect(store.values[item.uid].every((c) => c.measureValue == null)).toBe(true);
+  });
+
+  it('提交装配带 valueSource：默认值=Default，人工值=Manual，未录不标', async () => {
+    const { store, item } = dimensionStore(10);
+    await store.loadEntryOptions();
+    store.beginEntry();
+    store.setPieceValue(item.uid, 2, '10.05');
+
+    const pieces = store.buildSubmitDto().items[0].pieces;
+    expect(pieces[0].valueSource).toBe('Default');
+    expect(pieces[1].valueSource).toBe('Manual');
+    expect(pieces[0].passFail).toBe('Pass');
+    expect(pieces[0].measureValue).toBe(10);
+  });
+
+  it('回填把未录(None)还原成空格：预建单不再显示 0、不被误判超差', async () => {
+    const store = useInspectionStore();
+    orderApi.getEntryOptions.mockResolvedValue({ prefillMeasureValue: false });
+    orderApi.getInspectionOrder.mockResolvedValue({
+      itemCode: 'M001',
+      rcNumber: 'RC-P2',
+      rcLineNo: 1,
+      sampleMode: 'Category',
+      sampleCountVisual: 0,
+      sampleCountDimension: 2,
+      sampleCountFunction: 0,
+      items: [
+        {
+          inspectItemCode: 'D1',
+          itemName: '孔径',
+          category: 'Dimension',
+          source: 'FromPlan',
+          equipment: '卡尺',
+          stdValue: 10,
+          upperLimit: 10.1,
+          lowerLimit: 9.9,
+          unit: 'mm',
+          decimalPlaces: 2,
+          includeUpper: true,
+          includeLower: true,
+          ac: 0,
+          isKeyItem: false,
+          forbidConcession: false,
+          defaultSampleCount: 2,
+          referenceValue: null,
+          basis: null,
+          sampleCount: 2,
+          pieces: [
+            // 未录：库里 MeasureValue=0 + PassFail=None
+            { pieceNo: 1, valueType: 'Numeric', measureValue: 0, passFail: 'None', isNa: false },
+            // 人工录过
+            { pieceNo: 2, valueType: 'Numeric', measureValue: 10.05, passFail: 'Pass', isNa: false, valueSource: 'Manual' },
+          ],
+        },
+      ],
+    });
+
+    await store.loadDraftById(7);
+
+    const uid = store.items[0].uid;
+    const first = store.values[uid][0];
+    expect(first.measureValue).toBeNull();
+    expect(first.valueSource).toBeNull();
+    // 首格未录：本地判定不许标红（超差判定只在有值时生效）
+    expect(store.itemIsFail(store.items[0])).toBe(false);
+    // 人工值原样保留，来源一并回填
+    expect(store.values[uid][1].measureValue).toBe(10.05);
+    expect(store.values[uid][1].valueSource).toBe('Manual');
   });
 });

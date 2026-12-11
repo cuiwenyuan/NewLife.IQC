@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import type {
   Category,
+  EntryOptionsDto,
   ItemSource,
   DraftItem,
   DraftResultDto,
@@ -26,7 +27,13 @@ import type {
 import { getInspectPlan } from '../api/inspectPlan';
 import { getMissingSpecs } from '../api/dimensionSpec';
 import { getGaugeOptions } from '../api/gauge';
-import { getInspectionOrders, getInspectionOrder, saveDraft, submitInspectionOrder } from '../api/inspectionOrder';
+import {
+  getEntryOptions,
+  getInspectionOrders,
+  getInspectionOrder,
+  saveDraft,
+  submitInspectionOrder,
+} from '../api/inspectionOrder';
 import { getItemMasters } from '../api/itemMasters';
 import { getDefects } from '../api/defect';
 import { reviewDisposition } from '../api/disposition';
@@ -116,6 +123,25 @@ export const useInspectionStore = defineStore('inspection', () => {
   // 台账为空时下拉退化成手输（与改造前等价）。失败静默：辅助能力不阻断录入。
   const gaugeOptions = ref<GaugeOptionDto[]>([]);
   const gaugeOptionsLoaded = ref(false);
+
+  // ---- 录入页运行选项（GET /api/inspection-order/entry-options） ----
+  // 唯一事实源是后端「系统参数」：这里只按返回的布尔值切换行为，不硬编码策略。
+  // 取值失败 / 老后端：保持 false（留空手填）——拿不到开关就当没开，绝不"默认放行"。
+  const prefillMeasureValue = ref(false);
+  const entryOptionsLoaded = ref(false);
+
+  /** 拉取录入页开关（进录入页/续录前一次）；失败静默降级为「不预填」。 */
+  async function loadEntryOptions() {
+    if (entryOptionsLoaded.value) return;
+    try {
+      const options: EntryOptionsDto = await getEntryOptions();
+      prefillMeasureValue.value = options?.prefillMeasureValue === true;
+    } catch {
+      prefillMeasureValue.value = false;
+    } finally {
+      entryOptionsLoaded.value = true;
+    }
+  }
 
   /** 拉取量具下拉（进录入页一次）；失败只影响下拉与台账联动，不阻断录入。 */
   async function loadGaugeOptions() {
@@ -574,22 +600,75 @@ export const useInspectionStore = defineStore('inspection', () => {
       const old = values.value[item.uid] ?? [];
       const next: PieceCell[] = [];
       for (let i = 0; i < n; i++) {
-        next.push(
-          old[i] ?? {
-            pieceNo: i + 1,
-            passFail: 'Pass',
-            measureValue: null,
-            referenceValue: '',
-            isNa: false,
-          },
-        );
+        const cell = old[i] ?? {
+          pieceNo: i + 1,
+          passFail: 'Pass',
+          measureValue: null,
+          referenceValue: '',
+          isNa: false,
+          valueSource: null,
+        };
+        prefillCell(item, cell);
+        next.push(cell);
       }
       values.value[item.uid] = next;
     }
   }
 
-  /** 阶段一 → 阶段二。 */
-  function generateOrder() {
+  /**
+   * 尺寸项按标准值预填（系统开关，可关）。
+   *
+   * 只填「未录 + 未勾 N/A + 有标准值」的格，绝不覆盖已录值：
+   * 因此续录草稿、继续检验、已手填过的单都不会被洗掉，只补齐空白格。
+   * 标记 valueSource=Default，提交时落 InspectRecord.ValueSource 区分「默认放行」与「真测」。
+   *
+   * @returns 是否发生了填充（调用方可据此给提示）。
+   */
+  function prefillCell(item: DraftItem, cell: PieceCell): boolean {
+    if (!prefillMeasureValue.value) return false;
+    if (item.category !== 'Dimension') return false;
+    if (item.stdValue == null) return false;
+    if (cell.isNa || cell.measureValue != null) return false;
+
+    cell.measureValue = item.stdValue;
+    cell.valueSource = 'Default';
+    return true;
+  }
+
+  /** 一键填标准值：指定 uid 只填该项，不传则填所有已选尺寸项；已勾 N/A 的件跳过。返回填充格数。 */
+  function fillStandardValues(uid?: string): number {
+    let count = 0;
+    for (const item of items.value) {
+      if (uid && item.uid !== uid) continue;
+      if (!item.selected || item.category !== 'Dimension' || item.stdValue == null) continue;
+      for (const cell of values.value[item.uid] ?? []) {
+        if (cell.isNa) continue;
+        cell.measureValue = item.stdValue;
+        cell.valueSource = 'Default';
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /** 清空实测值：指定 uid 只清该项，不传则清所有已选尺寸项；回到「未录」。返回清空格数。 */
+  function clearMeasureValues(uid?: string): number {
+    let count = 0;
+    for (const item of items.value) {
+      if (uid && item.uid !== uid) continue;
+      if (!item.selected || item.category !== 'Dimension') continue;
+      for (const cell of values.value[item.uid] ?? []) {
+        if (cell.isNa || cell.measureValue == null) continue;
+        cell.measureValue = null;
+        cell.valueSource = null;
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /** 阶段一 → 阶段二。进入前先拉一次录入页开关（尺寸预填策略），失败降级为不预填。 */
+  async function generateOrder() {
     if (!itemCode.value) {
       ElMessage.warning('请先选择物料');
       return;
@@ -598,6 +677,7 @@ export const useInspectionStore = defineStore('inspection', () => {
       // 兜底：未加载到方案也允许进入（手动配置）
       planLoaded.value = true;
     }
+    await loadEntryOptions();
     stage.value = 2;
   }
 
@@ -628,7 +708,10 @@ export const useInspectionStore = defineStore('inspection', () => {
     if (!cells) return;
     const cell = cells.find((c) => c.pieceNo === pieceNo);
     if (!cell) return;
-    cell.measureValue = raw === '' || raw == null ? null : Number(raw);
+    const empty = raw === '' || raw == null;
+    cell.measureValue = empty ? null : Number(raw);
+    // 人工经手即转 Manual：哪怕改成的数恰好等于标准值，也是人确认过的，不能算「默认放行」
+    cell.valueSource = empty ? null : 'Manual';
   }
 
   function setPieceNa(uid: string, pieceNo: number, na: boolean) {
@@ -663,6 +746,8 @@ export const useInspectionStore = defineStore('inspection', () => {
         // 数值型：有值=Pass(已录入标记)，无值=None(未录)；视觉/性能型：传切换判定
         passFail: isNumeric ? (c.measureValue != null ? 'Pass' : 'None') : c.passFail,
         isNa: c.isNa,
+        // 测值来源：Default=按标准值预填未改动 / Manual=人工录入；无值不标来源
+        valueSource: isNumeric && c.measureValue != null ? (c.valueSource ?? 'Manual') : null,
         // 只带当前仍判不合格的件：改成合格后残留的描述不落库，避免脏数据
         description: ngEntries.value.some((n) => n.uid === item.uid && n.pieceNo === c.pieceNo)
           ? (defectDescriptions.value[`${item.uid}#${c.pieceNo}`]?.trim() || null)
@@ -845,6 +930,8 @@ export const useInspectionStore = defineStore('inspection', () => {
 
   /** 载入草稿详情回填：将后端返回的提交 DTO 还原进 store 状态（续录入口）。 */
   async function loadDraftById(id: number) {
+    // 续录直进阶段三，网格在 loadDraft 里就建：先把预填开关拿到位，否则空白格补不上标准值
+    await loadEntryOptions();
     const dto = await getInspectionOrder(id);
     loadDraft(dto);
     // 后端对草稿会回填 draftId；取不到时退化为入参 id
@@ -856,6 +943,7 @@ export const useInspectionStore = defineStore('inspection', () => {
 
   /** 载入已存在的待检验/检验中单，供查询页「继续检验」入口回填并提交原单。 */
   async function loadOrderById(id: number) {
+    await loadEntryOptions();
     const dto = await getInspectionOrder(id);
     loadDraft(dto);
     // 后端对非草稿单回填 updateOrderId；取不到时退化为入参 id
@@ -916,9 +1004,14 @@ export const useInspectionStore = defineStore('inspection', () => {
       const cells: PieceCell[] = it.pieces.map((p) => ({
         pieceNo: p.pieceNo,
         passFail: p.isNa ? 'NA' : (p.passFail === 'Fail' ? 'Fail' : 'Pass'),
-        measureValue: it.category === 'Dimension' ? p.measureValue : null,
+        // 未录（None）在库里是 0，必须还原成空：否则续录会显示 0，还会被判超差标红
+        measureValue: it.category === 'Dimension' && p.passFail !== 'None' ? p.measureValue : null,
         referenceValue: '',
         isNa: p.isNa,
+        valueSource:
+          p.passFail !== 'None' && (p.valueSource === 'Default' || p.valueSource === 'Manual')
+            ? p.valueSource
+            : null,
       }));
       values.value[uid] = cells;
       // 不合格描述回填：用新生成的 uid 重建 key，续录时输入框能直接带出原文
@@ -1013,6 +1106,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     itemMastersLoaded,
     gaugeOptions,
     loadGaugeOptions,
+    prefillMeasureValue,
+    loadEntryOptions,
     submitting,
     result,
     submitted,
@@ -1051,6 +1146,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     addDimensionItem,
     removeItem,
     ensureGrid,
+    fillStandardValues,
+    clearMeasureValues,
     generateOrder,
     beginEntry,
     backToConfig,

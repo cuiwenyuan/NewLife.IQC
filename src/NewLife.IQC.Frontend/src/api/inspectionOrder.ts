@@ -2,6 +2,7 @@ import http from './http';
 import { downloadBlob, readBlobErrorMessage, resolveDownloadFileName } from './blobDownload';
 import type {
   DraftResultDto,
+  EntryOptionsDto,
   InspectionOrderListItemDto,
   InspectionOrderQueryDto,
   InspectionOrderSubmitDto,
@@ -31,6 +32,12 @@ export async function saveDraft(
   dto: InspectionOrderSubmitDto,
 ): Promise<DraftResultDto> {
   const resp = await http.post<DraftResultDto>('/inspection-order/draft', dto);
+  return resp.data;
+}
+
+/** GET /api/inspection-order/entry-options —— 录入页运行选项（后台上可维护的开关）。 */
+export async function getEntryOptions(): Promise<EntryOptionsDto> {
+  const resp = await http.get<EntryOptionsDto>('/inspection-order/entry-options');
   return resp.data;
 }
 

@@ -128,6 +128,8 @@ export interface PieceValueDto {
   /** 目视/性能型传 Pass/Fail/NA；数值型留 None（未录）或 Pass（已录入标记）。 */
   passFail: string | null;
   isNa: boolean;
+  /** 测值来源：Default=按标准值预填未改动 / Manual=人工录入 / 空=未录或历史未标记。 */
+  valueSource?: 'Default' | 'Manual' | null;
   /** 该件不合格描述（仅不合格处理区填写；空值不落库）。 */
   description?: string | null;
   /** 该件缺陷类型编码（不合格处理区下拉选择，关联缺陷类型字典；可空，仅用于归类统计）。 */
@@ -437,6 +439,17 @@ export interface PieceCell {
   referenceValue: string;
   /** 逐件级不适用。 */
   isNa: boolean;
+  /**
+   * 测值来源：`Default` = 按标准值预填且未被改动（灰显），`Manual` = 人工录入/改动，`null` = 未录。
+   * 提交时随件落库（InspectRecord.ValueSource），用于区分「默认放行」与「真测」。
+   */
+  valueSource?: 'Default' | 'Manual' | null;
+}
+
+/** 录入页运行选项（GET /api/inspection-order/entry-options）。 */
+export interface EntryOptionsDto {
+  /** 尺寸实测值是否默认填标准值（后台「系统参数」可关；关闭=留空手填，与改造前一致）。 */
+  prefillMeasureValue: boolean;
 }
 
 /** 不合格汇总条目（关联维度 = 检验项 + 第几件）。 */

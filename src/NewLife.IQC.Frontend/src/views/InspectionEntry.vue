@@ -637,6 +637,25 @@ function pieceFail(item: (typeof items.value)[number], pieceNo: number): boolean
   return !cell.isNa && cell.passFail === 'Fail';
 }
 
+/** 该格是否「按标准值预填且未改动」（灰显 + 默认角标：提示这不是实测值，改了就变正常色）。 */
+function isPrefilled(item: (typeof items.value)[number], pieceNo: number): boolean {
+  const cell = (store.values[item.uid] ?? []).find((c) => c.pieceNo === pieceNo);
+  return !!cell && cell.valueSource === 'Default' && !cell.isNa;
+}
+
+/** 一键填标准值：作用于所有已选尺寸项（有标准值的才填），返回填充格数用于提示。 */
+function onFillStandard() {
+  const n = store.fillStandardValues();
+  if (n > 0) ElMessage.success(`已按标准值填充 ${n} 个单元格，只需修改有差异的件`);
+  else ElMessage.info('没有可填充的尺寸项（需已勾选且标准值非空）');
+}
+
+/** 清空实测值：回到「未录」（未录按默认判定合格，但不再有默认值假象）。 */
+function onClearValues() {
+  const n = store.clearMeasureValues();
+  if (n > 0) ElMessage.success(`已清空 ${n} 个实测值`);
+}
+
 function onDispositionChange(val: string) {
   // 仅本地显示；权威判定以后端返回 result.disposition 为准（契约待确认，见 Doc/09）
   if (val === 'accept') approver.value = '';
@@ -1044,7 +1063,7 @@ watch(stage, () => {
       <div class="entry-guide">
         <span class="guide-title">操作说明</span>
         <span><b>外观 / 性能</b>：点绿色「✓ 合格」切换为红色「✕ 不合格」，再点一次回到合格</span>
-        <span><b>尺寸</b>：在「输入实测」框填数值，超差自动标红；不能测量勾选 N/A</span>
+        <span><b>尺寸</b>：<span v-if="store.prefillMeasureValue">已按标准值预填（灰字「默认值」），只需改成实测有差异的件，超差自动标红；未测请勾 N/A</span><span v-else>在「输入实测」框填数值，超差自动标红；不能测量勾选 N/A</span></span>
         <span>「项目判定」由系统自动计算，无需操作</span>
       </div>
 
@@ -1064,7 +1083,11 @@ watch(stage, () => {
           <div class="sec-label">
             {{ cat === 'Visual' ? '外观检查' : cat === 'Dimension' ? '尺寸 / 测量' : '性能测试' }}
             <span class="tag">逐件 {{ store.pieceCount(cat) }} 件</span>
-            <span class="op-badge">{{ cat === 'Dimension' ? '输入实测值 / 勾 N/A' : '点按钮切换合格 / 不合格' }}</span>
+            <span class="op-badge">{{ cat === 'Dimension' ? '默认=标准值，改差异即可 / 不测勾 N/A' : '点按钮切换合格 / 不合格' }}</span>
+            <span v-if="cat === 'Dimension'" class="sec-actions">
+              <el-button size="small" @click="onFillStandard">全填标准值</el-button>
+              <el-button size="small" text @click="onClearValues">清空</el-button>
+            </span>
           </div>
           <div class="grid-scroll">
             <table class="grid">
@@ -1099,11 +1122,13 @@ watch(stage, () => {
                     <template v-if="cat === 'Dimension'">
                       <input
                         class="piece-input"
+                        :class="{ 'prefilled': isPrefilled(it, p) }"
                         type="number"
                         :value="(store.values[it.uid] || []).find((c) => c.pieceNo === p)?.measureValue ?? ''"
                         placeholder="输入实测"
                         @input="(e: any) => store.setPieceValue(it.uid, p, e.target.value)"
                       />
+                      <div v-if="isPrefilled(it, p)" class="prefill-tag">默认值</div>
                       <div class="na-line">
                         <el-checkbox
                           :model-value="(store.values[it.uid] || []).find((c) => c.pieceNo === p)?.isNa"
@@ -1625,6 +1650,12 @@ watch(stage, () => {
   padding: 2px 8px;
   border-radius: 10px;
 }
+/* 尺寸区块的批量动作：全填标准值 / 清空（抵消默认预填，回到未录） */
+.sec-label .sec-actions {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
 .cfg {
   border: 1px dashed #e3e6eb;
   border-radius: 8px;
@@ -1846,6 +1877,27 @@ watch(stage, () => {
   outline: none;
   border-color: #185fa5;
   box-shadow: 0 0 0 3px rgba(24, 95, 165, .15);
+}
+/* 默认预填值：灰字 + 虚框 + 「默认值」角标。
+   目的不是好看，而是让人一眼看出「这不是量出来的」，别把默认放行当成实测。 */
+.piece-input.prefilled {
+  color: #8a94a6;
+  font-style: italic;
+  border-style: dashed;
+  border-color: #c2ccda;
+  background: #fafbfd;
+}
+.piece-input.prefilled:focus {
+  color: #1f2329;
+  font-style: normal;
+  border-style: solid;
+  background: #fff;
+}
+.prefill-tag {
+  font-size: 10px;
+  color: #8a94a6;
+  line-height: 1.4;
+  margin-top: 2px;
 }
 .piece-ref {
   width: 88px;

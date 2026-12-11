@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using NewLife;
 using NewLife.IQC.Entities;
 using NewLife.IQC.Services.Dtos;
 using XCode;
@@ -537,6 +538,13 @@ public class InspectionOrderSubmitService
                     rec.PassFail = p.PassFail;
                 else
                     rec.PassFail = p.MeasureValue.HasValue ? InspectionJudger.Pass : InspectionJudger.None;
+
+                // 测值来源留痕（2026-12-11）：默认填标准值与人工录入在库里必须分得开，
+                // 否则事后无法解释「这批到底量了没有」。未录 / N-A 不标来源（留空=未标记）。
+                if (!p.IsNa && p.MeasureValue.HasValue)
+                    rec.ValueSource = p.ValueSource.EqualIgnoreCase(MeasureValueSource.Default)
+                        ? MeasureValueSource.Default
+                        : MeasureValueSource.Manual;
 
                 rec.Insert();
                 records.Add(rec);

@@ -117,3 +117,22 @@ public class InspectionOrderListItemDto
     /// <summary>提交时间（草稿为 null）。</summary>
     public DateTime? SubmitTime { get; set; }
 }
+
+/// <summary>
+/// 录入页运行选项（GET /api/inspection-order/entry-options）。
+/// </summary>
+/// <remarks>
+/// 把后台上可维护的开关一次性带给前端，避免前端硬编码策略。
+/// 服务端是唯一事实源：前端只按返回的布尔值切换行为，开关改了刷新页面即生效。
+/// </remarks>
+public class EntryOptionsDto
+{
+    /// <summary>
+    /// 尺寸实测值是否默认填标准值（2026-12-11，仅作用于尺寸/测量类）。
+    /// </summary>
+    /// <remarks>
+    /// <c>true</c> = 录入页按该项标准值预填，只改有差异的件；
+    /// <c>false</c> = 留空由检验员逐件手填（与本次改造前行为一致）。
+    /// </remarks>
+    public Boolean PrefillMeasureValue { get; set; }
+}

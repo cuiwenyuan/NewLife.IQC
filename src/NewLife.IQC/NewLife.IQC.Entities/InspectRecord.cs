@@ -80,6 +80,14 @@ public partial class InspectRecord
     [BindColumn("PassFail", "判定：Pass/Fail/NA/None", "")]
     public String PassFail { get => _PassFail; set { if (OnPropertyChanging("PassFail", value)) { _PassFail = value; OnPropertyChanged("PassFail"); } } }
 
+    private String _ValueSource;
+    /// <summary>测值来源：Default=默认填标准值/Manual=人工录入/空=未录或未标记</summary>
+    [DisplayName("测值来源")]
+    [Description("测值来源：Default=默认填标准值/Manual=人工录入/空=未录或未标记")]
+    [DataObjectField(false, false, true, 20)]
+    [BindColumn("ValueSource", "测值来源：Default=默认填标准值/Manual=人工录入/空=未录或未标记", "")]
+    public String ValueSource { get => _ValueSource; set { if (OnPropertyChanging("ValueSource", value)) { _ValueSource = value; OnPropertyChanged("ValueSource"); } } }
+
     private Boolean _IsNa;
     /// <summary>逐件级不适用</summary>
     [DisplayName("逐件级不适用")]
@@ -200,6 +208,7 @@ public partial class InspectRecord
             "ValueType" => _ValueType,
             "MeasureValue" => _MeasureValue,
             "PassFail" => _PassFail,
+            "ValueSource" => _ValueSource,
             "IsNa" => _IsNa,
             "Enable" => _Enable,
             "SortCode" => _SortCode,
@@ -226,6 +235,7 @@ public partial class InspectRecord
                 case "ValueType": _ValueType = value?.ToString() ?? ""; break;
                 case "MeasureValue": _MeasureValue = Convert.ToDecimal(value); break;
                 case "PassFail": _PassFail = value?.ToString() ?? ""; break;
+                case "ValueSource": _ValueSource = value?.ToString() ?? ""; break;
                 case "IsNa": _IsNa = value.ToBoolean(); break;
                 case "Enable": _Enable = value.ToBoolean(); break;
                 case "SortCode": _SortCode = value.ToLong(); break;
@@ -364,6 +374,9 @@ public partial class InspectRecord
         /// <summary>判定：Pass/Fail/NA/None</summary>
         public static readonly Field PassFail = FindByName("PassFail");
 
+        /// <summary>测值来源：Default=默认填标准值/Manual=人工录入/空=未录或未标记</summary>
+        public static readonly Field ValueSource = FindByName("ValueSource");
+
         /// <summary>逐件级不适用</summary>
         public static readonly Field IsNa = FindByName("IsNa");
 
@@ -429,6 +442,9 @@ public partial class InspectRecord
 
         /// <summary>判定：Pass/Fail/NA/None</summary>
         public const String PassFail = "PassFail";
+
+        /// <summary>测值来源：Default=默认填标准值/Manual=人工录入/空=未录或未标记</summary>
+        public const String ValueSource = "ValueSource";
 
         /// <summary>逐件级不适用</summary>
         public const String IsNa = "IsNa";

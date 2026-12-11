@@ -233,9 +233,12 @@ public class InspectionOrderController : ControllerBase
                 {
                     PieceNo = r.PieceNo,
                     ValueType = r.ValueType,
-                    MeasureValue = r.MeasureValue,
+                    // 未录（PassFail=None）的 MeasureValue 在库里是 0（XCode 不产可空值类型），
+                    // 回填时必须还原成 null，否则续录/继续检验会显示 0，还会被判成超差标红。
+                    MeasureValue = r.PassFail == InspectionJudger.None ? (Decimal?)null : r.MeasureValue,
                     PassFail = r.PassFail,
                     IsNa = r.IsNa,
+                    ValueSource = r.ValueSource,
                     Description = defects.TryGetValue($"{oi.Id}#{r.PieceNo}", out var defect) ? defect.Description : null,
                     DefectCode = defects.TryGetValue($"{oi.Id}#{r.PieceNo}", out var defectCode) ? defectCode.DefectCode : null
                 }).ToList()
@@ -260,6 +263,23 @@ public class InspectionOrderController : ControllerBase
             Items = dtoItems
         };
     }
+    #endregion
+
+    #region 录入页选项
+    /// <summary>
+    /// 录入页运行选项：把后台「系统参数」页维护的开关带给前端（当前只有「尺寸实测值默认填标准值」）。
+    /// </summary>
+    /// <remarks>
+    /// 单独一个端点而不是塞进详情接口：开关是页面级策略，与具体单据无关；
+    /// 前端进录入页拉一次即可，开关改了刷新页面生效（参数直查库，不吃实体缓存）。
+    /// </remarks>
+    /// <returns>录入页选项。</returns>
+    [HttpGet("entry-options")]
+    [IqcPermission(IqcPermission.EnterResult)]
+    public ActionResult<EntryOptionsDto> GetEntryOptions() => Ok(new EntryOptionsDto
+    {
+        PrefillMeasureValue = IqcSysParamService.PrefillMeasureValue()
+    });
     #endregion
 
     #region 审核与复检

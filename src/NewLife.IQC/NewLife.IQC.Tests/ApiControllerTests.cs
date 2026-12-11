@@ -1420,5 +1420,66 @@ public class ApiControllerTests
         }
     }
 
+    [Fact(DisplayName = "API·测值来源：默认填/人工录分别落库、未录不标；详情回填把未录还原成空")]
+    public void InspectionOrder_ValueSource_PersistedAndRefilled()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var dto = new InspectionOrderSubmitDto
+            {
+                ItemCode = "M001", RCNumber = "RC-SRC", RCLineNo = 1,
+                SampleMode = SamplingService.ModeUnified,
+                SampleCountDimension = 3,
+                Items = new List<OrderItemSubmitDto>
+                {
+                    new OrderItemSubmitDto
+                    {
+                        InspectItemCode = "D1", ItemName = "孔径", Category = InspectionJudger.CategoryDimension,
+                        Source = SamplingService.SourceFromPlan, SampleCount = 3, Ac = 0,
+                        StdValue = 50m, UpperLimit = 50.10m, LowerLimit = 49.90m, Unit = "mm",
+                        DecimalPlaces = 2, IncludeUpper = true, IncludeLower = true,
+                        Pieces = new List<PieceValueDto>
+                        {
+                            // 默认填标准值（未改动）
+                            new PieceValueDto { PieceNo = 1, ValueType = InspectionJudger.ValueTypeNumeric, MeasureValue = 50m, PassFail = InspectionJudger.Pass, ValueSource = MeasureValueSource.Default },
+                            // 人工改过
+                            new PieceValueDto { PieceNo = 2, ValueType = InspectionJudger.ValueTypeNumeric, MeasureValue = 50.05m, PassFail = InspectionJudger.Pass, ValueSource = MeasureValueSource.Manual },
+                            // 未录：无值 + None，来源必须留空
+                            new PieceValueDto { PieceNo = 3, ValueType = InspectionJudger.ValueTypeNumeric, MeasureValue = null, PassFail = InspectionJudger.None }
+                        }
+                    }
+                }
+            };
+
+            var ctrl = new InspectionOrderController();
+            var ok = Assert.IsType<OkObjectResult>(ctrl.Post(dto).Result);
+            var submitted = Assert.IsType<OrderSubmitResultDto>(ok.Value);
+
+            var item = Assert.Single(InspectOrderItem.Finder.FindAllByOrderId(submitted.OrderId));
+            var recs = InspectRecord.FindAll(InspectRecord.Col.ItemId == item.Id).OrderBy(r => r.PieceNo).ToList();
+            Assert.Equal(3, recs.Count);
+            Assert.Equal(MeasureValueSource.Default, recs[0].ValueSource);
+            Assert.Equal(MeasureValueSource.Manual, recs[1].ValueSource);
+            Assert.Null(recs[2].ValueSource);
+            Assert.Equal(InspectionJudger.None, recs[2].PassFail);
+
+            // 回填：未录件（库里 MeasureValue=0 + None）必须还原成 null，
+            // 否则「继续检验」会显示 0 并按超差标红（2026-12-11 修）
+            var detail = Assert.IsType<OkObjectResult>(ctrl.GetById(submitted.OrderId).Result);
+            var back = Assert.IsType<InspectionOrderSubmitDto>(detail.Value);
+            var pieces = back.Items[0].Pieces.OrderBy(p => p.PieceNo).ToList();
+            Assert.Equal(MeasureValueSource.Default, pieces[0].ValueSource);
+            Assert.Equal(50m, pieces[0].MeasureValue);
+            Assert.Equal(MeasureValueSource.Manual, pieces[1].ValueSource);
+            Assert.Null(pieces[2].MeasureValue);
+            Assert.Null(pieces[2].ValueSource);
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+        }
+    }
+
     #endregion
 }

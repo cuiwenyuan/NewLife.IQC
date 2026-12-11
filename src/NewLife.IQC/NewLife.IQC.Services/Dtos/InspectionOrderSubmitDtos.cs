@@ -180,6 +180,15 @@ public class PieceValueDto
     public Boolean IsNa { get; set; }
 
     /// <summary>
+    /// 测值来源：<c>Default</c>=录入页按标准值预填且未改动；<c>Manual</c>=人工录入/改动；空=未录或未标记。
+    /// </summary>
+    /// <remarks>
+    /// 只在有实测值（<see cref="MeasureValue"/> 有值且非 N/A）时有意义，落 <c>InspectRecord.ValueSource</c>。
+    /// 前端漏传按 <c>Manual</c> 处理（认为有人经手过），不按 <c>Default</c>——避免把人工值误标成默认放行。
+    /// </remarks>
+    public String ValueSource { get; set; }
+
+    /// <summary>
     /// 该件不合格描述（按 检验项 + 第几件 落 DefectRecord）。仅录入页不合格处理区填写，
     /// 空值不落库；详情回填时原样带出，供草稿续录继续编辑。
     /// </summary>

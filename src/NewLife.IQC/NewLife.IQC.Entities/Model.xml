@@ -483,6 +483,7 @@
         <Column Name="ValueType" DataType="String" Length="20" Description="数值/目视/性能" />
         <Column Name="MeasureValue" DataType="Decimal" Description="实测值(数值/性能型；未录入时留 0 且 PassFail=None，按未录默认判定处理)" />
         <Column Name="PassFail" DataType="String" Length="20" Description="判定：Pass/Fail/NA/None" />
+        <Column Name="ValueSource" DataType="String" Length="20" Description="测值来源：Default=默认填标准值/Manual=人工录入/空=未录或未标记" />
         <Column Name="IsNa" DataType="Boolean" Description="逐件级不适用" />
         <Column Name="Enable" DataType="Boolean" DefaultValue="1" Description="是否启用" />
         <Column Name="SortCode" DataType="Int64" DefaultValue="0" Description="排序编号" />
