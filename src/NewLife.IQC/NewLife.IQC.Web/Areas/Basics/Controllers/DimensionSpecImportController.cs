@@ -214,7 +214,8 @@ public class DimensionSpecImportController : IqcOpsController
         {
             ItemCode = dto.ItemCode,
             CategoryId = dto.CategoryId,
-            Rows = dto.Rows.Select(r => new DimensionSpecQuickRow
+            Reason = dto.Reason,
+            Rows = (dto.Rows ?? []).Select(r => new DimensionSpecQuickRow
             {
                 InspectItemCode = r.InspectItemCode,
                 StdValue = r.StdValue,
@@ -247,6 +248,24 @@ public class DimensionSpecImportController : IqcOpsController
     [EntityAuthorize]
     [IqcPermission(IqcPermission.EnterResult)]
     public ActionResult Categories() => Json(0, null, _queries.GetCategoryOptions());
+
+    /// <summary>料号页「尺寸规格」抽屉的维护清单（Doc/14 §7.1）：模板全量适用项 + 已配值。</summary>
+    /// <param name="itemCode">料号。</param>
+    /// <returns>维护清单；未配尺寸模板时 <c>noTemplate=true</c>、只剩模板外历史行。</returns>
+    /// <remarks>
+    /// <para>权限 <see cref="IqcPermission.EnterResult"/> 而不是后台配置位：本页主张「检验员自己随时维护任意料号」，
+    /// 与写端点 <c>Quick</c> 同档，否则会出现「能读不能写」或反之的半开状态。</para>
+    /// <para>只读端点，不写库；保存仍走 <c>Quick</c>（upsert + 全有或全无 + ChangeLog）。</para>
+    /// </remarks>
+    [HttpGet]
+    [EntityAuthorize]
+    [IqcPermission(IqcPermission.EnterResult)]
+    public ActionResult Maintenance([FromQuery] String itemCode)
+    {
+        if (String.IsNullOrWhiteSpace(itemCode)) return Json(400, "itemCode 不能为空");
+
+        return Json(0, null, _queries.BuildMaintenance(itemCode.Trim()));
+    }
 
     /// <summary>尺寸规格维护统计（Doc/18 §4.3）。</summary>
     /// <returns>统计条数据。</returns>

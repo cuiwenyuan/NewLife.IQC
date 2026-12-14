@@ -97,6 +97,9 @@ public class DimensionSpecQuickDto
     /// <summary>归入产品分类 Id（&gt;0 且料号未分类时写入；0=不改）。</summary>
     public Int32 CategoryId { get; set; }
 
+    /// <summary>审计原因（可空）：缺省「检验录入页就地补录」，料号页维护抽屉传「料号页尺寸规格维护」。</summary>
+    public String Reason { get; set; }
+
     /// <summary>规格行集合（一次补齐该料号全部缺规格测量项）。</summary>
     public List<DimensionSpecQuickRowDto> Rows { get; set; } = [];
 }

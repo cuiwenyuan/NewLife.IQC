@@ -49,6 +49,9 @@ public class DimensionSpecQuickRequest
     /// <summary>归入产品分类 Id（&gt;0 且料号当前未分类时写入，决定默认模板来源；0=不改）。</summary>
     public Int32 CategoryId { get; set; }
 
+    /// <summary>审计原因（可空）：缺省记「检验录入页就地补录」，料号页维护抽屉传自己的原因，避免审计串味。</summary>
+    public String Reason { get; set; }
+
     /// <summary>规格行集合。</summary>
     public IList<DimensionSpecQuickRow> Rows { get; set; } = [];
 }
@@ -89,6 +92,12 @@ public class DimensionSpecQuickService
 {
     /// <summary>单次补录行数上限（录入页一次补几项，远小于 Excel 导入上限）。</summary>
     public const Int32 MaxRows = 50;
+
+    /// <summary>缺省审计原因（检验录入页就地补录）。</summary>
+    public const String DefaultReason = "检验录入页就地补录";
+
+    /// <summary>审计原因字段长度上限（与 ChangeLog.NewValue 500 留足余量，取值够区分入口即可）。</summary>
+    public const Int32 MaxReasonLength = 50;
 
     /// <summary>执行就地补录。</summary>
     /// <param name="request">补录请求。</param>
@@ -162,6 +171,10 @@ public class DimensionSpecQuickService
 
         if (result.Errors.Count > 0 || item == null) return result;
 
+        // 审计原因：缺省记「检验录入页就地补录」，料号页维护抽屉自带原因（否则审计里分不清入口）
+        var reason = String.IsNullOrWhiteSpace(request.Reason) ? DefaultReason : request.Reason.Trim();
+        if (reason.Length > MaxReasonLength) reason = reason[..MaxReasonLength];
+
         // 全有或全无：校验通过后开事务写库 + ChangeLog（与 Excel 导入同口径）
         var dal = ItemDimensionSpec.Meta.Session.Dal;
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
@@ -185,7 +198,7 @@ public class DimensionSpecQuickService
                     ApplyValues(entity, row, std, upperDev, lowerDev, dict);
                     entity.Insert();
                     changes.Write(ChangeLogService.ObjectItemDimensionSpec, Key(itemCode, code),
-                        "*", "(无)", "检验录入页就地补录新增");
+                        "*", "(无)", reason + "新增");
                     result.Inserted++;
                 }
                 else
@@ -194,7 +207,12 @@ public class DimensionSpecQuickService
                     ApplyValues(entity, row, std, upperDev, lowerDev, dict);
                     entity.Enable = true; // 补录视为修复：曾被停用的行一并恢复
                     entity.Update();
-                    changes.Diff(ChangeLogService.ObjectItemDimensionSpec, Key(itemCode, code), before, entity);
+                    var changed = changes.Diff(ChangeLogService.ObjectItemDimensionSpec, Key(itemCode, code), before, entity);
+
+                    // 覆盖已有值时另记一条整行事件：字段级日志只有旧值/新值，看不出这次改动来自哪个入口
+                    if (changed > 0 && !String.IsNullOrWhiteSpace(request.Reason))
+                        changes.Write(ChangeLogService.ObjectItemDimensionSpec, Key(itemCode, code),
+                            "*", "(已配规格)", reason);
                     result.Updated++;
                 }
             }

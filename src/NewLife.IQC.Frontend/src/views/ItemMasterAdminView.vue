@@ -20,6 +20,7 @@ import {
 } from '../api/itemMasterAdmin';
 import { useAuthStore } from '../stores/auth';
 import PlanSelect from '../components/PlanSelect.vue';
+import DimensionSpecDrawer from '../components/DimensionSpecDrawer.vue';
 import type {
   Category,
   ItemMasterAdminRowDto,
@@ -69,6 +70,13 @@ const planDialog = reactive({
   visualPlanId: 0,
   dimensionPlanId: 0,
   functionPlanId: 0,
+});
+
+/** 尺寸规格抽屉（Doc/14 §7）：检验员随时给任意料号维护测量项标准值/偏差。 */
+const specDrawer = reactive({
+  visible: false,
+  itemCode: '',
+  itemName: '',
 });
 
 /**
@@ -174,6 +182,18 @@ function openPlans(row: ItemMasterAdminRowDto): void {
   planDialog.functionPlanId = row.defaultFunctionPlanId;
 }
 
+/**
+ * 打开尺寸规格抽屉。
+ *
+ * 不管该料号有没有配尺寸模板都放行：没模板时抽屉只读/只剩历史行，
+ * 但「为什么没有可维护项」必须让用户自己看见，而不是点不动按钮却不知道原因。
+ */
+function openSpecs(row: ItemMasterAdminRowDto): void {
+  specDrawer.visible = true;
+  specDrawer.itemCode = row.itemCode;
+  specDrawer.itemName = row.itemName ?? '';
+}
+
 async function savePlans(): Promise<void> {
   if (!planDialog.visualPlanId) {
     ElMessage.warning('外观检验模板必选（外观是硬必检项）');
@@ -229,7 +249,7 @@ onMounted(loadBoard);
         <div class="card-head">
           <div>
             <span class="card-title">料号分类与模板</span>
-            <span class="card-sub">分类选完即存；模板点「模板」按钮配置，外观必选</span>
+            <span class="card-sub">分类选完即存；模板点「模板」配置，外观必选；尺寸标准值/偏差点「尺寸规格」维护</span>
           </div>
           <div class="head-right">
             <el-button size="small" :loading="loading" @click="loadBoard">刷新</el-button>
@@ -319,7 +339,7 @@ onMounted(loadBoard);
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column label="操作" width="236" fixed="right">
           <template #default="{ row }">
             <el-button
               size="small"
@@ -330,6 +350,7 @@ onMounted(loadBoard);
             >
               模板
             </el-button>
+            <el-button size="small" plain @click="openSpecs(row as ItemMasterAdminRowDto)">尺寸规格</el-button>
             <el-button size="small" @click="toggle(row as ItemMasterAdminRowDto)">
               {{ (row as ItemMasterAdminRowDto).enable ? '停用' : '启用' }}
             </el-button>
@@ -407,6 +428,14 @@ onMounted(loadBoard);
         <el-button type="primary" size="small" :loading="saving" @click="savePlans">保存绑定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 尺寸规格维护：模板决定「该配哪些测量项」，抽屉里填标准值/偏差（Doc/14 §7） -->
+    <DimensionSpecDrawer
+      v-model="specDrawer.visible"
+      :item-code="specDrawer.itemCode"
+      :can-edit="board.canBindPlans"
+      @changed="loadBoard"
+    />
   </div>
 </template>
 

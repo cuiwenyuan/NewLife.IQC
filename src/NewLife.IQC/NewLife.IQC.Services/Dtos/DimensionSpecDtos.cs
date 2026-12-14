@@ -81,3 +81,75 @@ public class DimensionSpecSourcePage
     /// <summary>命中总数。</summary>
     public Int32 Total { get; set; }
 }
+
+/// <summary>料号页「尺寸规格」抽屉的一行（Doc/14 §7.1）。</summary>
+/// <remarks>
+/// 行集合 = 模板全量适用项 ∪ 已配规格行：模板内的行即使没配规格也要出现（检验员才知道该配什么），
+/// 模板外已配行也保留（历史数据要能改，不能因为模板改版就彻底没了入口）。
+/// </remarks>
+public class DimensionSpecMaintenanceRowDto
+{
+    /// <summary>检验项目编码。</summary>
+    public String InspectItemCode { get; set; }
+
+    /// <summary>检验项目名称。</summary>
+    public String ItemName { get; set; }
+
+    /// <summary>是否属于当前生效尺寸模板（false = 模板外历史行，不参与建单）。</summary>
+    public Boolean InTemplate { get; set; }
+
+    /// <summary>是否已配规格（false = 待录入，此时各数值字段为空）。</summary>
+    public Boolean Configured { get; set; }
+
+    /// <summary>规格是否启用（未配时无意义）。</summary>
+    public Boolean Enable { get; set; }
+
+    /// <summary>标准值。</summary>
+    public Decimal? StdValue { get; set; }
+
+    /// <summary>上偏差（未配时为空）。</summary>
+    public Decimal? UpperDeviation { get; set; }
+
+    /// <summary>下偏差。</summary>
+    public Decimal? LowerDeviation { get; set; }
+
+    /// <summary>上限（服务端按标准值 + 上偏差算好的快照；编辑以偏差为准）。</summary>
+    public Decimal? UpperLimit { get; set; }
+
+    /// <summary>下限。</summary>
+    public Decimal? LowerLimit { get; set; }
+
+    /// <summary>单位（未配时回落检具字典，可空）。</summary>
+    public String Unit { get; set; }
+
+    /// <summary>小数位数（未配时为空，由补录服务按 2 位兜底）。</summary>
+    public Int32? DecimalPlaces { get; set; }
+
+    /// <summary>检具（未配时取模板侧字典默认，作为预填提示）。</summary>
+    public String Equipment { get; set; }
+
+    /// <summary>参考值（可空）。</summary>
+    public String ReferenceValue { get; set; }
+}
+
+/// <summary>料号页尺寸规格维护清单（Doc/14 §7.1）。</summary>
+public class DimensionSpecMaintenanceDto
+{
+    /// <summary>料号。</summary>
+    public String ItemCode { get; set; }
+
+    /// <summary>物料名称。</summary>
+    public String ItemName { get; set; }
+
+    /// <summary>料号当前产品分类 Id（0=未分类）。</summary>
+    public Int32 CategoryId { get; set; }
+
+    /// <summary>实际生效的测量模板（形如 PLAN-DIM v2；空表示未配置）。</summary>
+    public String DimensionPlanTitle { get; set; }
+
+    /// <summary>是否未配尺寸模板（true 时列表只剩模板外历史行，抽屉只读）。</summary>
+    public Boolean NoTemplate { get; set; }
+
+    /// <summary>维护行（模板适用项在前，模板外历史行在后）。</summary>
+    public List<DimensionSpecMaintenanceRowDto> Rows { get; set; } = [];
+}

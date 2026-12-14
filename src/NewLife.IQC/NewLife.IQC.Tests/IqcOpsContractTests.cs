@@ -95,7 +95,9 @@ public class IqcOpsContractTests
 
     /// <summary>各动作的业务权限点（旧 /api/sync、/api/plan-binding、/api/dimension-spec 原口径）。</summary>
     /// <remarks>2026-12-08：<c>ItemMasterController.BindPlans</c> 由 ConfigurePlan 放宽为 EnterResult——
-    /// 检验员可在业务 SPA 自行维护料号级模板；分类级默认模板仍限 ConfigurePlan。</remarks>
+    /// 检验员可在业务 SPA 自行维护料号级模板；分类级默认模板仍限 ConfigurePlan。
+    /// 2026-12-14：<c>DimensionSpecImportController.Maintenance</c> 取 EnterResult，与写端点 <c>Quick</c> 同档——
+    /// 料号页「尺寸规格」抽屉主张检验员自助维护，读不到就没有写的入口。</remarks>
     private static readonly Dictionary<String, IqcPermission> LegacyPermissionMap = new()
     {
         ["DataPullController.Status"] = IqcPermission.EnterResult,
@@ -115,6 +117,7 @@ public class IqcOpsContractTests
         ["DimensionSpecImportController.Stats"] = IqcPermission.ConfigurePlan,
         ["DimensionSpecImportController.Quick"] = IqcPermission.EnterResult,
         ["DimensionSpecImportController.Categories"] = IqcPermission.EnterResult,
+        ["DimensionSpecImportController.Maintenance"] = IqcPermission.EnterResult,
         ["ItemMasterController.Board"] = IqcPermission.EnterResult,
         ["ItemMasterController.Save"] = IqcPermission.EnterResult,
         ["ItemMasterController.BindPlans"] = IqcPermission.EnterResult,
@@ -167,6 +170,6 @@ public class IqcOpsContractTests
 
         // 口径表自身也要齐：五页业务动作一个不漏
         var mapped = LegacyPermissionMap.Count;
-        Assert.Equal(26, mapped);
+        Assert.Equal(27, mapped);
     }
 }

@@ -126,7 +126,7 @@
 - 全量后端 **330/330** 通过；前端 59/59 保持（本次纯后台页面，无 SPA 改动）。
 - 前端无代码改动（当时后台导入页还是自包含 HTML；2026-12-06 已迁入自建皮肤 SPA，见《21》），业务前端测试数不变。
 
-## 6. 上线操作
+## 6.1 上线操作
 
 1. 开发/生产库按序执行迁移脚本 18 → … → 27（全部 `sqlcmd -f 65001`）；
 2. 重启宿主以加载新实体与控制器；
@@ -134,4 +134,62 @@
 4. 后台「尺寸规格导入」下载模板，按料号填测量项标准值后上传；
 5. 录入页建单验证：有规格的料号正常带出标准值，缺规格的料号报错中断并列出缺项。
 
-*文档 14 v1.1 结束。*
+## 7. 料号页自助维护（v1.2，2026-12-14）
+
+**动机**：原来检验员只能在「缺规格」时补录；已有规格要改（图纸改版、录入抄错）只能找 QE 走后台 Excel 导入。本节把「随时给指定料号维护尺寸规格」交给检验员本人。
+
+### 7.1 读：维护清单端点
+
+`GET /api/Basics/DimensionSpecImport/Maintenance?itemCode=`（`EnterResult`）
+
+返回 `{ itemCode, itemName, categoryId, dimensionPlanTitle, noTemplate, rows[] }`：
+
+| 字段 | 说明 |
+|---|---|
+| `rows[].inspectItemCode / itemName / equipment` | 模板适用项（含**未配**的）；模板外已配行也返回，`inTemplate=false` |
+| `rows[].configured / enable` | 是否已配、是否启用 |
+| `rows[].stdValue / upperDeviation / lowerDeviation / upperLimit / lowerLimit / unit / decimalPlaces / referenceValue` | 已配值；未配为 null（`unit`/`decimalPlaces` 由补录时按 2 位兜底） |
+| `noTemplate` | 该料号尺寸槽位与分类默认都为空（此时 rows 只剩模板外历史行） |
+
+口径与 `missing-specs` **同源**：`PlanResolveService.FindDimensionTemplateItems` 出全量，`FindMissingSpecs` 改为「全量 − 已配且启用」，后者对外行为逐字不变（既有测试守住）。收集实现在两者共用的 `CollectDimensionItems`，避免维护清单与建单提示各说各话。
+
+`FindDimensionTemplateItems` 只解析尺寸槽位、**不要求外观模板就绪**（维护规格与建单解耦）：走 `FindEffectivePlans` 会因外观未配直接报错，等于把基础资料维护卡在建单前置条件上。
+
+### 7.2 写：复用就地补录端点
+
+`POST /api/Basics/DimensionSpecImport/Quick`（`EnterResult`）已具备 upsert + 全有或全无 + `ChangeLog` + 清实体缓存，不新增写端点。
+
+新增可选字段 `reason`（Web DTO 与服务请求同名，服务侧截断 50 字）：
+- 缺省 = `检验录入页就地补录`（旧调用不受影响）；
+- 维护抽屉传 `料号页尺寸规格维护`，否则审计里会把人工维护记成"现场补录"；
+- 新建行写 `*` 事件 `{reason}新增`；覆盖已有值且**显式**给了 `reason` 时，字段级 diff 之外再补一条 `*` 事件 `(已配规格) → {reason}`——`ChangeLog` 没有原因列，字段级旧值/新值看不出这次改动来自哪个入口。
+
+前端**只提交改动过的行**（Quick 为整批校验，提交未填全的行会导致整批 400）。
+
+### 7.3 边界与影响
+
+- **零数据模型变更**，沿用唯一键 `(ItemCode, InspectItemCode)`；不新增迁移脚本。
+- **已建单不受影响**：判定用 `InspectOrderItem` 快照，新规格只对之后新建的检验单生效。
+- **不做停用/删除**：`missing-specs` 把 `Enable=false` 视为缺，停用会与缺项提示互相打架；要做得先统一口径（P2）。
+- **模板外行可改值**（防历史数据卡死），但不在模板内就不会被建单使用，抽屉里标注「模板外·不参与检验」。
+- 权限 `EnterResult`，与 `Quick` 同档；所有写入落 `ChangeLog`（操作人取当前登录用户）。
+
+### 7.4 端点与页面
+
+| 端点 | 方法 | 权限 | 用途 |
+|---|---|---|---|
+| `/api/Basics/DimensionSpecImport/Maintenance?itemCode=` | GET | `EnterResult` | 维护清单（模板全量 + 已配值） |
+
+页面：`/item-master`（料号分类与模板）行操作「尺寸规格」→ 抽屉 `components/DimensionSpecDrawer.vue`：
+
+- 列：测量项（名称 + 编码 + 「待录入 / 模板外·不参与检验 / 已停用（保存后恢复）」角标）/ 标准值 / 上偏差 + / 下偏差 − / **换算区间**（前端按标准值 + 偏差预览，服务端重算）/ 单位 / 检具；
+- 不给手工录上下限：上限 = 标准值 + 上偏差，两套口径必然打架；
+- 未配尺寸模板时禁止新增行（没有模板就没有「该配哪些项」的依据），模板外历史行仍可改值；
+- `canEdit` 跟料号页同源（`canBindPlans` = `EnterResult`），只读时全部输入禁用并说明原因；
+- 提交只带改动行，`categoryId` 固定传 `0`（顺手改归属容易把料号挪错分类）。
+
+测试：后端 `DimensionSpecMaintenanceTests` 6 项（清单口径 / 模板外行 / 无模板不要求外观 / 与缺规格同源 / reason 留痕 / 缺省文案），前端 `dimensionSpec.spec.ts` 12 项（改动行识别 / 缺项拦截 / 只提交改动行 / 区间换算）+ `dimensionSpecApi.spec.ts` 5 项（响应解包 / 业务失败抛异常 / 补录被拒带逐行明细）。
+
+**顺带修掉的既有缺陷**：`api/dimensionSpec.ts` 原先把 `{ code, message, data }` 包装体直接当业务值返回——「补产品分类」下拉因此渲染成空（`getCategories` 拿到对象而非数组），补录整批被拒时 `res.message` 为空还会走成功分支（`quickAddSpecs` 是 `HTTP 200 + code=400`，不进 axios 错误拦截）。现统一 `unwrap` + `SpecQuickError`（带 `errors` 明细），录入页 catch 改读该异常。
+
+*文档 14 v1.2 结束。*

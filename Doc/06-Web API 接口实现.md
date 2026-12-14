@@ -67,9 +67,10 @@ Controller 层是**最薄的一层**，只做四件事：
 | `/api/Basics/DimensionSpecImport/Copy` | POST | `DimensionSpecImportController` | 从源料号复制到多目标（勾选项目 / 覆盖·跳过·报错 / 连带测量模板；`ConfigurePlan`） |
 | `/api/Basics/DimensionSpecImport/Export?itemCode=` | GET | `DimensionSpecImportController` | 导出单料号规格 xlsx（改料号后再导入；`ConfigurePlan`） |
 | `/api/plan-resolve/missing-specs?itemCode=` | GET   | `PlanResolveController` | 缺规格预检：测量模板适用但规格缺失/停用的测量项清单（Doc/18 P2；续录/继续检验场景补录面板用）        |
-| `/api/Basics/DimensionSpecImport/Quick` | POST | `DimensionSpecImportController` | 就地补录尺寸规格（检验录入页弹窗；一次一料号全部缺项，偏差↔上下限互推；`EnterResult`；Doc/18 P2） |
+| `/api/Basics/DimensionSpecImport/Quick` | POST | `DimensionSpecImportController` | 就地补录尺寸规格（检验录入页弹窗 / 料号页「尺寸规格」抽屉共用；一次一料号、upsert、偏差↔上下限互推、整批全有或全无；可选 `reason` 区分审计入口，缺省「检验录入页就地补录」；`EnterResult`；Doc/18 P2、Doc/14 §7） |
 | `/api/Basics/DimensionSpecImport/Categories` | GET | `DimensionSpecImportController` | 产品分类下拉数据源（补录面板「补产品分类」；`EnterResult`；Doc/18） |
 | `/api/Basics/DimensionSpecImport/Stats` | GET | `DimensionSpecImportController` | 规格维护统计条（落在规格导入自建页顶部；`ConfigurePlan`；Doc/18 §4.3） |
+| `/api/Basics/DimensionSpecImport/Maintenance?itemCode=` | GET | `DimensionSpecImportController` | 料号页「尺寸规格」抽屉的维护清单：尺寸模板全量适用项 ∪ 已配规格（模板外标 `inTemplate=false`，带已配值与 `noTemplate`；`EnterResult`；Doc/14 §7） |
 | `/api/gauge/options`                     | GET      | `GaugeController` | 量具下拉数据源：启用且在用的量具 + 校准状态徽标口径（Doc/19 C-6；EnterResult）             |
 | `/api/gauge/stats`                       | GET      | `GaugeController` | 量具台账统计条：在用 / 30 天内到期 / 已过期（Doc/19；ConfigurePlan）                       |
 | `/api/lov-options/inspect-plans`            | GET      | `LovOptionsController` | 远程值集：检验方案分页选项（`keyword/pageNum/pageSize`） |

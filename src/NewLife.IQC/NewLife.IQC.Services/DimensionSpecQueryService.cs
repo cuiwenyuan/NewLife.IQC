@@ -108,6 +108,87 @@ public class DimensionSpecQueryService
     public IList<ItemDimensionSpec> GetSpecs(String itemCode)
         => String.IsNullOrWhiteSpace(itemCode) ? [] : ItemDimensionSpec.Finder.FindAllByItemCode(itemCode.Trim());
 
+    /// <summary>料号页「尺寸规格」抽屉的维护清单（Doc/14 §7.1）。</summary>
+    /// <param name="itemCode">料号。</param>
+    /// <returns>模板适用项 + 已配值；未配尺寸模板时 <c>NoTemplate=true</c>、只剩模板外历史行。</returns>
+    /// <remarks>
+    /// <para>模板侧口径来自 <see cref="PlanResolveService.FindDimensionTemplateItems"/>，
+    /// 与「缺规格预检」同源，避免维护清单与建单提示各说各话。</para>
+    /// <para>主查询两条（模板解析 + 规格行），余下只有检验项目字典的单行查询，与缺规格预检同口径；
+    /// 不按模板行数逐行查规格（沿用 <c>FindAllByItemCode</c> 一次取全）。</para>
+    /// </remarks>
+    /// <exception cref="IqcBusinessException">料号为空或不存在、尺寸模板未发布/已停用/类别错配。</exception>
+    public DimensionSpecMaintenanceDto BuildMaintenance(String itemCode)
+    {
+        var template = new PlanResolveService().FindDimensionTemplateItems(itemCode);
+        var specs = ItemDimensionSpec.Finder.FindAllByItemCode(template.ItemCode).ToDictionary(
+            e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
+
+        var result = new DimensionSpecMaintenanceDto
+        {
+            ItemCode = template.ItemCode,
+            ItemName = template.ItemName,
+            CategoryId = template.CategoryId,
+            DimensionPlanTitle = template.DimensionPlanTitle,
+            NoTemplate = template.NoTemplate
+        };
+
+        var seen = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in template.Items)
+        {
+            specs.TryGetValue(item.InspectItemCode, out var spec);
+            result.Rows.Add(ToRow(item.InspectItemCode, item.ItemName, true, spec, item.Equipment, item.ReferenceValue));
+            seen.Add(item.InspectItemCode);
+        }
+
+        // 模板外已配行：模板改版或早期误配的残留，仍给入口改值（否则这些数据只能走后台 Excel）
+        foreach (var spec in specs.Values.Where(e => seen.Add(e.InspectItemCode))
+                     .OrderBy(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase))
+        {
+            var dict = InspectItem.FindByInspectItemCode(spec.InspectItemCode);
+            result.Rows.Add(ToRow(spec.InspectItemCode, dict?.ItemName ?? spec.InspectItemCode, false, spec,
+                dict?.Equipment, dict?.ReferenceValue));
+        }
+
+        return result;
+    }
+
+    /// <summary>把「模板项 + 规格行」合成一行维护清单。</summary>
+    /// <param name="code">检验项目编码。</param>
+    /// <param name="itemName">项目名称。</param>
+    /// <param name="inTemplate">是否属于当前生效模板。</param>
+    /// <param name="spec">已配规格行（null = 待录入）。</param>
+    /// <param name="equipment">未配时的检具提示（模板侧字典/明细）。</param>
+    /// <param name="referenceValue">未配时的参考值提示。</param>
+    /// <returns>维护行；未配行只带提示字段。</returns>
+    private static DimensionSpecMaintenanceRowDto ToRow(String code, String itemName, Boolean inTemplate,
+        ItemDimensionSpec spec, String equipment, String referenceValue)
+    {
+        var row = new DimensionSpecMaintenanceRowDto
+        {
+            InspectItemCode = code,
+            ItemName = itemName,
+            InTemplate = inTemplate,
+            Equipment = equipment,
+            ReferenceValue = referenceValue
+        };
+        if (spec == null) return row;
+
+        row.Configured = true;
+        row.Enable = spec.Enable;
+        row.StdValue = spec.StdValue;
+        row.UpperDeviation = spec.UpperDeviation;
+        row.LowerDeviation = spec.LowerDeviation;
+        row.UpperLimit = spec.UpperLimit;
+        row.LowerLimit = spec.LowerLimit;
+        row.DecimalPlaces = spec.DecimalPlaces;
+        row.Unit = spec.Unit;
+        if (!String.IsNullOrEmpty(spec.Equipment)) row.Equipment = spec.Equipment;
+        if (!String.IsNullOrEmpty(spec.ReferenceValue)) row.ReferenceValue = spec.ReferenceValue;
+
+        return row;
+    }
+
     /// <summary>启用中的产品分类清单（就地补录面板「补产品分类」下拉数据源）。</summary>
     /// <returns>分类选项，带默认尺寸模板标题。</returns>
     public IList<CategoryOptionDto> GetCategoryOptions()

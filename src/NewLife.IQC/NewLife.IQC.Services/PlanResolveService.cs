@@ -55,6 +55,49 @@ public class MissingSpecItem
     public String Equipment { get; set; }
 }
 
+/// <summary>尺寸模板适用的单个测量项（Doc/14 §7.1 料号页维护清单口径）。</summary>
+/// <remarks>仅模板侧信息：标准值/公差来自料号规格表（<see cref="ItemDimensionSpec"/>），不在模板里。</remarks>
+public class DimensionTemplateItem
+{
+    /// <summary>检验项目编码。</summary>
+    public String InspectItemCode { get; set; }
+
+    /// <summary>项目名称（取字典，缺字典回落方案明细/编码）。</summary>
+    public String ItemName { get; set; }
+
+    /// <summary>检具（字典优先，回落方案明细；可空）。</summary>
+    public String Equipment { get; set; }
+
+    /// <summary>参考值（字典优先，回落方案明细；可空）。</summary>
+    public String ReferenceValue { get; set; }
+}
+
+/// <summary>料号尺寸模板解析结果（全量适用项，含尚未配规格的项）。</summary>
+/// <remarks>
+/// 与 <see cref="MissingSpecResult"/> 同源但语义相反：这里给「模板要求什么」，
+/// 后者给「还缺什么」；维护抽屉两者都要，故由同一份收集实现产出。
+/// </remarks>
+public class DimensionTemplateSet
+{
+    /// <summary>料号。</summary>
+    public String ItemCode { get; set; }
+
+    /// <summary>物料名称。</summary>
+    public String ItemName { get; set; }
+
+    /// <summary>料号当前产品分类 Id（0=未分类）。</summary>
+    public Int32 CategoryId { get; set; }
+
+    /// <summary>实际生效的测量模板（形如 PLAN-DIM v2）；空表示未配置。</summary>
+    public String DimensionPlanTitle { get; set; }
+
+    /// <summary>是否完全没有尺寸模板（料号例外槽位与分类默认都为空，或该分类不检尺寸）。</summary>
+    public Boolean NoTemplate { get; set; }
+
+    /// <summary>模板适用测量项（去重、按方案明细顺序）。</summary>
+    public IList<DimensionTemplateItem> Items { get; set; } = [];
+}
+
 /// <summary>
 /// 分类模板解析：料号例外指针 &gt; 产品分类默认指针 &gt; 0（该类不检），并把三份明细汇总成一份完整检验方案。
 /// </summary>
@@ -189,8 +232,9 @@ public class PlanResolveService
     /// <remarks>
     /// 与 <see cref="FindEffectiveItems"/> 的差别：本方法只预检不落完整明细，
     /// 缺规格不抛异常（返回清单交前端展开就地补录面板）；模板不存在等配置错误仍抛异常。
+    /// 判定口径 = 模板全量适用项 − 已配且启用（Doc/14 §7.1，与维护清单同源）。
     /// </remarks>
-/// <exception cref="IqcBusinessException">料号为空或不存在、槽位指向的方案不存在/未发布/已停用/类别错配、尺寸规格缺失。</exception>
+    /// <exception cref="IqcBusinessException">料号为空或不存在、槽位指向的方案不存在/未发布/已停用/类别错配。</exception>
     public MissingSpecResult FindMissingSpecs(String itemCode)
     {
         if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");
@@ -202,28 +246,87 @@ public class PlanResolveService
         var specs = ItemDimensionSpec.Finder.FindAllByItemCode(item.ItemCode).ToDictionary(
             e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
         var result = new MissingSpecResult { ItemCode = item.ItemCode, CategoryId = item.CategoryId };
+
+        foreach (var template in CollectDimensionItems(plans.Ordered()))
+        {
+            if (specs.TryGetValue(template.InspectItemCode, out var spec) && spec.Enable != false) continue;
+
+            result.Missing.Add(new MissingSpecItem
+            {
+                InspectItemCode = template.InspectItemCode,
+                ItemName = template.ItemName,
+                Equipment = template.Equipment
+            });
+        }
+
+        return result;
+    }
+
+    /// <summary>按料号解析尺寸模板的全量适用项（Doc/14 §7.1 料号页「尺寸规格」抽屉）。</summary>
+    /// <param name="itemCode">料号。</param>
+    /// <returns>模板适用项与生效模板标题；未配尺寸模板时 <see cref="DimensionTemplateSet.NoTemplate"/> 为 true、明细为空。</returns>
+    /// <remarks>
+    /// <para>只解析尺寸槽位，<b>不要求外观模板就绪</b>：本方法服务的是「维护料号尺寸规格」，
+    /// 与建单无关；若走 <see cref="FindEffectivePlans"/> 会因外观未配而报错，把一个基础资料维护动作卡在建单前置条件上。</para>
+    /// <para>收集口径与 <see cref="FindMissingSpecs"/> 共用 <see cref="CollectDimensionItems"/>，
+    /// 保证「维护清单里显示的行」和「缺规格预检说缺的行」不会各说各话。</para>
+    /// </remarks>
+    /// <exception cref="IqcBusinessException">料号为空或不存在、尺寸槽位指向的方案不存在/未发布/已停用/类别错配。</exception>
+    public DimensionTemplateSet FindDimensionTemplateItems(String itemCode)
+    {
+        if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");
+
+        var item = ItemMaster.Finder.FindByCode(itemCode.Trim())
+            ?? throw new IqcBusinessException($"料号 {itemCode} 不存在，无法解析尺寸规格模板");
+
+        var categoryName = item.CategoryId > 0 ? item.CategoryName : String.Empty;
+        if (String.IsNullOrEmpty(categoryName))
+            categoryName = item.CategoryId > 0 ? item.Category?.Name ?? $"分类#{item.CategoryId}" : "未分类";
+
+        var plan = Resolve(item, categoryName, InspectPlan.CategoryDimension, "尺寸模板", item.DefaultDimensionPlanId);
+
+        var result = new DimensionTemplateSet
+        {
+            ItemCode = item.ItemCode,
+            ItemName = item.ItemName,
+            CategoryId = item.CategoryId,
+            DimensionPlanTitle = plan == null ? null : $"{plan.PlanCode} v{plan.Version}",
+            NoTemplate = plan == null
+        };
+        if (plan == null) return result;
+
+        foreach (var template in CollectDimensionItems([plan]))
+            result.Items.Add(template);
+
+        return result;
+    }
+
+    /// <summary>strict/lenient/维护清单共享的「模板侧尺寸测量项」收集实现。</summary>
+    /// <param name="plans">已解析的方案集合（按外观 → 测量 → 功能顺序调用）。</param>
+    /// <returns>去重后的模板适用测量项；项目名称/检具/参考值取字典，缺字典回落方案明细。</returns>
+    /// <remarks>只收 <see cref="InspectPlan.CategoryDimension"/> 明细——测量项才配料号规格，外观/功能项没有标准值。</remarks>
+    private static IEnumerable<DimensionTemplateItem> CollectDimensionItems(IEnumerable<InspectPlan> plans)
+    {
         var seen = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var plan in plans.Ordered())
+        foreach (var plan in plans)
         {
             foreach (var line in InspectPlanLine.FindAllApplicable(plan.Id))
             {
                 var category = String.IsNullOrEmpty(line.Category) ? plan.Category : line.Category;
                 if (category != InspectPlan.CategoryDimension) continue;
                 if (!seen.Add(line.InspectItemCode)) continue;
-                if (specs.TryGetValue(line.InspectItemCode, out var spec) && spec.Enable != false) continue;
 
                 var dict = InspectItem.FindByInspectItemCode(line.InspectItemCode);
-                result.Missing.Add(new MissingSpecItem
+                yield return new DimensionTemplateItem
                 {
                     InspectItemCode = line.InspectItemCode,
                     ItemName = dict?.ItemName ?? line.InspectItemCode,
-                    Equipment = dict?.Equipment
-                });
+                    Equipment = dict?.Equipment ?? line.Equipment,
+                    ReferenceValue = dict?.ReferenceValue ?? line.ReferenceValue
+                };
             }
         }
-
-        return result;
     }
 
     /// <summary>解析单个槽位：料号例外 &gt; 产品分类默认；可用性（发布/冻结、启用、类别）校验统一在此，报错带来源。</summary>

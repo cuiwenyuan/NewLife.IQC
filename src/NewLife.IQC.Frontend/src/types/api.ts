@@ -80,7 +80,43 @@ export interface DimensionSpecQuickDto {
   itemCode: string;
   /** 归入产品分类 Id（>0 且料号未分类时写入；0=不改）。 */
   categoryId: number;
+  /** 审计原因（缺省「检验录入页就地补录」；料号页维护抽屉传自己的原因）。 */
+  reason?: string | null;
   rows: DimensionSpecQuickRowDto[];
+}
+
+/** 料号页「尺寸规格」抽屉的一行（GET /api/Basics/DimensionSpecImport/Maintenance，Doc/14 §7）。 */
+export interface DimensionSpecMaintenanceRowDto {
+  inspectItemCode: string;
+  itemName: string;
+  /** 是否属于当前生效尺寸模板（false = 模板外历史行，不参与建单）。 */
+  inTemplate: boolean;
+  /** 是否已配规格（false = 待录入）。 */
+  configured: boolean;
+  enable: boolean;
+  stdValue: number | null;
+  upperDeviation: number | null;
+  lowerDeviation: number | null;
+  upperLimit: number | null;
+  lowerLimit: number | null;
+  unit: string | null;
+  decimalPlaces: number | null;
+  /** 检具（未配时为模板侧字典默认，作预填提示）。 */
+  equipment: string | null;
+  referenceValue: string | null;
+}
+
+/** 料号页尺寸规格维护清单。 */
+export interface DimensionSpecMaintenanceDto {
+  itemCode: string;
+  itemName: string | null;
+  /** 料号当前产品分类 Id（0=未分类）。 */
+  categoryId: number;
+  /** 实际生效的测量模板（形如 PLAN-DIM v2；null = 未配置）。 */
+  dimensionPlanTitle: string | null;
+  /** 未配尺寸模板（true 时列表只剩模板外历史行，抽屉只读）。 */
+  noTemplate: boolean;
+  rows: DimensionSpecMaintenanceRowDto[];
 }
 
 /** 就地补录结果。 */

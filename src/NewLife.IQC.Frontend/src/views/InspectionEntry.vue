@@ -10,7 +10,7 @@ import { lookupByRC } from '../api/receipt';
 import { getPendingRectifications } from '../api/rectification';
 import { pendingRectificationHint } from '../utils/rectification';
 import { DIMENSION_TOLERANCES, DIMENSION_EQUIPMENTS, toleranceToDeviations } from '../utils/dimension';
-import { quickAddSpecs, getCategories } from '../api/dimensionSpec';
+import { quickAddSpecs, getCategories, SpecQuickError } from '../api/dimensionSpec';
 import type { Category, CategoryOptionDto, DefectItemDto, DefectPhotoDto, GaugeOptionDto, ReceiptLookupDto, ReceiptLookupLineDto } from '../types/api';
 
 const store = useInspectionStore();
@@ -555,10 +555,11 @@ async function onSaveQuickSpecs() {
       })),
     );
     quickVisible.value = false;
-  } catch (e: any) {
-    // 校验失败（400 + errors 清单）后端整批拒绝；拦截器可能已弹全局提示，这里补首条明细便于定位
-    const errors = (e?.response?.data as any)?.errors as string[] | undefined;
-    if (errors?.length) ElMessage.error(errors[0]);
+  } catch (e: unknown) {
+    // 整批校验失败是「HTTP 200 + code=400」，不会走 axios 错误拦截：必须在这里把首条明细说出来，
+    // 否则界面既没提示、又会被后面的成功分支误导（2026-12-14 修正：原先只读 e.response.data.errors，永远读不到）
+    if (e instanceof SpecQuickError) ElMessage.error(e.errors[0] ?? e.message);
+    else if (e instanceof Error) ElMessage.error(e.message);
   } finally {
     quickSaving.value = false;
   }
