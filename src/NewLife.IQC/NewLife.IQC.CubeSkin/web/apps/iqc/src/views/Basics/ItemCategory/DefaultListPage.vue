@@ -24,6 +24,10 @@
 
       <el-table :data="board?.categories || []" size="small" border stripe>
         <el-table-column prop="name" label="分类名称" min-width="160" />
+        <el-table-column prop="remark" label="备注" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.remark || '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="sortCode" label="排序" width="80" sortable :sort-method="sortByCode" />
         <el-table-column prop="itemCount" label="料号数" width="90" />
         <el-table-column label="默认外观模板" min-width="180">
           <template #default="{ row }">{{ row.visualPlanTitle || '—' }}</template>
@@ -146,6 +150,11 @@
   import '../../../styles/iqc.css';
 
   defineOptions({ name: 'IqcItemCategoryPage' });
+
+  // 排序列走数字比较，避免 Element Plus 默认字典序把 10 排在 2 前面
+  function sortByCode(a: ItemCategoryRow, b: ItemCategoryRow) {
+    return (a.sortCode || 0) - (b.sortCode || 0);
+  }
 
   const PREFIX = '/api/Basics/ItemCategory';
   const { canWrite, who, limitTip, result, setResult, handle, loadCapability } = useIqcPage(PREFIX, {

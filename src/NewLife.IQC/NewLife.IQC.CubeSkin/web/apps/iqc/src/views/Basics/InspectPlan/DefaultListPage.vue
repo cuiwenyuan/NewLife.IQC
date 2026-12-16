@@ -72,7 +72,7 @@
 
   const CATEGORY_TEXT: Record<string, string> = {
     Visual: '外观',
-    Dimension: '尺寸',
+    Dimension: '测量',
     Function: '功能',
   };
 

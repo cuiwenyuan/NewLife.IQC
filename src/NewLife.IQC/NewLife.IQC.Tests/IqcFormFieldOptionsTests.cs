@@ -39,7 +39,7 @@ public class IqcFormFieldOptionsTests
         var options = category!.DataSource(null) as IDictionary;
         Assert.NotNull(options);
         Assert.Equal("外观", options!["Visual"]);
-        Assert.Equal("尺寸", options["Dimension"]);
+        Assert.Equal("测量", options["Dimension"]);
         Assert.Equal("功能", options["Function"]);
 
         var status = edit.GetField("Status");

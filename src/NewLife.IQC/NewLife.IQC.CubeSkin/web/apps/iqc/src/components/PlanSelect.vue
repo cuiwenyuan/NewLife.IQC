@@ -96,7 +96,7 @@
 
   const keyword = ref('');
 
-  const CategoryText: Record<string, string> = { Visual: '外观', Dimension: '尺寸', Function: '功能' };
+  const CategoryText: Record<string, string> = { Visual: '外观', Dimension: '测量', Function: '功能' };
   const categoryLabel = computed(() => CategoryText[props.category || ''] || '');
 
   /** 候选池：按类别过滤 + 稳定排序（编码升序、版本降序，与方案库页一致）。 */

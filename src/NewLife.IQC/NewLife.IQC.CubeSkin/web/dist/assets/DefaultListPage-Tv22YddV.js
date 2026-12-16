@@ -1,0 +1,1 @@
+import{_ as o}from"./DefaultListPage.vue_vue_type_script_setup_true_lang-BxacGhOe.js";import"./index-D3aPgHd0.js";/* empty css                 */import"./CubeTable-DXPBw9JB.js";/* empty css                    */import"./iqc-BOzPBJ0O.js";/* empty css                *//* empty css                         */export{o as default};

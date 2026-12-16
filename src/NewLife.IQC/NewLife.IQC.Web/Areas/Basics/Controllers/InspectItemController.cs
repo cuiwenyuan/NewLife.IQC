@@ -51,7 +51,7 @@ public class InspectItemController : EntityController<InspectItem>
     private static readonly IDictionary<String, String> Categories = new Dictionary<String, String>
     {
         [InspectPlan.CategoryVisual] = "外观",
-        [InspectPlan.CategoryDimension] = "尺寸",
+        [InspectPlan.CategoryDimension] = "测量",
         [InspectPlan.CategoryFunction] = "功能"
     };
 
