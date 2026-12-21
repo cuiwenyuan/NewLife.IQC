@@ -39,7 +39,9 @@ const router = createRouter({
       meta: { title: '检验单查询' },
     },
     {
-      // 收货单查询：全员只读（登录即可，无权限 meta）；后端 /api/receipt/query 同口径只挂 EntityAuthorize
+      // 收货单查询：内部角色只读（无权限 meta，登录即可读）；供应商账号被下方守卫挡在供应商检验报告页，
+      // 因为这里返回全量收货单+检验单状态，超出 Doc/02「供应商仅可见自家 PO Line 报告」的口径。
+      // 后端 /api/receipt/query 只挂 EntityAuthorize，权限收敛由前端路由守卫完成。
       path: '/receipts',
       name: 'receipts',
       component: ReceiptQueryView,

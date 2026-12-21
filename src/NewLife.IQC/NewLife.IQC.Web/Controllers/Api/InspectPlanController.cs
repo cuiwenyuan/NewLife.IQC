@@ -48,7 +48,7 @@ public class InspectPlanController : ControllerBase
             // 宽松模式（Doc/18 P2）：缺规格测量项跳过并返回清单，不阻塞建单；
             // 质检员在录入页尺寸区就地补录（POST /api/dimension-spec/quick）后即可用。
             missing = new List<MissingSpecItem>();
-            items = resolver.FindEffectiveItemsLenient(itemCode, missing);
+            items = resolver.FindEffectiveItemsLenient(itemCode, plans, missing);
         }
         catch (IqcBusinessException ex) when (ex.Message.Contains("未配置任何") || ex.Message.Contains("不存在"))
         {

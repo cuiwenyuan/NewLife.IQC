@@ -67,6 +67,11 @@ public class DefectPhotoController : ControllerBase
         if (order == null)
             return NotFound(new ApiError { Code = 404, Message = $"检验单 {dto.OrderNo} 不存在" });
 
+        // 已审核锁定（处置完成）的单不再接受照片：判定与报告已定稿，追加证据会与报告/留痕脱节。
+        // 现场若要补证据应走复检流程开新单，而不是往锁定单上塞文件。
+        if (order.IsLocked)
+            return Conflict(new ApiError { Code = 409, Message = $"检验单 {dto.OrderNo} 已审核锁定，不能追加缺陷照片；如需补充请走复检流程" });
+
         var item = InspectOrderItem.FindByOrderIDAndItemName(order.Id, dto.ItemName);
         if (item == null)
             return BadRequest(new ApiError { Code = 400, Message = $"检验单 {dto.OrderNo} 下未找到检验项「{dto.ItemName}」" });
@@ -111,7 +116,7 @@ public class DefectPhotoController : ControllerBase
         };
         entity.Insert();
 
-        return Ok(ToDto(entity, dto.OrderNo));
+        return Ok(ToDto(entity, dto.OrderNo, item.ItemName));
     }
 
     /// <summary>
@@ -138,9 +143,10 @@ public class DefectPhotoController : ControllerBase
             : InspectOrderItem.FindAllByOrderIDAndItemName(order.Id, itemName)
                 .Select(i => i.Id).ToList();
 
-        var list = DefectPhoto.Search(order.Id, itemIds, pieceNo, photoType)
-            .Select(p => ToDto(p, orderNo)).ToList();
-        return Ok(list);
+        var list = DefectPhoto.Search(order.Id, itemIds, pieceNo, photoType).ToList();
+        // 一批照片只查一次检验项名称字典，避免每张缩略图一次 FindById
+        var names = InspectOrderItem.Finder.FindNamesByIds(list.Select(p => p.ItemId).Distinct().ToList());
+        return Ok(list.Select(p => ToDto(p, orderNo, names.TryGetValue(p.ItemId, out var name) ? name : null)).ToList());
     }
 
     /// <summary>
@@ -169,13 +175,13 @@ public class DefectPhotoController : ControllerBase
         return PhysicalFile(full, mime);
     }
 
-    private static DefectPhotoDto ToDto(DefectPhoto p, String orderNo)
+    private static DefectPhotoDto ToDto(DefectPhoto p, String orderNo, String itemName)
     {
         return new DefectPhotoDto
         {
             Id = p.Id,
             OrderNo = orderNo,
-            ItemName = InspectOrderItem.FindById(p.ItemId)?.ItemName,
+            ItemName = itemName,
             PieceNo = p.PieceNo,
             SeqInPiece = p.SeqInPiece,
             PhotoType = p.PhotoType,

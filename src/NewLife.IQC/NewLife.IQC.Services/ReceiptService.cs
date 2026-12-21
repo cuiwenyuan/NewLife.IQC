@@ -100,6 +100,26 @@ public class ReceiptService
 
         var result = new ReceiptImportResult { Receipt = receipt };
 
+        // 检验项目字典一次预载：一张收货单多行、每行多个方案项时，原实现逐项 FindByInspectItemCode，
+        // 是多行建单的主要查询放大点。字典表量级小，整表一次读取即可。
+        var inspectItems = InspectItem.FindAll().ToDictionary(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
+
+        // 料号主数据一次预载（分块 IN，避开 SQL Server 参数上限）：多行收货单不再逐行 FindByItemCode，
+        // 同一份实体同时交给方案解析复用，省掉 FindEffectivePlans 内部对同一料号的二次查询。
+        var itemByCode = new Dictionary<String, ItemMaster>(StringComparer.OrdinalIgnoreCase);
+        var itemCodes = lines
+            .Select(e => e.ItemCode?.Trim())
+            .Where(code => !String.IsNullOrEmpty(code))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        const Int32 ItemCodeBatchSize = 800;
+        for (var i = 0; i < itemCodes.Count; i += ItemCodeBatchSize)
+        {
+            var chunk = itemCodes.GetRange(i, Math.Min(ItemCodeBatchSize, itemCodes.Count - i));
+            foreach (var item in ItemMaster.Finder.FindByCodes(chunk))
+                itemByCode[item.ItemCode] = item;
+        }
+
         // 跨实体事务：所有实体共享 Default 连接，取该连接的 DAL 开启事务（BeginTransaction 计数语义）
         var dal = Receipt.Meta.Session.Dal;
         dal.BeginTransaction(IsolationLevel.ReadCommitted);
@@ -118,14 +138,15 @@ public class ReceiptService
                 // 宽松化（2026-12-04 用户定调）：前端录入页已支持「未配置方案 → 首次手动添加检验项」，
                 // 收货建单不再因无方案/未发布/停用中断——降级建空单（PlanId=0、无快照行）+ 警告提示。
                 // 料号主数据缺失仍失败：那是上游同步问题，建了空单录入页也无法配置。
-                if (ItemMaster.FindByItemCode(line.ItemCode?.Trim()) == null)
+                var itemCode = line.ItemCode?.Trim();
+                if (itemCode == null || !itemByCode.TryGetValue(itemCode, out var itemMaster))
                     throw new IqcBusinessException($"料号 {line.ItemCode} 不存在，请先同步物料主数据后再建单");
 
                 var resolver = new PlanResolveService();
                 EffectivePlanSet plans;
                 try
                 {
-                    plans = resolver.FindEffectivePlans(line.ItemCode);
+                    plans = resolver.FindEffectivePlans(itemMaster);
                 }
                 catch (IqcBusinessException ex)
                 {
@@ -152,7 +173,9 @@ public class ReceiptService
                 if (plans != null)
                 {
                     var missing = new List<MissingSpecItem>();
-                    var planItems = resolver.FindEffectiveItemsLenient(line.ItemCode, missing);
+                    // 复用上面已解析的方案集合：原实现再调 FindEffectiveItemsLenient(itemCode) 会把
+                    // 料号/分类/模板/明细整套再解析一遍，多行收货单上每行都翻倍
+                    var planItems = resolver.FindEffectiveItemsLenient(line.ItemCode, plans, missing);
                     if (missing.Count > 0)
                         result.MissingSpecWarnings.Add(
                             $"{line.RCNumber}/{line.RCLineNo} 料号 {line.ItemCode} 缺 {missing.Count} 项尺寸规格（{String.Join("、", missing.Select(m => m.ItemName))}），已在录入页就地补录后可用");
@@ -160,7 +183,7 @@ public class ReceiptService
                     {
                         if (pi.IsApplicable == false) continue;
 
-                        var dict = InspectItem.FindByInspectItemCode(pi.InspectItemCode);
+                        inspectItems.TryGetValue(pi.InspectItemCode, out var dict);
                         var itemName = dict?.ItemName ?? pi.InspectItemCode;
                         var sampleCount = ResolveItemSampleCount(pi, order);
 

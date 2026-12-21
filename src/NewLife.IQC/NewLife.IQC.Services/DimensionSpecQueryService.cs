@@ -114,8 +114,8 @@ public class DimensionSpecQueryService
     /// <remarks>
     /// <para>模板侧口径来自 <see cref="PlanResolveService.FindDimensionTemplateItems"/>，
     /// 与「缺规格预检」同源，避免维护清单与建单提示各说各话。</para>
-    /// <para>主查询两条（模板解析 + 规格行），余下只有检验项目字典的单行查询，与缺规格预检同口径；
-    /// 不按模板行数逐行查规格（沿用 <c>FindAllByItemCode</c> 一次取全）。</para>
+    /// <para>主查询两条（模板解析 + 规格行），检验项目字典一次预载；
+    /// 不按模板行数逐行查规格，也不按模板外残留行逐行查字典。</para>
     /// </remarks>
     /// <exception cref="IqcBusinessException">料号为空或不存在、尺寸模板未发布/已停用/类别错配。</exception>
     public DimensionSpecMaintenanceDto BuildMaintenance(String itemCode)
@@ -123,6 +123,8 @@ public class DimensionSpecQueryService
         var template = new PlanResolveService().FindDimensionTemplateItems(itemCode);
         var specs = ItemDimensionSpec.Finder.FindAllByItemCode(template.ItemCode).ToDictionary(
             e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
+        // 模板外历史行可能很多：检验项目字典一次预载，避免每行一次 FindByInspectItemCode。
+        var inspectItems = InspectItem.FindAll().ToDictionary(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
 
         var result = new DimensionSpecMaintenanceDto
         {
@@ -145,7 +147,7 @@ public class DimensionSpecQueryService
         foreach (var spec in specs.Values.Where(e => seen.Add(e.InspectItemCode))
                      .OrderBy(e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase))
         {
-            var dict = InspectItem.FindByInspectItemCode(spec.InspectItemCode);
+            inspectItems.TryGetValue(spec.InspectItemCode, out var dict);
             result.Rows.Add(ToRow(spec.InspectItemCode, dict?.ItemName ?? spec.InspectItemCode, false, spec,
                 dict?.Equipment, dict?.ReferenceValue));
         }

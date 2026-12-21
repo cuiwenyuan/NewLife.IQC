@@ -1,6 +1,6 @@
 # 06 · Web API 接口实现（Controller Layer）
 
-> 版本：v2.72 ｜ 日期：2026-12-09 ｜ 本版：物料主数据 Board 回带 `ItemGroup`（LN 物料组编码，ERP/OA 同步下发、页面只读展示不进保存提交，同步服务新增/更新均已写入该列）；上一版：检验方案页（Menu 57）发布闭环——新增 `/api/Basics/InspectPlan/Capability`（权限探测，`ConfigurePlan` 或菜单修改位）与 `/api/Basics/InspectPlan/Publish`（挂 `[IqcPermission(ConfigurePlan)]`，复用 `PlanBindingService.Publish`，同编码旧版自动冻结），皮肤覆盖页行内即可发布；尺寸规格导入错误明细随响应下发、前端逐行展示；上一版：检验方案明细列表把「方案Id/检验项目编码」改挂 `List.IQC.*` LOV，列头改为「方案名称/检验项目名称」，前端用值集翻译成名称，不引入每行查库的扩展属性；上一版：修复 `/api/lov-options/*` 直连响应包装——外层统一 `{code,message,data:{data,total}}`，否则皮肤请求层解包一次后 `dataPath=data` 会取空，Cube LOV 弹窗没有候选行；上一版：新增 `/api/lov-options/*` 三个**远程分页值集**端点（方案 / 检验项目 / 检具），Cube 后台对应表单字段改挂 `LovCode` 走 Cube LOV 弹窗搜索；上一版：Cube 后台「检验方案 / 检验方案明细 / 检验项目字典」表单候选值——类别、状态、方案、检验项目、检具、单位等字段由 `/meta` 下发 `dataSource` 渲染下拉，方案编码与草稿状态自动补；上一版：`/api/supplier-contact` 左侧供应商列表改**服务端分页**（`pageIndex/pageSize`，回 `totalCount/pageIndex/pageSize`；联系人统计只查当前页编码），尺寸规格 `Stats` 改 SQL 计数 + 过滤查询，不再三表全表扫；上一版：料号类看板端点改**服务端分页**（`ItemMaster/Board`、`InspectPlanBinding/Board` 只回当页 + `totalCount`，关键字与筛选下沉 SQL）；上一版：`/health` 与 `/health/ready` 响应增 `environment` 字段（§4.1.1）；再上一版：菜单名统一为全称（Doc/04 §3.1）——Menu 61 由「方案绑定」改为「**检验方案绑定**」，`IqcMenuMigrator` 新增显示名幂等校正；草稿占用提示与文档口径由「检验查询」改为「**检验单查询**」；测试基线 405
+> 版本：v2.73 ｜ 日期：2026-12-21 ｜ 本版：**审查修复后的接口口径同步**——`/api/stats/overview` 趋势 `total` 含未出结论批次（合格率分母仍只含已出结论）；`POST /api/defect-photo` 对已审核锁定单返回 409 且不落库不落盘；`POST /api/inspection-order/{id}/disposition` 仅 `Status=Review` 且未锁定可审核，其余状态 409；`/api/receipt` 建单料号一次预载、方案解析复用已解析方案集；上一版：物料主数据 Board 回带 `ItemGroup`（LN 物料组编码，ERP/OA 同步下发、页面只读展示不进保存提交，同步服务新增/更新均已写入该列）；上一版：检验方案页（Menu 57）发布闭环——新增 `/api/Basics/InspectPlan/Capability`（权限探测，`ConfigurePlan` 或菜单修改位）与 `/api/Basics/InspectPlan/Publish`（挂 `[IqcPermission(ConfigurePlan)]`，复用 `PlanBindingService.Publish`，同编码旧版自动冻结），皮肤覆盖页行内即可发布；尺寸规格导入错误明细随响应下发、前端逐行展示；上一版：检验方案明细列表把「方案Id/检验项目编码」改挂 `List.IQC.*` LOV，列头改为「方案名称/检验项目名称」，前端用值集翻译成名称，不引入每行查库的扩展属性；上一版：修复 `/api/lov-options/*` 直连响应包装——外层统一 `{code,message,data:{data,total}}`，否则皮肤请求层解包一次后 `dataPath=data` 会取空，Cube LOV 弹窗没有候选行；上一版：新增 `/api/lov-options/*` 三个**远程分页值集**端点（方案 / 检验项目 / 检具），Cube 后台对应表单字段改挂 `LovCode` 走 Cube LOV 弹窗搜索；上一版：Cube 后台「检验方案 / 检验方案明细 / 检验项目字典」表单候选值——类别、状态、方案、检验项目、检具、单位等字段由 `/meta` 下发 `dataSource` 渲染下拉，方案编码与草稿状态自动补；上一版：`/api/supplier-contact` 左侧供应商列表改**服务端分页**（`pageIndex/pageSize`，回 `totalCount/pageIndex/pageSize`；联系人统计只查当前页编码），尺寸规格 `Stats` 改 SQL 计数 + 过滤查询，不再三表全表扫；上一版：料号类看板端点改**服务端分页**（`ItemMaster/Board`、`InspectPlanBinding/Board` 只回当页 + `totalCount`，关键字与筛选下沉 SQL）；上一版：`/health` 与 `/health/ready` 响应增 `environment` 字段（§4.1.1）；再上一版：菜单名统一为全称（Doc/04 §3.1）——Menu 61 由「方案绑定」改为「**检验方案绑定**」，`IqcMenuMigrator` 新增显示名幂等校正；草稿占用提示与文档口径由「检验查询」改为「**检验单查询**」；测试基线 405
 > 当前基线：后端 424 / 前端 67
 > 关联文档：《04》页面结构与交互设计 §接口契约、《05》应用服务层设计、《03》数据模型  
 > 约束基线：严格遵循本工作区 NewLife.Skills（`project-architecture` / `newlife-global-standards` / `cube-conventions` / `xml-comment-enrichment` / `testing-strategy`）
@@ -688,7 +688,7 @@ X-IQC-Token: {Token}
 返回 `{ dateFrom, dateTo, dimension, summary, trend[], bySupplier[], byItem[] }`：
 
 - `summary`：`total`（区间内检验单总数，含未出结论）、`judged`（已出结论批次数＝合格率分母）、`accept`、`reject`、`concession`、`acceptRate`、`rejectRate`（拒收＋特采）、`recheck`（`InspectCount>1`）。
-- `trend[]`：`{ period, total, accept, reject, concession, acceptRate }`，**区间内空桶补 0**（折线不能断）；`period` 日/周为 `yyyy-MM-dd`（周取周一），月为 `yyyy-MM`。
+- `trend[]`：`{ period, total, accept, reject, concession, acceptRate }`，**区间内空桶补 0**（折线不能断）；`period` 日/周为 `yyyy-MM-dd`（周取周一），月为 `yyyy-MM`；`total` 为区间内全部非作废单（含未出结论批次，反映工作量），`acceptRate` 分母仍只含已出结论批次。
 - `bySupplier[]` / `byItem[]`：`{ code, name, total, accept, reject, concession, acceptRate }`，按批次数倒序、同数按合格率升序（先暴露差的）；`name` 取主数据，缺失回退显示编码。
 
 **统计口径（三处必须一致：Service 注释 / 页面说明 / 本文档）**
@@ -920,7 +920,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToS
 
 ### 处理
 
-1. 校验 `OrderNo` → 找不到 404；解析 `ItemName` 得 `ItemId`（该单下未找到 → 400）。
+1. 校验 `OrderNo` → 找不到 404；该单已审核锁定（`IsLocked=true`）→ 409，不落盘不落库（补充证据走复检流程）；解析 `ItemName` 得 `ItemId`（该单下未找到 → 400）。
 2. 校验扩展名 / 大小（不合规 → 400）。
 3. 同 `(OrderId,ItemId,PieceNo)` 取当前最大 `SeqInPiece` + 1（同件多张递增）。
 4. 落盘 `App_Data/DefectPhotos/{orderId}/{itemId}/{pieceNo}_{seq}.{ext}`，库内仅存相对路径 `App_Data/DefectPhotos/...`。
@@ -940,6 +940,7 @@ new ChangeLogService().Diff(ChangeLogService.ObjectInspectionOrder, order.Id.ToS
 | 200 | 上传成功 / 列表成功 / 取图成功    |
 | 400 | 缺参、扩展名不符、超 10MB、单项不存在、照片类型不在词表内 |
 | 404 | 检验单不存在 / 照片或文件缺失      |
+| 409 | 检验单已审核锁定，不能再追加缺陷照片 |
 
 > 前端用途（提交后）：`InspectionEntry.vue` 在提交成功后，对每条不合格项（`ngEntries`）提供「＋上传」入口，`onPhotoSelected` 以 `FormData` 调用 `uploadDefectPhoto`，缩略图 `src` 指向返回 `url`。
 
@@ -1026,7 +1027,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 
 ## 4.1. POST /api/inspection-order/{id}/disposition（处置/审核，FR-06/FR-07）
 
-提交只产生系统判定结论（`InspectionOrder.Disposition` = Accept/Reject，`Status` = Review 待审核）；**最终处置由本端点经人工审核落库并锁定**。反向覆盖（拒收改接收 / 接收改拒收）不被允许，须走复检流程。
+提交只产生系统判定结论（`InspectionOrder.Disposition` = Accept/Reject，`Status` = Review 待审核）；**最终处置由本端点经人工审核落库并锁定**。仅 `Status=Review` 且未锁定的单可审核（Draft/Pending/InProgress/Completed 等状态返回 409，需先提交检验单）。反向覆盖（拒收改接收 / 接收改拒收）不被允许，须走复检流程。
 
 **请求体 `DispositionReviewDto`**：
 
@@ -1060,7 +1061,7 @@ XCode 12 **不产出可空值类型**，`Decimal?` 不存在，因此「未录�
 | 200 | 处置成功并锁定                                   |
 | 400 | 结论为空 / 非法值 / 让步接收未填批准人 / 让步未填范围 / 范围或额外验证超 200 字符 |
 | 404 | 检验单不存在                                    |
-| 409 | 已锁定（再处置）/ 拒收改接收（须复检）/ 存在禁止让步的强制不合格项却选让步接收 |
+| 409 | 非 `Review` 状态（须先提交）/ 已锁定（再处置）/ 拒收改接收（须复检）/ 存在禁止让步的强制不合格项却选让步接收 |
 
 > 注：提交后 `Status` 为 `Review`，审核端点落库后转 `Completed` 且 `IsLocked=true`；`IsLocked` 是后续不可改的唯一标志（复检走新的 `InspectCount` 检验单）。
 

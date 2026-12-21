@@ -31,8 +31,8 @@ public enum ServiceStatus
 /// 控制器薄壳的标准写法——服务给结果，控制器只做状态码映射：
 /// <code>
 /// var result = _service.Create(dto);
-/// if (!result.Success) return BadRequest(new ApiError { Code = 400, Message = result.Message });
-/// return Ok(result.Data);
+/// if (!result.IsSuccess) return BadRequest(new ApiError { Code = (Int32)result.Status, Message = result.Message });
+/// return Ok(result.Value);
 /// </code>
 /// </example>
 public class ServiceResult<T>

@@ -228,4 +228,47 @@ public class DimensionSpecMaintenanceTests
         }
         finally { TestDb.Cleanup(dbPath); }
     }
+
+    [Fact(DisplayName = "缺规格预检：外观模板未配不阻断尺寸缺规格提示（不再走 FindEffectivePlans）")]
+    public void FindMissingSpecs_NoVisualPlan_StillReportsDimensionGaps()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            // 有尺寸模板、无外观模板、尺寸规格未配：预检应照常报缺，而不是抛「外观必检」
+            var plan = SeedDimensionPlan("D-NOVIS");
+            SeedItem("M-NOVIS", plan.Id, withVisual: false);
+
+            var missing = new PlanResolveService().FindMissingSpecs("M-NOVIS");
+
+            Assert.Equal("M-NOVIS", missing.ItemCode);
+            Assert.Equal("D-NOVIS", Assert.Single(missing.Missing).InspectItemCode);
+        }
+        finally { TestDb.Cleanup(dbPath); }
+    }
+
+    [Fact(DisplayName = "建单解析：两料号共用同一尺寸模板，各自规格值不串（模板明细实体不被污染）")]
+    public void FindEffectiveItems_SharedTemplate_DoesNotLeakSpecAcrossItems()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var plan = SeedDimensionPlan("D-SHARE");
+            SeedItem("M-A", plan.Id);
+            SeedItem("M-B", plan.Id);
+            SeedSpec("M-A", "D-SHARE", 100m, 100.5m, 99.5m);
+            SeedSpec("M-B", "D-SHARE", 200m, 201m, 199m);
+
+            var service = new PlanResolveService();
+            var a = service.FindEffectiveItems("M-A").Single(e => e.InspectItemCode == "D-SHARE");
+            var b = service.FindEffectiveItems("M-B").Single(e => e.InspectItemCode == "D-SHARE");
+
+            // 各自拿到自己的标准值；若解析时改了缓存里的模板行，第二次会把 A 的 100 串给 B
+            Assert.Equal(100m, a.StdValue);
+            Assert.Equal(200m, b.StdValue);
+            // 模板明细本身保留模板原值，未被任一次解析改写
+            Assert.Equal(0m, InspectPlanLine.FindAllApplicable(plan.Id).Single().StdValue);
+        }
+        finally { TestDb.Cleanup(dbPath); }
+    }
 }

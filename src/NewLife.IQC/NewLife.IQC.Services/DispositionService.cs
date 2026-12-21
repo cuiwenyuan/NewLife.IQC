@@ -46,6 +46,12 @@ public class DispositionService
         if (order.IsLocked)
             return ServiceResult<DispositionResultDto>.Conflict($"检验单 {order.OrderNo} 已锁定处置，如需调整请走复检流程");
 
+        // 只有系统判定完成、等待人工结论的 Review 单可审核。草稿/待检/检验中直接调本接口
+        // 会绕过三级判定和逐件实测值，把空网格锁成 Completed，属质量事故隐患。
+        if (order.Status != "Review")
+            return ServiceResult<DispositionResultDto>.Conflict(
+                $"检验单 {order.OrderNo} 当前为 {order.Status} 状态，不能审核；请先提交检验单");
+
         var disp = dto.Disposition.Trim();
         if (disp != DispAccept && disp != DispReject && disp != DispConcession)
             return ServiceResult<DispositionResultDto>.Invalid("处置结论必须是 Accept / Reject / Concession 之一");

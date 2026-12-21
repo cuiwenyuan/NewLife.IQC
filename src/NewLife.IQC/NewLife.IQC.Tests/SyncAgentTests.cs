@@ -230,6 +230,24 @@ public class SyncAgentTests
         Assert.Equal(401, ex.StatusCode);
         Assert.True(ex.IsChainFailure);
     }
+
+    [Theory(DisplayName = "失败分级：408 超时/429 限流是临时链路故障，不能当单据失败推进水位")]
+    [InlineData(408)]
+    [InlineData(429)]
+    public void 临时链路故障_应判为链路级失败(Int32 statusCode)
+    {
+        var ex = new IqcApiException(statusCode, "限流或超时");
+        Assert.True(ex.IsChainFailure, $"{statusCode} 应判为链路级失败，否则会推进水位导致单据丢失");
+    }
+
+    [Theory(DisplayName = "失败分级：400/404 等数据问题仍是单据级失败")]
+    [InlineData(400)]
+    [InlineData(404)]
+    [InlineData(422)]
+    public void 数据问题_仍是单据级失败(Int32 statusCode)
+    {
+        Assert.False(new IqcApiException(statusCode, "数据问题").IsChainFailure);
+    }
     #endregion
 
     #region 编排语义

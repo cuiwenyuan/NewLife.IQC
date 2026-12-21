@@ -21,6 +21,11 @@ vi.mock('../api/defect', () => ({ getDefects: api.getDefects }));
 vi.mock('../api/inspectPlan', () => ({ getInspectPlan: vi.fn().mockResolvedValue(null) }));
 vi.mock('../api/disposition', () => ({ reviewDisposition: api.reviewDisposition }));
 vi.mock('../api/gauge', () => ({ getGaugeOptions: api.getGaugeOptions }));
+// 续录回填会顺带拉缺规格预检；桩掉避免 jsdom 发真实 XHR 打噪声（失败本身被 store 静默降级，不影响断言）
+vi.mock('../api/dimensionSpec', async (importOriginal) => {
+  const actual: any = await importOriginal();
+  return { ...actual, getMissingSpecs: vi.fn().mockResolvedValue({ missing: [] }) };
+});
 
 // 录入页开关（尺寸实测值默认填标准值）与详情回填：只替换这两个导出，其余保持真实实现
 const orderApi = vi.hoisted(() => ({
@@ -607,6 +612,38 @@ describe('检验录入 store：尺寸默认填标准值（系统开关）', () =
     expect(store.values[item.uid].every((c) => c.measureValue == null)).toBe(true);
   });
 
+  it('清空后重新对齐网格不回填标准值；重新录入或一键填标准值可恢复', async () => {
+    const { store, item } = dimensionStore(10);
+    await store.loadEntryOptions();
+    store.beginEntry();
+
+    store.clearMeasureValues();
+    store.ensureGrid(); // 模拟返回上一步再进入
+    let cells = store.values[item.uid];
+    expect(cells).toHaveLength(3);
+    expect(cells.every((c) => c.measureValue == null && c.valueSource == null)).toBe(true);
+
+    // 改件数保留的旧格同样不回填（缩小再恢复，新增格按新格预填）
+    store.setCount('Dimension', 2);
+    cells = store.values[item.uid];
+    expect(cells.every((c) => c.measureValue == null && c.valueSource == null)).toBe(true);
+    store.setCount('Dimension', 3);
+    cells = store.values[item.uid];
+    expect(cells.slice(0, 2).every((c) => c.measureValue == null && c.valueSource == null)).toBe(true);
+
+    // 手动逐格清空同样不应被后续 ensureGrid 回填
+    store.fillStandardValues();
+    store.setPieceValue(item.uid, 1, '');
+    store.ensureGrid();
+    cells = store.values[item.uid];
+    expect(cells[0].measureValue).toBeNull();
+    expect(cells[1].measureValue).toBe(10);
+
+    // 显式「填标准值」解除抑制
+    expect(store.fillStandardValues()).toBe(3);
+    expect(cells.every((c) => c.measureValue === 10 && c.valueSource === 'Default')).toBe(true);
+  });
+
   it('提交装配带 valueSource：默认值=Default，人工值=Manual，未录不标', async () => {
     const { store, item } = dimensionStore(10);
     await store.loadEntryOptions();
@@ -673,5 +710,34 @@ describe('检验录入 store：尺寸默认填标准值（系统开关）', () =
     // 人工值原样保留，来源一并回填
     expect(store.values[uid][1].measureValue).toBe(10.05);
     expect(store.values[uid][1].valueSource).toBe('Manual');
+  });
+
+  it('回填时 0 件类别的项自动取消勾选，不落空网格项', async () => {
+    const store = useInspectionStore();
+    orderApi.getEntryOptions.mockResolvedValue({ prefillMeasureValue: false });
+    orderApi.getInspectionOrder.mockResolvedValue({
+      itemCode: 'M001',
+      rcNumber: 'RC-P3',
+      rcLineNo: 1,
+      sampleMode: 'Category',
+      sampleCountVisual: 0,
+      sampleCountDimension: 0,
+      sampleCountFunction: 0,
+      items: [
+        {
+          itemName: '性能遗留项',
+          category: 'Function',
+          source: 'Custom',
+          sampleCount: 0,
+          pieces: [],
+        },
+      ],
+    });
+
+    await store.loadDraftById(8);
+
+    expect(store.items).toHaveLength(1);
+    expect(store.items[0].selected).toBe(false);
+    expect(store.values[store.items[0].uid]).toBeUndefined();
   });
 });

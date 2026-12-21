@@ -77,8 +77,19 @@ public class StatisticsService
                         || e.Disposition == DispositionConcession)
             .ToList();
 
-        var supplierNames = LoadSupplierNames();
-        var itemNames = LoadItemNames();
+        var supplierCodes = judged
+            .Select(e => e.SupplierCode)
+            .Where(code => !code.IsNullOrEmpty())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var itemCodes = judged
+            .Select(e => e.ItemCode)
+            .Where(code => !code.IsNullOrEmpty())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var supplierNames = LoadSupplierNames(supplierCodes);
+        var itemNames = LoadItemNames(itemCodes);
 
         return new StatsOverview
         {
@@ -86,7 +97,7 @@ public class StatisticsService
             DateTo = end,
             Dimension = dim,
             Summary = BuildSummary(judged, orders.Count),
-            Trend = BuildTrend(judged, start, end, dim),
+            Trend = BuildTrend(orders, start, end, dim),
             BySupplier = BuildRank(judged, e => e.SupplierCode, code => supplierNames.GetValueOrDefault(code), take),
             ByItem = BuildRank(judged, e => e.ItemCode, code => itemNames.GetValueOrDefault(code), take)
         };
@@ -116,9 +127,13 @@ public class StatisticsService
     }
 
     /// <summary>时间趋势：把区间切成完整的日/周/月桶，没有数据的桶补 0（折线不能断）。</summary>
-    private static IList<TrendPoint> BuildTrend(IList<InspectionOrder> judged, DateTime start, DateTime end, String dimension)
+    /// <remarks>
+    /// 入参是区间内全部非作废单：<c>Total</c> 含未出结论批次（柱高反映工作量），
+    /// 而合格率分母仍只含 Accept/Reject/Concession，与 <see cref="BuildSummary"/> 同口径。
+    /// </remarks>
+    private static IList<TrendPoint> BuildTrend(IList<InspectionOrder> orders, DateTime start, DateTime end, String dimension)
     {
-        var groups = judged.GroupBy(e => PeriodKey(e.CreateTime, dimension))
+        var groups = orders.GroupBy(e => PeriodKey(e.CreateTime, dimension))
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var points = new List<TrendPoint>();
@@ -216,19 +231,39 @@ public class StatisticsService
         return keys;
     }
 
-    /// <summary>供应商编码 → 名称（一次取全量，避免逐行查库）。</summary>
-    private static Dictionary<String, String> LoadSupplierNames()
-        => Supplier.FindAll()
-            .Where(e => !e.SupplierCode.IsNullOrEmpty())
-            .GroupBy(e => e.SupplierCode)
-            .ToDictionary(g => g.Key, g => g.First().Name, StringComparer.OrdinalIgnoreCase);
+    /// <summary>供应商编码 → 名称（只按排行实际出现的编码分批 IN，不整表读取）。</summary>
+    private static Dictionary<String, String> LoadSupplierNames(IList<String> codes)
+    {
+        var dic = new Dictionary<String, String>(StringComparer.OrdinalIgnoreCase);
+        if (codes == null || codes.Count == 0) return dic;
 
-    /// <summary>料号 → 名称。</summary>
-    private static Dictionary<String, String> LoadItemNames()
-        => ItemMaster.FindAll()
-            .Where(e => !e.ItemCode.IsNullOrEmpty())
-            .GroupBy(e => e.ItemCode)
-            .ToDictionary(g => g.Key, g => g.First().ItemName, StringComparer.OrdinalIgnoreCase);
+        foreach (var chunk in Chunk(codes.ToList(), BatchSize))
+        {
+            foreach (var e in Supplier.Finder.FindByCodes(chunk))
+            {
+                if (e.SupplierCode.IsNullOrEmpty() || dic.ContainsKey(e.SupplierCode)) continue;
+                dic[e.SupplierCode] = e.Name;
+            }
+        }
+        return dic;
+    }
+
+    /// <summary>料号 → 名称（只按排行实际出现的料号分批 IN，不整表读取）。</summary>
+    private static Dictionary<String, String> LoadItemNames(IList<String> codes)
+    {
+        var dic = new Dictionary<String, String>(StringComparer.OrdinalIgnoreCase);
+        if (codes == null || codes.Count == 0) return dic;
+
+        foreach (var chunk in Chunk(codes.ToList(), BatchSize))
+        {
+            foreach (var e in ItemMaster.Finder.FindByCodes(chunk))
+            {
+                if (e.ItemCode.IsNullOrEmpty() || dic.ContainsKey(e.ItemCode)) continue;
+                dic[e.ItemCode] = e.ItemName;
+            }
+        }
+        return dic;
+    }
     #endregion
 
     #region 缺陷分析（C-11）
@@ -288,7 +323,12 @@ public class StatisticsService
         result.UncodedRate = Rate(result.UncodedDefects, result.TotalDefects);
 
         // 3. 缺陷类型 Pareto（名称取字典，字典已删/改名时回落到编码本身）
-        var dict = LoadDefectNames();
+        var defectCodes = defects
+            .Where(e => !e.DefectCode.IsNullOrEmpty())
+            .Select(e => e.DefectCode)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var dict = LoadDefectNames(defectCodes);
         if (result.CodedDefects > 0)
         {
             var items = defects
@@ -367,14 +407,19 @@ public class StatisticsService
             yield return source.GetRange(i, Math.Min(size, source.Count - i));
     }
 
-    /// <summary>缺陷编码 → (名称, 类别)。一次取全量，避免逐条查库。</summary>
-    private static Dictionary<String, (String Name, String Category)> LoadDefectNames()
+    /// <summary>缺陷编码 → (名称, 类别)。只按本区间实际出现的编码分批 IN，不整表读取。</summary>
+    private static Dictionary<String, (String Name, String Category)> LoadDefectNames(IList<String> codes)
     {
         var dic = new Dictionary<String, (String, String)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var e in Defect.FindAll())
+        if (codes == null || codes.Count == 0) return dic;
+
+        foreach (var chunk in Chunk(codes.ToList(), BatchSize))
         {
-            if (e.DefectCode.IsNullOrEmpty() || dic.ContainsKey(e.DefectCode)) continue;
-            dic[e.DefectCode] = (e.DefectName, e.Category);
+            foreach (var e in Defect.Finder.FindByCodes(chunk))
+            {
+                if (e.DefectCode.IsNullOrEmpty() || dic.ContainsKey(e.DefectCode)) continue;
+                dic[e.DefectCode] = (e.DefectName, e.Category);
+            }
         }
         return dic;
     }

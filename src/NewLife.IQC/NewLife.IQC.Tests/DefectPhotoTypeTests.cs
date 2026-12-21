@@ -128,4 +128,37 @@ public class DefectPhotoTypeTests
             if (Directory.Exists(photoDir)) Directory.Delete(photoDir, true);
         }
     }
+
+    [Fact(DisplayName = "缺陷照片：已审核锁定的单拒绝追加照片（409，不落库不落文件）")]
+    public void DefectPhoto_Upload_RejectsLockedOrder()
+    {
+        var dbPath = TestDb.NewDb();
+        var photoDir = Path.Combine(AppContext.BaseDirectory, "App_Data", "DefectPhotos");
+        try
+        {
+            TestDb.SeedPlanWithItems();
+            var orderNo = CreateOrder();
+            var order = InspectionOrder.FindByOrderNo(orderNo);
+
+            // 模拟审核处置锁定：CreateOrder 造的是外观 Fail 单（判定 Reject），按同口径审核锁定
+            var reviewed = new DispositionService().Review(order.Id,
+                new DispositionReviewDto { Disposition = "Reject", Approver = "QE" });
+            Assert.True(reviewed.IsSuccess, reviewed.Message);
+            Assert.True(InspectionOrder.FindById(order.Id).IsLocked);
+
+            var ctrl = new DefectPhotoController();
+            var conflict = Assert.IsType<ConflictObjectResult>(ctrl.Post(BuildUpload(orderNo, "Defect")).Result);
+            var err = Assert.IsType<ApiError>(conflict.Value);
+            Assert.Equal(409, err.Code);
+            Assert.Contains("已审核锁定", err.Message);
+
+            Assert.Empty(DefectPhoto.FindAll());
+            Assert.False(Directory.Exists(photoDir) && Directory.EnumerateFiles(photoDir, "*", SearchOption.AllDirectories).Any());
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+            if (Directory.Exists(photoDir)) Directory.Delete(photoDir, true);
+        }
+    }
 }

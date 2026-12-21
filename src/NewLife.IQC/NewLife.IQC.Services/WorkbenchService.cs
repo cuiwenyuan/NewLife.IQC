@@ -51,16 +51,14 @@ public class WorkbenchService
     /// <summary>待发送报告数量：已完成但从未发送成功的批次。</summary>
     public Int32 CountUnsentReport()
     {
-        var completed = InspectionOrder.Finder.FindAllCompleted();
+        var completed = InspectionOrder.Finder.FindCompletedOrderNos();
         if (completed.Count == 0) return 0;
 
-        // 只取成功发送过的单号，失败记录不算「已发送」
-        var sent = SendLog.Finder.FindAllSucceeded()
-            .Select(e => e.OrderNo)
-            .Where(e => !e.IsNullOrEmpty())
+        // 只取成功发送过的单号，失败记录不算「已发送」；两侧都只查单号列，不拉整批实体
+        var sent = SendLog.Finder.FindSucceededOrderNos()
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        return completed.Count(e => !sent.Contains(e.OrderNo));
+        return completed.Count(e => !sent.Contains(e));
     }
 
     /// <summary>汇总当前工作台数字。</summary>

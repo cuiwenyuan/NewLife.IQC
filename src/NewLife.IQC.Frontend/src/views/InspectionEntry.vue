@@ -257,7 +257,21 @@ async function flushPendingPhotos(orderNo: string) {
     else delete pendingPhotos.value[key];
   }
   if (uploaded) ElMessage.success(`${uploaded} 张缺陷照片已保存`);
-  if (failed) ElMessage.warning(`${failed} 张照片上传失败，可重新选择上传`);
+  if (failed) ElMessage.warning(`${failed} 张照片上传失败，可点「重试未上传照片」再传`);
+}
+
+/** 已拿到单号但上传失败的照片数量：提交/存草稿之后仍可见，避免失败项永久沉在内存里。 */
+const pendingPhotoCount = computed(() =>
+  Object.values(pendingPhotos.value).reduce((sum, list) => sum + list.length, 0));
+
+/** 手工重试失败照片；提交/草稿都已完成后，这是唯一能补传的入口。 */
+async function retryPendingPhotos() {
+  const orderNo = result.value?.orderNo || draftResult.value?.orderNo;
+  if (!orderNo) {
+    ElMessage.warning('请先提交或存草稿，拿到单号后再重试');
+    return;
+  }
+  await flushPendingPhotos(orderNo);
 }
 
 async function onPhotoSelected(itemName: string, pieceNo: number, ev: Event) {
@@ -268,8 +282,9 @@ async function onPhotoSelected(itemName: string, pieceNo: number, ev: Event) {
   const key = photoKey(itemName, pieceNo);
   const orderNo = result.value?.orderNo || draftResult.value?.orderNo;
 
-  // 已有单号就直接上传（提交后的上传区走这里）；有失败暂存时先攒着一起 flush
-  if (orderNo && !pendingPhotos.value[key]?.length) {
+  // 已有单号就直接上传：即使同格有失败暂存，也不能把新照片一起堵进暂存区
+  // （提交/存草稿被禁用后，暂存区没有自动 flush 的机会，会永久留在内存里）
+  if (orderNo) {
     uploadingKey.value = key;
     try {
       const fd = new FormData();
@@ -306,7 +321,7 @@ async function onPhotoSelected(itemName: string, pieceNo: number, ev: Event) {
   };
   (photos.value[key] ??= []).push(dto);
   (pendingPhotos.value[key] ??= []).push({ file, dto, itemName, pieceNo, photoType });
-  ElMessage.info(orderNo ? '照片已暂存，将随本次保存上传' : '照片已暂存，提交或存草稿时自动上传');
+  ElMessage.info('照片已暂存，提交或存草稿时自动上传');
 }
 
 const visualItems = computed(() => items.value.filter((i) => i.category === 'Visual'));
@@ -1281,7 +1296,12 @@ watch(stage, () => {
       </div>
 
       <!-- 缺陷照片上传（提交后逐件级，可多张；关联 检验项 + 第几件） -->
-      <div v-if="submitted" class="sec-label">缺陷照片上传（逐件级，可多张）</div>
+      <div v-if="submitted" class="sec-label">
+        缺陷照片上传（逐件级，可多张）
+        <el-button v-if="pendingPhotoCount" link type="warning" size="small" @click="retryPendingPhotos">
+          重试 {{ pendingPhotoCount }} 张未上传照片
+        </el-button>
+      </div>
       <div v-if="submitted" class="photo-upload-zone">
         <div v-for="(ng, idx) in ngEntries" :key="idx" class="ng-photo">
           <div class="ng-title">{{ ng.itemName }} —— 第 {{ ng.pieceNo }} 件</div>

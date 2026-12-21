@@ -51,17 +51,19 @@ public class InspectionOrderSubmitService
     /// 控制器只做状态码映射，判定与落库都在服务内完成：
     /// <code>
     /// var result = new InspectionOrderSubmitService().Submit(dto);
-    /// if (!result.Success) return BadRequest(new { code = result.Code, message = result.Message });
-    /// return Ok(new { orderId = result.Data.OrderId, orderNo = result.Data.OrderNo });
+    /// if (!result.IsSuccess) return BadRequest(new { code = result.Status, message = result.Message });
+    /// return Ok(new { orderId = result.Value.OrderId, orderNo = result.Value.OrderNo });
     /// </code>
     /// </example>
     public ServiceResult<OrderSubmitResultDto> Submit(InspectionOrderSubmitDto dto)
     {
-        var invalid = Validate(dto);
+        // 量具硬拦截与软提示共用同一份字典：原实现 Validate / CollectGaugeWarnings 各查一遍台账
+        var gauges = LoadGauges(dto);
+        var invalid = Validate(dto, gauges);
         if (invalid != null) return ServiceResult<OrderSubmitResultDto>.Invalid(invalid);
 
         // 非阻断提示（Doc/19 决议②）：台账量具未登记校准到期日 → 放行但随结果带回，前端弹一次提示
-        var gaugeWarnings = CollectGaugeWarnings(dto);
+        var gaugeWarnings = CollectGaugeWarnings(dto, gauges);
 
         // 继续检验：对已存在的 Pending/InProgress/Draft 单就地提交，不新建、不删旧单。
         // 这类单由收货单/复检服务预建，已占用 RC 行；新建会撞唯一索引并留下孤儿单。
@@ -216,7 +218,7 @@ public class InspectionOrderSubmitService
     /// </remarks>
     public ServiceResult<DraftResultDto> SaveDraft(InspectionOrderSubmitDto dto)
     {
-        var invalid = Validate(dto);
+        var invalid = Validate(dto, LoadGauges(dto));
         if (invalid != null) return ServiceResult<DraftResultDto>.Invalid(invalid);
 
         // 续录更新：校验放在事务外，避免 BeginTransaction 后 return 留下悬挂事务
@@ -323,11 +325,17 @@ public class InspectionOrderSubmitService
     /// 提交与存草稿共用的入参校验（RC 必填、生产批号与缺陷编码列宽）。
     /// </summary>
     /// <param name="dto">提交内容。</param>
+    /// <param name="gauges">本次涉及的量具字典（编号 → 台账行），由 <see cref="LoadGauges"/> 一次预载。</param>
     /// <returns>校验通过返回 null，否则返回可直接展示的失败提示。</returns>
-    private static String Validate(InspectionOrderSubmitDto dto)
+    private static String Validate(InspectionOrderSubmitDto dto, IDictionary<String, Gauge> gauges)
     {
         if (dto == null || dto.Items == null || dto.Items.Count == 0)
             return "至少包含一个检验项";
+
+        // JSON 显式传 null 会把列表属性置空，落库阶段 foreach 会抛 NullReferenceException（500）。
+        // 逐件网格是必填结构（可以为空列表表示 0 件），这里提前拦成可读的 400。
+        if (dto.Items.Any(i => i?.Pieces == null))
+            return "检验项的逐件数据不能为空（无检验件请传空数组）";
 
         // RC 号必填：收货单号是检验单的业务主键之一（唯一索引 RCNumber+RCLineNo+InspectCount）。
         // 空值曾穿透到数据库撞唯一键报 500（空 RC 单天生只能存在一张），此处提前拦截为 400。
@@ -363,7 +371,7 @@ public class InspectionOrderSubmitService
             .Where(i => !String.IsNullOrWhiteSpace(i.GaugeCode))
             .GroupBy(i => i.GaugeCode.Trim(), StringComparer.OrdinalIgnoreCase))
         {
-            var gauge = Gauge.FindByGaugeCode(group.Key);
+            gauges.TryGetValue(group.Key, out var gauge);
             var first = group.First();
             if (gauge == null)
                 return $"检验项「{first.ItemName}」的检具编号「{group.Key}」不在量具台账：请从台账下拉选择，或清空量具编号改用手输检具";
@@ -381,17 +389,39 @@ public class InspectionOrderSubmitService
     /// 推动补录台账，不卡现场检验。每个量具编号只提示一次。
     /// </summary>
     /// <param name="dto">提交内容。</param>
+    /// <param name="gauges">本次涉及的量具字典（编号 → 台账行），由 <see cref="LoadGauges"/> 一次预载。</param>
     /// <returns>提示清单；无提示返回空集合。</returns>
-    private static List<String> CollectGaugeWarnings(InspectionOrderSubmitDto dto)
+    private static List<String> CollectGaugeWarnings(InspectionOrderSubmitDto dto, IDictionary<String, Gauge> gauges)
         => dto.Items
             .Where(i => !String.IsNullOrWhiteSpace(i.GaugeCode))
             .GroupBy(i => i.GaugeCode.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g => new { Gauge = Gauge.FindByGaugeCode(g.Key), g.First().ItemName })
+            .Select(g => new { Gauge = gauges.TryGetValue(g.Key, out var gauge) ? gauge : null, g.First().ItemName })
             .Where(x => x.Gauge != null && x.Gauge.Enable
                 && String.Equals(x.Gauge.Status, "InUse", StringComparison.OrdinalIgnoreCase)
                 && x.Gauge.NextCalibrationDate.Year < 2000)
             .Select(x => $"检验项「{x.ItemName}」所用检具「{x.Gauge.Name} {x.Gauge.GaugeCode}」未登记校准到期日，请尽快在量具台账补录")
             .ToList();
+
+    /// <summary>
+    /// 一次预载本次提交涉及的全部台账量具：硬拦截与软提示共用同一份字典，
+    /// 原实现两处各查一遍台账（缓存未命中时按量具数线性放大 DB 查询）。
+    /// </summary>
+    /// <param name="dto">提交内容；为 null 或无台账量具时返回空字典。</param>
+    /// <returns>编号（忽略大小写）→ 台账行；未登记的编号不在字典中。</returns>
+    private static IDictionary<String, Gauge> LoadGauges(InspectionOrderSubmitDto dto)
+    {
+        var result = new Dictionary<String, Gauge>(StringComparer.OrdinalIgnoreCase);
+        var codes = dto?.Items?
+            .Where(i => !String.IsNullOrWhiteSpace(i?.GaugeCode))
+            .Select(i => i.GaugeCode.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (codes == null || codes.Count == 0) return result;
+
+        foreach (var gauge in Gauge.Finder.FindByGaugeCodes(codes))
+            result[gauge.GaugeCode] = gauge;
+        return result;
+    }
     #endregion
 
     #region 内部：实体构造与落库
@@ -403,8 +433,14 @@ public class InspectionOrderSubmitService
     /// <param name="dto">提交内容。</param>
     private static void ApplyOrderFields(InspectionOrder order, InspectionOrderSubmitDto dto)
     {
+        // 统一模式：前端把同一个件数写进三个字段（DTO 没有独立 unified 字段）。
+        // 早期这里把 unified 硬编码为 0，导致 Unified 单的三类件数全部落 0，
+        // 报告、查询页与复检网格都按 0 件重建。取视觉槽位作为统一值，保持 SampleMode 快照不变。
+        var unified = String.Equals(dto.SampleMode, SamplingService.ModeUnified, StringComparison.OrdinalIgnoreCase)
+            ? dto.SampleCountVisual
+            : 0;
         var clamped = SamplingService.ResolveSampleCounts(
-            dto.SampleMode, 0, dto.SampleCountVisual, dto.SampleCountDimension, dto.SampleCountFunction, MaxSampleCount);
+            dto.SampleMode, unified, dto.SampleCountVisual, dto.SampleCountDimension, dto.SampleCountFunction, MaxSampleCount);
 
         order.RCNumber = dto.RCNumber?.Trim();
         order.RCLineNo = dto.RCLineNo;

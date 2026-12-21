@@ -629,6 +629,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     if (item.category !== 'Dimension') return false;
     if (item.stdValue == null) return false;
     if (cell.isNa || cell.measureValue != null) return false;
+    // 用户显式清空的格不再回填：否则清空后改件数 / 返回上一步再进来，ensureGrid 会把标准值又填回来
+    if (cell.prefillSuppressed) return false;
 
     cell.measureValue = item.stdValue;
     cell.valueSource = 'Default';
@@ -645,6 +647,7 @@ export const useInspectionStore = defineStore('inspection', () => {
         if (cell.isNa) continue;
         cell.measureValue = item.stdValue;
         cell.valueSource = 'Default';
+        cell.prefillSuppressed = false;
         count++;
       }
     }
@@ -661,6 +664,8 @@ export const useInspectionStore = defineStore('inspection', () => {
         if (cell.isNa || cell.measureValue == null) continue;
         cell.measureValue = null;
         cell.valueSource = null;
+        // 打上「用户显式清空」标记，后续 ensureGrid（改件数、返回重进）不再按标准值回填
+        cell.prefillSuppressed = true;
         count++;
       }
     }
@@ -712,6 +717,8 @@ export const useInspectionStore = defineStore('inspection', () => {
     cell.measureValue = empty ? null : Number(raw);
     // 人工经手即转 Manual：哪怕改成的数恰好等于标准值，也是人确认过的，不能算「默认放行」
     cell.valueSource = empty ? null : 'Manual';
+    // 人工清空等同显式清空，后续 ensureGrid 不再按标准值回填；重新录入则解除
+    cell.prefillSuppressed = empty;
   }
 
   function setPieceNa(uid: string, pieceNo: number, na: boolean) {
@@ -1021,6 +1028,9 @@ export const useInspectionStore = defineStore('inspection', () => {
         if (p.defectCode) defectCodes.value[`${uid}#${p.pieceNo}`] = p.defectCode;
       });
     });
+    // 历史单可能带着 0 件类别的项：回填后按当前件数联动取消勾选，
+    // 否则提交时会把空网格项一并落库（与新建路径的 syncSelectionWithCounts 口径一致）
+    syncSelectionWithCounts();
     ensureGrid(); // 与抽检件数对齐，补全网格
     stage.value = 3;
     submitted.value = false;

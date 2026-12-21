@@ -192,15 +192,25 @@ public class PlanBindingService
             plans[change.PlanId] = plan;
         }
 
+        // 同一料号可能一次改多个槽位（外观 + 尺寸…）。必须按料号聚合成一个实体、只快照一次改前值：
+        // 原实现逐条 FindByItemCode + Snapshot + Add，后一条会覆盖前一条的 beforeMap，且实体缓存让
+        // 两条 change 拿到同一实例——第二次快照记的是「已改过」的值，Diff 丢失改前值，变更日志错乱。
         var items = new List<ItemMaster>();
         var beforeMap = new Dictionary<String, IDictionary<String, String>>(StringComparer.OrdinalIgnoreCase);
+        var itemByCode = new Dictionary<String, ItemMaster>(StringComparer.OrdinalIgnoreCase);
         foreach (var change in list)
         {
-            var item = ItemMaster.FindByItemCode(change.ItemCode)
-                ?? throw new IqcBusinessException($"料号 {change.ItemCode} 不存在");
-            beforeMap[item.ItemCode] = ChangeLogService.Snapshot(item, ChangeLogService.ObjectItemMaster);
+            var code = change.ItemCode.Trim();
+            if (!itemByCode.TryGetValue(code, out var item))
+            {
+                item = ItemMaster.FindByItemCode(code)
+                    ?? throw new IqcBusinessException($"料号 {change.ItemCode} 不存在");
+                itemByCode[code] = item;
+                // 快照必须在任何 SetSlot 之前取一次：该料号所有槽位变更共用这一份改前值
+                beforeMap[item.ItemCode] = ChangeLogService.Snapshot(item, ChangeLogService.ObjectItemMaster);
+                items.Add(item);
+            }
             SetSlot(item, NormalizeCategory(change.Category), change.PlanId);
-            items.Add(item);
         }
 
         var changed = 0;

@@ -273,4 +273,48 @@ public class PlanBindingTests
             TestDb.Cleanup(dbPath);
         }
     }
+
+    [Fact(DisplayName = "绑定：同一料号一次改多槽位，变更日志各字段 OldValue 都是改前值（快照不覆盖）")]
+    public void Bind_MultipleSlotsSameItem_KeepsOriginalBeforeSnapshot()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var visual = SeedPlan("P-VIS", 1, "Published");
+            visual.Category = InspectPlan.CategoryVisual;
+            visual.Update();
+            var dimension = SeedPlan("P-DIM", 1, "Published");
+            dimension.Category = InspectPlan.CategoryDimension;
+            dimension.Update();
+
+            SeedItem("M-MULTI");   // 初始三个槽位都是 0
+
+            var changed = new PlanBindingService().Bind(new List<PlanBindingChange>
+            {
+                new() { ItemCode = "M-MULTI", Category = InspectPlan.CategoryVisual, PlanId = visual.Id },
+                new() { ItemCode = "M-MULTI", Category = InspectPlan.CategoryDimension, PlanId = dimension.Id },
+            });
+
+            // 同一料号只算一次变更（不是一个槽位一次）
+            Assert.Equal(1, changed);
+            var after = ItemMaster.FindByItemCode("M-MULTI");
+            Assert.Equal(visual.Id, after.DefaultVisualPlanId);
+            Assert.Equal(dimension.Id, after.DefaultDimensionPlanId);
+
+            // 两个字段的改前值都必须是原始 0：原实现第二次快照会覆盖成「外观已改」的值，
+            // 于是 DefaultVisualPlanId 的 OldValue 变成 visual.Id（丢改前值）、该字段日志缺失。
+            var logs = ChangeLog.FindAll(ChangeLog.Col.ObjectType == ChangeLogService.ObjectItemMaster
+                & ChangeLog.Col.ObjectId == "M-MULTI").ToList();
+            var visualLog = Assert.Single(logs, e => e.FieldName == nameof(ItemMaster.DefaultVisualPlanId));
+            var dimLog = Assert.Single(logs, e => e.FieldName == nameof(ItemMaster.DefaultDimensionPlanId));
+            Assert.Equal("0", visualLog.OldValue);
+            Assert.Equal(visual.Id.ToString(), visualLog.NewValue);
+            Assert.Equal("0", dimLog.OldValue);
+            Assert.Equal(dimension.Id.ToString(), dimLog.NewValue);
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+        }
+    }
 }

@@ -103,6 +103,28 @@ public class StatisticsServiceTests
         }
     }
 
+    [Fact(DisplayName = "统计：趋势 Total 含未出结论批次，但合格率分母不含")]
+    public void Trend_TotalIncludesUnjudged()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var day = new DateTime(2026, 11, 20, 9, 0, 0);
+            SeedOrder(1, day, "Accept");
+            SeedOrder(2, day, "Pending", status: "Pending");
+
+            var result = new StatisticsService().GetOverview(day, day, "day");
+
+            Assert.Equal(2, result.Trend[0].Total);
+            Assert.Equal(1, result.Trend[0].Accept);
+            Assert.Equal(1d, result.Trend[0].AcceptRate);
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+        }
+    }
+
     [Fact(DisplayName = "统计：周/月聚合把同周的批次归到一个桶（周一起算）")]
     public void Trend_WeekAndMonthBuckets()
     {

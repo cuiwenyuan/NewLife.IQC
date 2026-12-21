@@ -480,6 +480,11 @@ export interface PieceCell {
    * 提交时随件落库（InspectRecord.ValueSource），用于区分「默认放行」与「真测」。
    */
   valueSource?: 'Default' | 'Manual' | null;
+  /**
+   * 用户已显式清空该格：本页内不再被 ensureGrid/prefillCell 按标准值自动回填。
+   * 仅前端状态，不提交服务端；人工重新录入或显式「填标准值」会解除。
+   */
+  prefillSuppressed?: boolean;
 }
 
 /** 录入页运行选项（GET /api/inspection-order/entry-options）。 */

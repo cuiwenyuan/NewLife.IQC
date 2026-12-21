@@ -62,6 +62,27 @@ public class InspectionOrderSubmitServiceTests
         }
     }
 
+    [Fact(DisplayName = "写入服务·提交：逐件数据为 null 返回 Invalid，不落 500")]
+    public void Submit_NullPieces_ReturnsInvalid()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var dto = BuildDto("RC-NULL-PIECES");
+            dto.Items[0].Pieces = null;
+
+            var result = new InspectionOrderSubmitService().Submit(dto);
+
+            Assert.Equal(ServiceStatus.Invalid, result.Status);
+            Assert.Contains("逐件数据不能为空", result.Message);
+            Assert.Empty(InspectionOrder.FindAll());
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+        }
+    }
+
     [Fact(DisplayName = "写入服务·提交：生产批号超 50 字符返回 Invalid")]
     public void Submit_LongProductionBatchNo_ReturnsInvalid()
     {
@@ -174,6 +195,32 @@ public class InspectionOrderSubmitServiceTests
             Assert.Equal("Review", order.Status);
             // 同 RC 行同检验次序只允许一张单：就地提交不能留下草稿副本
             Assert.Single(InspectionOrder.FindAllByRCNumberAndRCLineNo("RC-DRAFT-1", 1));
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "写入服务·统一抽样：三类件数按统一值落库，不再清零")]
+    public void Submit_UnifiedMode_KeepsSampleCounts()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var dto = BuildDto("RC-UNIFIED-1");
+            dto.SampleMode = SamplingService.ModeUnified;
+            dto.SampleCountVisual = 5;
+            dto.SampleCountDimension = 5;
+            dto.SampleCountFunction = 5;
+
+            var result = new InspectionOrderSubmitService().Submit(dto);
+            Assert.True(result.IsSuccess, result.Message);
+
+            var order = InspectionOrder.FindById(result.Value.OrderId);
+            Assert.Equal(5, order.SampleCountVisual);
+            Assert.Equal(5, order.SampleCountDimension);
+            Assert.Equal(5, order.SampleCountFunction);
         }
         finally
         {

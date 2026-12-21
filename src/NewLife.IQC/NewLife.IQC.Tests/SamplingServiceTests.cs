@@ -110,4 +110,38 @@ public class SamplingServiceTests
         Assert.Equal(InspectionJudger.ValueTypeFunction, SamplingService.ResolveValueType(InspectionJudger.CategoryFunction));
     }
     #endregion
+
+    #region 单号生成
+    [Fact(DisplayName = "单号生成：删草稿后按最大序号续编，不复用已出现过的单号")]
+    public void GenerateOrderNo_AfterDelete_DoesNotReuse()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var first = SamplingService.GenerateOrderNo();
+            var row1 = new InspectionOrder
+            {
+                OrderNo = first, RCNumber = "RC-SEQ-1", Status = "Draft", Disposition = "Pending"
+            };
+            row1.Insert();
+
+            var second = SamplingService.GenerateOrderNo();
+            Assert.NotEqual(first, second);
+            var row2 = new InspectionOrder
+            {
+                OrderNo = second, RCNumber = "RC-SEQ-2", Status = "Review", Disposition = "Accept"
+            };
+            row2.Insert();
+
+            // 删掉中间一张草稿：Count+1 会退回到 002 撞已存在的单号，Max+1 应继续给 003
+            row1.Delete();
+            var third = SamplingService.GenerateOrderNo();
+            Assert.Equal($"{first.Substring(0, first.LastIndexOf('-') + 1)}003", third);
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+        }
+    }
+    #endregion
 }

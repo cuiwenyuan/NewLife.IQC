@@ -125,6 +125,25 @@ public class PlanResolveService
         var item = ItemMaster.Finder.FindByCode(itemCode.Trim())
             ?? throw new IqcBusinessException($"料号 {itemCode} 不存在，无法解析检验方案模板");
 
+        return BuildEffectivePlans(item);
+    }
+
+    /// <summary>按已加载的料号主数据解析三张分类模板（收货建单一次预载多行料号时复用，避免逐行再查 ItemMaster）。</summary>
+    /// <param name="item">料号主数据。</param>
+    /// <returns>三槽位解析结果（外观必非空）。</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> 为 null。</exception>
+    /// <exception cref="IqcBusinessException">外观未配置、模板为草稿/停用/类别错配。</exception>
+    public EffectivePlanSet FindEffectivePlans(ItemMaster item)
+    {
+        if (item == null) throw new ArgumentNullException(nameof(item));
+
+        return BuildEffectivePlans(item);
+    }
+
+    /// <summary>按料号主数据解析三槽位模板（string 与 ItemMaster 两个入口共用）。</summary>
+    private static EffectivePlanSet BuildEffectivePlans(ItemMaster item)
+    {
+        var itemCode = item.ItemCode;
         var categoryName = item.CategoryId > 0 ? item.CategoryName : String.Empty;
         if (String.IsNullOrEmpty(categoryName))
             categoryName = item.CategoryId > 0 ? item.Category?.Name ?? $"分类#{item.CategoryId}" : "未分类";
@@ -171,10 +190,27 @@ public class PlanResolveService
     public IList<InspectPlanLine> FindEffectiveItemsLenient(String itemCode, ICollection<MissingSpecItem> missing)
         => CollectEffectiveItems(itemCode, missing);
 
+    /// <summary>
+    /// 按已解析的三槽位方案汇总适用明细（宽松模式），避免调用方先 <see cref="FindEffectivePlans(String)"/> 再重复解析一次。
+    /// </summary>
+    /// <param name="itemCode">料号（用于取料号尺寸规格）。</param>
+    /// <param name="plans">已解析的方案集合（与 <paramref name="itemCode"/> 同料号）。</param>
+    /// <param name="missing">缺规格测量项收集器（调用方传入，本方法逐项写入）。</param>
+    /// <returns>汇总后的方案明细；缺规格的测量项跳过不返回。</returns>
+    /// <exception cref="IqcBusinessException">同一类别的检验项目在多张模板中重复（汇总冲突），调用方需先解冲突再建单。</exception>
+    public IList<InspectPlanLine> FindEffectiveItemsLenient(String itemCode, EffectivePlanSet plans, ICollection<MissingSpecItem> missing)
+    {
+        if (plans == null) throw new ArgumentNullException(nameof(plans));
+        return CollectEffectiveItems(itemCode, plans, missing);
+    }
+
     /// <summary>strict/lenient 共享的明细汇总实现。</summary>
     private IList<InspectPlanLine> CollectEffectiveItems(String itemCode, ICollection<MissingSpecItem> missing)
+        => CollectEffectiveItems(itemCode, FindEffectivePlans(itemCode), missing);
+
+    /// <summary>按已解析方案汇总明细：收货建单/方案查询已有方案集合时复用，避免同一料号每行解析两次。</summary>
+    private IList<InspectPlanLine> CollectEffectiveItems(String itemCode, EffectivePlanSet plans, ICollection<MissingSpecItem> missing)
     {
-        var plans = FindEffectivePlans(itemCode);
         var result = new List<InspectPlanLine>();
         var seen = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
 
@@ -184,7 +220,9 @@ public class PlanResolveService
 
         foreach (var plan in plans.Ordered())
         {
-            foreach (var item in InspectPlanLine.FindAllApplicable(plan.Id))
+            // 恒查库取独立实体：下面会把模板行的标准值覆盖为料号规格，若用生成方法 FindAllApplicable
+            // （表行数 < MaxCacheCount 时返回缓存实体引用），改写会污染缓存，把 A 料号规格串给 B 料号。
+            foreach (var item in InspectPlanLine.Finder.FindApplicableByPlanId(plan.Id))
             {
                 var category = String.IsNullOrEmpty(item.Category) ? plan.Category : item.Category;
                 var key = category + "|" + item.InspectItemCode;
@@ -233,21 +271,23 @@ public class PlanResolveService
     /// 与 <see cref="FindEffectiveItems"/> 的差别：本方法只预检不落完整明细，
     /// 缺规格不抛异常（返回清单交前端展开就地补录面板）；模板不存在等配置错误仍抛异常。
     /// 判定口径 = 模板全量适用项 − 已配且启用（Doc/14 §7.1，与维护清单同源）。
+    /// <para>只解析尺寸槽位，<b>不要求外观模板就绪</b>：本方法服务的是「补料号尺寸规格」，
+    /// 走 <see cref="FindEffectivePlans(String)"/> 会因外观未配抛异常，把基础资料维护卡在建单前置条件上。
+    /// 尺寸模板项直接取自 <see cref="FindDimensionTemplateItems"/>，与维护清单共用同一解析源。</para>
     /// </remarks>
-    /// <exception cref="IqcBusinessException">料号为空或不存在、槽位指向的方案不存在/未发布/已停用/类别错配。</exception>
+    /// <exception cref="IqcBusinessException">料号为空或不存在、尺寸槽位指向的方案不存在/未发布/已停用/类别错配。</exception>
     public MissingSpecResult FindMissingSpecs(String itemCode)
     {
         if (String.IsNullOrWhiteSpace(itemCode)) throw new IqcBusinessException("料号不能为空");
 
-        var item = ItemMaster.Finder.FindByCode(itemCode.Trim())
-            ?? throw new IqcBusinessException($"料号 {itemCode} 不存在，无法解析检验方案模板");
-        var plans = FindEffectivePlans(itemCode);
+        // 只解析尺寸槽位（与 FindDimensionTemplateItems 同源），不再走要求外观必配的 FindEffectivePlans。
+        var dimension = FindDimensionTemplateItems(itemCode);
 
-        var specs = ItemDimensionSpec.Finder.FindAllByItemCode(item.ItemCode).ToDictionary(
+        var specs = ItemDimensionSpec.Finder.FindAllByItemCode(dimension.ItemCode).ToDictionary(
             e => e.InspectItemCode, StringComparer.OrdinalIgnoreCase);
-        var result = new MissingSpecResult { ItemCode = item.ItemCode, CategoryId = item.CategoryId };
+        var result = new MissingSpecResult { ItemCode = dimension.ItemCode, CategoryId = dimension.CategoryId };
 
-        foreach (var template in CollectDimensionItems(plans.Ordered()))
+        foreach (var template in dimension.Items)
         {
             if (specs.TryGetValue(template.InspectItemCode, out var spec) && spec.Enable != false) continue;
 
@@ -267,7 +307,7 @@ public class PlanResolveService
     /// <returns>模板适用项与生效模板标题；未配尺寸模板时 <see cref="DimensionTemplateSet.NoTemplate"/> 为 true、明细为空。</returns>
     /// <remarks>
     /// <para>只解析尺寸槽位，<b>不要求外观模板就绪</b>：本方法服务的是「维护料号尺寸规格」，
-    /// 与建单无关；若走 <see cref="FindEffectivePlans"/> 会因外观未配而报错，把一个基础资料维护动作卡在建单前置条件上。</para>
+    /// 与建单无关；若走 <see cref="FindEffectivePlans(String)"/> 会因外观未配而报错，把一个基础资料维护动作卡在建单前置条件上。</para>
     /// <para>收集口径与 <see cref="FindMissingSpecs"/> 共用 <see cref="CollectDimensionItems"/>，
     /// 保证「维护清单里显示的行」和「缺规格预检说缺的行」不会各说各话。</para>
     /// </remarks>

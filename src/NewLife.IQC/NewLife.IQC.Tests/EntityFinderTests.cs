@@ -204,4 +204,43 @@ public class EntityFinderTests
             TestDb.Cleanup(dbPath);
         }
     }
+
+    [Fact(DisplayName = "Finder：批量编码查询只命中给定集合，空集合短路")]
+    public void FindByCodes_BatchLookup()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            new Supplier { SupplierCode = "S-A", Name = "甲供", Enable = true }.Insert();
+            new Supplier { SupplierCode = "S-B", Name = "乙供", Enable = true }.Insert();
+            new Supplier { SupplierCode = "S-C", Name = "丙供", Enable = true }.Insert();
+
+            new ItemMaster { ItemCode = "M-A", ItemName = "电机", Enable = true }.Insert();
+            new ItemMaster { ItemCode = "M-B", ItemName = "轴承", Enable = true }.Insert();
+
+            new Defect { DefectCode = "D-01", DefectName = "划伤", Category = "Visual", Enable = true }.Insert();
+            new Defect { DefectCode = "D-02", DefectName = "尺寸超差", Category = "Dimension", Enable = true }.Insert();
+
+            var suppliers = Supplier.Finder.FindByCodes(["S-A", "S-C"]);
+            Assert.Equal(2, suppliers.Count);
+            Assert.Equal(new[] { "S-A", "S-C" }, suppliers.Select(e => e.SupplierCode).OrderBy(e => e).ToArray());
+            Assert.Empty(Supplier.Finder.FindByCodes([]));
+
+            var items = ItemMaster.Finder.FindByCodes(["M-B"]);
+            Assert.Single(items);
+            Assert.Equal("M-B", items[0].ItemCode);
+            Assert.Equal("轴承", items[0].ItemName);
+            Assert.Empty(ItemMaster.Finder.FindByCodes([]));
+
+            var defects = Defect.Finder.FindByCodes(["D-02"]);
+            Assert.Single(defects);
+            Assert.Equal("尺寸超差", defects[0].DefectName);
+            Assert.Equal("Dimension", defects[0].Category);
+            Assert.Empty(Defect.Finder.FindByCodes([]));
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+        }
+    }
 }

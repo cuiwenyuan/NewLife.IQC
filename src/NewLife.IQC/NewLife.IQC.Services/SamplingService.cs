@@ -166,20 +166,29 @@ public static class SamplingService
     #endregion
 
     #region 检验单号生成
+    /// <summary>单号生成的进程内闸门：避免同一进程并发建单拿到同一流水号。</summary>
+    private static readonly Object _orderNoGate = new();
+
     /// <summary>
     /// 生成检验单号：IQC-yyyyMMdd-###（当日流水号）。
     /// </summary>
     /// <remarks>
-    /// 流水号取「当日同前缀单数 + 1」；内网私有化节拍下由业务事务串行化即可满足，
-    /// 若未来需更强唯一性可改 UUID 后缀，但会破坏人类可读的当日序号。
+    /// 流水号取「当日同前缀的最大序号 + 1」，不再用 Count+1——删草稿或作废会让计数变小，
+    /// 从而复用已出现过的单号。进程内用闸门串行化；多进程部署仍需数据库序列/唯一约束兜底。
     /// </remarks>
     /// <returns>形如 <c>IQC-20260808-001</c> 的检验单号。</returns>
     public static String GenerateOrderNo()
     {
         var prefix = $"IQC-{DateTime.Now:yyyyMMdd}-";
-        var sameDay = InspectionOrder.FindAllByOrderNoPrefix(prefix);
-        var seq = sameDay.Count + 1;
-        return $"{prefix}{seq:D3}";
+        lock (_orderNoGate)
+        {
+            var last = InspectionOrder.Finder.FindLastOrderNo(prefix);
+            var seq = 0;
+            if (!String.IsNullOrEmpty(last) && last.Length > prefix.Length
+                && Int32.TryParse(last.AsSpan(prefix.Length), out var parsed)) seq = parsed;
+
+            return $"{prefix}{seq + 1:D3}";
+        }
     }
     #endregion
 }

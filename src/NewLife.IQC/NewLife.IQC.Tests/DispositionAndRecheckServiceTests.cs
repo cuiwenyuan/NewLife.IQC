@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using NewLife.IQC.Entities;
 using NewLife.IQC.Services;
 using NewLife.IQC.Services.Dtos;
 using Xunit;
@@ -96,6 +97,32 @@ public class DispositionAndRecheckServiceTests
 
             Assert.Equal(ServiceStatus.NotFound, result.Status);
             Assert.Contains("不存在", result.Message);
+        }
+        finally
+        {
+            TestDb.Cleanup(dbPath);
+        }
+    }
+
+    [Fact(DisplayName = "处置服务·审核：草稿单未提交不允许审核")]
+    public void Review_DraftOrder_ReturnsConflict()
+    {
+        var dbPath = TestDb.NewDb();
+        try
+        {
+            var draft = new InspectionOrder
+            {
+                OrderNo = "IQC-DRAFT-REVIEW", RCNumber = "RC-DRAFT-REVIEW",
+                Status = "Draft", Disposition = "Pending", IsLocked = false
+            };
+            draft.Insert();
+
+            var result = new DispositionService().Review(draft.Id,
+                new DispositionReviewDto { Disposition = "Accept" });
+
+            Assert.Equal(ServiceStatus.Conflict, result.Status);
+            Assert.Contains("不能审核", result.Message);
+            Assert.Equal("Draft", InspectionOrder.FindById(draft.Id).Status);
         }
         finally
         {

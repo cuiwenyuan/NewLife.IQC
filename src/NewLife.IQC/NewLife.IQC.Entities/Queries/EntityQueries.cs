@@ -72,11 +72,32 @@ public partial class InspectionOrder
         public static IList<InspectionOrder> FindAllCompleted()
             => FindAll(_.Status == "Completed");
 
+        /// <summary>只取已完成检验单的单号列（工作台差集用，避免把整批实体拉进内存）。</summary>
+        /// <returns>已完成单号列表。</returns>
+        public static IList<String> FindCompletedOrderNos()
+            => FindAll(_.Status == "Completed", null, "Id,OrderNo", 0, 0)?
+                .Select(e => e.OrderNo).Where(e => !e.IsNullOrEmpty()).ToList() ?? [];
+
         /// <summary>按状态计数。</summary>
         /// <param name="status">单状态。</param>
         /// <returns>该状态的单据数量。</returns>
         public static Int32 CountByStatus(String status)
             => (Int32)FindCount(_.Status == status);
+
+        /// <summary>取当日同前缀的最后一个单号（按单号倒序，只取一行），供流水号生成用。</summary>
+        /// <remarks>
+        /// 不用 Count+1：删草稿/作废会让计数变小，复用已出现过的单号。
+        /// 本方法恒查库、只回传 OrderNo 一列，单号多时不会把整批实体拉进内存。
+        /// </remarks>
+        /// <param name="prefix">单号前缀，如 IQC-20261221-。</param>
+        /// <returns>最大的同前缀单号；无匹配返回 null。</returns>
+        public static String FindLastOrderNo(String prefix)
+        {
+            if (String.IsNullOrEmpty(prefix)) return null;
+
+            var rows = FindAll(_.OrderNo.StartsWith(prefix), "OrderNo Desc", "Id,OrderNo", 0, 1);
+            return rows?.FirstOrDefault()?.OrderNo;
+        }
 
         /// <summary>按收货单号集合批量取检验单（收货单查询页标注「行已有检验单」用，避免逐行查询）。</summary>
         /// <param name="rcNumbers">收货单号集合（一页最多几十个）。</param>
@@ -163,6 +184,24 @@ public partial class ChangeLog
     }
 }
 
+/// <summary>缺陷类型字典的数据层查询。</summary>
+public partial class Defect
+{
+    /// <summary>数据层查询方法。</summary>
+    public static class Finder
+    {
+        /// <summary>按缺陷编码集合批量取字典（Pareto 统计名称映射用，避免整表读取）。</summary>
+        /// <param name="codes">缺陷编码集合；空集合直接返回空。</param>
+        /// <returns>命中的缺陷类型（仅 Id,DefectCode,DefectName,Category）。</returns>
+        public static IList<Defect> FindByCodes(IList<String> codes)
+        {
+            if (codes == null || codes.Count == 0) return [];
+
+            return FindAll(_.DefectCode.In(codes), null, "Id,DefectCode,DefectName,Category", 0, 0) ?? [];
+        }
+    }
+}
+
 /// <summary>不合格描述的数据层查询。</summary>
 public partial class DefectRecord
 {
@@ -229,6 +268,21 @@ public partial class InspectOrderItem
 
             return FindAll(_.OrderId == orderId, "Id Asc", null, 0, 0) ?? [];
         }
+
+        /// <summary>按 Id 批量取检验项名称（照片列表回填用，避免逐张照片查一次库）。</summary>
+        /// <param name="ids">检验项 Id 集合。</param>
+        /// <returns>Id → ItemName 字典；空集合返回空字典。</returns>
+        public static IDictionary<Int32, String> FindNamesByIds(IList<Int32> ids)
+        {
+            var result = new Dictionary<Int32, String>();
+            if (ids == null || ids.Count == 0) return result;
+
+            var rows = FindAll(_.Id.In(ids), null, "Id,ItemName", 0, 0);
+            if (rows == null) return result;
+
+            foreach (var row in rows) result[row.Id] = row.ItemName;
+            return result;
+        }
     }
 }
 
@@ -293,6 +347,16 @@ public partial class Supplier
 
             return FindAll(exp, "SupplierCode Asc", "Id,SupplierCode,Name,Enable", skip, pageSize) ?? [];
         }
+
+        /// <summary>按供应商编码集合批量取（统计排行名称映射用，避免整表读取）。</summary>
+        /// <param name="codes">供应商编码集合；空集合直接返回空。</param>
+        /// <returns>命中的供应商（仅 Id,SupplierCode,Name）。</returns>
+        public static IList<Supplier> FindByCodes(IList<String> codes)
+        {
+            if (codes == null || codes.Count == 0) return [];
+
+            return FindAll(_.SupplierCode.In(codes), null, "Id,SupplierCode,Name", 0, 0) ?? [];
+        }
     }
 }
 
@@ -306,6 +370,12 @@ public partial class SendLog
         /// <returns>发送成功的日志。</returns>
         public static IList<SendLog> FindAllSucceeded()
             => FindAll(_.Status == "Success");
+
+        /// <summary>只取发送成功日志的单号列（工作台差集用）。</summary>
+        /// <returns>成功发送过的单号列表。</returns>
+        public static IList<String> FindSucceededOrderNos()
+            => FindAll(_.Status == "Success", null, "Id,OrderNo", 0, 0)?
+                .Select(e => e.OrderNo).Where(e => !e.IsNullOrEmpty()).ToList() ?? [];
     }
 }
 
@@ -500,6 +570,17 @@ public partial class ItemMaster
             return list == null || list.Count == 0 ? null : list[0];
         }
 
+        /// <summary>按料号集合批量查（收货建单一次预载多行料号、统计名称映射，避免逐行/整表读取）。</summary>
+        /// <param name="itemCodes">料号集合；空集合直接返回空。</param>
+        /// <returns>命中的料号（取方案解析与名称映射所需字段）。</returns>
+        public static IList<ItemMaster> FindByCodes(IList<String> itemCodes)
+        {
+            if (itemCodes == null || itemCodes.Count == 0) return [];
+
+            return FindAll(_.ItemCode.In(itemCodes), null,
+                "Id,ItemCode,ItemName,CategoryId,CategoryName,DefaultVisualPlanId,DefaultDimensionPlanId,DefaultFunctionPlanId", 0, 0) ?? [];
+        }
+
         /// <summary>按产品分类取料号，直查库不读缓存。</summary>
         /// <param name="categoryId">分类 Id；0 = 未分类。</param>
         /// <returns>该分类下的料号列表。</returns>
@@ -660,6 +741,21 @@ public partial class InspectPlanLine
 
             return FindAll(_.PlanId == planId) ?? [];
         }
+
+        /// <summary>按方案取适用明细行（恒查库，不读实体缓存）。</summary>
+        /// <remarks>
+        /// 与生成方法 <c>FindAllApplicable</c> 的区别：后者在表行数小于 MaxCacheCount 时返回缓存中的实体引用，
+        /// 调用方一旦改写字段（如建单时把模板行的标准值覆盖为料号规格）就会污染缓存，串到别的料号。
+        /// 建单解析必须用本方法拿独立实体，不碰缓存。
+        /// </remarks>
+        /// <param name="planId">方案 Id。</param>
+        /// <returns>该方案的适用明细行，无匹配返回空列表。</returns>
+        public static IList<InspectPlanLine> FindApplicableByPlanId(Int32 planId)
+        {
+            if (planId <= 0) return [];
+
+            return FindAll(_.PlanId == planId & _.IsApplicable == true) ?? [];
+        }
     }
 }
 
@@ -731,6 +827,16 @@ public partial class Gauge
     /// <summary>数据层查询方法。</summary>
     public static class Finder
     {
+        /// <summary>按量具编号批量取台账行（提交校验/软提示共用，恒查库不读实体缓存）。</summary>
+        /// <param name="codes">量具编号集合（已 Trim）。</param>
+        /// <returns>命中的量具；未命中的编号不在结果中，由调用方按编号判断。</returns>
+        public static IList<Gauge> FindByGaugeCodes(IList<String> codes)
+        {
+            if (codes == null || codes.Count == 0) return [];
+
+            return FindAll(_.GaugeCode.In(codes), null, "Id,GaugeCode,Name,Enable,Status,NextCalibrationDate", 0, 0) ?? [];
+        }
+
         /// <summary>LOV 远程搜索：按编号 / 名称分页取检具（明细表单的「工具」下拉）。</summary>
         /// <param name="keyword">编号或名称关键字。</param>
         /// <param name="pageIndex">页码，从 1 开始。</param>
