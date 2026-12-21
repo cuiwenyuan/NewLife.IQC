@@ -37,6 +37,9 @@ public class HttpSmokeTests : IClassFixture<HttpSmokeTests.IqcHost>
     {
         private readonly String _dbPath = Path.Combine(Path.GetTempPath(), $"iqc_e2e_{Guid.NewGuid():N}.db");
 
+        /// <summary>测试注入的临时 SQLite 库路径（用于断言配置覆盖真的生效）。</summary>
+        public String DbPath => _dbPath;
+
         /// <summary>覆盖配置：只改驱动与连接串，其余按 appsettings.json 原样跑。</summary>
         /// <param name="builder">宿主构建器。</param>
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -62,6 +65,10 @@ public class HttpSmokeTests : IClassFixture<HttpSmokeTests.IqcHost>
     public async Task Health_Live_IsAnonymousAndReportsEnvironment()
     {
         var client = _host.CreateClient();
+
+        // 配置覆盖必须真的生效：否则会静默连到 appsettings 里的 SQL Server（本机有库时测试假绿，
+        // CI Ubuntu 无 SQL Server 时 UseCube 初始化实体直接失败）。临时 SQLite 文件存在即证明走了测试配置。
+        Assert.True(File.Exists(_host.DbPath), "HTTP 冒烟宿主未使用测试注入的 SQLite 库，ConfigureAppConfiguration 覆盖未生效");
 
         var resp = await client.GetAsync("/health");
 
