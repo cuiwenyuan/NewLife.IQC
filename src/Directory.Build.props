@@ -13,7 +13,7 @@
   -->
 
   <PropertyGroup>
-    <Version>1.0.2026.1216</Version>
+    <Version>1.0.2026.1221</Version>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <FileVersion>$(Version)</FileVersion>
 
